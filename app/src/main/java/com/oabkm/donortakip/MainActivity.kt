@@ -735,6 +735,35 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        /** Panodaki metin (WhatsApp'ta kopyalanan mesaj); yoksa boş. Uygulama öndeyken okunabilir. */
+        @JavascriptInterface
+        fun panoOku(): String {
+            val sonuc = arrayOf("")
+            val bitti = java.util.concurrent.CountDownLatch(1)
+            runOnUiThread {
+                try {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val clip = cm.primaryClip
+                    if (clip != null) {
+                        val sb = StringBuilder()
+                        for (i in 0 until clip.itemCount) {
+                            val t = clip.getItemAt(i).coerceToText(this@MainActivity)?.toString() ?: ""
+                            if (t.isNotEmpty()) {
+                                if (sb.isNotEmpty()) sb.append('\n')
+                                sb.append(t)
+                            }
+                        }
+                        sonuc[0] = sb.toString()
+                    }
+                } catch (e: Exception) {
+                    sonuc[0] = ""
+                }
+                bitti.countDown()
+            }
+            bitti.await(2, TimeUnit.SECONDS)
+            return sonuc[0]
+        }
+
         @JavascriptInterface
         fun saveFile(base64: String, fileName: String, mimeType: String) {
             val bytes = try {

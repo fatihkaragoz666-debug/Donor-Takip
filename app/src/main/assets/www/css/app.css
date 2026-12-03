@@ -514,3 +514,15 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .msokunan summary { font-weight: 700; cursor: pointer; font-size: 14px; }
 .msokunan pre { white-space: pre-wrap; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; max-height: 360px; overflow: auto; font-family: inherit; line-height: 1.45; }
 .msekrantarih { border-left: 4px solid var(--orange); }
+/* Gelen programı al (ikinci telefon) */
+.pa .name { display: flex; align-items: center; gap: 8px; }
+.pa label.t1 { cursor: pointer; }
+.pa input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--g); margin: 0; }
+.pa.ayni { opacity: .6; }
+.pa .eski { text-decoration: line-through; color: var(--ink-3); }
+.pa .eski i, .pa b i { font-weight: 400; }
+.pa .pinp { margin-top: 6px; width: 100%; font-size: 13.5px; }
+.paok { border-left: 4px solid var(--g); }
+.paelle summary { font-weight: 650; cursor: pointer; padding: 6px 2px; font-size: 14px; }
+.paelle textarea { margin-top: 6px; }
+.pa .t2.msuyari { color: var(--orange); }

@@ -48,6 +48,23 @@ Beş bölüm: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV; günün 
 MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar).
 Alt sekmeler PERSONEL MESAİ dışındaki bölümlerdir.
 
+## Gelen programı al (ikinci telefon)
+
+Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdiği Çalışma Programı bu telefona aktarılabilir
+(`js/programal.js`): Çalışma Programı › **Gelen programı al**.
+
+- **Ekran görüntüleri:** mesaj uzunsa WhatsApp’ta önce “Devamını oku”ya dokunun; başlıktan İYİ ÇALIŞMALAR’a kadar 2–3 ekran
+  görüntüsü alıp hepsini birlikte seçin (ya da galeriden Paylaş › Donör Takip). Yazı telefonda ML Kit ile okunur; görüntüler
+  ekranda kaydırma sırasına göre birleştirilir, satır sonunda bölünen donör satırları yeniden birleştirilir.
+- **Metin:** mesajı basılı tutup Kopyala, sonra **Kopyalanan mesajı al** (ya da metni yapıştırın). Birden çok mesaj kopyalanırsa
+  “[17:05, 03.12.2026] Ad:” önekleri atılır.
+- Personel başlıkları, görev satırları (sağlık kontrolü, aşı sabah/akşam, toplama, yatış), ek konsültasyon, ek görev, notlar ve
+  ürün taşıma satırları bu telefondaki o günün görevleriyle eşleştirilir (hasta kodu / donör no / ad; OCR hatalarına dayanıklı).
+  Önizlemede değişecek atamalar, eklenecek ek işler ve notlar işaretli gelir; bu telefonda olmayan donörler ve personel
+  listesinde olmayan kişiler ayrıca gösterilir. Yalnız işaretli satırlar yazılır; sonra **Geri al** ile önceki hâle dönülür.
+- Notlar o güne not olarak (`planNotlar`, `kaynak: 'wa'`) yazılır. Aynı program yeniden alınırsa yalnız farklar gelir; önceki
+  aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Kullanıcının kendi notlarına dokunulmaz.
+
 ## Eşleşme
 
 EŞLEŞME bölümü “YENİ EŞLEŞME TABLOSU OABKM” Excel’inden yapıldı (`js/eslesme.js`). Excel dosyası seçildiğinde ANA TABLO sayfası
@@ -158,6 +175,7 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma
   - `js/mesai.js` — Personel mesai: kurallar, haftalık / aylık / dönem hesapları, Excel ve WhatsApp’tan alma, Excel’e aktarma
   - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel)
+  - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı ve gömülü yazı tipi
   - `js/app.js` — ekranlar
   - `js/defaults.js` — varsayılan listeler (Excel'deki Listeler sayfasından)

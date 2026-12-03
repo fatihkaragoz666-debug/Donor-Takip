@@ -643,6 +643,7 @@
   // Outlook'ta mail metni: Paylaş › Donör Takip ya da seçili metin menüsünde Donör Takip
   window.receiveSharedText = function (subject, text) {
     if (/^\s*$/.test(String(text || '') + String(subject || ''))) return;
+    if (window.PA && PA.programMi(text)) { paBaslat({ metin: String(text) }, 'Paylaşılan metin'); return; }
     if (msWaVarMi(text)) { msWaBaslat(text, subject || 'Paylaşılan mesajlar'); return; }
     durumSheet({ text: text, subject: subject, mail: true });
   };
@@ -724,6 +725,7 @@
   /* ---------------- Planlama ---------------- */
   var PLAN_TITLES = { takvim: 'Takvim', program: 'Çalışma Programı', haftalik: 'Haftalık Program', hplan: 'Haftalık Plan', ajanda: 'Ajanda', uyarilar: 'Görev Listesi', ek: 'Ek görevler' };
   function scrPlan(tab) {
+    if (tab === 'al') return scrPlanAl();
     var body = tab === 'program' ? planProgram() : tab === 'uyarilar' ? planAlerts() : tab === 'ek' ? planEk() : tab === 'haftalik' ? planWeek() : tab === 'hplan' ? planHPlan() : tab === 'ajanda' ? planAjanda() : planCalendar();
     return { title: PLAN_TITLES[tab] || 'Planlama', html: '<div class="page flush">' + groupSeg('planlama', '/plan/' + (tab === 'ek' ? 'program' : tab)) + body + '</div>' };
   }
@@ -765,7 +767,10 @@
       '<button class="icon" data-act="progMove" data-v="1">' + I.right + '</button></div>' +
       '<div class="row wrap" style="margin-bottom:10px;gap:6px"><button class="chip' + (s === today ? ' on' : '') + '" data-act="progSet" data-v="' + today + '">Bugün</button><button class="chip' + (s === today + 1 ? ' on' : '') + '" data-act="progSet" data-v="' + (today + 1) + '">Yarın</button>' +
       '<span class="small muted grow right">' + h(gunAd(s)) + (holMap[s] ? ' · ' + h(holMap[s]) : '') + '</span></div>' +
+      (ui.paSon && ui.paSon.tarih === s ? '<div class="card pad paok"><div class="row" style="gap:8px"><span class="grow"><b>Gelen programdan alındı</b><br><span class="small muted">' + h(ui.paSon.ozet) + '</span></span>' +
+        '<button class="btn sm" data-act="paGeri">Geri al</button><button class="icon" data-act="paKapat" aria-label="Kapat">×</button></div></div>' : '') +
       (unassigned ? '<div class="issues"><b>' + unassigned + ' görevde personel atanmamış</b>Aşağıdaki listeden atayabilirsiniz.</div>' : '') +
+      '<button class="btn sm block" data-act="paAc" style="margin:0 0 10px">' + I.wa + 'Gelen programı al (diğer telefondan)</button>' +
       '<div class="card pad"><div class="prog">' + h(prog.text) + '</div><div class="btns" style="margin-top:12px"><button class="btn" data-act="copyProg">' + I.copy + 'Kopyala</button><button class="btn wa" data-act="shareProg" data-wa="1">' + I.wa + 'WhatsApp</button><button class="btn" data-act="shareProg">' + I.share + 'Paylaş</button></div>' +
       '<button class="btn block outlook" data-act="mailProg" style="margin-top:8px">' + I.mail + 'Outlook ile e-posta gönder</button></div>' +
       '<div class="sec-title">Görev atamaları (' + dayTasks.length + ')</div><div class="card">' + (dayTasks.length ? dayTasks.map(function (t) { return taskCard(t); }).join('') : emptyBox('Bu gün için takvim görevi yok')) + '</div>' +
@@ -774,6 +779,181 @@
       '<div class="note" style="margin:8px 4px">Ek konsültasyonlar Takip › Ek Konsültasyon’dan, saatli notlar Ajanda’dan (DURUM: PROGRAMA EKLE) programa yazılır.</div>';
     return html;
   }
+  /* ---------------- Gelen programı al (ikinci telefon) ----------------
+     Diğer telefondan WhatsApp'la gelen Çalışma Programı (ekran görüntüsü ya da kopyalanan metin) okunur;
+     personel atamaları, ek işler ve notlar bu telefondaki görevlerle eşleştirilir, onaydan sonra yazılır. */
+  function paAcSheet() {
+    var pano = !!(NB && NB.panoOku);
+    openSheet('<h3>Gelen programı al</h3><div class="sub">Diğer telefondan WhatsApp’la gelen Çalışma Programı okunur: personel atamaları, ek işler ve notlar bu telefona aktarılır. Kaydetmeden önce neyin değişeceği gösterilir.</div>' +
+      '<button class="btn pri block" data-act="paEkran">' + I.img + 'Ekran görüntülerini seç</button>' +
+      '<div class="note small" style="margin:6px 2px 12px">Mesaj uzunsa WhatsApp’ta önce “Devamını oku”ya dokunun. Başlıktan İYİ ÇALIŞMALAR’a kadar mesajın tamamını 2–3 ekran görüntüsüyle alın, hepsini birlikte seçin.</div>' +
+      (pano ? '<button class="btn block" data-act="paPano">' + I.copy + 'Kopyalanan mesajı al</button>' +
+        '<div class="note small" style="margin:6px 2px 12px">WhatsApp’ta mesajı basılı tutun › Kopyala; sonra buraya dönüp dokunun.</div>' : '') +
+      '<details class="paelle"' + (pano ? '' : ' open') + '><summary>Metni yapıştır</summary><textarea class="inp" id="paTxt" rows="6" placeholder="04.12.2026 (CUMA) ÇALIŞMA PROGRAMIMIZ …"></textarea>' +
+      '<div class="btns" style="margin-top:8px"><button type="button" class="btn pri" id="paOku">Oku</button></div></details>' +
+      '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button></div>');
+    $('#paOku').onclick = function () {
+      var t = $('#paTxt').value;
+      if (!t.trim()) { toast('Program metnini yapıştırın'); return; }
+      if (!PA.programMi(t)) { toast('Çalışma Programı başlığı bulunamadı (… ÇALIŞMA PROGRAMIMIZ)'); return; }
+      closeSheet(); paBaslat({ metin: t }, 'Yapıştırılan metin');
+    };
+  }
+  function paBaslat(kaynak, ad, ekUyari) {
+    var ok;
+    try { ok = PA.oku(state, kaynak); } catch (e) { console.error(e); toast('Program okunamadı: ' + e.message); return; }
+    if (!ok.coz.baslik && !ok.coz.bolumler.some(function (b) { return b.kim != null; }) && !ok.coz.tasima.length) {
+      toast(kaynak.goruntuler ? 'Ekran görüntüsünde Çalışma Programı bulunamadı' : 'Metinde Çalışma Programı bulunamadı');
+      return;
+    }
+    if (ekUyari) ok.uyari.unshift(ekUyari);
+    var tarih = ok.coz.tarih != null ? ok.coz.tarih : today + 1;
+    ui.pa = { kaynak: kaynak, ad: ad, okuma: ok, tarih: tarih, sec: {}, metin: {}, ayniGoster: false };
+    if (route()[0] === 'plan' && route()[1] === 'al') render(); else go('/plan/al');
+  }
+  function paSayac(o, sec) {
+    var n = 0, on = function (tur, r) { return PA.secili(sec, tur, r); };
+    o.atama.forEach(function (a) { if (!a.ayni && on('atama', a)) n++; });
+    o.ekler.forEach(function (e) { if (!e.ayni && on('ek', e)) n++; });
+    o.notlar.forEach(function (r) { if (r.durum !== 'var' && on('not', r)) n++; });
+    o.sil.forEach(function (r) { if (on('sil', r)) n++; });
+    o.eslesmeyen.forEach(function (r) { if (on('eslesmeyen', r)) n++; });
+    return n;
+  }
+  function paKisi(k) { return k ? h(k) : '<i>atanmamış</i>'; }
+  function paBil(r) { var k = r.yeni != null ? r.yeni : r.kim; return r.bilinmeyen ? '<div class="t2 msuyari">' + h(k) + ' bu telefonun personel listesinde yok</div>' : ''; }
+  function paCb(id, on, dis) { return '<input type="checkbox" data-act-change="paSec" data-k="' + h(id) + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>'; }
+  function scrPlanAl() {
+    var P = ui.pa, sayfa = function (html) { return { title: 'Gelen Programı Al', back: true, html: '<div class="page flush">' + groupSeg('planlama', '/plan/program') + html + '</div>' }; };
+    if (!P) return sayfa('<div class="card">' + emptyBox('Okunacak program yok', 'Diğer telefondan gelen Çalışma Programı’nın ekran görüntülerini seçin ya da mesajı kopyalayın.') + '</div><button class="btn pri block" data-act="paAc">' + I.wa + 'Gelen programı al</button>');
+    var o;
+    try { o = PA.oneri(state, D, pool, P.okuma.coz, P.tarih); } catch (e) { console.error(e); return sayfa('<div class="card pad"><b>Program eşleştirilemedi.</b><div class="small muted">' + h(e.message) + '</div></div>'); }
+    var sec = P.sec, on = function (tur, r) { return PA.secili(sec, tur, r); };
+    var deg = o.atama.filter(function (a) { return !a.ayni; }), ayn = o.atama.filter(function (a) { return a.ayni; });
+    var ekD = o.ekler.filter(function (e) { return !e.ayni; }), ekA = o.ekler.filter(function (e) { return e.ayni; });
+    var notD = o.notlar.filter(function (r) { return r.durum !== 'var'; }), notV = o.notlar.filter(function (r) { return r.durum === 'var'; });
+    var n = paSayac(o, sec), uy = P.okuma.uyari.slice();
+    if (!o.gorevSay) uy.push('Bu telefonda ' + DT.fmt(P.tarih) + ' için takvim görevi yok; program günü doğru mu?');
+    if (o.bilinmeyen && o.bilinmeyen.length) uy.push(o.bilinmeyen.join(', ') + ': bu telefonun personel listesinde yok. Bu kişiye giden satırlar işaretsiz; doğruysa işaretleyin (kişiyi Listeler’den ekleyebilirsiniz).');
+    var html = '<div class="card pad"><h2>' + h(dateLong(P.tarih)) + '</h2><div class="small muted">' + h(P.ad) + ' · bu telefonda o gün ' + o.gorevSay + ' görev. ' +
+      deg.length + ' atama değişecek' + (ayn.length ? ', ' + ayn.length + ' görev zaten aynı' : '') + (ekD.length ? ' · ' + ekD.length + ' ek iş' : '') + (notD.length ? ' · ' + notD.length + ' not' : '') +
+      '. İşaretini kaldırdığınız satır yazılmaz.</div>' +
+      '<div class="row msayr" style="margin-top:8px"><span class="small grow">Program günü</span><input type="date" class="inp" style="width:170px;flex:none" data-act-change="paTarih" value="' + DT.iso(P.tarih) + '"></div>' +
+      (uy.length ? '<div class="issues" style="margin:10px 0 0"><b>Kontrol edin</b>' + uy.map(h).join('<br>') + '</div>' : '') + '</div>';
+    if (deg.length || ayn.length) {
+      html += '<div class="sec-title">Personel atamaları (' + deg.length + ')</div><div class="card list">' + deg.map(function (a) {
+        return '<label class="item pa"><div class="t1"><span class="name">' + paCb(a.id, on('atama', a)) + h(a.ad) + '</span><span class="pillx p-top">değişir</span></div>' +
+          '<div class="t2">' + h(a.islem) + ': <span class="eski">' + paKisi(a.eski) + '</span> → <b>' + paKisi(a.yeni) + '</b></div>' +
+          (a.sabahaUyar ? '<div class="t2 muted">Akşam aşısı sabahki kişiye uyar</div>' : '') + paBil(a) + '</label>';
+      }).join('') + (!deg.length ? emptyBox('Değişecek atama yok', 'Gelen programdaki kişiler bu telefondakiyle aynı.') : '') + '</div>';
+      if (ayn.length) {
+        html += '<button class="btn ghost block" data-act="paAyni" style="margin:-2px 0 8px">' + (P.ayniGoster ? 'Aynı olan ' + ayn.length + ' görevi gizle' : 'Aynı olan ' + ayn.length + ' görevi göster') + '</button>';
+        if (P.ayniGoster) html += '<div class="card list">' + ayn.map(function (a) {
+          return '<div class="item pa ayni"><div class="t1"><span class="name">' + h(a.ad) + '</span><span class="pillx p-grey">aynı</span></div><div class="t2">' + h(a.islem) + ': ' + paKisi(a.yeni) + '</div></div>';
+        }).join('') + '</div>';
+      }
+    }
+    if (ekD.length || ekA.length) {
+      html += '<div class="sec-title">Ek görev ve ek konsültasyon (' + ekD.length + ')</div><div class="card list">' + ekD.concat(ekA).map(function (e) {
+        var yeni = e.tur === 'konsYeni' || e.tur === 'ekYeni';
+        return '<label class="item pa' + (e.ayni ? ' ayni' : '') + '"><div class="t1"><span class="name">' + paCb(e.id, !e.ayni && on('ek', e), e.ayni) + h(e.ad) + '</span><span class="pillx ' + (e.ayni ? 'p-grey">aynı' : yeni ? 'p-or">eklenecek' : 'p-top">değişir') + '</span></div>' +
+          '<div class="t2">' + h(e.islem) + ': ' + (yeni ? '<b>' + paKisi(e.yeni) + '</b>' : e.ayni ? paKisi(e.yeni) : '<span class="eski">' + paKisi(e.eski) + '</span> → <b>' + paKisi(e.yeni) + '</b>') + '</div>' +
+          (yeni ? '<div class="t2 muted">Bu telefonda yok; ' + (e.tur === 'konsYeni' ? 'ek konsültasyon' : 'ek görev') + ' olarak eklenir</div>' : '') + paBil(e) + '</label>';
+      }).join('') + '</div>';
+    }
+    if (notD.length || notV.length) {
+      html += '<div class="sec-title">Notlar (' + notD.length + ')</div><div class="card list">' + notD.map(function (r) {
+        var kisi = r.durum === 'kisi';
+        return '<div class="item pa"><label class="t1"><span class="name">' + paCb(r.id, on('not', r)) + (r.kim ? h(r.kim) : 'NOTLAR bölümü') + '</span><span class="pillx ' + (kisi ? 'p-top">kişi değişir' : 'p-or">yeni not') + '</span></label>' +
+          (kisi ? '<div class="t2">' + h(r.metin) + '</div><div class="t2">Bu telefonda var; kişi: <span class="eski">' + paKisi(r.mevcut.kim) + '</span> → <b>' + paKisi(r.kim) + '</b></div>'
+            : '<input class="inp pinp" data-act-change="paMetin" data-k="' + h(r.id) + '" value="' + h(P.metin[r.id] != null ? P.metin[r.id] : r.metin) + '">') + paBil(r) + (r.belirsiz ? '<div class="t2 msuyari">Kişi başlığından önce okundu; programa ait olmayabilir</div>' : '') + '</div>';
+      }).join('') + notV.map(function (r) {
+        return '<div class="item pa ayni"><div class="t1"><span class="name">' + (r.kim ? h(r.kim) : 'NOTLAR bölümü') + '</span><span class="pillx p-grey">zaten var</span></div><div class="t2">' + h(r.metin) + '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (o.sil.length) {
+      html += '<div class="sec-title">Silinecek eski notlar (' + o.sil.length + ')</div><div class="card list">' + o.sil.map(function (r) {
+        return '<label class="item pa"><div class="t1"><span class="name">' + paCb(r.id, on('sil', r)) + h(r.metin) + '</span><span class="pillx p-grey">sil</span></div><div class="t2 muted">Önceki aktarımdan kalmış; gelen programda yok</div></label>';
+      }).join('') + '</div>';
+    }
+    if (o.eslesmeyen.length) {
+      html += '<div class="sec-title">Eşleşmeyen satırlar (' + o.eslesmeyen.length + ')</div><div class="card list">' + o.eslesmeyen.map(function (r) {
+        return '<div class="item pa"><label class="t1"><span class="name">' + paCb(r.id, on('eslesmeyen', r)) + (r.kim ? h(r.kim) : 'Kişisiz') + '</span><span class="pillx p-or">not olarak ekle</span></label>' +
+          '<div class="t2 msuyari">' + h(r.neden) + '</div><input class="inp pinp" data-act-change="paMetin" data-k="' + h(r.id) + '" value="' + h(P.metin[r.id] != null ? P.metin[r.id] : r.satir) + '"></div>';
+      }).join('') + '</div>';
+    }
+    if (o.programdaYok.length) {
+      html += '<div class="sec-title">Gelen programda görünmeyen görevler (' + o.programdaYok.length + ')</div><div class="card list">' + o.programdaYok.map(function (g) {
+        return '<div class="item pa ayni"><div class="t1"><span class="name">' + h(g.ad) + '</span><span class="tiny">' + paKisi(g.kim) + '</span></div><div class="t2">' + h(g.islem) + '</div></div>';
+      }).join('') + '</div><div class="note" style="margin:-4px 6px 10px">Bu telefonda o gün olan ama okunan programda bulunamayan görevler; dokunulmaz. Ekran görüntüsü eksikse mesajın tamamını seçin.</div>';
+    }
+    html += '<details class="card pad msokunan"><summary>Okunan program</summary><pre>' + h(P.okuma.satirlar.map(function (s) { return s.t; }).join('\n')) + '</pre></details>';
+    html += '<div class="mswabar"><button class="btn" data-act="paIptal">Vazgeç</button><button class="btn pri grow" data-act="paUygula"' + (n ? '' : ' disabled') + '>' + (n ? 'Seçilen ' + n + ' değişikliği uygula' : 'Değişiklik yok') + '</button></div>';
+    return sayfa(html);
+  }
+  function paOzet(r) {
+    var p = [];
+    if (r.atama) p.push(r.atama + ' atama');
+    if (r.ek) p.push(r.ek + ' ek iş');
+    if (r.not) p.push(r.not + ' not');
+    if (r.notKisi) p.push(r.notKisi + ' notun kişisi');
+    if (r.sil) p.push(r.sil + ' eski not silindi');
+    return p.join(' · ') || 'değişiklik yok';
+  }
+  function paDegisim(el) {
+    var P = ui.pa, a = el.dataset.actChange;
+    if (a !== 'paSec' && a !== 'paMetin' && a !== 'paTarih') return false;
+    if (!P) return true;
+    if (a === 'paSec') {
+      P.sec[el.dataset.k] = el.checked;
+      var b = $('[data-act=paUygula]');
+      if (b) { var n = paSayac(PA.oneri(state, D, pool, P.okuma.coz, P.tarih), P.sec); b.textContent = n ? 'Seçilen ' + n + ' değişikliği uygula' : 'Değişiklik yok'; b.disabled = !n; }
+    } else if (a === 'paMetin') P.metin[el.dataset.k] = el.value;
+    else { var v = DT.fromIso(el.value); if (v != null && v !== P.tarih) { P.tarih = v; P.sec = {}; P.metin = {}; render(true); } }
+    return true;
+  }
+  var PA_ACT = {
+    paAc: function () { paAcSheet(); },
+    paEkran: function () {
+      closeSheet();
+      if (!(NB && NB.ocrSec)) { toast('Ekran görüntüsü okuma bu sürümde yok; uygulamayı güncelleyin'); return; }
+      ui.ocrHedef = { h: 'program', t: Date.now() };
+      try { NB.ocrSec(); } catch (e) { toast('Galeri açılamadı'); }
+    },
+    paPano: function () {
+      var t = '';
+      try { t = String(NB.panoOku() || ''); } catch (e) { t = ''; }
+      if (!t.trim()) { toast('Panoda metin yok: WhatsApp’ta mesajı basılı tutup Kopyala’ya dokunun'); return; }
+      if (!PA.programMi(t)) {
+        toast('Kopyalanan metin Çalışma Programı değil');
+        var ta = $('#paTxt'); if (ta) { ta.value = t; var dt = ta.closest('details'); if (dt) dt.open = true; }
+        return;
+      }
+      closeSheet(); paBaslat({ metin: t }, 'Kopyalanan mesaj');
+    },
+    paAyni: function () { if (ui.pa) { ui.pa.ayniGoster = !ui.pa.ayniGoster; render(true); } },
+    paIptal: function () { ui.pa = null; go('/plan/program', true); },
+    paUygula: function () {
+      var P = ui.pa; if (!P) return;
+      Array.prototype.forEach.call(view.querySelectorAll('[data-act-change=paMetin]'), function (el) { P.metin[el.dataset.k] = el.value; });
+      var o = PA.oneri(state, D, pool, P.okuma.coz, P.tarih);
+      if (!paSayac(o, P.sec)) { toast('Seçili değişiklik yok'); return; }
+      var r = PA.uygula(state, o, P.sec, P.metin), oz = paOzet(r);
+      ui.paSon = { geri: r.geri, tarih: P.tarih, ozet: oz };
+      ui.pa = null; ui.progDate = P.tarih;
+      save(); recompute();
+      toast('Program alındı: ' + oz);
+      ui.scroll['#/plan/program'] = 0;
+      go('/plan/program', true);
+    },
+    paGeri: function () {
+      var s = ui.paSon; if (!s) return;
+      confirmSheet('Geri al', 'Gelen programdan yazılanlar (' + s.ozet + ') geri alınacak; atamalar ve notlar önceki hâline döner.', 'Geri al', false, function () {
+        PA.geriAl(state, s.geri); ui.paSon = null; commit(); toast('Geri alındı');
+      });
+    },
+    paKapat: function () { ui.paSon = null; render(true); }
+  };
   function alertRow(a) {
     var x = a.x, d = x.d;
     return '<div class="trow" data-act="donor" data-id="' + h(d.id) + '"><div class="h"><span class="name">' + h(d.ad) + '</span><span class="pillx ' + (a.onem === 1 ? 'p-red' : 'p-or') + '">' + (a.onem === 1 ? 'YÜKSEK' : 'ORTA') + '</span></div>' +
@@ -1185,6 +1365,7 @@
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış; kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
+    ['Gelen programı al (2. telefon)', 'Programı diğer telefon hazırlıyorsa: Çalışma Programı › “Gelen programı al”. WhatsApp’ta gelen program mesajının ekran görüntülerini seçin (mesaj uzunsa önce “Devamını oku”ya dokunun; başlıktan İYİ ÇALIŞMALAR’a kadar 2–3 görüntü, hepsini birlikte) ya da mesajı basılı tutup Kopyala’ya dokunun, sonra “Kopyalanan mesajı al”. Galeriden program görüntüsünü Paylaş › Donör Takip ile göndermek de olur. Personel atamaları, ek görev ve ek konsültasyonlar ve notlar bu telefondaki görevlerle eşleştirilir; neyin değişeceği gösterilir, yalnız işaretli satırlar yazılır. Bu telefonda olmayan donörler ve personel listesinde olmayan kişiler ayrıca gösterilir (işaretsiz gelir). Aynı programı yeniden alırsanız yalnız farklar gelir; önceki aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Uyguladıktan sonra “Geri al” ile önceki hâle dönülür. Ekran görüntüsü telefonda okunur, hiçbir yere gönderilmez.'],
     ['Haftalık Program', 'Haftanın 7 günü alt alta, her günün görevleri ve atanmış personel. Görevlere buradan da kişi atanabilir.'],
     ['Ajanda', 'Her gün 08:00–18:00 saatleri ve serbest satır. Programa girmesini istediğiniz notta DURUM: PROGRAMA EKLE seçin; personel seçerseniz onun altına, seçmezseniz NOTLAR başlığı altına yazılır.'],
     ['Görev Listesi', 'Geri sayım uyarıları: aşı başlangıcı, sağlık kontrolü, toplama ve ürün taşıma. İKAMETİ’nde “Ankara” yazmayanlarda 10 gün (YÜKSEK), yazanlarda 5 gün (ORTA) önceden; ürün taşımada şehir dışı 10, Ankara içi 5 gün önceden.'],
@@ -2685,7 +2866,7 @@
     msExcelSec: function () { pickFile('mesai'); },
     msWaSec: function () { pickFile('mesaiWa'); },
     msEkranSec: function () {
-      if (NB && NB.ocrSec) { try { NB.ocrSec(); } catch (e) { toast('Galeri açılamadı'); } return; }
+      if (NB && NB.ocrSec) { ui.ocrHedef = { h: 'mesai', t: Date.now() }; try { NB.ocrSec(); } catch (e) { toast('Galeri açılamadı'); } return; }
       toast('Ekran görüntüsü okuma bu sürümde yok; uygulamayı güncelleyin');
     },
     msHaritaSil: function (el) { var m = MS.hazirla(state); delete m.harita[el.dataset.k]; save(); render(true); toast('Eşleştirme kaldırıldı'); },
@@ -3136,9 +3317,16 @@
     busy(false);
     var G = null;
     try { G = JSON.parse(json); } catch (e) { G = null; }
+    var hedef = ui.ocrHedef && Date.now() - ui.ocrHedef.t < 15 * 60000 ? ui.ocrHedef.h : null;
+    ui.ocrHedef = null;
     if (!G || !G.length) { toast('Ekran görüntüsü okunamadı'); return; }
     var iyi = G.filter(function (g) { return !g.hata; });
     if (!iyi.length) { toast('Okunamadı: ' + S(G[0].hata).slice(0, 120)); return; }
+    // Çalışma Programı ekran görüntüsü (gelen programı al): düğmeden seçildiyse ya da paylaşılan görüntüde program başlığı varsa
+    if (hedef === 'program' || (!hedef && window.PA && PA.ekranProgramMi(iyi))) {
+      paBaslat({ goruntuler: iyi }, iyi.length > 1 ? iyi.length + ' ekran görüntüsü' : 'Ekran görüntüsü', iyi.length < G.length ? (G.length - iyi.length) + ' görüntü okunamadı' : null);
+      return;
+    }
     MS.hazirla(state);
     ui.msWa = { kaynak: 'ekran', goruntuler: G, ad: G.length > 1 ? G.length + ' ekran görüntüsü' : 'Ekran görüntüsü', harita: {}, sec: {}, tarih: {} };
     if (route()[0] === 'mesai' && route()[1] === 'wa') render(); else go('/mesai/wa');
@@ -3691,6 +3879,7 @@
     }
   };
   Object.assign(ACT, MS_ACT);
+  Object.assign(ACT, PA_ACT);
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el) return;
@@ -3714,6 +3903,7 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.ms) { msAlanDegisti(el, 'change'); return; }
+    if (el.dataset && el.dataset.actChange && paDegisim(el)) return;
     if (el.dataset && el.dataset.actChange && msDegisim(el)) return;
     if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra') {
       var v = el.type === 'checkbox' ? el.checked : el.value;
