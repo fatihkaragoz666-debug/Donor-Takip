@@ -258,44 +258,104 @@
     return chg;
   }
 
-  // Haftalık Program: K sütunundaki personel seçimleri (ad + görünmez görev kodu)
-  var ZW0 = '​', ZW1 = '‌';
+  // Haftalık Program: personel seçimleri
+  // Uygulamadaki seçimler sayfanın altındaki gizli listeye (AA: görev kodu, AB: ad) yazılır; Haf_SecP / Haf_SecAd bu listeyi de
+  // kapsar. Excel hangi haftayı gösterirse göstersin seçim kendi görevinde (PROGRAMDA sütununda) görünür, satıra bağlı kalmaz.
+  // PERSONEL ▼ (K) hücreleri boş kalır; Excel'de elle yapılan seçim (ad + görünmez kod) listeden önce gelir.
+  var ZW0 = '\u200b', ZW1 = '\u200c';
   function zwCode(P) { var b = ('0000000000000000' + P.toString(2)).slice(-16); return b.replace(/0/g, ZW0).replace(/1/g, ZW1); }
   T.zwCode = zwCode;
+  var HAS = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  // Listeye girecek seçimler: [{p: görev kodu (donör sırası*12 + görev), ad}] — yalnızca var olan görevler; yurt dışı taşıma hariç.
+  // Geçmişte 8 hafta (kapatılmamış haftalar varsa en çok 26 hafta) geriye kadar; ileri tarihler sınırsız.
+  function secimListesi(ctx) {
+    var ov = ctx.state.overrides || {}, ws = DT.weekStart(ctx.today), kes = ctx.state.kapanis && ctx.state.kapanis.kesim;
+    var lo = ws - 56; if (typeof kes === 'number' && kes < lo) lo = Math.max(kes, ws - 182);
+    var gorev = {}; ctx.pool.forEach(function (t) { gorev[t.i + '|' + t.slot] = t; });
+    var out = [];
+    ctx.D.forEach(function (x) {
+      for (var s = 1; s <= 12; s++) {
+        var k = x.d.id + '|' + s; if (!HAS(ov, k)) continue;
+        var t = gorev[x.i + '|' + s]; if (!t || t.date < lo || (s === 7 && t.yd)) continue;
+        out.push({ p: x.i * 12 + s, ad: S(ov[k]).trim() });
+      }
+    });
+    return out.sort(function (a, b) { return a.p - b.p; });
+  }
+  T._secimListesi = secimListesi;
   function areaHaftalikProgram(xml, ctx) {
-    var cur = X.parseSheet(xml, ctx.sst, { maxCol: 11, maxRow: 400 }), chg = new Changes(cur);
+    var cur = X.parseSheet(xml, ctx.sst, { maxCol: 28 }), chg = new Changes(cur);
     var ws = DT.weekStart(ctx.today);
     // Haftanın görüntülenen başlangıcı (I2): güncel haftaya alınır
     if (cur[2] && cur[2][9] && !cur[2][9].f) chg.set(2, 9, num(ws));
-    var anchors = {}, rows = rowNums(cur), n = 0;
+    var anchors = {}, rows = rowNums(cur), n = 0, gorevSatiri = {};
     rows.forEach(function (r) {
       var a = cur[r][1]; if (!a || !a.f) return;
       var f = rawFormula(xml, 'A' + r) || '', m = /^Hafta_Bas\+(\d+)$/.exec(f.trim());
       if (m) anchors[r] = +m[1];
     });
-    // Excel'deki sıra: o günün görevleri (akşam aşıları dahil, yurt dışı taşıma hariç) anahtar sırasıyla;
-    // I3'te personel seçiliyse yalnızca onun görevleri
-    var hafPers = cur[3] && cur[3][9] && !cur[3][9].f ? S(cur[3][9].v).trim() : '';
-    var ov = ctx.state.overrides || {}, cache = {};
-    var dayTasks = function (date) {
-      if (!cache[date]) cache[date] = ctx.pool.filter(function (t) { return t.date === date && !(t.slot === 7 && t.yd) && (!hafPers || DT.eqi(t.pers, hafPers)); });
-      return cache[date];
-    };
     rows.forEach(function (r) {
       var a = cur[r][1]; if (!a || !a.f) return;
       var f = rawFormula(xml, 'A' + r) || '';
       var m = /MATCH\(INT\(\$A\$(\d+)\)&amp;"\|(\d+)"/.exec(f) || /MATCH\(INT\(\$A\$(\d+)\)&"\|(\d+)"/.exec(f);
-      if (!m || !(+m[1] in anchors)) return;
-      var date = ws + anchors[+m[1]], t = dayTasks(date)[+m[2] - 1], sp = E;
-      if (t) {
-        var x = ctx.D[t.i], key = x.d.id + '|' + t.slot;
-        if (Object.prototype.hasOwnProperty.call(ov, key) && S(ov[key]).trim()) { sp = txt(S(ov[key]).trim() + zwCode(t.i * 12 + t.slot)); n++; }
-      }
-      chg.set(r, 11, sp);
+      if (m && (+m[1] in anchors)) gorevSatiri[r] = { date: ws + anchors[+m[1]], sira: +m[2] };
     });
+    if (ctx.depoAd) {
+      Object.keys(gorevSatiri).forEach(function (r) { chg.set(+r, 11, E); });
+      // Sayfanın üstündeki açıklama satırı (C4) yeni işleyişe göre
+      if (cur[4] && cur[4][3] && !cur[4][3].f && /^PERSONEL/.test(S(cur[4][3].v).trim())) {
+        chg.set(4, 3, txt("PROGRAMDA: programa giden kişi (koyu yeşil = seçilmiş). Uygulamadaki seçimler göreve bağlıdır; hafta değişince kendi görevinde kalır. " +
+          "PERSONEL ▼: Excel'de değiştirmek için açılır listeden seçin (boş = uygulamadaki seçim ya da Donör Kayıt'taki personel). " +
+          "Turuncu = kutuda başka bir gelecek görevin seçimi saklı, üzerine seçerseniz o silinir · gri = eski seçim."));
+      }
+      // Şablonun son satırı (önceki gizli liste hariç); liste bir boş satır sonra başlar
+      var last = 0;
+      rows.forEach(function (r) { var row = cur[r]; for (var c in row) if ((+c !== 27 && +c !== 28) || row[c].f) { last = Math.max(last, r); break; } });
+      var list = secimListesi(ctx), bas = last + 2, want = {};
+      list.forEach(function (e, j) { want[bas + j] = e; if (e.ad) n++; });
+      rows.forEach(function (r) {
+        if (r <= last || want[r]) return;
+        [27, 28].forEach(function (c) { if (cur[r][c] && !cur[r][c].f) chg.set(r, c, E); });
+      });
+      Object.keys(want).forEach(function (r) { chg.set(+r, 27, num(want[r].p)); chg.set(+r, 28, want[r].ad ? txt(want[r].ad) : E); });
+      var son = list.length ? bas + list.length - 1 : 0;
+      ctx.depo = { bas: bas, son: son, n: list.length, adSon: Math.max(last, son) };
+      chg.post = function (x) { return programCF(x, son ? '$AA$' + bas + ':$AA$' + son : ''); };
+    } else {
+      // Eski şablon (gizli liste adları yok): bu haftanın seçimleri K hücrelerine yazılır
+      var ov = ctx.state.overrides || {}, cache = {};
+      var hafPers = cur[3] && cur[3][9] && !cur[3][9].f ? S(cur[3][9].v).trim() : '';
+      var dayTasks = function (date) {
+        if (!cache[date]) cache[date] = ctx.pool.filter(function (t) { return t.date === date && !(t.slot === 7 && t.yd) && (!hafPers || DT.eqi(t.pers, hafPers)); });
+        return cache[date];
+      };
+      Object.keys(gorevSatiri).forEach(function (r) {
+        var g = gorevSatiri[r], t = dayTasks(g.date)[g.sira - 1], sp = E;
+        if (t) {
+          var x = ctx.D[t.i], key = x.d.id + '|' + t.slot;
+          if (HAS(ov, key) && S(ov[key]).trim()) { sp = txt(S(ov[key]).trim() + zwCode(t.i * 12 + t.slot)); n++; }
+        }
+        chg.set(+r, 11, sp);
+      });
+    }
     ctx.report.personel = n;
     return chg;
   }
+  // PROGRAMDA (L) sütunu: listede seçimi olan görev de koyu yeşil görünür (Excel'deki seçim gibi)
+  var CF_L = /OR\(AND\(\$AA(\d+)&lt;&gt;(""|&quot;&quot;),\$AA\1=\$A\1\),AND\(\$A\1&lt;&gt;(?:""|&quot;&quot;),COUNTIF\([^)]*\)&gt;0\)\)|AND\(\$AA(\d+)&lt;&gt;(""|&quot;&quot;),\$AA\3=\$A\3\)/g;
+  function programCF(x, rng) {
+    return x.replace(CF_L, function (all, r1, q1, r2, q2) {
+      var r = r1 || r2, q = q1 || q2, base = 'AND($AA' + r + '&lt;&gt;' + q + ',$AA' + r + '=$A' + r + ')';
+      return rng ? 'OR(' + base + ',AND($A' + r + '&lt;&gt;' + q + ',COUNTIF(' + rng + ',$A' + r + ')&gt;0))' : base;
+    });
+  }
+  T._programCF = programCF;
+  // Çalışma kitabındaki ad (definedName) aralığının son satırı
+  function adSonu(wb, ad, son) {
+    var re = new RegExp('(<definedName\\b[^>]*\\bname="' + ad + '"[^>]*>)([^<]*)(</definedName>)');
+    return wb.replace(re, function (all, a, body, z) { return a + body.replace(/\$(\d+)\s*$/, function () { return '$' + son; }) + z; });
+  }
+  T._adSonu = adSonu;
 
   function areaRows(xml, ctx, o) {
     // o: {minCol, maxCol, r1, r2, list, row(item) → {col: spec}}
@@ -382,6 +442,113 @@
     return chg;
   }
 
+  /* ---------------- şablonun formül düzeltmeleri (bir kez) ----------------
+   * Aşı günleri toplamadan önceki günlerdir (en çok 4): toplama gününe ya da sonrasına düşen aşı görevi oluşmaz
+   * (ONKOLOJİ + 20 kg ve altı → aşı toplamadan 3 gün önce başlar ve 3 gün sürer). Uygulamadaki hesapla aynı.
+   *  · Hesap C (görev tarihi, aşı 1.–4. gün sabah ve akşam): J+n ≥ toplama ise boş
+   *  · Hesap Y (Aşı Takip durumu): son aşı günü = en küçük(J+3, toplama−1)
+   *  · Aşı Takip: toplamaya ya da sonrasına düşen aşı kutusu boş; "(son gün)" son aşı gününde
+   * Hesap sayfası çok büyük (~200 MB açık) olduğu için parça parça açılıp yazılır. Düzeltmeler tekrar uygulanmaz.
+   */
+  T.YAMA = 1;
+  var CRCT = (function () { var t = new Int32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+  function crcUp(c, u8) { for (var i = 0; i < u8.length; i++) c = CRCT[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return c; }
+  var DK = "'Donör Kayıt'";
+  function refAd(sh) { return sh.replace(/&#x([0-9a-f]+);/gi, function (q, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/&#(\d+);/g, function (q, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, '&'); }
+  var RE_HC = /(<c r="C\d+"[^>]*><f(?:\s[^>]*)?>)([^<]*?),(""|&quot;&quot;),('[^'<]*')!J(\d+)\+([0-3])\)\)(<\/f>)/g;
+  var RE_HY = /TODAY\(\)&lt;=U(\d+)\+3,2,IF\(AND\(ISNUMBER\(('[^'<]*')!K(\d+)\)/g;
+  function fixHesap(s, rep) {
+    s = s.replace(RE_HC, function (all, a, body, q, sh, r, n, z) {
+      if (refAd(sh) !== DK) return all;
+      rep.gorev++;
+      var J = sh + '!J' + r + '+' + n, K = sh + '!K' + r;
+      return a + body + ',' + q + ',IF(AND(ISNUMBER(' + K + '),INT(' + sh + '!J' + r + ')+' + n + '&gt;=INT(' + K + ')),' + q + ',' + J + ')))' + z;
+    });
+    return s.replace(RE_HY, function (all, u, sh, k) {
+      if (refAd(sh) !== DK) return all;
+      rep.durum++;
+      var K = sh + '!K' + k;
+      return 'TODAY()&lt;=IF(ISNUMBER(' + K + '),MIN(U' + u + '+3,INT(' + K + ')-1),U' + u + '+3),2,IF(AND(ISNUMBER(' + K + ')';
+    });
+  }
+  var RE_AK = /<f>IF\(\$A(\d+)=(""|&quot;&quot;),(""|&quot;&quot;),INDEX\(Asi_Bas,\$A\1\)\+([0-3])\)<\/f>/g;
+  var RE_AS = /IF\(TODAY\(\)-INDEX\(Asi_Bas,\$A(\d+)\)=3,/g;
+  function fixAsiTakip(s, rep) {
+    s = s.replace(RE_AK, function (all, r, q, q2, n) {
+      rep.kutu++;
+      var B = 'INDEX(Asi_Bas,$A' + r + ')', T0 = 'INDEX(Don_Toplama,$A' + r + ')';
+      return '<f>IF($A' + r + '=' + q + ',' + q + ',IF(AND(ISNUMBER(' + T0 + '),' + B + '+' + n + '&gt;=INT(' + T0 + ')),' + q + ',' + B + '+' + n + '))</f>';
+    });
+    return s.replace(RE_AS, function (all, r) {
+      rep.songun++;
+      var B = 'INDEX(Asi_Bas,$A' + r + ')', T0 = 'INDEX(Don_Toplama,$A' + r + ')';
+      return 'IF(TODAY()=IF(ISNUMBER(' + T0 + '),MIN(' + B + '+3,INT(' + T0 + ')-1),' + B + '+3),';
+    });
+  }
+  T._fixHesap = fixHesap; T._fixAsiTakip = fixAsiTakip;
+  // Büyük bir sayfayı parça parça açar, düzeltir ve yeniden sıkıştırır (hücre sonlarından bölünür; formül bölünmez)
+  function streamPatch(e, fix, onProg) {
+    var src = new Blob([e.data]).stream();
+    if (e.method !== 0) src = src.pipeThrough(new DecompressionStream('deflate-raw'));
+    var cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter(), out = [], olen = 0, crc = -1, usize = 0, total = e.usize || 1, lastP = -1;
+    var cr = cs.readable.getReader();
+    var collect = (function pump() { return cr.read().then(function (q) { if (q.done) return; out.push(q.value); olen += q.value.length; return pump(); }); })();
+    var td = new TextDecoder('utf-8'), te = new TextEncoder(), pend = '', rd = src.getReader();
+    var push = function (str) {
+      if (!str) return Promise.resolve();
+      var b = te.encode(str); crc = crcUp(crc, b); usize += b.length;
+      var p = Math.floor(usize * 100 / total); if (onProg && p !== lastP) { lastP = p; onProg(Math.min(99, p)); }
+      return w.write(b);
+    };
+    var loop = function () {
+      return rd.read().then(function (q) {
+        if (q.done) { pend += td.decode(); var rest = pend; pend = ''; return push(fix(rest)).then(function () { return w.close(); }); }
+        pend += td.decode(q.value, { stream: true });
+        if (pend.length > 1048576) {
+          var cut = pend.lastIndexOf('</c>');
+          if (cut > 0) { var head = pend.slice(0, cut + 4); pend = pend.slice(cut + 4); return push(fix(head)).then(loop); }
+        }
+        return loop();
+      });
+    };
+    return loop().then(function () { return collect; }).then(function () {
+      var z = new Uint8Array(olen), o = 0;
+      out.forEach(function (c) { z.set(c, o); o += c.length; });
+      e.method = 8; e.data = z; e.crc = (crc ^ -1) >>> 0; e.usize = usize;
+    });
+  }
+  function sheetMap(wb, relsXml) {
+    var rels = {}, m, re = /<Relationship\s([^>]*?)\/?>/g, sheets = {};
+    while ((m = re.exec(relsXml))) rels[attrOf(m[1], 'Id')] = attrOf(m[1], 'Target');
+    var re2 = /<sheet\s([^>]*?)\/?>/g;
+    while ((m = re2.exec(wb))) {
+      var tg = S(rels[attrOf(m[1], 'r:id')]).replace(/^\//, '');
+      if (tg.indexOf('xl/') !== 0) tg = 'xl/' + tg;
+      var nm = attrOf(m[1], 'name'); nm = nm ? refAd(nm) : nm;
+      sheets[nm] = tg;
+    }
+    return sheets;
+  }
+  // tpl: şablon (ArrayBuffer) → { bytes: düzeltilmiş şablon, rep } · tarayıcı akış sıkıştırmasını desteklemiyorsa null
+  T.yamala = function (tpl, onProg) {
+    if (typeof DecompressionStream === 'undefined' || typeof CompressionStream === 'undefined') return Promise.resolve(null);
+    try { new DecompressionStream('deflate-raw'); new CompressionStream('deflate-raw'); } catch (err) { return Promise.resolve(null); }
+    var u8 = new Uint8Array(tpl), list = readEntries(u8), byName = {};
+    list.forEach(function (e) { byName[e.name] = e; });
+    if (!byName['xl/workbook.xml'] || !byName['xl/_rels/workbook.xml.rels']) return Promise.reject(new Error('Şablon okunamadı.'));
+    var rep = { gorev: 0, durum: 0, kutu: 0, songun: 0 };
+    return Promise.all([entryText(byName['xl/workbook.xml']), entryText(byName['xl/_rels/workbook.xml.rels'])]).then(function (r) {
+      var sheets = sheetMap(r[0], r[1]), eh = byName[sheets['Hesap']], ea = byName[sheets['Aşı Takip']];
+      var donTop = /<definedName\b[^>]*\bname="Don_Toplama"/.test(r[0]);
+      var p = Promise.resolve();
+      if (eh) p = p.then(function () { return streamPatch(eh, function (x) { return fixHesap(x, rep); }, onProg); });
+      if (ea && donTop) p = p.then(function () {
+        return entryText(ea).then(function (x) { var y = fixAsiTakip(x, rep); if (y !== x) return setText(ea, y); });
+      });
+      return p.then(function () { return { bytes: writeZip(list), rep: rep }; });
+    });
+  };
+
   /* ---------------- ana işlem ---------------- */
   // tpl: ArrayBuffer (şablon .xlsx) · state, D, pool: uygulamanın verisi · today: Excel tarih sayısı
   // onStep(ad, sıra, toplam, açık boyut): her sayfaya başlarken (ilerleme ve gönderim bilgisi için)
@@ -405,6 +572,9 @@
         if (!sheets['Donör Kayıt']) throw new Error("Şablonda 'Donör Kayıt' sayfası yok.");
         if (r[2]) { var sr = /<si>([\s\S]*?)<\/si>|<si\s*\/>/g, q; while ((q = sr.exec(r[2]))) ctx.sst.push(q[1] ? q[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&') : ''); }
         ctx.wb = wb;
+        // Haftalık Program seçim adları (gizli seçim listesi bunlara eklenir)
+        ctx.depoAd = /<definedName\b[^>]*\bname="Haf_SecP"[^>]*>[^<]*\$AA\$\d+\s*<\/definedName>/.test(wb) &&
+          /<definedName\b[^>]*\bname="Haf_SecAd"[^>]*>[^<]*\$AB\$\d+\s*<\/definedName>/.test(wb);
         var st = state, gun = function (t) { return t != null ? DT.gun(t) : ''; };
         var jobs = [
           ['Donör Kayıt', areaDonorKayit],
@@ -441,9 +611,12 @@
             if (onStep) onStep(job[0], ji, jobs.length, e.usize);
             return entryText(e).then(function (xml) {
               var chg = job[1](xml, ctx);
-              if (!chg || !chg.n) return;
+              if (!chg || (!chg.n && !chg.post)) return;
               ctx.report[job[0]] = chg.n;
-              return setText(e, patchSheet(xml, chg, job[2]));
+              var out = patchSheet(xml, chg, job[2]);
+              if (chg.post) out = chg.post(out);
+              if (out === xml) return;
+              return setText(e, out);
             });
           });
         }, Promise.resolve());
@@ -452,6 +625,7 @@
         // Excel açılışta yeniden hesaplasın; hesap zinciri (varsa) atılır
         var jobs = [];
         var wbE = byName['xl/workbook.xml'], wb = ctx.wb, wb2 = wb;
+        if (ctx.depo) { wb2 = adSonu(wb2, 'Haf_SecP', ctx.depo.adSon); wb2 = adSonu(wb2, 'Haf_SecAd', ctx.depo.adSon); }
         if (/<calcPr\b/.test(wb2)) { if (!/fullCalcOnLoad=/.test(wb2)) wb2 = wb2.replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"'); }
         else wb2 = /<\/definedNames>/.test(wb2) ? wb2.replace('</definedNames>', '</definedNames><calcPr fullCalcOnLoad="1"/>') : wb2.replace('</sheets>', '</sheets><calcPr fullCalcOnLoad="1"/>');
         if (wb2 !== wb) jobs.push(setText(wbE, wb2));

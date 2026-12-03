@@ -146,6 +146,8 @@
     else if (d.top == null) x.asi = null;
     else if (x.kem) { x.asi = null; x.asiYok = true; }
     else x.asi = d.top - ((x.onk && x.kg != null && x.kg <= 20) ? 3 : 4);
+    // Aşı günleri: toplamadan önceki günler, en çok 4 (toplama günü aşı yazılmaz; ONKOLOJİ + 20 kg ve altı → 3 gün)
+    x.asiGun = x.asi == null ? 0 : d.top == null ? 4 : Math.max(0, Math.min(4, d.top - x.asi));
     x.sonIzlem = d.sonIzlemManual != null ? d.sonIzlemManual : (d.top != null ? d.top + 20 : null);
 
     var ik = S(d.ikamet);
@@ -258,7 +260,7 @@
       }
       if (d.sk != null) T(1, d.sk, 'SAĞLIK KONTROLÜ', 1, 0, 4);
       if (x.asi != null && !x.kem) {
-        for (var n = 0; n < 4; n++) T(2 + n, x.asi + n, 'AŞI (' + (n + 1) + '. gün)' + (x.sabahAksam ? ' · SABAH' : ''), 2, 0, 5, { gun: n + 1 });
+        for (var n = 0; n < x.asiGun; n++) T(2 + n, x.asi + n, 'AŞI (' + (n + 1) + '. gün)' + (x.sabahAksam ? ' · SABAH' : ''), 2, 0, 5, { gun: n + 1 });
       }
       if (d.top != null) {
         T(6, d.top, 'TOPLAMA', 3, 0, x.kem ? 1 : 2);
@@ -266,7 +268,7 @@
         if (x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) T(8, d.top - 1, 'HASTANE YATIŞ', 3, 2, 3);
       }
       if (x.sabahAksam && x.asi != null && !x.kem) {
-        for (var m = 0; m < 4; m++) T(9 + m, x.asi + m, 'AŞI (' + (m + 1) + '. gün) · AKŞAM', 2, 1, 5, { aksam: true, gun: m + 1 });
+        for (var m = 0; m < x.asiGun; m++) T(9 + m, x.asi + m, 'AŞI (' + (m + 1) + '. gün) · AKŞAM', 2, 1, 5, { aksam: true, gun: m + 1 });
       }
     });
     tasks.sort(function (a, b) { return a.key - b.key; });
@@ -353,17 +355,17 @@
     var r = [];
     D.forEach(function (x) {
       var d = x.d; if (x.stopped || x.asi == null || x.kem) return;
-      var U = x.asi;
+      var U = x.asi, son = U + x.asiGun - 1;   // son aşı günü (toplamadan önceki gün; en çok 4. gün)
       if (!pf(x.pers[2], f)) return;
       if (today > U + 3 && (d.top == null || today > d.top)) return;
       var w = (today < U ? U - today : today > U + 3 ? today - U - 3 : 0) * 1e5 + (today > U + 3 ? 50000 : 0) + x.idx;
-      var durum = today < U ? 1 : today <= U + 3 ? 2 : (d.top != null && today <= d.top) ? 3 : 4;
+      var durum = today < U ? 1 : today <= son ? 2 : (d.top != null && today <= d.top) ? 3 : 4;
       var txt;
       if (durum === 1) txt = U - today === 1 ? 'Yarın başlıyor' : (U - today) + ' gün sonra başlıyor';
-      else if (durum === 2) txt = 'AŞIDA · ' + (today - U + 1) + '. gün' + (today - U === 3 ? ' (son gün)' : '');
+      else if (durum === 2) txt = 'AŞIDA · ' + (today - U + 1) + '. gün' + (today === son ? ' (son gün)' : '');
       else if (durum === 3) txt = d.top === today ? 'Bugün toplama' : 'Aşı bitti · toplama ' + (d.top - today) + ' gün sonra';
       else txt = 'Tamamlandı';
-      r.push({ x: x, bas: U, durum: durum, text: txt, key: w, pers: x.pers[2] });
+      r.push({ x: x, bas: U, gun: x.asiGun, durum: durum, text: txt, key: w, pers: x.pers[2] });
     });
     return r.sort(byKey);
   };

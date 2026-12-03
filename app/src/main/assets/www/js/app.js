@@ -438,7 +438,7 @@
     var tl = [];
     if (d.sk != null) tl.push([d.sk, 'Sağlık kontrolü', 'sk']);
     if (x.asiYok) tl.push([null, 'Aşı yok', 'asi']);
-    else if (x.asi != null) tl.push([x.asi, 'Aşı başlangıcı (1.–4. gün: ' + DT.fmtShort(x.asi) + ' – ' + DT.fmtShort(x.asi + 3) + ')' + (d.asiManual != null ? ' · elle' : ''), 'asi']);
+    else if (x.asi != null) tl.push([x.asi, 'Aşı başlangıcı (' + (x.asiGun > 1 ? '1.–' + x.asiGun + '. gün: ' + DT.fmtShort(x.asi) + ' – ' + DT.fmtShort(x.asi + x.asiGun - 1) : x.asiGun === 1 ? '1 gün: ' + DT.fmtShort(x.asi) : 'toplamadan önce aşı günü yok') + ')' + (d.asiManual != null ? ' · elle' : ''), 'asi']);
     if (d.top != null && x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) tl.push([d.top - 1, 'Hastane yatış', 'yat']);
     if (d.top != null) tl.push([d.top, 'Toplama' + (S(d.bolge) ? ' → ' + (x.yd === 1 ? 'yurt dışı' : x.baslik) : ''), 'top']);
     if (x.sonIzlem != null) tl.push([x.sonIzlem, 'Son izlem' + (d.sonIzlemManual != null ? ' · elle' : ''), 'sk']);
@@ -664,7 +664,8 @@
     var d = readForm(form, base);
     var x = DT.derive({ lists: state.lists, donors: [d] }, today)[0];
     var a = $('#asiCalc'), s = $('#sonCalc'), b = $('#bolgeCalc');
-    if (a) a.textContent = x.asiYok ? 'Aşı yapılmaz' : x.asi != null ? 'Aşı: ' + DT.fmt(x.asi) + ' – ' + DT.fmt(x.asi + 3) + ' (' + (d.top != null && d.asiManual == null ? (d.top - x.asi) + ' gün önce' : 'elle') + ')' : 'Toplama tarihi girilince hesaplanır';
+    if (a) a.textContent = x.asiYok ? 'Aşı yapılmaz' : x.asi != null ? (x.asiGun ? 'Aşı: ' + DT.fmt(x.asi) + (x.asiGun > 1 ? ' – ' + DT.fmt(x.asi + x.asiGun - 1) : '') + ' · ' + x.asiGun + ' gün' : 'Aşı: ' + DT.fmt(x.asi) + ' · toplamadan önce aşı günü yok') +
+      ' (' + (d.top != null && d.asiManual == null ? (d.top - x.asi) + ' gün önce' : 'elle') + ')' : 'Toplama tarihi girilince hesaplanır';
     if (s) s.textContent = x.sonIzlem != null ? 'Son izlem: ' + DT.fmt(x.sonIzlem) : 'Toplama tarihi girilince hesaplanır';
     if (b) b.textContent = !S(d.bolge) ? 'Programda ürün taşıma satırı için gerekli' : x.yd === 1 ? 'Yurt dışı · ürünü personel taşımaz' : 'Şehir: ' + x.sehir + ' · Programda: ' + S(d.hastane || 'HASTANE') + '-' + x.baslik;
   }
@@ -866,7 +867,7 @@
       head += ' · ' + rows.filter(function (r) { return r.durum === 2; }).length + ' aşıda · ' + rows.filter(function (r) { return r.durum === 1; }).length + ' başlayacak · ' + rows.filter(function (r) { return r.durum === 3; }).length + ' toplama bekliyor';
       body = rows.map(function (r) {
         var x = r.x, days = '';
-        for (var k = 0; k < 4; k++) { var s = r.bas + k; days += '<span class="' + (s < t ? 'done' : s === t ? 'now' : '') + '">' + (k + 1) + '. ' + DT.fmtShort(s) + '</span>'; }
+        for (var k = 0; k < r.gun; k++) { var s = r.bas + k; days += '<span class="' + (s < t ? 'done' : s === t ? 'now' : '') + '">' + (k + 1) + '. ' + DT.fmtShort(s) + '</span>'; }
         return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '">' + name(x) + '<span class="pillx ' + (r.durum === 2 ? 'p-asi' : r.durum === 3 ? 'p-top' : 'p-grey') + '">' + h(r.text) + '</span></div>' +
           '<div class="days4">' + days + '</div><dl class="kv">' + tail(x) + '<dt>Hastane</dt><dd>' + h(x.d.hastane) + (x.sabahAksam ? ' · sabah-akşam' : '') + '</dd>' +
           '<dt>Toplama</dt><dd>' + (x.d.top != null ? h(dateLong(x.d.top)) : '—') + '</dd>' + tel(x) + '<dt>Personel</dt><dd>' + h(r.pers || '—') + '</dd></dl></div>';
@@ -1010,7 +1011,7 @@
     var ayOpts = '<option value="">Bu ay</option>' + DT.AYLAR.map(function (a, i) { return '<option value="' + (i + 1) + '"' + (String(ui.dashAy) === String(i + 1) ? ' selected' : '') + '>' + a + '</option>'; }).join('');
     html += card('Personel iş yükü · ' + DT.AYLAR[pa.m - 1] + ' ' + pa.y, '<div class="toolbar"><select class="inp" data-ui="dashAy">' + ayOpts + '</select></div>' +
       tbl(['Personel', 'Sağlık k.', 'Aşı', 'Toplama', 'Taşıma', 'Toplam'], pa.rows.map(function (r) { return [r.ad, r.sk, r.asi, r.top, r.tas, r.sk + r.asi + r.top + r.tas]; })),
-      'Görev günleri sayılır (aşı günü = 4 günün her biri; sabah-akşam ayrı). Ürün taşıma taşıyan personele yazılır.');
+      'Görev günleri sayılır (her aşı günü ayrı sayılır; sabah-akşam ayrı). Ürün taşıma taşıyan personele yazılır.');
     var py = R.persYil;
     html += card('Personel iş yükü · ' + py.y, tbl(['Personel', 'SK', 'Aşı', 'Top.', 'Yatış', 'Taşıma', 'Ek kons.', 'Toplam', 'Yapılan', 'Plan.', 'Pay'], py.rows.map(function (r) { return [r.ad, r.sk, r.asi, r.top, r.yat, r.tas, r.ek, r.toplam, r.yapilan, r.plan, pct(r.pay)]; })) +
       '<div class="hr"></div>' + tbl(['Özet', 'Değer'], [['Toplam görev', py.toplam], ['Personele atanan', py.atanan], ['Atanma oranı', pct(py.oran)], ['Görev alan personel', py.aktif], ['Personel başına ortalama', py.ort == null ? '–' : py.ort], ['En çok görev alan', py.enCok], ['En az görev alan', py.enAz]]));
@@ -1174,13 +1175,13 @@
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
     ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
-    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur. Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır.'],
+    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) dört sayfa var: Harcama Dashboard, Harcama Kayıtları, Donör Harcama ve Yemek Kartı. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
-    ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca Excel tablonuzun aynısı (bütün sayfalar, formüller, Kızılay resmi) uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, bu haftanın personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. “Şimdi gönder” ile istediğiniz an, Donör Raporu sayfasından da gönderebilirsiniz.'],
+    ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca Excel tablonuzun aynısı (bütün sayfalar, formüller, Kızılay resmi) uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an, Donör Raporu sayfasından da gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
-    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinde ve sonraki 3 günde AŞI (1.–4. gün; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
+    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış; kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
@@ -2993,7 +2994,7 @@
       '</div>' + tabloCard() + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
       '<button class="btn block" data-act="goto" data-h="/ayarlar/listeler">Listeleri düzenle</button></div>' +
       '<div class="sec-title">Nasıl çalışır?</div><div class="card pad small" style="line-height:1.55">' +
-      'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce) başlar; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır. ' +
+      'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır. ' +
       'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve BİLKENT PEDİATRİ kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
       'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
       '<div class="sec-title">Tehlikeli bölge</div><div class="card pad"><button class="btn danger block" data-act="wipe">Tüm verileri sil</button></div>' +
@@ -3202,7 +3203,30 @@
   function saveTemplate(buf, name) {
     return IDB.put('sablon', { ad: name, buf: buf, tarih: Date.now() }).then(function () {
       state.settings.sablon = { ad: name, tarih: Date.now(), boyut: buf.byteLength };
+      try { localStorage.removeItem('dt_yama_hata'); } catch (e) { /* yok */ }
       save();
+    });
+  }
+  // Şablonun formül düzeltmeleri bir kez yapılır (toplama gününe düşen aşı günü vb.); düzeltilmiş şablon telefonda saklanır
+  function sablonYama(t) {
+    var hata = 0; try { hata = +(localStorage.getItem('dt_yama_hata') || 0); } catch (e) { /* yok */ }
+    if ((t.yama | 0) >= XLSXTablo.YAMA || !XLSXTablo.yamala || hata >= 2) return Promise.resolve(t);
+    var t0 = Date.now();
+    busy(true, 'Excel şablonu bir kez güncelleniyor…', true);
+    GL.ekle('Şablon güncelleme', 'başladı');
+    return XLSXTablo.yamala(t.buf, function (p) { busy(true, 'Excel şablonu bir kez güncelleniyor… %' + p); }).then(function (r) {
+      if (!r) { GL.ekle('Şablon güncelleme', 'telefon desteklemiyor'); return t; }
+      var b = r.bytes, t2 = { ad: t.ad, buf: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), tarih: t.tarih, yama: XLSXTablo.YAMA };
+      GL.ekle('Şablon güncellendi', r.rep.gorev + ' aşı görevi · ' + r.rep.kutu + ' aşı kutusu · ' + ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' sn');
+      return IDB.put('sablon', t2).then(function () {
+        if (state.settings.sablon) { state.settings.sablon.boyut = t2.buf.byteLength; save(); }
+        return t2;
+      }, function () { return t2; });
+    }).catch(function (e) {
+      console.error(e);
+      try { localStorage.setItem('dt_yama_hata', String(hata + 1)); } catch (e2) { /* yok */ }
+      GL.ekle('Şablon güncellenemedi', e && e.message);
+      return t;
     });
   }
   function tabloAyar() { return state.settings.tablo || { on: false, saat: '08:30', tel: '', gun: 'haftaici' }; }
@@ -3267,10 +3291,12 @@
       IDB.get('sablon').then(function (t) {
         if (!t || !t.buf) throw new Error('SABLON_YOK');
         GL.ekle('Şablon', S(t.ad) + ' · ' + mbYazi(t.buf.byteLength));
-        return XLSXTablo.build(t.buf, state, D, pool, today, function (ad, i, n, boyut) {
-          busy(true, 'Güncel tablo hazırlanıyor… ' + ad + ' (' + (i + 1) + '/' + n + ')');
-          GL.ekle('Sayfa: ' + ad, mbYazi(boyut));
-        }).then(function (r) { r.name = XLSXTablo.fileName(t.ad, today); return r; });
+        return sablonYama(t).then(function (t) {
+          return XLSXTablo.build(t.buf, state, D, pool, today, function (ad, i, n, boyut) {
+            busy(true, 'Güncel tablo hazırlanıyor… ' + ad + ' (' + (i + 1) + '/' + n + ')');
+            GL.ekle('Sayfa: ' + ad, mbYazi(boyut));
+          }).then(function (r) { r.name = XLSXTablo.fileName(t.ad, today); return r; });
+        });
       }).then(function (r) {
         GL.ekle('Tablo hazır', mbYazi(r.bytes.length) + ' · ' + ((Date.now() - t1) / 1000).toFixed(1).replace('.', ',') + ' sn');
         var act = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top >= today; }).length;

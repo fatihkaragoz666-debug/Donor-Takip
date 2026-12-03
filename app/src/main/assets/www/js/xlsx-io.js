@@ -289,10 +289,11 @@
         wb.sheet('Ajanda', { minCol: 1, maxCol: 7, minRow: 6 }),
         wb.sheet('Görev Kayıtları', { minCol: 2, maxCol: 13, minRow: 6 }),
         wb.sheet('Taşıma Kayıtları', { minCol: 2, maxCol: 17, minRow: 6, maxRow: 2000 }),
-        wb.sheet('Haftalık Kapanış', { minCol: 11, maxCol: 28, minRow: 2, maxRow: 4 })
+        wb.sheet('Haftalık Kapanış', { minCol: 11, maxCol: 28, minRow: 2, maxRow: 4 }),
+        wb.sheet('Haftalık Program', { minCol: 27, maxCol: 28 })
       ]);
     }).then(function (s) {
-      var dk = s[0], li = s[1], hp = s[2], pl = s[3], cp = s[4], db = s[5], ek = s[6], aj = s[7], gk = s[8], tk = s[9], kp = s[10];
+      var dk = s[0], li = s[1], hp = s[2], pl = s[3], cp = s[4], db = s[5], ek = s[6], aj = s[7], gk = s[8], tk = s[9], kp = s[10], hl = s[11];
       var state = DT.newState(defaults);
       // Başlık satırı ve sütunlar
       var headRow = 5, cols = {};
@@ -366,17 +367,25 @@
         report.overrides++;
       };
       // Seçilen hücre "AD" + görevin 16 bitlik görünmez kodudur (\u200b = 0, \u200c = 1)
-      [[hp, [11]], [pl, [4, 8, 12, 16]]].forEach(function (src) {
-        var sh = src[0]; if (!sh) return;
+      var kodlu = function (sh, cols) {
+        if (!sh) return;
         Object.keys(sh).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
-          src[1].forEach(function (c) {
+          cols.forEach(function (c) {
             var cell = sh[r][c]; if (!cell || cell.f || typeof cell.v !== 'string') return;
             var t = cell.v.trim(), tail = t.slice(-16);
             if (t.length < 17 || !/^[\u200b\u200c]{16}$/.test(tail)) return;
             setOv(parseInt(tail.replace(/\u200b/g, '0').replace(/\u200c/g, '1'), 2), t.slice(0, -16).trim());
           });
         });
+      };
+      kodlu(hp, [11]);
+      // Haftalık Program'ın altındaki gizli seçim listesi (uygulamanın yazdığı tabloda: AA görev kodu, AB ad; boş ad = atanmamış)
+      if (hl) Object.keys(hl).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
+        var a = hl[r][27], b = hl[r][28];
+        if (!a || a.f || typeof a.v !== 'number' || (b && b.f)) return;
+        setOv(Math.floor(a.v), b ? cellText(b) : '');
       });
+      kodlu(pl, [4, 8, 12, 16]);
 
       // Çalışma Programı · EK GÖREVLER
       if (cp) {

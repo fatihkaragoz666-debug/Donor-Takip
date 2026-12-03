@@ -121,8 +121,19 @@ görev kayıtları) ayrı sayfalardadır. Hazır dosya açılır, telefona kayde
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen
 saatteki günlük gönderim, bu dosyanın aynısını (bütün sayfalar, formüller, resim) uygulamadaki güncel verilerle hazırlar ve WhatsApp’ı açar.
-Güncellenen alanlar: Donör Kayıt, bu haftanın personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları,
+Güncellenen alanlar: Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları,
 listeler, kapanış tarihi ve süre eşiği. Excel dosyayı açınca formüller yeniden hesaplanır.
+
+Personel seçimleri Haftalık Program’ın altındaki gizli listeye (AA: görev kodu = donör sırası×12 + görev, AB: ad) yazılır;
+`Haf_SecP` / `Haf_SecAd` adları bu listeyi de kapsayacak şekilde uzatılır. Böylece Excel’de hafta değiştirilince seçim satıra değil
+göreve bağlı kalır, her görevin kişisi PROGRAMDA sütununda görünür (seçilmiş olanlar koyu yeşil); PERSONEL ▼ (K) hücreleri boş
+bırakılır ve Excel’de elle yapılan seçim listeden önce gelir. Liste 8 hafta (kapatılmamış haftalar varsa en çok 26 hafta) geriye
+ve ileri tarihlere kadar olan seçimleri içerir; içe aktarmada geri okunur.
+
+Şablonun formül düzeltmeleri ilk gönderimde bir kez yapılır ve düzeltilmiş şablon telefonda saklanır (`XLSXTablo.yamala`,
+sürüm `YAMA`): Hesap sayfasında toplama gününe ya da sonrasına düşen aşı günü görev oluşturmaz (ONKOLOJİ + 20 kg ve altı → 3 gün aşı),
+Aşı Takip durumu ve kutuları son aşı gününe göre hesaplanır. Hesap ~200 MB olduğu için akışla (DecompressionStream /
+CompressionStream) parça parça işlenir; tarayıcı desteklemiyorsa şablon olduğu gibi kullanılır.
 
 Ayarlar › WhatsApp’ta güncel tablo: günlük hatırlatma (hafta içi tatiller hariç ya da her gün) tam saatinde çalışan alarmla
 bildirim gösterir (`Hatirlatma.kt`); dokununca tablo hazırlanır, WhatsApp (numara yazılmışsa o sohbette) açılır, Gönder’e kullanıcı basar.
@@ -159,6 +170,8 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
 
 - Görev personeli (Haftalık Program'daki seçim) uygulamada görevin kendisine kaydedilir; hafta
   değişse de kaybolmaz. Görevin yanındaki personel düğmesine dokunarak atanır.
+- Aşı günleri toplamadan önceki günlerdir (en çok 4); toplama günü aşı görevi oluşmaz. ONKOLOJİ’de
+  açıklamada 20 kg ve altı yazan donörde aşı 3 gün sürer.
 - Görev Listesi, Aşı Takip ve Toplama Takip'te personel olarak görevin atanmış personeli gösterilir.
 - Haftalık Kapanış tek dokunuşla yapılır (Excel'deki kopyala-yapıştır yerine).
 - Uygulama simgesi Türk Kızılay hilalidir.
