@@ -149,6 +149,15 @@ bağlantıları: Haftalık Program’a gidenler Haftalık Plan’a yönlenir, ö
 geri sayım kutusunun yerine YENİ DONÖR EKLE kutusu geçer. Açılış sayfası Ana Sayfa. Dosya adına “(Sade)” eklenir.
 Ayarlar › WhatsApp’ta güncel tablo › “Sabah gönderilen tablo” (sade / tam); “Şimdi gönder”de ikisi de ayrı düğme.
 
+**Hafif sade** (`XLSXTablo.sadeHazirla`, `opt.hafif`): gizli sayfalar yalnız görünen sayfaların formüllerini besler. Formüllerden
+sütun düzeyinde bağımlılık çıkarılır (tanımlı adlar çözülür; INDIRECT varsa hafifletme yapılmaz) ve görünen sayfaların dolaylı
+da olsa kullanmadığı sütunlar atılır. Hesap’ta donör kapasitesi (3000 donör / 36 000 görev satırı) yerine kayıtlı donör + pay
+(`hafifK`: +30, 50’lik adımlarla) kadar satır kalır; sütun türü (donör / görev satırı) sütunun son satırından anlaşılır. Kırpılmış
+Hesap bir kez hazırlanır ve IndexedDB’de (`sadeHafif`) saklanır; şablon değişince ya da donör sayısı payı aşınca yenilenir
+(yalnız kırpma). Donör Kayıt / Donör Raporu / Ek Konsültasyon / Görev Kayıtları’nda veri + pay kadar satır kalır; gizli
+sayfalardaki boş biçimli hücreler atılır. Gerçek tabloda (552 donör) 23,7 MB → 4,8 MB; LibreOffice yeniden hesaplaması
+2 dk 10 sn → 13 sn; görünen sayfaların değerleri tam tabloyla aynı.
+
 Personel seçimleri Haftalık Program’ın altındaki gizli listeye (AA: görev kodu = donör sırası×12 + görev, AB: ad) yazılır;
 `Haf_SecP` / `Haf_SecAd` adları bu listeyi de kapsayacak şekilde uzatılır. Böylece Excel’de hafta değiştirilince seçim satıra değil
 göreve bağlı kalır, her görevin kişisi PROGRAMDA sütununda görünür (seçilmiş olanlar koyu yeşil); PERSONEL ▼ (K) hücreleri boş

@@ -906,15 +906,23 @@
   }
   // Kitabı sadeleştirir (parçalar yerinde değişir). gorunurXml: işlenmiş, henüz yazılmamış görünen sayfa metinleri.
   // Sonuç: çalışma kitabı metnine uygulanacak düzeltme (gizlenen sayfalar, açılış sayfası).
-  function sadelestir(ctx, P, byName, gorunurXml) {
+  function sadelestir(ctx, P, byName, gorunurXml, H) {
     var G = P.G, gizliMi = P.gizliMi, aktif = P.aktif, stE = byName['xl/styles.xml'];
     ctx.sade = { gorunen: Object.keys(G).length, gizlenen: 0, dugme: 0, baglanti: 0 };
+    if (H) ctx.sade.hafif = { K: H.K, hesapOnce: H.boyut.once, hesapSonra: H.boyut.sonra };
     return (stE ? entryText(stE) : Promise.resolve('')).then(function (stXml) {
     var stil = stE ? stilci(stXml) : null;
     var isler = P.liste.map(function (s) {
       var e = byName[s.yol]; if (!e) return Promise.resolve();
       if (!G[s.ad]) {
         if (!s.gizli) ctx.sade.gizlenen++;
+        var bk = gorunurXml[s.ad];
+        // hafif: gizli sayfada görünenlerin kullanmadığı sütunlar ve boş hücreler atılır (Hesap hazırda)
+        if (H && s.ad !== 'Hesap') return (bk != null ? Promise.resolve(bk) : entryText(e)).then(function (xml) {
+          var x2 = secimAyarla(hafifSayfa(s.ad, xml, H, ctx, true), false);
+          if (x2 !== xml || bk != null) return setText(e, x2);
+        });
+        if (bk != null) return setText(e, secimAyarla(bk, false));
         // gizlenen sayfa seçili kalmasın
         return basOku(e, 8192).then(function (bas) {
           if (!/<sheetView\b[^>]*\btabSelected="1"/.test(bas)) return;
@@ -949,6 +957,7 @@
             x2 = a.xml;
             if (dx && a.gizlenen.length) dx = seritDaralt(dx, a.gizlenen.reduce(function (t, k) { return t + pxOf(k) * EMU; }, 0));
           }
+          if (H) x2 = hafifSayfa(s.ad, x2, H, ctx, false);   // veri + pay kadar satır
           var yaz = [];
           if (c && dx !== c.eski) yaz.push(setText(c.e, dx));
           if (x2 !== xml || once != null) yaz.push(setText(e, x2));
@@ -980,6 +989,249 @@
   }
   T._sadelestir = sadelestir;
 
+  /* ---------------- Hafif sade ----------------
+     Sade tabloda gizli sayfalar yalnız görünen sayfaların formüllerini besler; bu yüzden:
+     - Hesap'ta donör kapasitesi (3000 donör = 36 000 görev satırı) yerine kayıtlı donör + pay kadar satır kalır,
+       görünen sayfaların kullanmadığı sütunlar atılır. Kırpılmış Hesap bir kez hazırlanır ve telefonda saklanır
+       (şablon değişince ya da donör sayısı payı aşınca yenilenir).
+     - Öteki gizli sayfalarda görünen sayfaların (dolaylı da olsa) kullanmadığı sütunlar ve boş biçimli hücreler atılır.
+     - Donör Kayıt / Donör Raporu / Ek Konsültasyon / Görev Kayıtları'nda veri + pay kadar satır kalır.
+     Hangi sütunun gerektiği formüllerden çıkarılır (sütun düzeyinde bağımlılık; INDIRECT varsa hafifletme yapılmaz). */
+  T.HAFIF = 1;
+  var HAFIF_PAY = 30, HAFIF_KOVA = 50, SATIR_PAY = 20;
+  T.hafifK = function (n) { return Math.ceil((Math.max(0, n) + HAFIF_PAY) / HAFIF_KOVA) * HAFIF_KOVA; };
+  var RE_STR = /"(?:[^"]|"")*"/g;
+  var RE_QREF = /(?:'((?:[^']|'')+)'|([A-Za-z_À-ɏ][\w.À-ɏ]*))!(\$?[A-Z]{1,3}\$?\d*(?::\$?[A-Z]{1,3}\$?\d*)?|\$?\d+:\$?\d+)/g;
+  var RE_UREF = /(^|[^A-Za-z0-9_.'!$À-ɏ])(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})(?![A-Za-z0-9_(!À-ɏ])/g;
+  var RE_ID = /(^|[^A-Za-z0-9_.'!$À-ɏ])([A-Za-z_\\À-ɏ][A-Za-z0-9_.À-ɏ]*)(?![A-Za-z0-9_.(!À-ɏ])/g;
+  function aralikSutun(r) {
+    r = r.replace(/\$/g, '');
+    if (/^\d+:\d+$/.test(r)) return [1, 16384];
+    var p = r.split(':'), a = X.colIndex(p[0]), b = p[1] ? X.colIndex(p[1]) : a;
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+  // Formüldeki başvurular → [[sayfa (null: formülün sayfası), c1, c2], …]; tanımlı adlar çözülür
+  function refler(f, A) {
+    var out = [];
+    f = f.replace(RE_STR, '""');
+    var genis = /OFFSET\(/i.test(f);
+    f = f.replace(RE_QREF, function (q, a, b, rng) { var c = aralikSutun(rng); out.push([a != null ? a.replace(/''/g, "'") : b, c[0], genis ? 16384 : c[1]]); return ' '; });
+    f.replace(RE_UREF, function (q, pre, rng) { var c = aralikSutun(rng); out.push([null, c[0], genis ? 16384 : c[1]]); return q; });
+    f.replace(RE_ID, function (q, pre, id) {
+      var k = id.toUpperCase();
+      if (A.tanim[k] == null) return q;
+      if (!A.bellek[k]) { A.bellek[k] = []; A.bellek[k] = refler(A.tanim[k], A).map(function (x) { return [x[0] === null ? '#ad' : x[0], x[1], x[2]]; }); }
+      out.push.apply(out, A.bellek[k]);
+      return q;
+    });
+    return out;
+  }
+  function adlar(wb) {
+    var A = { tanim: {}, bellek: {} }, m, re = /<definedName\b([^>]*)>([^<]*)<\/definedName>/g;
+    while ((m = re.exec(wb))) { var n = attrOf(m[1], 'name'); if (n && n.indexOf('_xlnm') !== 0) A.tanim[n.toUpperCase()] = xmlDec(m[2]); }
+    return A;
+  }
+  // Sayfadaki formüller: hücre (sütun ile), koşullu biçim ve veri doğrulama (sütun: 0)
+  function formuller(xml, fn) {
+    var m, re = /<c r="([A-Z]+)\d+"[^>]*>(?:(?!<\/c>)[\s\S])*?<f(?:\s[^>]*)?>([^<]+)<\/f>/g;
+    while ((m = re.exec(xml))) fn(X.colIndex(m[1]), xmlDec(m[2]));
+    var re2 = /<(?:formula|formula1|formula2|xm:f)>([^<]+)<\/(?:formula|formula1|formula2|xm:f)>/g;
+    while ((m = re2.exec(xml))) fn(0, xmlDec(m[1]));
+  }
+  // Bağımlılık kaydı: tekrar eden (satır numarası dışında aynı) formüller bir kez çözülür
+  function Bag(A) { this.A = A; this.dep = {}; this.ilk = []; this.gor = {}; this.indirect = false; }
+  Bag.prototype.ekle = function (sayfa, col, f, gorunur) {
+    var k = col + '|' + f.replace(/(\$?[A-Z]{1,3}\$?)\d+/g, '$1#'), d = this.gor[sayfa] || (this.gor[sayfa] = {});
+    if (d[k]) return; d[k] = 1;
+    if (/INDIRECT\(/i.test(f)) this.indirect = true;
+    var rs = refler(f, this.A).map(function (x) { return [x[0] === null ? sayfa : x[0], x[1], x[2]]; });
+    if (gorunur) this.ilk.push.apply(this.ilk, rs);
+    else { var s = this.dep[sayfa] || (this.dep[sayfa] = {}); (s[col] = s[col] || []).push.apply(s[col], rs); }
+  };
+  // Görünen sayfalardan başlayıp gerekli (sayfa → sütun kümesi)
+  Bag.prototype.kapanis = function (G) {
+    var gerek = {}, yigin = this.ilk.slice(), dep = this.dep;
+    while (yigin.length) {
+      var r = yigin.pop(), sh = r[0];
+      if (!sh || sh === '#ad' || G[sh]) continue;
+      var g = gerek[sh] || (gerek[sh] = {}), dsh = dep[sh] || {};
+      var hi = Math.min(r[2], 16384);
+      if (hi - r[1] > 400) {   // geniş aralık (bütün satır): sayfanın formül sütunlarının hepsi
+        Object.keys(dsh).forEach(function (c) { c = +c; if (c >= r[1] && c <= hi && !g[c]) { g[c] = 1; if (dsh[c]) yigin.push.apply(yigin, dsh[c]); } });
+        g['*' + r[1] + '-' + hi] = 1;
+        continue;
+      }
+      for (var c = r[1]; c <= hi; c++) { if (g[c]) continue; g[c] = 1; if (dsh[c]) yigin.push.apply(yigin, dsh[c]); }
+    }
+    return gerek;
+  };
+  function gerekMi(g, c) {
+    if (!g) return false;
+    if (g[c]) return true;
+    for (var k in g) if (k[0] === '*') { var p = k.slice(1).split('-'); if (c >= +p[0] && c <= +p[1]) return true; }
+    return false;
+  }
+  // Akışla satır satır işleme: satirFn(satır metni, satır no) → yeni metin (yaz) ya da yok sayılır (oku)
+  function satirAkisi(e, satirFn, onProg, yaz) {
+    var src = new Blob([e.data]).stream();
+    if (e.method !== 0) src = src.pipeThrough(new DecompressionStream('deflate-raw'));
+    var rd = src.getReader(), td = new TextDecoder('utf-8'), pend = '', okunan = 0, total = e.usize || 1, lastP = -1;
+    var cs, w, cr, out = [], olen = 0, crc = -1, usize = 0, toplama, te = new TextEncoder();
+    if (yaz) {
+      cs = new CompressionStream('deflate-raw'); w = cs.writable.getWriter(); cr = cs.readable.getReader();
+      toplama = (function pump() { return cr.read().then(function (q) { if (q.done) return; out.push(q.value); olen += q.value.length; return pump(); }); })();
+    }
+    var push = function (str) {
+      if (!yaz || !str) return Promise.resolve();
+      var b = te.encode(str); crc = crcUp(crc, b); usize += b.length;
+      return w.write(b);
+    };
+    var RE_ROW = /<row\b([^>]*?)(\/>|>[\s\S]*?<\/row>)/g;
+    var parca = function (metin) {
+      var res = [], son = 0, m; RE_ROW.lastIndex = 0;
+      while ((m = RE_ROW.exec(metin))) {
+        if (m.index > son) res.push(metin.slice(son, m.index));
+        var y = satirFn(m[0], +attrOf(m[1], 'r'));
+        if (yaz) res.push(y == null ? m[0] : y);
+        son = RE_ROW.lastIndex;
+      }
+      res.push(metin.slice(son));
+      return yaz ? res.join('') : '';
+    };
+    var loop = function () {
+      return rd.read().then(function (q) {
+        if (q.done) { pend += td.decode(); var rest = pend; pend = ''; return push(parca(rest)).then(function () { if (yaz) return w.close(); }); }
+        okunan += q.value.length; pend += td.decode(q.value, { stream: true });
+        if (onProg) { var p = Math.floor(okunan * 100 / total); if (p !== lastP) { lastP = p; onProg(Math.min(99, p)); } }
+        if (pend.length > 1048576) {
+          var cut = pend.lastIndexOf('</row>');
+          if (cut > 0) { var head = pend.slice(0, cut + 6); pend = pend.slice(cut + 6); return push(parca(head)).then(loop); }
+        }
+        return loop();
+      });
+    };
+    return loop().then(function () { return yaz ? toplama : null; }).then(function () {
+      if (!yaz) return null;
+      var z = new Uint8Array(olen), o = 0; out.forEach(function (c) { z.set(c, o); o += c.length; });
+      return { method: 8, data: z, crc: (crc ^ -1) >>> 0, usize: usize };
+    });
+  }
+  T._satirAkisi = satirAkisi;
+  var RE_HUC = /<c r="([A-Z]+)(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g;
+  function dolu(ic) { return !!ic && /<(?:f|v|is)[\s>]/.test(ic) && !/^\s*<v>\s*<\/v>\s*$/.test(ic); }
+  // Satırdaki hücrelerden tut(sütun) olanlar kalır; boş biçimli hücreler (bos: true ise) atılır; hücresiz satır atılır
+  function satirSuz(row, tut, bosAt) {
+    var bas = /^<row\b[^>]*?(\/?)>/.exec(row);
+    if (!bas || bas[1]) return bosAt ? '' : row;
+    var ic = row.slice(bas[0].length, row.length - 6), kalan = 0;
+    var yeni = ic.replace(RE_HUC, function (q, c, r, icx) {
+      if (!tut(X.colIndex(c)) || (bosAt && !dolu(icx))) return '';
+      kalan++; return q;
+    });
+    if (!kalan) return '';
+    return yeni === ic ? row : bas[0] + yeni + '</row>';
+  }
+  T._satirSuz = satirSuz;
+  function sayfaSuz(xml, satirTut, sutunTut, bosAt) {
+    var a = xml.indexOf('<sheetData>'), b = xml.lastIndexOf('</sheetData>');
+    if (a < 0 || b < 0) return xml;
+    var govde = xml.slice(a + 11, b).replace(/<row\b([^>]*?)(\/>|>[\s\S]*?<\/row>)/g, function (q, at) {
+      var r = +attrOf(at, 'r');
+      if (!satirTut(r)) return '';
+      return sutunTut || bosAt ? satirSuz(q, sutunTut || function () { return true; }, bosAt) : q;
+    });
+    return xml.slice(0, a) + (govde ? '<sheetData>' + govde + '</sheetData>' : '<sheetData/>') + xml.slice(b + 12);
+  }
+  T._sayfaSuz = sayfaSuz;
+  // Şablonu inceleyip (bir kez) Hesap'ı kırpar. tpl: şablon (ArrayBuffer); o: { K, onceki, onProg(adım, yüzde) }
+  // → { K, cap, per, tip: {sütun: 'g'|'d'}, gerek: {sayfa: {sütun: 1}}, hesap: {method, data, crc, usize}, boyut: {once, sonra} } ya da null
+  T.sadeHazirla = function (tpl, o) {
+    o = o || {};
+    if (typeof DecompressionStream === 'undefined' || typeof CompressionStream === 'undefined') return Promise.resolve(null);
+    try { new DecompressionStream('deflate-raw'); new CompressionStream('deflate-raw'); } catch (err) { return Promise.resolve(null); }
+    var list = readEntries(new Uint8Array(tpl)), byName = {}, prog = o.onProg || function () {};
+    list.forEach(function (e) { byName[e.name] = e; });
+    var wb, relsXml, P, sheets = {}, onceki = o.onceki && o.onceki.gerek ? o.onceki : null;
+    return Promise.all([entryText(byName['xl/workbook.xml']), entryText(byName['xl/_rels/workbook.xml.rels'])]).then(function (r) {
+      wb = r[0]; relsXml = r[1];
+      return sadePlan(wb, relsXml, byName);
+    }).then(function (p) {
+      P = p; P.liste.forEach(function (s) { sheets[s.ad] = s; });
+      var he = sheets['Hesap'] && byName[sheets['Hesap'].yol], dk = sheets['Donör Kayıt'] && byName[sheets['Donör Kayıt'].yol];
+      if (!he || !dk || !P.G['Donör Kayıt']) return null;
+      return entryText(dk).then(function (dx) {
+        // donör kapasitesi: Donör Kayıt veri satırları (başlık satırından sonra)
+        var cur = X.parseSheet(dx, [], { maxCol: 30 }), rows = rowNums(cur), hr = 5;   // Donör Kayıt işiyle aynı (formül sütunları dahil)
+        for (var i = 1; i <= 12; i++) if (cur[i] && cur[i][1] && X.headerKey(cur[i][1].v) === 'HASTA KODU') { hr = i; break; }
+        var cap = (rows.length ? rows[rows.length - 1] : hr) - hr;
+        if (cap < 10) return null;
+        var bag = null, maxRow = {};
+        var analiz = Promise.resolve();
+        if (!onceki) {
+          bag = new Bag(adlar(wb));
+          // Hesap dışındaki sayfalar
+          analiz = P.liste.reduce(function (pr, s, i) {
+            return pr.then(function () {
+              if (s.ad === 'Hesap' || !byName[s.yol]) return;
+              prog('Sayfalar inceleniyor', Math.round(i * 100 / P.liste.length));
+              return entryText(byName[s.yol]).then(function (x) { formuller(x, function (c, f) { bag.ekle(s.ad, c, f, !!P.G[s.ad]); }); });
+            });
+          }, Promise.resolve()).then(function () {
+            // Hesap 1. geçiş: sütunların son satırı + örnek satırlardaki formüller
+            return satirAkisi(he, function (row, r) {
+              var m; RE_HUC.lastIndex = 0;
+              var ornek = r <= 200 || (r > cap + 1 && r <= cap + 200);
+              while ((m = RE_HUC.exec(row))) {
+                var c = X.colIndex(m[1]); maxRow[c] = r;
+                if (ornek && m[3]) { var fm = /<f(?:\s[^>]*)?>([^<]+)<\/f>/.exec(m[3]); if (fm) bag.ekle('Hesap', c, xmlDec(fm[1]), false); }
+              }
+            }, function (p) { prog('Hesap inceleniyor', p); }, false);
+          });
+        }
+        return analiz.then(function () {
+          var tip, gerek, per;
+          if (onceki) { tip = onceki.tip; gerek = onceki.gerek; per = onceki.per; }
+          else {
+            if (bag.indirect) return null;
+            gerek = bag.kapanis(P.G);
+            var son = 0; Object.keys(maxRow).forEach(function (c) { son = Math.max(son, maxRow[c]); });
+            per = (son - 1) / cap;
+            if (per !== Math.round(per) || per < 1) return null;
+            tip = {};
+            Object.keys(maxRow).forEach(function (c) { var mr = maxRow[c]; if (mr > cap + 1) tip[c] = 'g'; else if (mr === cap + 1) tip[c] = 'd'; });
+          }
+          var K = Math.min(o.K || cap, cap);
+          if (K >= cap && !Object.keys(tip).length) return null;
+          var gH = gerek['Hesap'] || {};
+          // Hesap 2. geçiş: satır ve sütun kırpma
+          return satirAkisi(he, function (row, r) {
+            if (r === 1) return satirSuz(row, function (c) { return gerekMi(gH, c); }, false);
+            return satirSuz(row, function (c) {
+              if (!gerekMi(gH, c)) return false;
+              var t = tip[c];
+              return t === 'g' ? r <= per * K + 1 : t === 'd' ? r <= K + 1 : true;
+            }, false);
+          }, function (p) { prog('Hesap kırpılıyor', p); }, true).then(function (yeni) {
+            return { K: K, istenen: o.K, cap: cap, bas: onceki ? onceki.bas : hr, per: per, tip: tip, gerek: gerek, hesap: yeni, boyut: { once: he.data.length, sonra: yeni.data.length } };
+          });
+        });
+      });
+    });
+  };
+  // Derleme sırasında (sade): gizli sayfaları ve veri satırlarını hafifletir
+  function hafifSayfa(ad, xml, H, ctx, gizli) {
+    var st = ctx.state, K = H.K, kes = null;
+    var b = H.bas || 5;
+    if (ad === 'Donör Kayıt' || ad === 'Donör Raporu') kes = { r1: b + 1, r2: b + H.cap, son: b + K };
+    else if (ad === 'Ek Konsültasyon') kes = { r1: 6, r2: 1005, son: 5 + Math.max(SATIR_PAY, (st.ekKons || []).length + SATIR_PAY) };
+    else if (ad === 'Görev Kayıtları') kes = { r1: 6, r2: 30005, son: 5 + Math.max(SATIR_PAY, (st.gorevKayit || []).length + SATIR_PAY) };
+    var satirTut = kes ? function (r) { return r < kes.r1 || r > kes.r2 || r <= kes.son; } : function () { return true; };
+    if (!gizli) return kes ? sayfaSuz(xml, satirTut, null, false) : xml;
+    var g = H.gerek[ad];
+    return sayfaSuz(xml, satirTut, function (c) { return gerekMi(g, c); }, true);
+  }
+  T._hafifSayfa = hafifSayfa;
+
   /* ---------------- ana işlem ---------------- */
   // tpl: ArrayBuffer (şablon .xlsx) · state, D, pool: uygulamanın verisi · today: Excel tarih sayısı
   // onStep(ad, sıra, toplam, açık boyut): her sayfaya başlarken (ilerleme ve gönderim bilgisi için)
@@ -988,14 +1240,20 @@
     var u8 = new Uint8Array(tpl), list = readEntries(u8), byName = {};
     list.forEach(function (e) { byName[e.name] = e; });
     var ctx = { state: state, D: D, pool: pool, today: today, warn: [], report: {}, sst: [] };
-    var sade = !!(opt && opt.sade), sadeP = null, gorunurXml = {}, relsXml = '', wbDuzelt = null;
+    var sade = !!(opt && opt.sade), sadeP = null, gorunurXml = {}, relsXml = '', wbDuzelt = null, H = sade && opt.hafif && opt.hafif.hesap ? opt.hafif : null;
     var need = function (n) { if (!byName[n]) throw new Error('Şablonda ' + n + ' yok.'); return entryText(byName[n]); };
     var sheets = {};
     return Promise.all([need('xl/workbook.xml'), need('xl/_rels/workbook.xml.rels'), byName['xl/sharedStrings.xml'] ? entryText(byName['xl/sharedStrings.xml']) : null])
       .then(function (r) {
         relsXml = r[1];
         if (!sade) return r;
-        return sadePlan(r[0], r[1], byName).then(function (P) { sadeP = P; return r; });
+        return sadePlan(r[0], r[1], byName).then(function (P) {
+          sadeP = P;
+          var hs = P.liste.filter(function (s) { return s.ad === 'Hesap'; })[0], he = hs && byName[hs.yol];
+          if (H && he && !P.G['Hesap']) { he.method = H.hesap.method; he.data = H.hesap.data; he.crc = H.hesap.crc; he.usize = H.hesap.usize; }
+          else H = null;
+          return r;
+        });
       })
       .then(function (r) {
         var wb = r[0], rels = {}, m, re = /<Relationship\s([^>]*?)\/?>/g;
@@ -1054,7 +1312,7 @@
               var out = patchSheet(xml, chg, job[2]);
               if (chg.post) out = chg.post(out);
               if (out === xml) return;
-              if (sadeP && sadeP.G[job[0]]) { gorunurXml[job[0]] = out; return; }   // sade: görünen sayfa bir kez yazılır
+              if (sadeP && (sadeP.G[job[0]] || H)) { gorunurXml[job[0]] = out; return; }   // sade: sayfa bir kez yazılır
               return setText(e, out);
             });
           });
@@ -1063,7 +1321,7 @@
       .then(function () {
         if (!sadeP) return;
         if (onStep) onStep('Sade tablo', 0, 1, 0);
-        return sadelestir(ctx, sadeP, byName, gorunurXml).then(function (f) { wbDuzelt = f; });
+        return sadelestir(ctx, sadeP, byName, gorunurXml, H).then(function (f) { wbDuzelt = f; });
       })
       .then(function () {
         // Excel açılışta yeniden hesaplasın; hesap zinciri (varsa) atılır
