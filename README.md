@@ -141,6 +141,14 @@ saatteki günlük gönderim, bu dosyanın aynısını (bütün sayfalar, formül
 Güncellenen alanlar: Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları,
 listeler, kapanış tarihi ve süre eşiği. Excel dosyayı açınca formüller yeniden hesaplanır.
 
+**Sade tablo** (sabah varsayılanı; `XLSXTablo.build(…, { sade: true })`, `T.SADE`): aynı tablo, ama Ana Sayfa’da yalnız
+PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (Takip menüsündeki bütün sayfalar) ve DONÖR KAYIT VE ARŞİV
+(Donör Kayıt, Donör Raporu) görünür. Öteki sayfalar silinmez, gizlenir (Hesap ve formüller onlara bağlı); gizli sayfalara giden
+düğmeler kaldırılır, kalanlar boşlukları kapatacak biçimde kaydırılır (menüde ızgara, sayfa üstündeki şeritte sola). Hücre
+bağlantıları: Haftalık Program’a gidenler Haftalık Plan’a yönlenir, öteki gizli sayfalara gidenler kaldırılır; Ana Sayfa’da
+geri sayım kutusunun yerine YENİ DONÖR EKLE kutusu geçer. Açılış sayfası Ana Sayfa. Dosya adına “(Sade)” eklenir.
+Ayarlar › WhatsApp’ta güncel tablo › “Sabah gönderilen tablo” (sade / tam); “Şimdi gönder”de ikisi de ayrı düğme.
+
 Personel seçimleri Haftalık Program’ın altındaki gizli listeye (AA: görev kodu = donör sırası×12 + görev, AB: ad) yazılır;
 `Haf_SecP` / `Haf_SecAd` adları bu listeyi de kapsayacak şekilde uzatılır. Böylece Excel’de hafta değiştirilince seçim satıra değil
 göreve bağlı kalır, her görevin kişisi PROGRAMDA sütununda görünür (seçilmiş olanlar koyu yeşil); PERSONEL ▼ (K) hücreleri boş

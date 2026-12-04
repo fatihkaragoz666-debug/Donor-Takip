@@ -1341,7 +1341,7 @@
       '<select class="inp" data-ui="rpY"><option value="">Tüm yıllar</option>' + yearsInData().map(function (y) { return '<option' + (String(y) === String(ui.rpY) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>' +
       '<div class="summary">Rapor tarihi: ' + DT.fmt(today) + ' · ' + rows.length + ' donör · Toplama yapıldı: ' + yap + ' · Devam eden: ' + (rows.length - yap - dur) + ' · Süreç durdu: ' + dur + '</div>' +
       '<div class="btns" style="margin-bottom:10px"><button class="btn pri" data-act="exportRapor">' + I.down + 'Excel’e aktar</button><button class="btn outlook" data-act="mailRapor">' + I.mail + 'Outlook ile gönder</button></div>' +
-      '<button class="btn wa block" data-act="tabloWa" style="margin-bottom:10px">' + I.wa + 'Güncel tabloyu (Excel’in aynısı) WhatsApp’ta gönder</button>' +
+      '<button class="btn wa block" data-act="tabloWa" data-tur="tam" style="margin-bottom:10px">' + I.wa + 'Güncel tabloyu (Excel’in aynısı) WhatsApp’ta gönder</button>' +
       '<button class="btn block rpbtn" data-act="rpAc" data-v="donor" style="margin-bottom:10px">' + I.doc + 'Tarih aralığına göre rapor <span class="muted">· PDF / Excel</span></button>' +
       '<div class="card list">' + rows.slice().reverse().slice(0, ui.rpLimit || 80).map(function (x) {
         var d = x.d;
@@ -1359,7 +1359,7 @@
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) dört sayfa var: Harcama Dashboard, Harcama Kayıtları, Donör Harcama ve Yemek Kartı. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
-    ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca Excel tablonuzun aynısı (bütün sayfalar, formüller, Kızılay resmi) uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an, Donör Raporu sayfasından da gönderebilirsiniz.'],
+    ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca tablo uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Sabah gönderilen tablo varsayılan olarak sade tablodur: Ana Sayfa’da yalnız PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (bütün takip sayfaları) ve DONÖR KAYIT VE ARŞİV (Donör Kayıt, Donör Raporu) düğmeleri vardır; öteki sayfalar silinmez, gizlenir (hesaplar onlarla yapılır). Bütün sayfaları içeren tam tablo (Excel tablonuzun aynısı) “Şimdi gönder › Tam tablo” ile istediğiniz an gelir; sabah da tam tablo istenirse “Sabah gönderilen tablo”dan seçilir. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an (sade ya da tam), Donör Raporu sayfasından da (tam) gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
     ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
@@ -3418,6 +3418,8 @@
     });
   }
   function tabloAyar() { return state.settings.tablo || { on: false, saat: '08:30', tel: '', gun: 'haftaici' }; }
+  // Sabah (hatırlatmayla) gönderilen tablo: sade (varsayılan) ya da tam
+  function tabloTur() { return tabloAyar().tur === 'tam' ? 'tam' : 'sade'; }
   function syncReminder() {
     if (!NB || !NB.hatirlatmaKur) return;
     var t = tabloAyar(), m = /^(\d{1,2}):(\d{2})$/.exec(t.saat || '08:30') || [0, 8, 30];
@@ -3471,25 +3473,28 @@
     yaz: function () { try { localStorage.setItem('dt_gonderim', JSON.stringify(GL.k)); } catch (e) { /* yer yok */ } },
     oku: function () { if (GL.k) return GL.k; try { return JSON.parse(localStorage.getItem('dt_gonderim') || 'null'); } catch (e) { return null; } }
   };
-  function tabloGonder(target) {
+  function tabloGonder(target, tur) {
+    var sade = (tur || tabloTur()) !== 'tam', ad = sade ? 'Sade tablo' : 'Güncel tablo';
     GL.bas(target);
-    busy(true, 'Güncel tablo hazırlanıyor…', true);
+    GL.ekle('Tablo', sade ? 'sade' : 'tam');
+    busy(true, ad + ' hazırlanıyor…', true);
     setTimeout(function () {
       var t1 = Date.now();
       IDB.get('sablon').then(function (t) {
         if (!t || !t.buf) throw new Error('SABLON_YOK');
         GL.ekle('Şablon', S(t.ad) + ' · ' + mbYazi(t.buf.byteLength));
         return sablonYama(t).then(function (t) {
-          return XLSXTablo.build(t.buf, state, D, pool, today, function (ad, i, n, boyut) {
-            busy(true, 'Güncel tablo hazırlanıyor… ' + ad + ' (' + (i + 1) + '/' + n + ')');
-            GL.ekle('Sayfa: ' + ad, mbYazi(boyut));
-          }).then(function (r) { r.name = XLSXTablo.fileName(t.ad, today); return r; });
+          return XLSXTablo.build(t.buf, state, D, pool, today, function (sy, i, n, boyut) {
+            busy(true, ad + ' hazırlanıyor… ' + sy + (sy === 'Sade tablo' ? '' : ' (' + (i + 1) + '/' + n + ')'));
+            GL.ekle('Sayfa: ' + sy, boyut ? mbYazi(boyut) : '');
+          }, { sade: sade }).then(function (r) { r.name = XLSXTablo.fileName(t.ad, today, sade); return r; });
         });
       }).then(function (r) {
-        GL.ekle('Tablo hazır', mbYazi(r.bytes.length) + ' · ' + ((Date.now() - t1) / 1000).toFixed(1).replace('.', ',') + ' sn');
+        GL.ekle('Tablo hazır', mbYazi(r.bytes.length) + ' · ' + ((Date.now() - t1) / 1000).toFixed(1).replace('.', ',') + ' sn' +
+          (r.sade ? ' · ' + r.sade.gorunen + ' sayfa görünür, ' + r.sade.gizlenen + ' gizli' : ''));
         var act = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top >= today; }).length;
         var bugun = DT.calendarTasks(pool, D, today, today + 1, '').length;
-        var cap = 'Donör Takip · güncel tablo · ' + DT.fmt(today) + ' ' + gunAd(today) + '\n' + state.donors.length + ' donör · süreçte ' + act + ' · bugün ' + bugun + ' görev';
+        var cap = 'Donör Takip · ' + (sade ? 'sade tablo' : 'güncel tablo') + ' · ' + DT.fmt(today) + ' ' + gunAd(today) + '\n' + state.donors.length + ' donör · süreçte ' + act + ' · bugün ' + bugun + ' görev';
         sendBigFile(r.bytes, r.name, XLSX_MIME, target, cap);
         if (r.warn.length) toast(r.warn[0]);
       }).catch(function (e) {
@@ -3588,7 +3593,7 @@
   }
   window.onNativeAction = function (a) {
     if (DT.today() !== today) { recompute(); render(true); }
-    if (a === 'tabloGonder') tabloGonder('whatsapp');
+    if (a === 'tabloGonder') tabloGonder('whatsapp', tabloTur());
   };
   window.onNativeResume = function () { var el = $('#tbDurum'); if (el) el.innerHTML = tbDurumHtml(); };
   // Android dosyayı hedefe verdi mi: {target, ok, mesaj}
@@ -3639,14 +3644,16 @@
     var tel = $('#tbTel'); if (!tel) return true;
     var t = tabloAyar(), app = $('#tbApp'), apps = app ? waUygulamalari() : [];
     var varsayilan = S(t.app) || (apps[0] ? apps[0].paket : 'secici');
-    if (tel.value.trim() === S(t.tel) && (!app || app.value === varsayilan)) return true;
+    var tur = $('#tbTur');
+    if (tel.value.trim() === S(t.tel) && (!app || app.value === varsayilan) && (!tur || tur.value === tabloTur())) return true;
     return tabloAyarKaydet(true);
   }
   function tabloAyarKaydet(sessiz) {
     var on = $('#tbOn').checked, saat = $('#tbSaat').value || '08:30', tel = $('#tbTel').value.trim(), gun = $('#tbGun').value === 'hergun' ? 'hergun' : 'haftaici';
     if (!/^\d{1,2}:\d{2}$/.test(saat)) { toast('Saat seçin'); return false; }
     var appSel = $('#tbApp');
-    state.settings.tablo = { on: on, saat: saat, tel: tel, gun: gun, app: appSel ? appSel.value : S(tabloAyar().app) };
+    var turSel = $('#tbTur');
+    state.settings.tablo = { on: on, saat: saat, tel: tel, gun: gun, app: appSel ? appSel.value : S(tabloAyar().app), tur: turSel ? (turSel.value === 'tam' ? 'tam' : 'sade') : tabloTur() };
     save(); syncReminder();
     var el = $('#tbDurum'); if (el) el.innerHTML = tbDurumHtml();
     if (sessiz) return true;
@@ -3659,12 +3666,13 @@
     var t = tabloAyar(), sb = state.settings.sablon;
     var mb = function (n) { return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
     return '<div class="sec-title">WhatsApp’ta güncel tablo</div><div class="card pad">' +
-      '<div class="small muted" style="margin-bottom:10px">Excel tablonuzun aynısı (bütün sayfalar, formüller, resim) uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp’ta gönderime açılır. Gönder’e siz basarsınız.</div>' +
+      '<div class="small muted" style="margin-bottom:10px">Excel tablonuz uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp’ta gönderime açılır. Gönder’e siz basarsınız. <b>Sade tablo</b>: yalnız Planlama (Takvim, Çalışma Programı, Haftalık Plan), Takip ve Donör Kayıt / Donör Raporu sayfaları görünür. <b>Tam tablo</b>: bütün sayfalar.</div>' +
       '<div class="calc small" style="margin-bottom:10px">' + (sb ? '<b>Excel şablonu:</b> ' + h(sb.ad) + (sb.boyut ? ' · ' + mb(sb.boyut) : '') + (sb.tarih ? ' · ' + (function (dt) { return ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear(); })(new Date(sb.tarih)) : '') : '<b>Excel şablonu yok.</b> Excel’den içe aktardığınızda kendiliğinden saklanır; ya da aşağıdan bir kez seçin.') + '</div>' +
       '<button class="btn block" data-act="tabloSablon" style="margin-bottom:12px">' + I.up + (sb ? 'Excel şablonunu değiştir' : 'Excel şablonunu seç') + '</button>' +
       '<label class="opt" style="padding:6px 2px"><input type="checkbox" id="tbOn"' + (t.on ? ' checked' : '') + '><span>Günlük hatırlatma<div class="s">Seçtiğiniz saatte bildirim gelir; dokununca tablo hazırlanır ve WhatsApp sohbette açılır, Gönder’e siz basarsınız.</div></span></label>' +
       '<div class="row" style="gap:8px;margin:6px 0 10px"><div class="field grow" style="margin:0"><label>Günler</label><select class="inp" id="tbGun"><option value="haftaici"' + (t.gun !== 'hergun' ? ' selected' : '') + '>Hafta içi (tatiller hariç)</option><option value="hergun"' + (t.gun === 'hergun' ? ' selected' : '') + '>Her gün</option></select></div>' +
       '<div class="field" style="margin:0;width:132px"><label>Saat</label><input class="inp" type="time" id="tbSaat" value="' + h(t.saat || '08:30') + '"></div></div>' +
+      '<div class="field" style="margin:0 0 8px"><label>Sabah gönderilen tablo</label><select class="inp" id="tbTur"><option value="sade"' + (tabloTur() === 'sade' ? ' selected' : '') + '>Sade tablo</option><option value="tam"' + (tabloTur() === 'tam' ? ' selected' : '') + '>Tam tablo (bütün sayfalar)</option></select></div>' +
       waAppField(t) +
       '<div class="field" style="margin:6px 0 4px"><label>WhatsApp numarası</label><input class="inp" type="tel" id="tbTel" value="' + h(t.tel || '') + '" placeholder="isteğe bağlı · 05xx…"></div>' +
       '<div class="hint" style="margin:0 2px 10px">Numara yazarsanız WhatsApp doğrudan o kişinin sohbetinde açılır (kendi numaranız = kendinize mesaj). Boşsa sohbeti siz seçersiniz. Tablo gitmiyorsa ya da yanlış WhatsApp açılıyorsa “Gönderim uygulaması”ndan Paylaş menüsü’nü seçin.</div>' +
@@ -3672,7 +3680,9 @@
       '<div id="tbDurum">' + tbDurumHtml() + '</div>' +
       (NB && NB.hatirlatmaDene ? '<button class="btn block" data-act="tabloDene" style="margin:10px 0 8px">Dene: 1 dakika sonra çalıştır</button>' : '') +
       '<button class="btn ghost block" data-act="gonBilgi" style="margin:0 0 6px">Gönderim bilgisi</button>' +
-      '<div class="btns"><button class="btn wa" data-act="tabloWa">' + I.wa + 'Şimdi gönder</button><button class="btn" data-act="tabloSave">' + I.down + 'Telefona kaydet</button></div></div>';
+      '<div class="small muted" style="margin:4px 2px 6px">Şimdi gönder</div>' +
+      '<div class="btns"><button class="btn wa" data-act="tabloWa" data-tur="sade">' + I.wa + 'Sade tablo</button><button class="btn wa" data-act="tabloWa" data-tur="tam">' + I.wa + 'Tam tablo</button></div>' +
+      '<div class="btns" style="margin-top:8px"><button class="btn" data-act="tabloSave" data-tur="sade">' + I.down + 'Sade’yi kaydet</button><button class="btn" data-act="tabloSave" data-tur="tam">' + I.down + 'Tam’ı kaydet</button></div></div>';
   }
   function replaceState(s, msg) {
     try { if (state.donors.length) localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* yer yoksa geç */ }
@@ -3814,7 +3824,7 @@
       // Kayıtlı Excel şablonu varsa onu kullan, yoksa dosya seçtir
       IDB.get('sablon').then(function (t) { if (t && t.buf) arsivYukle(t.buf, t.ad); else pickFile('arsiv'); }, function () { pickFile('arsiv'); });
     },
-    tabloWa: function () { if (!tabloKartKaydet()) return; tabloGonder('whatsapp'); },
+    tabloWa: function (el) { if (!tabloKartKaydet()) return; tabloGonder('whatsapp', el && el.dataset.tur); },
     rpTur: function (el) {
       ui.rpTur = el.dataset.v;
       // mesai raporu kullanıcının aylarıyla (Ay tarihleri), diğerleri takvim ayıyla
@@ -3833,7 +3843,7 @@
       busy(true, 'Rapor hazırlanıyor…');
       setTimeout(function () { sendBigFile(r.bytes, r.name, r.mime, t, metin, { label: 'Rapor', subject: konu, phone: '' }); }, 30);
     },
-    tabloSave: function () { if (!tabloKartKaydet()) return; tabloGonder('save'); },
+    tabloSave: function (el) { if (!tabloKartKaydet()) return; tabloGonder('save', el && el.dataset.tur); },
     tabloKaydet: function () { tabloAyarKaydet(false); },
     tabloDene: function () {
       if (!tabloAyarKaydet(true)) return;
