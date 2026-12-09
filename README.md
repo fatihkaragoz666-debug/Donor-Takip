@@ -70,7 +70,14 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
 EŞLEŞME bölümü “YENİ EŞLEŞME TABLOSU OABKM” Excel’inden yapıldı (`js/eslesme.js`). Excel dosyası seçildiğinde ANA TABLO sayfası
 okunur (Ayarlar’dan ya da Eşleşme › Excel’den yeniden al). Kayıt ve takip: Eşleşme Kayıtları (ara, süz, ekle, düzenle, sil),
 Bekleyen Listesi (numune bekleyen, sonucu girilmemiş), Veri Kontrolü (istatistiğe girmeyen kayıtlar). Dashboard: Yıllık Eşleşme
-(KBM/BKM), Bölge Devirleri, Hasta Türü ve Cinsiyet, Bekleyen Eşleşmeler, Numune Alım Süresi, Vazgeçme ve İnaktivasyon, Personel.
+(KBM/BKM), Bölge Devirleri, Hasta Türü ve Cinsiyet, Bekleyen Eşleşmeler, Numune Alım Süresi, Vazgeçme ve İnaktivasyon, Devir Vazgeçme ve
+İnaktivasyon, Personel.
+
+Devir Vazgeçme ve İnaktivasyon: devir aldığımız bağışçılar (Devir Durumu = Devreden GVM; bölge = Devreden KHBM, yıl = Talep Tarihi
+yılı) için yıllara göre devir sayısı, bağışçı vazgeçme (Durum = Bağışçı Vazgeçti) ve sistem inaktivasyonu (Durum = Sistem
+İnaktivasyonu) ile o yılın devirlerine oranları; seçilen yıl ya da tüm yıllar için devreden bölgeye göre tablo; nedenler (vazgeçme /
+inaktivasyon türüyle) ve durum dağılımı. Eşleşme Dashboard’da grafiği, Excel’e aktarmada İstatistikler sayfasında tabloları vardır.
+Hesap `ES.stats` içinde (`R.devir`); `tests/eslesme-devir.js` kayıtlardan ayrıca sayarak doğrular.
 Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ayırmaz, MATCH ayırır) ve Excel’in kayıtlı değerleriyle
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.

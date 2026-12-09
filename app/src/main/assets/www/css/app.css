@@ -410,6 +410,11 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .tsticky tr.tot td:first-child { background: #fafbfc; }
 .tsticky td.z { color: var(--ink-3); }
 .tsticky tr.ek td { color: var(--ink-3); font-style: italic; }
+.tsticky tr.oran td, .tsticky tr.oran td:first-child { background: #fbf6f1; color: #9A3412; }
+.tsticky tr.oran.ilk td { border-top: 2px solid #f1e4d8; }
+.esdv .orn { display: block; font-size: 11.5px; font-weight: 500; color: var(--ink-3); margin-top: 1px; }
+.esdv tr.tot .orn { font-weight: 600; }
+.esdv .z0 { color: var(--ink-3); }
 .escins > div { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 13.5px; }
 .escins .b, .esbol .bb { height: 12px; background: #eef1f4; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
 .escins .b i { display: block; height: 100%; border-radius: 4px; }

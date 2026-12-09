@@ -102,6 +102,7 @@
   ES.stats = function (data, today) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), son = DT.year(today), y0 = Y.length ? Y[0] : son, nY = Y.length;
     var idx = function (list) { var m = {}; list.forEach(function (v, i) { m[up(v)] = i; }); return m; };
+    var adOf = function (v, list, bos) { if (ES.bos(v)) return bos; var t = S(v).trim(); for (var i = 0; i < list.length; i++) if (eqx(t, list[i])) return list[i]; return t; };
     var KB = idx(ES.KBM), BO = idx(ES.BOLGE), TU = idx(ES.TUR), CI = idx(ES.CINSIYET);
     var U_GIDEN = up('Devir Yapılan GVM'), U_GELEN = up('Devreden GVM'), U_BEK = up('Beklemede'), U_ALINDI = up('Alındı'), U_VAZ = up('Bağışçı Vazgeçti'), U_INA = up('Sistem İnaktivasyonu');
     var mat = function (n) { var o = []; for (var i = 0; i < n; i++) { var r = []; for (var j = 0; j < nY; j++) r.push(0); o.push(r); } return o; };
@@ -109,13 +110,21 @@
     var gelTop = mat(1)[0], gitTop = mat(1)[0], cins = [0, 0];
     var nsS = mat(ES.KBM.length), nsN = mat(ES.KBM.length), nsKS = ES.KBM.map(function () { return 0; }), nsKN = ES.KBM.map(function () { return 0; });
     var nsYS = mat(1)[0], nsYN = mat(1)[0], nsT = 0, nsC = 0, ned = {};
+    // devir aldığımız bağışçılar (Devir Durumu = Devreden GVM): vazgeçme, sistem inaktivasyonu, nedenler, durum
+    var dvVaz = mat(1)[0], dvIna = mat(1)[0], dvVazB = mat(ES.BOLGE.length), dvInaB = mat(ES.BOLGE.length), dvNed = {}, dvDur = {};
     K.forEach(function (r) {
       var t = isNum(r.talep) ? r.talep : null;
       if (t == null) return;
       var p = DT.parts(t), yi = p.y >= y0 && p.y <= son ? p.y - y0 : -1;
       if (yi < 0) return;
       var dv = up(r.devir), giden = dv === U_GIDEN, ki = KB[up(r.kbm)], du = up(r.durum);
-      if (dv === U_GELEN) { gelTop[yi]++; var b1 = BO[up(r.devreden)]; if (b1 != null) gel[b1][yi]++; }
+      if (dv === U_GELEN) {
+        gelTop[yi]++; var b1 = BO[up(r.devreden)]; if (b1 != null) gel[b1][yi]++;
+        if (du === U_VAZ) { dvVaz[yi]++; if (b1 != null) dvVazB[b1][yi]++; }
+        if (du === U_INA) { dvIna[yi]++; if (b1 != null) dvInaB[b1][yi]++; }
+        var dk = adOf(r.durum, ES.DURUM, 'Durum girilmemiş'); dvDur[dk] = (dvDur[dk] || 0) + 1;
+        if (!ES.bos(r.neden)) { var nk = adOf(r.neden, ES.NEDEN_VAZGECME.concat(ES.NEDEN_INAKTIVASYON), ''); dvNed[nk] = (dvNed[nk] || 0) + 1; }
+      }
       if (giden) { gitTop[yi]++; var b2 = BO[up(r.devirYapilan)]; if (b2 != null) git[b2][yi]++; return; }
       if (ki != null) {
         yil[ki][yi]++;
@@ -152,6 +161,24 @@
     R.vazgecme = rows(ES.KBM, vaz); R.vazgecmeTop = topla(R.vazgecme, 'OABKM (BKM toplamı)');
     R.inaktivasyon = rows(ES.KBM, ina); R.inaktivasyonTop = topla(R.inaktivasyon, 'OABKM (BKM toplamı)');
     R.nedenler = Object.keys(ned).map(function (k2) { return { ad: k2, n: ned[k2] }; }).sort(function (a, b) { return b.n - a.n; });
+    // devir aldığımız bağışçılar: oranlar o yıl devir aldığımız eşleşmelere göre
+    var oran = function (a, b) { return b ? a / b : null; };
+    var orSat = function (ad, pay) { return { ad: ad, v: Y.map(function (y, j) { return oran(pay[j], gelTop[j]); }), top: oran(sum(pay), sum(gelTop)), pct: 1 }; };
+    var D = { gelen: { ad: 'Devir aldığımız eşleşme', v: gelTop, top: sum(gelTop) } };
+    D.vaz = { ad: 'Bağışçı vazgeçti', v: dvVaz, top: sum(dvVaz) };
+    D.ina = { ad: 'Sistem inaktivasyonu', v: dvIna, top: sum(dvIna) };
+    D.vazOran = orSat('Vazgeçme oranı', dvVaz);
+    D.inaOran = orSat('İnaktivasyon oranı', dvIna);
+    D.bolge = ES.BOLGE.map(function (ad, i) { return { ad: ad, gel: gel[i], vaz: dvVazB[i], ina: dvInaB[i] }; });
+    var kalan = function (tot, m) { return tot.map(function (x, j) { return x - m.reduce(function (a, r) { return a + r[j]; }, 0); }); };
+    D.bolgeSecilmemis = { ad: 'Bölge seçilmemiş', gel: kalan(gelTop, gel), vaz: kalan(dvVaz, dvVazB), ina: kalan(dvIna, dvInaB) };
+    var vzSet = idx(ES.NEDEN_VAZGECME), inSet = idx(ES.NEDEN_INAKTIVASYON);
+    D.nedenler = Object.keys(dvNed).map(function (k2) { return { ad: k2, tur: vzSet[up(k2)] != null ? 'Vazgeçme' : inSet[up(k2)] != null ? 'İnaktivasyon' : '', n: dvNed[k2] }; })
+      .sort(function (a, b) { return b.n - a.n; });
+    var gt = sum(gelTop);
+    D.durum = Object.keys(dvDur).map(function (k2) { return { ad: k2, n: dvDur[k2], oran: oran(dvDur[k2], gt) }; })
+      .sort(function (a, b) { return (a.ad === 'Durum girilmemiş') - (b.ad === 'Durum girilmemiş') || b.n - a.n; });
+    R.devir = D;
     return R;
   };
   // Personel: yıllık görüşme, seçilen yıl sonuçları ve aylık
@@ -230,6 +257,13 @@
       out.push([]);
       return out;
     };
+    var topl = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    var yuzde = function (r) { return { ad: r.ad + ' (%)', v: r.v.map(function (v) { return v == null ? null : v * 100; }), top: r.top == null ? null : r.top * 100 }; };
+    var dvBolge = function (k) {
+      return R.devir.bolge.concat([R.devir.bolgeSecilmemis]).filter(function (b) { return topl(b.gel) || topl(b[k]); })
+        .map(function (b) { return { ad: b.ad, v: b[k], top: topl(b[k]) }; });
+    };
+    var liste = function (baslik, head, rows) { return [[{ v: baslik, s: 3 }], [], hd(head)].concat(rows.length ? rows : [['(kayıt yok)']], [[]]); };
     var ist = [].concat(
       yt('Yıllık eşleşme sayıları (devirle gelenler dahil, devrettiklerimiz hariç)', R.yillik, R.yillikTop),
       yt('Bölgelerden bize gelen eşleşme devirleri', R.gelen.concat([R.gelenSecilmemis]), R.gelenTop),
@@ -239,6 +273,12 @@
       yt('Ortalama numune alım süresi (gün)', R.numune, R.numuneTop, true),
       yt('Bağışçı vazgeçme sayıları', R.vazgecme, R.vazgecmeTop),
       yt('Sistem inaktivasyon sayıları', R.inaktivasyon, R.inaktivasyonTop),
+      yt('Devir aldığımız bağışçılar (Devreden GVM): vazgeçme ve sistem inaktivasyonu', [R.devir.gelen, R.devir.vaz, R.devir.ina]),
+      yt('Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon oranı (%)', [yuzde(R.devir.vazOran), yuzde(R.devir.inaOran)], null, true),
+      yt('Devir aldığımız bağışçılar: devreden bölgeye göre vazgeçme', dvBolge('vaz'), Object.assign({}, R.devir.vaz, { ad: 'TOPLAM' })),
+      yt('Devir aldığımız bağışçılar: devreden bölgeye göre sistem inaktivasyonu', dvBolge('ina'), Object.assign({}, R.devir.ina, { ad: 'TOPLAM' })),
+      liste('Devir aldığımız bağışçılar: vazgeçme / inaktivasyon nedenleri', ['Neden', 'Tür', 'Eşleşme'], R.devir.nedenler.map(function (n) { return [n.ad, n.tur || '–', n.n]; })),
+      liste('Devir aldığımız bağışçıların durumu', ['Durum', 'Eşleşme', 'Oran (%)'], R.devir.durum.map(function (d) { return [d.ad, d.n, d.oran == null ? '–' : Math.round(d.oran * 1000) / 10]; })),
       yt('Personel bazlı yıllık görüşme sayısı', P.yillik.concat([P.girilmemis]), P.toplam));
     var w = [40].concat(R.Y.map(function () { return 8; }), [10]);
     return X.buildXlsxZ([

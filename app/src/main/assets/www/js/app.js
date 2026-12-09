@@ -167,7 +167,8 @@
       ['/es/kontrol', 'Veri Kontrolü', 'İstatistiğe girmeyen, düzeltilecek kayıtlar']],
     dash: [['/es/dashboard', 'Dashboard', 'Eşleşme göstergeleri ve grafikler'], ['/es/yillik', 'Yıllık Eşleşme', 'KBM / BKM bazlı yıllık eşleşme'], ['/es/bolge', 'Bölge Devirleri', 'Gelen ve devrettiğimiz eşleşmeler'],
       ['/es/tur', 'Hasta Türü ve Cinsiyet', 'Yurt içi / yurt dışı, cinsiyet'], ['/es/bekleyenler', 'Bekleyen Eşleşmeler', 'Aylık bekleyen eşleşme sayıları'], ['/es/numune', 'Numune Alım Süresi', 'Talepten numuneye ortalama gün'],
-      ['/es/vazgecme', 'Vazgeçme ve İnaktivasyon', 'Vazgeçme, sistem inaktivasyonu, nedenler'], ['/es/personel', 'Personel İstatistiği', 'Personel bazlı görüşme']]
+      ['/es/vazgecme', 'Vazgeçme ve İnaktivasyon', 'Vazgeçme, sistem inaktivasyonu, nedenler'],
+      ['/es/devirvaz', 'Devir Vazgeçme ve İnaktivasyon', 'Devir aldığımız bağışçılarda vazgeçme ve inaktivasyon'], ['/es/personel', 'Personel İstatistiği', 'Personel bazlı görüşme']]
   };
   GROUPS.eslesme.pages = ES_SAYFA.kayit.concat(ES_SAYFA.dash);
   // Ana Sayfa'daki dört bölüm; PLANLAMA, TAKİP ve DONÖR KAYIT VE ARŞİV, MİHMANDARLIK'ın içindedir
@@ -2181,10 +2182,10 @@
   /* ---- istatistik tabloları ---- */
   function esTablo(R, rows, tot, opt) {
     opt = opt || {};
-    var f = function (v) { return v == null ? '–' : opt.dec ? RP.fmt(v, 'dec1') : num(v); };
-    var tr = function (r, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + h(r.ad) + '</td>' + r.v.map(function (v) { return '<td' + (!v && !opt.dec ? ' class="z"' : '') + '>' + f(v) + '</td>'; }).join('') + '<td><b>' + f(r.top) + '</b></td></tr>'; };
+    var f = function (v, r) { return v == null ? '–' : r && r.pct ? pct(v) : opt.dec ? RP.fmt(v, 'dec1') : num(v); };
+    var tr = function (r, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + h(r.ad) + '</td>' + r.v.map(function (v) { return '<td' + (!v && !opt.dec ? ' class="z"' : '') + '>' + f(v, r) + '</td>'; }).join('') + '<td><b>' + f(r.top, r) + '</b></td></tr>'; };
     return '<div class="tscroll"><table class="t tsticky"><tr><th>' + h(opt.bas || '') + '</th>' + R.Y.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '<th>' + h(opt.top || 'TOPLAM') + '</th></tr>' +
-      rows.map(function (r) { return tr(r, r.ek ? 'ek' : ''); }).join('') + (tot ? tr(tot, 'tot') : '') + '</table></div>';
+      rows.map(function (r, i) { return tr(r, r.ek ? 'ek' : r.pct ? 'oran' + (i && !rows[i - 1].pct ? ' ilk' : '') : ''); }).join('') + (tot ? tr(tot, 'tot') : '') + '</table></div>';
   }
   function esKart(baslik, inner, not) { return '<div class="card pad"><h2>' + h(baslik) + '</h2>' + inner + (not ? '<div class="note">' + h(not) + '</div>' : '') + '</div>'; }
   function esSon(R, n) { var k = Math.max(0, R.Y.length - (n || 12)); return k; }
@@ -2213,7 +2214,8 @@
         esKart('Bölgelerden bize gelen eşleşme devirleri', esTablo(R, R.gelen.filter(function (r) { return r.top; }).concat([ek(R.gelenSecilmemis)]), R.gelenTop, { bas: 'Bölge (GVM)' }),
           'Devir Durumu = Devreden GVM (bölge = Devreden KHBM). Hiç devri olmayan bölgeler gösterilmez.') +
         esKart('Bizim diğer bölgelere devrettiğimiz eşleşmeler', esTablo(R, R.giden.filter(function (r) { return r.top; }).concat([ek(R.gidenSecilmemis)]), R.gidenTop, { bas: 'Bölge (GVM)' }),
-          'Devir Durumu = Devir Yapılan GVM (bölge = Devir Yapılan KHBM). Yıl = Talep Tarihi yılı.');
+          'Devir Durumu = Devir Yapılan GVM (bölge = Devir Yapılan KHBM). Yıl = Talep Tarihi yılı.') +
+        '<button class="btn block" data-act="goto" data-h="/es/devirvaz" style="margin:0 0 12px">Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon</button>';
     });
   }
   function scrEsTur() {
@@ -2249,7 +2251,40 @@
       return esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#8a8f98'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu'])) +
         esKart('Bağışçı vazgeçme sayıları (Durum = Bağışçı Vazgeçti)', esTablo(R, R.vazgecme, R.vazgecmeTop, { bas: 'KBM / BKM' })) +
         esKart('Sistem inaktivasyon sayıları (Durum = Sistem İnaktivasyonu)', esTablo(R, R.inaktivasyon, R.inaktivasyonTop, { bas: 'KBM / BKM' }), ES_NOT) +
-        (R.nedenler.length ? esKart('Vazgeçme / inaktivasyon nedenleri', tbl(['Neden', 'Eşleşme'], R.nedenler.map(function (n) { return [n.ad, n.n]; })), 'Başlangıç yılından bugüne; nedeni seçilmiş eşleşmeler.') : '');
+        (R.nedenler.length ? esKart('Vazgeçme / inaktivasyon nedenleri', tbl(['Neden', 'Eşleşme'], R.nedenler.map(function (n) { return [n.ad, n.n]; })), 'Başlangıç yılından bugüne; nedeni seçilmiş eşleşmeler.') : '') +
+        '<button class="btn block" data-act="goto" data-h="/es/devirvaz" style="margin:0 0 12px">Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon</button>';
+    });
+  }
+  // Devir aldığımız bağışçılar (Devir Durumu = Devreden GVM): vazgeçme ve sistem inaktivasyonu
+  function scrEsDevirVaz() {
+    return esSayfa('/es/devirvaz', 'Devir Vazgeçme ve İnaktivasyon', function () {
+      var R = esStats(), D = R.devir, yil = +ui.esDvYil || 0, j = yil ? R.Y.indexOf(yil) : -1;
+      if (j < 0) yil = 0;
+      var top = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, al = function (a) { return yil ? a[j] : top(a); };
+      var html = '<div class="summary">Devir aldığımız bağışçı: Devir Durumu “Devreden GVM” olan eşleşme. ' + R.Y[0] + ' – ' + R.son + ': <b>' + num(D.gelen.top) +
+        '</b> eşleşme · <b>' + num(D.vaz.top) + '</b> bağışçı vazgeçti (' + pct(D.vazOran.top) + ') · <b>' + num(D.ina.top) + '</b> sistem inaktivasyonu (' + pct(D.inaOran.top) + ').</div>';
+      if (!D.gelen.top) return html + esKart('Devir aldığımız bağışçılar', '<div class="small muted">Devir Durumu “Devreden GVM” olan eşleşme yok.</div>');
+      html += esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [D.vaz.v, D.ina.v], ['#C2410C', '#8a8f98'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu']));
+      html += esKart('Devir aldığımız bağışçılar · yıllara göre', esTablo(R, [D.gelen, D.vaz, D.ina, D.vazOran, D.inaOran], null, { bas: 'Devir aldığımız' }),
+        'Yıl = Talep Tarihi yılı. Vazgeçme: Durum = Bağışçı Vazgeçti; inaktivasyon: Durum = Sistem İnaktivasyonu (Vazgeçme ve İnaktivasyon sayfasındakiyle aynı). Oran = o yıl devir aldığımız eşleşmelere göre.');
+      html += '<div class="toolbar"><span class="small grow">Bölge tablosunun yılı</span><select class="inp" style="width:130px;flex:none" data-ui="esDvYil"><option value="0">Tüm yıllar</option>' +
+        R.Y.slice().reverse().map(function (y) { return '<option' + (y === yil ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
+      var bs = D.bolge.concat([D.bolgeSecilmemis]).map(function (b) { return { ad: b.ad, g: al(b.gel), v: al(b.vaz), i: al(b.ina) }; })
+        .filter(function (b) { return b.g || b.v || b.i; });
+      var son = bs.length && bs[bs.length - 1].ad === 'Bölge seçilmemiş' ? bs.pop() : null;
+      bs.sort(function (a, b) { return b.v + b.i - (a.v + a.i) || b.g - a.g; });
+      if (son) bs.push(son);
+      var tg = al(D.gelen.v), tv = al(D.vaz.v), ti = al(D.ina.v);
+      var hc = function (n, g) { return n ? num(n) + (g ? '<span class="orn">' + pct(n / g) + '</span>' : '') : '<span class="z0">0</span>'; };
+      var sat = function (ad, g, v2, i2, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + h(ad.replace(/ GVM$/, '')) + '</td><td>' + num(g) + '</td><td>' + hc(v2, g) + '</td><td>' + hc(i2, g) + '</td></tr>'; };
+      html += esKart('Devreden bölgeye göre · ' + (yil || 'tüm yıllar'), bs.length ? '<div class="tscroll"><table class="t esdv"><tr><th>Bölge (GVM)</th><th>Devir</th><th>Vazgeçti</th><th>İnaktivasyon</th></tr>' +
+        bs.map(function (b) { return sat(b.ad, b.g, b.v, b.i); }).join('') + sat('Toplam', tg, tv, ti, 'tot') + '</table></div>' :
+        '<div class="small muted">' + yil + ' yılında devir aldığımız eşleşme yok.</div>', 'Bölge = Devreden KHBM. Sayının altındaki yüzde: o bölgeden devir aldığımız eşleşmelere oranı. Vazgeçme ve inaktivasyonu çok olan bölge üstte.');
+      if (D.nedenler.length) html += esKart('Vazgeçme / inaktivasyon nedenleri', tbl(['Neden', 'Tür', 'Eşleşme'], D.nedenler.map(function (n) { return [n.ad, n.tur || '–', n.n]; })),
+        'Devir aldığımız bağışçılar; başlangıç yılından bugüne, nedeni seçilmiş eşleşmeler.');
+      html += esKart('Devir aldığımız bağışçıların durumu', tbl(['Durum', 'Eşleşme', 'Oran'], D.durum.map(function (d) { return [d.ad, d.n, pct(d.oran)]; }), ['Toplam', D.gelen.top, pct(1)]),
+        'Başlangıç yılından bugüne.' + (D.durum.some(function (d) { return d.ad === 'Durum girilmemiş'; }) ? ' “Durum girilmemiş”: sonucu henüz yazılmamış eşleşme.' : ''));
+      return html;
     });
   }
   function scrEsPersonel() {
@@ -2288,6 +2323,10 @@
       html += esKart('Bağışçı vazgeçme ve sistem inaktivasyonu', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#8a8f98'], ['Vazgeçme', 'Sistem inaktivasyonu']));
       html += esKart('Ortalama numune alım süresi (gün)', esGrafik(R, [R.numuneTop.v.map(function (x) { return x == null ? 0 : Math.round(x * 10) / 10; })], ['#2F6FB0'], ['Ortalama gün'], { fmt: function (x) { return RP.fmt(x, 'dec1'); } }));
       html += esKart('Bölge devirleri: gelen / devrettiğimiz', esGrafik(R, [R.gelenTop.v, R.gidenTop.v], ['#2F6FB0', '#C2410C'], ['Gelen', 'Devrettiğimiz']));
+      html += esKart('Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon', esGrafik(R, [R.devir.vaz.v, R.devir.ina.v], ['#C2410C', '#8a8f98'], ['Vazgeçme', 'Sistem inaktivasyonu']) +
+        '<div class="small muted" style="margin-top:6px">Toplam ' + num(R.devir.gelen.top) + ' devir: ' + num(R.devir.vaz.top) + ' vazgeçti (' + pct(R.devir.vazOran.top) + '), ' +
+        num(R.devir.ina.top) + ' sistem inaktivasyonu (' + pct(R.devir.inaOran.top) + ').</div>' +
+        '<button class="btn ghost block" data-act="goto" data-h="/es/devirvaz" style="margin-top:8px">Ayrıntı</button>');
       var bol = R.gelen.map(function (r, i) { return { ad: r.ad.replace(' GVM', ''), g: r.top, d: R.giden[i].top }; }).filter(function (b) { return b.g || b.d; }).sort(function (a, b) { return (b.g + b.d) - (a.g + a.d); });
       var mx = Math.max.apply(null, bol.map(function (b) { return Math.max(b.g, b.d); }).concat([1]));
       html += esKart('Bölge bazında devirler (toplam)', '<div class="esbol">' + bol.map(function (b) {
@@ -2316,6 +2355,7 @@
       case 'bekleyenler': return scrEsBekleyenIst();
       case 'numune': return scrEsNumune();
       case 'vazgecme': return scrEsVazgecme();
+      case 'devirvaz': return scrEsDevirVaz();
       case 'personel': return scrEsPersonel();
       default: return scrEsHome();
     }
