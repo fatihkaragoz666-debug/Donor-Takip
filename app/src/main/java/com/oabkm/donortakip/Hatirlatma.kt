@@ -197,13 +197,16 @@ class HatirlatmaReceiver : BroadcastReceiver() {
     }
 }
 
-/** Telefon yeniden başlayınca, saat değişince ya da uygulama güncellenince hatırlatma yeniden kurulur */
+/** Telefon yeniden başlayınca, saat değişince ya da uygulama güncellenince hatırlatma ve gün içi bildirimleri yeniden kurulur */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> Hatirlatma.schedule(context)
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                Hatirlatma.schedule(context)
+                GunIciBildirim.kur(context)
+            }
         }
     }
 }

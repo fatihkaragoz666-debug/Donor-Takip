@@ -721,6 +721,26 @@ class MainActivity : ComponentActivity() {
             Hatirlatma.dene(this@MainActivity)
         }
 
+        /** Gün İçi Takip bildirimleri: {on, liste:[{at, id, baslik, metin}]} */
+        @JavascriptInterface
+        fun giBildirimKur(json: String) {
+            GunIciBildirim.kaydet(this@MainActivity, json)
+        }
+
+        /** Gün İçi Takip bildirim durumu (JSON) */
+        @JavascriptInterface
+        fun giBildirimDurum(): String = GunIciBildirim.durum(this@MainActivity)
+
+        /** Android 13+ bildirim izni ister (verilmemişse) */
+        @JavascriptInterface
+        fun bildirimIzniIste() {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                runOnUiThread { notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            }
+        }
+
         /** Telefon ayarları: bildirim | alarm | pil | uygulama */
         @JavascriptInterface
         fun ayarAc(ne: String) {

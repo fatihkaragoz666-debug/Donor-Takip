@@ -96,6 +96,10 @@
         <receiver
             android:name=".HatirlatmaReceiver"
             android:exported="false" />
+        <!-- Gün İçi Takip: aşı ve sağlık kontrolü saati bildirimleri -->
+        <receiver
+            android:name=".GunIciReceiver"
+            android:exported="false" />
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

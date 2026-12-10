@@ -15,11 +15,12 @@
     ['isyuku', 'İş yükü ve taşıma raporu', 'Personel başına görevler, görev türleri ve ürün taşımaları'],
     ['ozet', 'Dashboard özeti', 'Dönemin sayıları ve grafikleri tek raporda: yöneticiye sunum için'],
     ['yemek', 'Yemek kartı raporu', 'Yemek kartı yüklemeleri: sağlık kontrolü, aşı + toplama, toplama süreci ve donör bazında'],
-    ['mesai', 'Personel mesai raporu', 'Fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin ve görevlendirme; personel bazında ve gün gün']
+    ['mesai', 'Personel mesai raporu', 'Fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin ve görevlendirme; personel bazında ve gün gün'],
+    ['gunici', 'Gün içi takip raporu', 'Aşı ve sağlık kontrolü saatine uyum, gecikmeler; toplama, sağlık kontrolü ve taşıma süreleri; personel, hastane ve donör bazında']
   ];
   RP.ad = function (tur) { for (var i = 0; i < RP.TURLER.length; i++) if (RP.TURLER[i][0] === tur) return RP.TURLER[i][1]; return 'Rapor'; };
-  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu' };
-  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu' };
+  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu' };
+  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu' };
 
   /* ---------------- biçimler ---------------- */
   var nf = function (v, d) { return (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -37,6 +38,9 @@
       case 'sa': return nf(v, 2);
       case 'date': return DT.fmt(v);
       case 'kisa': return v >= 1e6 ? nf(v / 1e6, 1).replace(/,0$/, '') + ' Mn' : v >= 1e3 ? nf(Math.round(v / 1e3), 0) + ' B' : nf(Math.round(v), 0);
+      case 'saat': return DT.dkSaat(v) + (v >= 1440 ? ' (+' + Math.floor(v / 1440) + ' gün)' : '');   // gün içi: 00:00'dan dakika
+      case 'sure': return DT.sureYazi(v);
+      case 'fark': var fr = Math.round(v); return fr === 0 ? '0 dk' : (fr > 0 ? '+' : '-') + DT.sureYazi(Math.abs(fr));
       default: return S(v);
     }
   };
@@ -575,6 +579,93 @@
         'Dinlenme: önceki günün son çıkışı ile günün ilk girişi arası 12 saatten az. Girilmemiş: saat, izin ya da görev yazılmamış iş günü.' };
   }
 
+  /* ================= 7 · GÜN İÇİ TAKİP ================= */
+  var GI_RENK = { asi: '#d97706', sk: '#2563eb', top: '#15803d', tas: '#0f766e' };
+  function gunIciRaporu(c, o) {
+    var sim = { gun: c.today, dk: c.simdiDk != null ? c.simdiDk : DT.simdiDk() }, ilk = DT.giIlkIsaret(c.state), AY = DT.giAyar(c.state), pay = AY.pay;
+    var from = o.tumu ? (ilk != null ? ilk : c.today) : o.from, to = Math.min(o.to, c.today), B = [];
+    if (ilk != null && from < ilk) from = ilk;
+    var not = 'Planlanan saat: Gün İçi Takip › Saatler (sabah ' + DT.dkSaat(AY.s) + ', akşam ' + DT.dkSaat(AY.a) + ', toplama günü ' + DT.dkSaat(AY.t) + ', sağlık kontrolü ' +
+      DT.dkSaat(AY.sk) + ') ya da donöre özel saat; işaretlendiği günkü saat kullanılır. Zamanında: planlanan saatten en çok ±' + pay + ' dk. ' +
+      'Fark: işaret saati eksi planlanan saat (+ geç, - erken). İşaretlenmeyen işler ayrıca sayılır; bugünün vakti gelmemiş işleri ve ilk işaretten önceki günler sayılmaz. Yurt dışı ürün taşıma hariç.';
+    if (ilk == null || from > to) {
+      B.push(NOTE(ilk == null ? 'Henüz Gün İçi Takip işareti yok: MİHMANDARLIK › GÜN İÇİ TAKİP’te işaretlenen işler burada sayılır.' :
+        'Bu dönemde sayılacak gün yok (ilk işaret: ' + DT.fmt(ilk) + ').'));
+      return { landscape: true, info: [], blocks: B, gunSay: 0, ozet: 'Gün içi takip işareti yok' };
+    }
+    var R = DT.giIstatistik(c.state, c.D, c.pool, from, to, sim), A = R.asi, SK = R.sk, TP = R.top, TS = R.tas;
+    B.push({ type: 'kpis', per: 4, items: [
+      { v: A.yap, f: 'int', l: 'Yapılan aşı dozu', c: GI_RENK.asi }, { v: A.zamOran, f: 'pct', l: 'Zamanında aşı (±' + pay + ' dk)', c: '#15803d' },
+      { v: A.gec, f: 'int', l: 'Geç yapılan aşı', c: '#A3262A' }, { v: A.isaretsiz, f: 'int', l: 'İşaretlenmeyen aşı', c: '#8a8f98' },
+      { v: SK.yap, f: 'int', l: 'Başlayan sağlık kontrolü', c: GI_RENK.sk }, { v: SK.zamOran, f: 'pct', l: 'Zamanında başlayan sağlık k.', c: '#15803d' },
+      { v: TP.sureOrt, f: 'sure', l: 'Ort. toplama süresi', c: GI_RENK.top }, { v: TS.sureOrt, f: 'sure', l: 'Ort. taşıma (yolda)', c: GI_RENK.tas }] });
+    // aşı
+    var asiCols = function (bas) { return [col(bas), col('Doz', 'int'), col('Yapıldı', 'int'), col('Zamanında', 'intz'), col('Geç', 'intz'), col('Erken', 'intz'), col('İşaretsiz', 'intz'), col('Zamanında %', 'pct'), col('Ort. fark', 'fark'), col('Ort. gecikme', 'sure')]; };
+    var asiRow = function (r) { return [r.ad, r.n, r.yap, r.zam, r.gec, r.erk, r.isaretsiz, r.zamOran, r.farkOrt, r.gecOrt]; };
+    var asiTot = asiRow(Object.assign({}, A, { ad: 'Toplam' }));
+    B.push(H('Aşı', A.n + ' doz · ' + A.yap + ' yapıldı · planlanan saate göre'));
+    B.push(ROW(T({ title: 'Planlanan saate uyum', cols: [col('Durum'), col('Doz', 'int'), col('Pay', 'pct')], rows: R.asiDag.map(function (r) { return [r[0], r[1], div(r[1], A.n)]; }), tot: ['Toplam', A.n, A.n ? 1 : null] }),
+      { type: 'hbars', rows: R.asiDag.map(function (r) { return [r[0], r[1], r[2]]; }), f: 'int', xlsx: false }));
+    B.push(T({ title: 'Doza göre', cols: asiCols('Doz'), rows: R.asiDoz.map(asiRow), tot: asiTot, note: 'Sabah ve akşam: sabah-akşam aşı yapılan hastaneler · Tek doz: günde bir aşı · Toplama günü: toplama sabahı.' }));
+    B.push(T({ title: 'Personele göre', cols: asiCols('Personel'), rows: R.asiPers.map(asiRow), tot: asiTot }));
+    B.push(T({ title: 'Hastaneye göre', cols: asiCols('Hastane'), rows: R.asiHast.map(asiRow), tot: asiTot }));
+    var dl = dilimler(R.from, R.to);
+    if (dl.length > 1 && dl.length <= 24) {
+      var asiK = R.kayitlar.filter(function (k) { return k.tur === 'asi'; }), dd = dl.map(function (d) {
+        var l = asiK.filter(function (k) { return icinde(k.tarih, d); }), y = l.filter(function (k) { return k.fark != null; }), z = y.filter(function (k) { return Math.abs(k.fark) <= pay; });
+        return { d: d, n: l.length, y: y.length, z: z.length };
+      });
+      B.push({ type: 'bars', title: dl.baslik + ' aşı', labels: dd.map(function (a) { return a.d.ad; }), f: 'int', xlsx: false, series: [
+        { name: 'Yapıldı', color: GI_RENK.asi, values: dd.map(function (a) { return a.y; }) }, { name: 'Zamanında', color: '#15803d', values: dd.map(function (a) { return a.z; }) }] });
+      B.push(T({ title: dl.baslik + ' aşı', cols: [col(dl.sutun), col('Doz', 'int'), col('Yapıldı', 'int'), col('Zamanında', 'intz'), col('Zamanında %', 'pct')],
+        rows: dd.map(function (a) { return [a.d.uzun, a.n, a.y, a.z, div(a.z, a.y)]; }), tot: ['Toplam', A.n, A.yap, A.zam, A.zamOran] }));
+    }
+    // sağlık kontrolü
+    var skCols = function (bas) { return [col(bas), col('Sağlık k.', 'int'), col('Başladı', 'int'), col('Zamanında', 'intz'), col('Geç', 'intz'), col('Zamanında %', 'pct'), col('Ort. fark', 'fark'), col('Ort. süre', 'sure'), col('En kısa', 'sure'), col('En uzun', 'sure')]; };
+    var skRow = function (r) { return [r.ad, r.n, r.yap, r.zam, r.gec, r.zamOran, r.farkOrt, r.sureOrt, r.sureMin, r.sureMax]; };
+    var skTot = skRow(Object.assign({}, SK, { ad: 'Toplam' }));
+    B.push(H('Sağlık kontrolü', SK.n + ' · randevu saatine göre başlama, başladı–bitti süresi'));
+    B.push({ type: 'kpis', per: 4, items: [{ v: SK.n, f: 'int', l: 'Sağlık kontrolü', c: GI_RENK.sk }, { v: SK.zamOran, f: 'pct', l: 'Zamanında başladı', c: '#15803d' },
+      { v: SK.farkOrt, f: 'fark', l: 'Ort. başlama farkı', c: '#D99A2B' }, { v: SK.sureOrt, f: 'sure', l: 'Ort. süre', c: GI_RENK.sk }] });
+    B.push(T({ title: 'Hastaneye göre', cols: skCols('Hastane'), rows: R.skHast.map(skRow), tot: skTot, empty: 'Bu dönemde sağlık kontrolü yok' }));
+    B.push(T({ title: 'Personele göre', cols: skCols('Personel'), rows: R.skPers.map(skRow), tot: skTot, empty: 'Bu dönemde sağlık kontrolü yok' }));
+    // toplama
+    var topCols = function (bas) { return [col(bas), col('Toplama', 'int'), col('İşaretli', 'intz'), col('Süre ölçülen', 'intz'), col('Ort. süre', 'sure'), col('En kısa', 'sure'), col('En uzun', 'sure')]; };
+    var topRow = function (r) { return [r.ad, r.n, r.isaretli, r.sureN, r.sureOrt, r.sureMin, r.sureMax]; };
+    B.push(H('Toplama', TP.n + ' toplama · başladı–bitti'));
+    B.push({ type: 'kpis', per: 4, items: [{ v: TP.sureN, f: 'int', l: 'Süresi ölçülen toplama', c: GI_RENK.top }, { v: TP.sureOrt, f: 'sure', l: 'Ort. süre', c: GI_RENK.top },
+      { v: TP.basOrt, f: 'saat', l: 'Ort. başlama saati', c: '#2F6FB0' }, { v: TP.bitOrt, f: 'saat', l: 'Ort. bitiş saati', c: '#2F6FB0' }] });
+    B.push(T({ title: 'Hastaneye göre', cols: topCols('Hastane'), rows: R.topHast.map(topRow), tot: topRow(Object.assign({}, TP, { ad: 'Toplam' })), empty: 'Bu dönemde toplama yok' }));
+    B.push(T({ title: 'Yönteme göre', cols: topCols('Yöntem'), rows: R.topYon.map(topRow), empty: 'Bu dönemde toplama yok' }));
+    // ürün taşıma
+    var tasCols = function (bas) { return [col(bas), col('Taşıma', 'int'), col('Alındı', 'intz'), col('Teslim', 'intz'), col('Ort. yolda', 'sure'), col('En kısa', 'sure'), col('En uzun', 'sure'), col('Ort. bekleme', 'sure')]; };
+    var tasRow = function (r) { return [r.ad, r.n, r.alindi, r.teslim, r.sureOrt, r.sureMin, r.sureMax, r.bekOrt]; };
+    B.push(H('Ürün taşıma', TS.n + ' taşıma · ürün alındı–teslim edildi · yurt dışı hariç'));
+    B.push({ type: 'kpis', per: 4, items: [{ v: TS.teslim, f: 'int', l: 'Teslim edildi', c: GI_RENK.tas }, { v: R.tasIc.sureOrt, f: 'sure', l: 'Ort. yolda · şehir içi', c: '#1E6B3A' },
+      { v: R.tasDis.sureOrt, f: 'sure', l: 'Ort. yolda · şehir dışı', c: '#A3262A' }, { v: TS.bekOrt, f: 'sure', l: 'Toplama bitti → ürün alındı', c: '#D99A2B' }] });
+    B.push(T({ title: 'Şehir içi / dışı', cols: tasCols(''), rows: [tasRow(Object.assign({}, R.tasIc, { ad: 'Şehir içi (Ankara)' })), tasRow(Object.assign({}, R.tasDis, { ad: 'Şehir dışı' }))],
+      tot: tasRow(Object.assign({}, TS, { ad: 'Toplam' })), note: 'Bekleme: toplamanın bitişinden ürünün alınmasına kadar geçen süre.' }));
+    B.push(T({ title: 'Nakil merkezine göre', cols: tasCols('Nakil merkezi'), rows: R.tasYer.map(tasRow), empty: 'Bu dönemde ürün taşıma yok' }));
+    B.push(T({ title: 'Taşıyana göre', cols: tasCols('Personel'), rows: R.tasPers.map(tasRow), empty: 'Bu dönemde ürün taşıma yok' }));
+    // donörler ve kayıtlar (Excel’de ayrı sayfa; PDF’te isteğe bağlı)
+    B.push(Object.assign(H('Donörler', R.donor.length + ' donör'), { pdf: o.ayrinti, xlsx: false }));
+    B.push(T({ sheet: 'Donörler', cols: [col('Donör'), col('Hasta kodu'), col('Hastane'), col('Aşı dozu', 'intz'), col('Yapıldı', 'intz'), col('Zamanında', 'intz'), col('Ort. aşı farkı', 'fark'),
+      col('Sağlık k. farkı', 'fark'), col('Sağlık k. süresi', 'sure'), col('Toplama süresi', 'sure'), col('Taşıma (yolda)', 'sure')], xw: [24, 12, 20, 9, 9, 10, 13, 13, 13, 13, 13],
+      rows: R.donor.map(function (r) { var d = r.x.d; return [S(d.ad), S(d.hk), S(d.hastane), r.asi.n, r.asi.yap, r.asi.zam, r.asi.farkOrt, r.sk.fark, r.sk.sure, r.top.sure, r.tas.sure]; }),
+      pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde donör yok' }));
+    var IS = { asi: 'Aşı', sk: 'Sağlık kontrolü', top: 'Toplama', tas: 'Ürün taşıma' };
+    var saatOf = function (k) { return k.plan != null ? k.plan : k.a != null ? k.a : k.b != null ? k.b : 9999; };
+    var K = R.kayitlar.slice().sort(function (a, b) { return a.tarih - b.tarih || saatOf(a) - saatOf(b) || S(a.ad).localeCompare(S(b.ad), 'tr'); });
+    B.push(Object.assign(H('Kayıtlar', K.length + ' kayıt'), { pdf: o.ayrinti, xlsx: false }));
+    B.push(T({ sheet: 'Kayıtlar', cols: [col('Tarih', 'date', { a: 'c' }), col('İş'), col('Donör'), col('Hastane / nereye'), col('Personel'), col('Planlanan', 'saat'),
+      col('Yapıldı / başladı / alındı', 'saat'), col('Bitti / teslim', 'saat'), col('Fark', 'fark'), col('Süre', 'sure'), col('Durum')], xw: [11, 22, 22, 26, 16, 11, 14, 14, 11, 12, 22],
+      rows: K.map(function (k) { return [k.tarih, IS[k.tur] + (k.doz ? ' · ' + k.doz.toLocaleLowerCase('tr') : ''), k.ad, k.tur === 'tas' ? k.nereye : k.hastane, k.pers, k.plan, k.a, k.b, k.fark, k.sure, k.durum]; }),
+      pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde kayıt yok' }));
+    return { landscape: true, info: ['Sayılan günler: ' + DT.fmt(R.from) + ' – ' + DT.fmt(R.to) + ' (' + (R.to - R.from + 1) + ' gün)'], blocks: B, gunSay: R.to - R.from + 1,
+      ayrinti: { ad: 'Donörler ve kayıtlar', n: K.length },
+      ozet: A.yap + ' aşı dozu (' + fmt(A.zamOran, 'pct') + ' zamanında) · ' + SK.yap + ' sağlık kontrolü · ' + TP.sureN + ' toplama · ' + TS.teslim + ' taşıma', not: not };
+  }
+
   /* ---------------- rapor modeli ---------------- */
   /** c: { state, D, pool, hrows, yrows, today } · o: { tur, from, to, ayrinti, filtre } */
   RP.build = function (c, o) {
@@ -582,7 +673,7 @@
     o.tumu = o.from == null || o.to == null;
     var period = RP.donemAd(o.from, o.to);
     if (o.tumu) { var k = kapsam(c); o.from = k.from; o.to = k.to; }
-    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu }[o.tur] || donorRaporu;
+    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu }[o.tur] || donorRaporu;
     var m = fn(c, o);
     m.tur = o.tur; m.title = BASLIK[o.tur] || 'Rapor'; m.period = period;
     m.info = (o.tumu ? [] : [DT.fmt(o.from) + ' – ' + DT.fmt(o.to)]).concat(m.info || []);
@@ -603,6 +694,7 @@
   function xcell(v, f, tot, muted) {
     if (v == null || v === '') return tot ? { v: '', s: 9 } : '';
     if (typeof v === 'number' && !isNaN(v)) {
+      if (f === 'saat' || f === 'sure' || f === 'fark') return { v: fmt(v, f), s: tot ? 9 : muted ? 5 : 0 };
       if (f === 'txt' || !f) return { v: v, s: tot ? 13 : muted ? 5 : 12 };
       return { v: f === 'tl' || f === 'tlz' || f === 'tl0' ? Math.round(v * 100) / 100 : v, s: tot ? XT[f] : f === 'date' && muted ? 6 : XS[f] };
     }

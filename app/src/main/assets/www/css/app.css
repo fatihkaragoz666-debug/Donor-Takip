@@ -538,11 +538,18 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .sec-title .cnt { float: right; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink-3); }
 .girow { padding: 11px 12px 12px; border-bottom: 1px solid var(--line); }
 .girow:last-child { border-bottom: 0; }
-.girow.uy { box-shadow: inset 4px 0 0 var(--orange); }
+.girow.uy1 { box-shadow: inset 4px 0 0 var(--orange); }
+.girow.uy2 { box-shadow: inset 4px 0 0 var(--red); }
 .gih { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .gih .name { flex: 1 1 auto; min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gih .pillx { margin-left: auto; }
-.gis { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.gis { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+.gis .grow { min-width: 0; }
+.gisa { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-2); background: #fff; color: var(--ink-2); border-radius: 14px; padding: 3px 9px; font-size: 12.5px; font-weight: 600; }
+.gisa svg { width: 14px; height: 14px; }
+.gisa.oz { border-color: var(--asi); color: var(--asi); }
+.chip.gisaat { display: inline-flex; align-items: center; gap: 5px; }
+.chip.gisaat svg { width: 15px; height: 15px; }
 .gibs { display: flex; gap: 8px; margin-top: 9px; }
 .gib { --kc: var(--pri); flex: 1; min-width: 0; min-height: 46px; border-radius: 12px; border: 1.5px solid var(--kc); background: #fff; color: var(--kc); font-weight: 650; font-size: 14px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; padding: 4px 6px; }
@@ -551,6 +558,8 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .gib.on { background: var(--kc); color: #fff; }
 .gib.gc-top { --kc: var(--top); } .gib.gc-tas { --kc: var(--tas); } .gib.gc-asi { --kc: var(--asi); } .gib.gc-sk { --kc: var(--sk); }
 .gib[disabled] { opacity: .4; }
+.gib.gec { border-color: var(--red); color: var(--red); background: #fdecea; }
+.gib.yak { border-color: var(--orange); color: #9a4a06; background: var(--orange-bg); }
 .gib:active { filter: brightness(.94); }
 .giuy { background: var(--orange-bg); border: 1px solid #f6d3ae; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; color: #7a3505; }
 .giuy .t { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
@@ -558,4 +567,8 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .giuy .t .n { background: var(--orange); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12.5px; }
 .giuy .r { font-size: 13px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #f6d3ae; }
 .giuy .r div { color: #8a3c06; margin-top: 1px; }
-.giuy .r.gec div { color: var(--red); font-weight: 600; }
+.giuy .r.s2 div { color: var(--red); font-weight: 600; }
+.giuy .r.s0 { color: #1e3a8a; }
+.giuy .r.s0 div { color: #1e40af; }
+.giuy.mavi { background: #eef4ff; border-color: #c9dafc; color: #1e3a8a; }
+.giuy.mavi .r { border-top-color: #c9dafc; }

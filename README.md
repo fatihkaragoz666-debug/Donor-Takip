@@ -50,21 +50,41 @@ Alt sekmeler PERSONEL MESAİ dışındaki bölümlerdir.
 
 ## Gün İçi Takip (MİHMANDARLIK)
 
-Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme). Liste programdaki görevlerden gelir
-(`DT.gunIci`): Toplama, Ürün taşıma, Aşı, Sağlık kontrolü.
+Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme; sekmeler: Gün İçi Takip, İstatistik).
+Liste programdaki görevlerden gelir (`DT.gunIci`): Toplama, Ürün taşıma, Aşı, Sağlık kontrolü.
 
-- **Aşı:** “Yapıldı”; sabah-akşam aşı yapılan hastanelerde “Sabah” ve “Akşam” ayrı düğme.
+- **Aşı:** “Yapıldı”; sabah-akşam aşı yapılan hastanelerde “Sabah” ve “Akşam” ayrı düğme. Aşı alan (kemik iliği olmayan)
+  donörde **toplama günü sabahı da aşı** satırı vardır (`DT.GI_TOPASI` = 13; yalnız gün içi takipte, programa yazılmaz).
 - **Sağlık kontrolü ve toplama:** “Başladı” ve “Bitti”; geçen süre ve toplam süre yazılır.
 - **Ürün taşıma:** “Ürün alındı” ve “Teslim edildi”; yoldaki süre yazılır. Yurt dışı ürünü (kurye) listede yoktur.
-- Düğmeye dokununca o anın saati yazılır; geçmiş bir gün işaretlenirken saat sorulur; ileri tarihli işler işaretlenmez.
-  İşaretli düğmeye dokununca saat düzeltilir ya da işaret kaldırılır. Bitiş başlangıçtan önce olamaz; teslim saati alınış
-  saatinden önceyse ertesi gün sayılır.
-- **Uyarılar** (`DT.giUyarilar`, son 7 gün ve bugün): toplama bitti ama ürün alınmadı, ürün yolda, geçmiş günde ürün alındı
-  ya da teslim edildi işaretlenmedi. MİHMANDARLIK sayfasının üstünde ve Ana Sayfa’da da görünür; MİHMANDARLIK’taki
-  “Bugünün görevleri” listesinde her işin durumu yazar. Sayfa açıkken süreler dakikada bir yenilenir.
-- Kayıt: `state.isTakip['donörId|slot|tarih'] = { a, b }` — dakika, işin gününün 00:00’ından (ertesi gün 1440 ve üstü).
-  Yalnız bu telefonda saklanır, yedeğe girer; Excel’den yeniden içe aktarınca işaretler yeni donör kayıtlarına bağlanır.
-  `tests/gunici.js` ve `tests/ui25.js` sınar.
+- Düğmeye dokununca o anın saati yazılır; geçmiş bir gün işaretlenirken saat sorulur; ileri tarihli işler işaretlenmez
+  (saatleri ayarlanabilir). İşaretli düğmeye dokununca saat düzeltilir ya da işaret kaldırılır. Bitiş başlangıçtan önce
+  olamaz; teslim saati alınış saatinden önceyse ertesi gün sayılır.
+- **Saatler** (`state.settings.gi`, `DT.giAyar`): aşı sabah ya da tek doz (08:00), akşam (20:00), toplama günü (07:00),
+  sağlık kontrolü (09:00), zamanında payı (±30 dk), yaklaşıyor (30 dk önce). **Donöre özel saat** satırdaki saat
+  düğmesinden (`state.giPlan[donörId] = { s, a, t, sk }`, `DT.giPlanKaydet`); yalnız Saatler’den farklı olan yazılır ve o
+  donörün işaretlenmiş dozlarının planlanan saati de yenilenir. İşaretlenen aşı ve sağlık kontrolünde o anki planlanan saat
+  kayda girer (`p`); Saatler sonradan değişse de geçmişin gecikmesi değişmez.
+- **Saat uyarıları:** yaklaşıyor (mavi), saati geldi (turuncu), pay geçince gecikti (kırmızı); işaretlenen doz planlanan
+  saate göre zamanında / geç / erken yazılır.
+- **Taşıma uyarıları** (son 7 gün): toplama bitti ama ürün alınmadı, ürün yolda, geçmiş günde ürün alındı ya da teslim
+  edildi işaretlenmedi.
+- Uyarılar (`DT.giUyarilar`) MİHMANDARLIK sayfasının üstünde, düğmesinde ve Ana Sayfa’da da görünür; “Bugünün görevleri”
+  listesinde her işin saat ve işaret durumu yazar. Saatler’de: otomatik (bu telefonda son 14 günde işaret varsa;
+  `DT.giAktif`), hep göster ya da gösterme — işaret yapılmayan ikinci telefonda uyarı çıkmaz. Açık işler varken sayfa
+  dakikada bir yenilenir.
+- **Telefona bildirim** (Saatler’de açılır, telefon başına): işaretlenmemiş aşı ve sağlık kontrolü için saatinden
+  “yaklaşıyor” dk önce ve “pay” dk sonra; aynı saatteki işler tek bildirimde (`DT.giBildirimPlani`, bugün + 3 gün). Liste
+  her değişiklikte, açılışta ve uygulamaya dönünce Android’e verilir (`AndroidBridge.giBildirimKur`); Android tek alarm
+  kurar (`GunIciBildirim.kt`), telefon yeniden açılınca kurar. Bildirime dokununca Gün İçi Takip açılır.
+- **İstatistik** (`/gunici/istatistik`; Dashboard › Raporlar’da “Gün içi takip raporu”, PDF ve Excel; `DT.giIstatistik`,
+  `rapor.js › gunIciRaporu`): aşıda planlanan saate uyum (zamanında, geç, erken, işaretlenmedi; ortalama fark ve gecikme),
+  doz, personel, hastane ve hafta/ay bazında; sağlık kontrolü başlama farkı ve süresi; toplama süresi ve ortalama
+  başlama/bitiş saati; taşımada şehir içi/dışı yolda süre ve toplama bitişinden alınışa bekleme; donör bazında özet ve tüm
+  kayıtlar (Excel’de ayrı sayfalar). İlk işaretten önceki günler ve bugünün vakti gelmemiş işleri sayılmaz.
+- Kayıt: `state.isTakip['donörId|slot|tarih'] = { a, b, p }` — dakika, işin gününün 00:00’ından (ertesi gün 1440 ve üstü).
+  Yalnız bu telefonda saklanır, yedeğe girer; Excel’den yeniden içe aktarınca işaretler ve donöre özel saatler yeni donör
+  kayıtlarına bağlanır. `tests/gunici.js`, `tests/ui25.js` ve `tests/ui26.js` sınar.
 
 ## Çalışma Programı metni
 
