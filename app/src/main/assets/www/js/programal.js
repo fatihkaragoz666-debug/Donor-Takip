@@ -355,8 +355,15 @@
       var t = s.t;
       // OABKM başlığı: altındaki işler (İYİ ÇALIŞMALAR’a kadar) personel atanmamış. Sabit satır 2 (personel adları) başlığın
       // parçasıdır; hemen altında (1.0.37+) ya da işlerden sonra (1.0.36) olabilir, iş ya da not sayılmaz.
-      if (c.sabit1.length && esit(t, c.sabit1)) { cur = { kim: '', satirlar: [], oabkm: true }; bolumler.push(cur); oabkm = true; kuyruk = false; return; }
-      if (oabkm) { if (!(c.sabit2.length && esit(t, c.sabit2))) cur.satirlar.push(t); return; }
+      // Başlığın hemen altındaki personel adları (OABKM’deki personel, 1.0.38+ kendiliğinden yazılır) da iş ya da not sayılmaz.
+      if (c.sabit1.length && esit(t, c.sabit1)) { cur = { kim: '', satirlar: [], oabkm: true, kisiler: [] }; bolumler.push(cur); oabkm = 'ad'; kuyruk = false; return; }
+      if (oabkm) {
+        if (c.sabit2.length && esit(t, c.sabit2)) return;
+        var kb = kisiBasligi(t, c);
+        if (kb) { cur.kisiler.push(kb); return; }
+        if (oabkm === 'ad' && /^[A-ZÇĞİÖŞÜÂÎÛ]{3,20}$/.test(xt(t)) && kisiAdayi(t, c)) { cur.kisiler.push(xt(t)); return; }   // bu telefonun listesinde olmayan tek kelimelik ad
+        oabkm = 'is'; cur.satirlar.push(t); return;
+      }
       var k = kisiBasligi(t, c), bil = false;
       var tasI = c.tasima.length ? tasimaAyir(t, c) : null;
       if (tasI) { tasima.push(tasI); kuyruk = true; return; }

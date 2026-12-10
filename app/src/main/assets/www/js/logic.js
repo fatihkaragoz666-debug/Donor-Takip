@@ -488,6 +488,19 @@
   DT.AJANDA_SAATLER = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
   DT.ajandaProgramda = function (a) { return xtrim(a.not) !== '' && (a.durum === 'PROGRAMA EKLE' || a.durum === 'EVET'); };
 
+  // OABKM’deki personel: Personel listesindeki sırayla, o gün programda işi (görev, ek iş, not, ürün taşıma) olmayan ve
+  // Personel Mesai’de tam gün izinli ya da görevlendirmede görünmeyen kişiler
+  DT.oabkmPersonel = function (state, date, mesgul) {
+    var L = state.lists, m = state.mesai || {}, gun = (m.gun || {})[date] || {}, gorev = m.gorev || [];
+    var yok = function (p) {
+      for (var k in gun) if (eqi(k, p) && gun[k] && gun[k].iz && !(gun[k].iz.s > 0)) return true;   // saatlik izin gün boyu yokluk değil
+      return gorev.some(function (g) { return eqi(g.p, p) && g.bas != null && date >= g.bas && date <= (g.bit != null ? g.bit : g.bas); });
+    };
+    return L.personel.map(xtrim).filter(function (p, i, a) {
+      return p && a.indexOf(p) === i && !mesgul.some(function (x) { return eqi(x, p); }) && !yok(p);
+    });
+  };
+
   DT.program = function (state, D, pool, date) {
     var L = state.lists, P = L.prog || {};
     var persList = L.personel.filter(function (p) { return xtrim(p) !== ''; });
@@ -563,10 +576,18 @@
       var k = (wd === 1 || wd === 3 || wd === 5) ? S(P.KargoTK) : (wd === 2 || wd === 4) ? S(P.KargoAse) : '';
       if (k) lines.push(k);
     }
+    var oabkmKisi = [];
     if (haftaIci) {
-      // OABKM, hemen altında sabit satır 2 (personel adları), sonra personel atanmamış işler
+      // OABKM, hemen altında OABKM’deki personel (kendiliğinden, listedeki sırayla), sonra personel atanmamış işler.
+      // Sabit satır 2 yalnız personel adlarından oluşuyorsa (ör. BÜŞRA) listeye katılır; başka bir yazıysa olduğu gibi yazılır.
+      if (sabit1) {
+        var mesgul = ordered.map(function (g) { return g.name; }).concat(tasLines.map(function (t) { return xtrim(t.pers); }).filter(Boolean));
+        oabkmKisi = DT.oabkmPersonel(state, date, mesgul);
+      }
+      var s2Kisi = sabit2 !== '' && sabit2.split(/[\s,;\/+&-]+/).filter(Boolean).every(function (w) { return DT.inPersonel(L, w); });
       if (sabit1) lines.push(sabit1);
-      if (sabit2) lines.push(sabit2);
+      if (sabit2 && !(sabit1 && s2Kisi)) lines.push(sabit2);
+      oabkmKisi.forEach(function (p) { lines.push(p); });
       if (oabkm) {
         oabkm.items.sort(function (a, b) { return a.cd - b.cd; });
         oabkm.items.forEach(function (it) { lines.push(it.text); });
@@ -574,7 +595,7 @@
       }
     }
     lines.push('İYİ ÇALIŞMALAR');
-    return { lines: lines, text: lines.join('\n'), groups: ordered, oabkm: oabkm, tasks: dayTasks, tasima: tasLines, notlar: notlar };
+    return { lines: lines, text: lines.join('\n'), groups: ordered, oabkm: oabkm, oabkmKisi: oabkmKisi, tasks: dayTasks, tasima: tasLines, notlar: notlar };
   };
 
   /* ---------------- Dashboard ---------------- */
