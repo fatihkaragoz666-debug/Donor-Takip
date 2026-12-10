@@ -540,7 +540,7 @@
       if (who) grp(who).ek.push({ text: xtrim(n.not), plan: n }); else notlar.push(xtrim(n.not));
     });
     var posOf = function (name) { var i = persList.indexOf(name); return i >= 0 ? i + 1 : persList.length + 1; };
-    // hafta içi personel atanmamış işler OABKM (sabit satır 1) başlığının altına yazılır
+    // hafta içi personel atanmamış işler OABKM (sabit satır 1) başlığının altına, sabit satır 2’den (personel adları) sonra yazılır
     var sabit1 = xtrim(P.Sabit1), sabit2 = xtrim(P.Sabit2);
     var oabkm = haftaIci && sabit1 !== '' && groups[DT.UNASSIGNED] ? groups[DT.UNASSIGNED] : null;
     var ordered = gorder.map(function (n) { return groups[n]; }).filter(function (g) { return g !== oabkm; })
@@ -564,13 +564,14 @@
       if (k) lines.push(k);
     }
     if (haftaIci) {
+      // OABKM, hemen altında sabit satır 2 (personel adları), sonra personel atanmamış işler
       if (sabit1) lines.push(sabit1);
+      if (sabit2) lines.push(sabit2);
       if (oabkm) {
         oabkm.items.sort(function (a, b) { return a.cd - b.cd; });
         oabkm.items.forEach(function (it) { lines.push(it.text); });
         oabkm.ek.forEach(function (it) { lines.push(it.text); });
       }
-      if (sabit2) lines.push(sabit2);
     }
     lines.push('İYİ ÇALIŞMALAR');
     return { lines: lines, text: lines.join('\n'), groups: ordered, oabkm: oabkm, tasks: dayTasks, tasima: tasLines, notlar: notlar };

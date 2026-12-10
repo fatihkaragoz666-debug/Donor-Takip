@@ -353,9 +353,10 @@
     var esit = function (t, list) { var n = norm(t); return list.some(function (z) { return n === z || (z.length >= 5 && lev(n, z, 1) <= 1); }); };
     L.forEach(function (s, i) {
       var t = s.t;
-      // OABKM başlığı: altındaki işler personel atanmamış (sabit satır 2’ye ya da sona kadar)
+      // OABKM başlığı: altındaki işler (İYİ ÇALIŞMALAR’a kadar) personel atanmamış. Sabit satır 2 (personel adları) başlığın
+      // parçasıdır; hemen altında (1.0.37+) ya da işlerden sonra (1.0.36) olabilir, iş ya da not sayılmaz.
       if (c.sabit1.length && esit(t, c.sabit1)) { cur = { kim: '', satirlar: [], oabkm: true }; bolumler.push(cur); oabkm = true; kuyruk = false; return; }
-      if (oabkm) { if (c.sabit2.length && esit(t, c.sabit2)) { cur = null; kuyruk = true; oabkm = false; return; } cur.satirlar.push(t); return; }
+      if (oabkm) { if (!(c.sabit2.length && esit(t, c.sabit2))) cur.satirlar.push(t); return; }
       var k = kisiBasligi(t, c), bil = false;
       var tasI = c.tasima.length ? tasimaAyir(t, c) : null;
       if (tasI) { tasima.push(tasI); kuyruk = true; return; }

@@ -54,8 +54,9 @@ WhatsApp’a giden program (`DT.program`): başlık, personel başlıkları ve a
 satırları, hafta içi sabit satırlar (Listeler › Program metinleri: sabit satır 1 “OABKM”, sabit satır 2), İYİ ÇALIŞMALAR.
 
 - **Hafta içi** (Pazartesi–Cuma, tam gün tatil değil; arife hafta içi sayılır) personel atanmamış işler (görev, ek görev,
-  ek konsültasyon) ayrı başlıkta değil, **OABKM** (sabit satır 1) satırının hemen altında, sabit satır 2’den önce yazılır.
-  Sabit satır 1 boşsa ya da hafta sonu / tam gün tatilde “PERSONEL ATANMAMIŞ” başlığı kalır.
+  ek konsültasyon) ayrı başlıkta değil, **OABKM** (sabit satır 1) başlığının altında yazılır: OABKM, hemen altında sabit
+  satır 2 (OABKM’deki personel adları), sonra işler, İYİ ÇALIŞMALAR. Sabit satır 1 boşsa ya da hafta sonu / tam gün tatilde
+  “PERSONEL ATANMAMIŞ” başlığı kalır.
 - **Hafta sonu ve tam gün tatilde** sabah-akşam aşı yapılan hastanelerde aynı kişiye giden sabah ve akşam aşısı tek satırdır:
   “… AŞI (SABAH-AKŞAM)” (Listeler’de değiştirilebilir; Excel’in Listeler sayfasına yazılmaz). Akşam başka kişiye atanmışsa
   iki satır kalır. Hafta içi sabah ve akşam her zaman ayrı satırdır.
@@ -77,7 +78,8 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
   ürün taşıma satırları bu telefondaki o günün görevleriyle eşleştirilir (hasta kodu / donör no / ad; OCR hatalarına dayanıklı).
   Önizlemede değişecek atamalar, eklenecek ek işler ve notlar işaretli gelir; bu telefonda olmayan donörler ve personel
   listesinde olmayan kişiler ayrıca gösterilir. Yalnız işaretli satırlar yazılır; sonra **Geri al** ile önceki hâle dönülür.
-- OABKM satırının altındaki işler personel atanmamış sayılır (bu telefonda atama kaldırılır); sabit satır 2 bölümü kapatır.
+- OABKM satırının altındaki işler personel atanmamış sayılır (bu telefonda atama kaldırılır); sabit satır 2 (personel adları)
+  iş ya da not sayılmaz, başlığın hemen altında ya da 1.0.36’daki gibi işlerden sonra olabilir.
   Eski sürümlerin “PERSONEL ATANMAMIŞ” başlıklı metni de okunur. “AŞI (SABAH-AKŞAM)” satırı sabah ve akşam aşısını aynı kişiye yazar.
 - Notlar o güne not olarak (`planNotlar`, `kaynak: 'wa'`) yazılır. Aynı program yeniden alınırsa yalnız farklar gelir; önceki
   aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Kullanıcının kendi notlarına dokunulmaz.
