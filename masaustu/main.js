@@ -65,6 +65,8 @@ const iki = (n) => (n < 10 ? '0' : '') + n;
 
 /* ---------------- pencere ---------------- */
 let win = null, tray = null, cikiliyor = false, sayfaHazir = false;
+/** öz testte: sayfa iletileri, adres istekleri, yükleme hataları */
+const testKaydi = { konsol: [], istek: [], yukleme: [] };
 const bekleyenJs = [];
 
 function calistir(js) {
@@ -110,6 +112,11 @@ function pencere(hemenGoster) {
   win.once('ready-to-show', () => { if (!ARKA || hemenGoster || TEST) win.show(); });
 
   const wc = win.webContents;
+  if (TEST) {
+    wc.on('console-message', (e, level, message, line, kaynak) => testKaydi.konsol.push(level + ' ' + String(message).slice(0, 400) + ' @' + String(kaynak || '').split('/').pop() + ':' + line));
+    wc.on('did-fail-load', (e, kod, ac, url) => testKaydi.yukleme.push('yüklenemedi ' + kod + ' ' + ac + ' ' + url));
+    wc.on('preload-error', (e, yol, err) => testKaydi.yukleme.push('preload hatası ' + hataYazi(err)));
+  }
   wc.setWindowOpenHandler(({ url }) => { if (!url.startsWith(ADRES)) disariAc(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => { if (!url.startsWith(ADRES)) { e.preventDefault(); disariAc(url); } });
   wc.on('dom-ready', () => {
@@ -172,20 +179,30 @@ const MIME = {
 let paylasilan = null;
 function protokol() {
   protocol.handle('app', async (req) => {
-    let u;
-    try { u = new URL(req.url); } catch (e) { return new Response('', { status: 400 }); }
-    if (u.host !== HOST) return new Response('', { status: 404 });
-    let p = decodeURIComponent(u.pathname);
-    if (p.startsWith('/paylasilan/')) {
-      if (!paylasilan) return new Response('', { status: 404 });
-      try { return new Response(await fs.promises.readFile(paylasilan.yol), { headers: { 'content-type': paylasilan.mime } }); } catch (e) { return new Response('', { status: 404 }); }
-    }
-    if (p === '/' || p === '') p = '/index.html';
-    const f = path.normalize(path.join(WWW, p));
-    if (f !== WWW && !f.startsWith(WWW + path.sep)) return new Response('', { status: 403 });
+    let durum = 0, not = '';
     try {
-      return new Response(await fs.promises.readFile(f), { headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' } });
-    } catch (e) { return new Response('', { status: 404 }); }
+      const u = new URL(req.url);
+      if (u.host !== HOST) { durum = 404; return new Response('', { status: 404 }); }
+      let p = decodeURIComponent(u.pathname);
+      if (p.startsWith('/paylasilan/')) {
+        if (!paylasilan) { durum = 404; return new Response('', { status: 404 }); }
+        const d = await fs.promises.readFile(paylasilan.yol);
+        durum = 200;
+        return new Response(new Uint8Array(d), { status: 200, headers: { 'content-type': paylasilan.mime } });
+      }
+      if (p === '/' || p === '') p = '/index.html';
+      const f = path.normalize(path.join(WWW, p));
+      if (f !== WWW && !f.startsWith(WWW + path.sep)) { durum = 403; return new Response('', { status: 403 }); }
+      const d = await fs.promises.readFile(f);
+      durum = 200;
+      return new Response(new Uint8Array(d), { status: 200, headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' } });
+    } catch (e) {
+      durum = 404; not = hataYazi(e);
+      if (e && e.code !== 'ENOENT') hataKaydi(e);
+      return new Response('', { status: 404 });
+    } finally {
+      if (TEST) testKaydi.istek.push(req.method + ' ' + req.url + ' → ' + durum + (not ? ' ' + not : ''));
+    }
   });
 }
 
@@ -690,7 +707,7 @@ function basla() {
     const d = argumanDosyalari(process.argv);
     if (d.length) dosyalariAl(d);
     if (TEST) {
-      require('./oztest')({ dizin: TEST, win: win, NB: NB, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi });
+      require('./oztest')({ dizin: TEST, win: win, NB: NB, testKaydi: testKaydi, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi });
     }
   });
 }

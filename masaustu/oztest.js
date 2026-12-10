@@ -18,13 +18,19 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 module.exports = async function oztest(ctx) {
   const { dizin, win, NB } = ctx;
   fs.mkdirSync(dizin, { recursive: true });
-  const sonuc = { surum: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, adimlar: [], konsol: [] };
+  const sonuc = { surum: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, adimlar: [] };
   const adim = (ad, ok, ek) => { sonuc.adimlar.push({ ad: ad, ok: !!ok, ek: ek == null ? '' : String(ek).slice(0, 1500) }); };
-  const yaz = () => fs.writeFileSync(path.join(dizin, 'sonuc.json'), JSON.stringify(sonuc, null, 2));
+  const yaz = () => {
+    const k = ctx.testKaydi || {};
+    sonuc.sayfaIletileri = (k.konsol || []).slice(-60);
+    sonuc.yukleme = k.yukleme || [];
+    sonuc.istekler = (k.istek || []).slice(0, 40).concat((k.istek || []).length > 40 ? ['… ' + k.istek.length + ' istek'] : []);
+    try { sonuc.hataLog = fs.readFileSync(path.join(app.getPath('userData'), 'hata.log'), 'utf8').slice(-3000); } catch (e) { /* yok */ }
+    fs.writeFileSync(path.join(dizin, 'sonuc.json'), JSON.stringify(sonuc, null, 2));
+  };
   const bitir = (kod) => { yaz(); setTimeout(() => app.exit(kod), 300); };
   const zaman = setTimeout(() => { adim('zaman aşımı (5 dk)', false); bitir(3); }, 300000);
   const wc = win.webContents;
-  wc.on('console-message', (e, level, message) => { if (level >= 2) sonuc.konsol.push(String(message).slice(0, 300)); });
   const js = (s) => wc.executeJavaScript(s, true);
   const yuklendi = () => new Promise((r) => { if (!wc.isLoading()) r(); else wc.once('did-finish-load', () => r()); });
   const resim = async (ad) => { const img = await wc.capturePage(); fs.writeFileSync(path.join(dizin, ad + '.png'), img.toPNG()); };
@@ -32,6 +38,7 @@ module.exports = async function oztest(ctx) {
   try {
     await yuklendi();
     await bekle(2500);
+    await resim('ilk_acilis');
     adim('sayfa açıldı', await js('!!window.DTApp && document.querySelector("#view").children.length > 0'), await js('document.querySelector("#title").textContent'));
     adim('köprü (AndroidBridge)', await js('typeof AndroidBridge === "object" && typeof AndroidBridge.fileBegin === "function"'));
     adim('sürüm', true, await js('AndroidBridge.appVersion()'));
