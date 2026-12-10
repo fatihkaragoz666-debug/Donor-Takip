@@ -136,9 +136,29 @@ satırları, hafta içi sabit satırlar (Listeler › Program metinleri: sabit s
 - **Hafta sonu ve tam gün tatilde** sabah-akşam aşı yapılan hastanelerde aynı kişiye giden sabah ve akşam aşısı tek satırdır:
   “… AŞI (SABAH-AKŞAM)” (Listeler’de değiştirilebilir; Excel’in Listeler sayfasına yazılmaz). Akşam başka kişiye atanmışsa
   iki satır kalır. Hafta içi sabah ve akşam her zaman ayrı satırdır.
+- **Şehir dışında aşı** (aşağıda): o günün şehir dışındaki dozları sağlık kontrolüne bakan personelin altında tek satırdır:
+  “… AŞI TAKİP” (Listeler › Program metinleri; Excel’in Listeler sayfasına yazılmaz). Aynı gün Ankara’da yapılan doz
+  (Bilkent / Etlik’te toplamadan önceki akşam) her zamanki gibi ayrı satırdır.
 - Excel’in Çalışma Programı sayfası kendi formülleriyle eski düzende (PERSONEL ATANMAMIŞ başlığı, ayrı sabah/akşam) kalır;
   `tests/run.js` Excel’in programını yeni düzene çevirip karşılaştırır, `tests/program-oabkm.js` kuralları ve ikinci telefona
   aktarımı sınar.
+
+## Şehir dışında aşı
+
+Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör formunda **Aşı yeri › Şehir dışında (kendi ilinde)** seçilir
+(`d.asiDis`: `true` = varsayılan dozlar, `[slot…]` = seçilen dozlar; slot 2–5 sabah / tek doz, 9–12 akşam, 13 toplama günü).
+
+- Varsayılan dozlar (`DT.asiDisVarsayilan`): aşı günlerinin hepsi. Sabah-akşam hastanelerinde (Listeler › asiCift: Bilkent,
+  Etlik) toplamadan önceki akşamın aşısı ve toplama günü aşısı seçilmez; donör o akşam Ankara’dadır. Formda doz kutucukları
+  tarihleriyle görünür, değiştirilebilir.
+- Şehir dışındaki dozun varsayılan personeli sağlık kontrolüne bakan kişidir (aşı takip); sabahı şehir dışında kalan Ankara
+  akşamı ilgilenen personeldedir. Görev adı “AŞI TAKİP (n. gün) · ŞEHİR DIŞI”; takvimde ve listelerde sabahı ile akşamı farklı
+  yerde olan gün iki ayrı görevdir (`DT.asiAyri`, `DT.gorunur`). İş yükünde günde tek iş sayılır.
+- Gün içi takipte saatsizdir: uyarı, bildirim ve “zamanında” hesabı yoktur; “Yapıldı” teyit işaretidir (planlanan saat
+  saklanmaz). İstatistik ve raporda ayrı sayılır (`R.asiDis`).
+- İkinci telefon “AŞI TAKİP” satırını o donörün o günkü aşı dozlarıyla eşleştirir (akşam satırı ayrıca yoksa akşamı da) ve
+  donörü orada da şehir dışı işaretlemeyi önerir; Geri al işareti de kaldırır.
+- Excel’e giden Haftalık Program seçim listesine bu dozların kişisi yazılır. `tests/asidis.js` sınar.
 
 ## Gelen programı al (ikinci telefon)
 

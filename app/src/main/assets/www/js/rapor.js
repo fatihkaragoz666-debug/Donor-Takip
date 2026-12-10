@@ -603,15 +603,20 @@
     var asiCols = function (bas) { return [col(bas), col('Doz', 'int'), col('Yapıldı', 'int'), col('Zamanında', 'intz'), col('Geç', 'intz'), col('Erken', 'intz'), col('İşaretsiz', 'intz'), col('Zamanında %', 'pct'), col('Ort. fark', 'fark'), col('Ort. gecikme', 'sure')]; };
     var asiRow = function (r) { return [r.ad, r.n, r.yap, r.zam, r.gec, r.erk, r.isaretsiz, r.zamOran, r.farkOrt, r.gecOrt]; };
     var asiTot = asiRow(Object.assign({}, A, { ad: 'Toplam' }));
-    B.push(H('Aşı', A.n + ' doz · ' + A.yap + ' yapıldı · planlanan saate göre'));
+    B.push(H('Aşı', A.n + ' doz · ' + A.yap + ' yapıldı · planlanan saate göre' + (R.asiDis.n ? ' · şehir dışında ' + R.asiDis.n + ' doz ayrıca' : '')));
     B.push(ROW(T({ title: 'Planlanan saate uyum', cols: [col('Durum'), col('Doz', 'int'), col('Pay', 'pct')], rows: R.asiDag.map(function (r) { return [r[0], r[1], div(r[1], A.n)]; }), tot: ['Toplam', A.n, A.n ? 1 : null] }),
       { type: 'hbars', rows: R.asiDag.map(function (r) { return [r[0], r[1], r[2]]; }), f: 'int', xlsx: false }));
     B.push(T({ title: 'Doza göre', cols: asiCols('Doz'), rows: R.asiDoz.map(asiRow), tot: asiTot, note: 'Sabah ve akşam: sabah-akşam aşı yapılan hastaneler · Tek doz: günde bir aşı · Toplama günü: toplama sabahı.' }));
     B.push(T({ title: 'Personele göre', cols: asiCols('Personel'), rows: R.asiPers.map(asiRow), tot: asiTot }));
     B.push(T({ title: 'Hastaneye göre', cols: asiCols('Hastane'), rows: R.asiHast.map(asiRow), tot: asiTot }));
+    if (R.asiDis.n) {
+      B.push(T({ title: 'Şehir dışında yapılan aşı (aşı takip)', cols: [col(''), col('Doz', 'int'), col('Teyit edildi', 'intz'), col('İşaretsiz', 'intz'), col('Donör', 'int')],
+        rows: [['Şehir dışı', R.asiDis.n, R.asiDis.yap, R.asiDis.isaretsiz, R.asiDis.donor]],
+        note: 'Donörün kendi ilinde yapılan dozlar saati bilinmediği için saate uyuma katılmaz; sağlık kontrolüne bakan personel teyit edip işaretler.' }));
+    }
     var dl = dilimler(R.from, R.to);
     if (dl.length > 1 && dl.length <= 24) {
-      var asiK = R.kayitlar.filter(function (k) { return k.tur === 'asi'; }), dd = dl.map(function (d) {
+      var asiK = R.kayitlar.filter(function (k) { return k.tur === 'asi' && !k.dis; }), dd = dl.map(function (d) {
         var l = asiK.filter(function (k) { return icinde(k.tarih, d); }), y = l.filter(function (k) { return k.fark != null; }), z = y.filter(function (k) { return Math.abs(k.fark) <= pay; });
         return { d: d, n: l.length, y: y.length, z: z.length };
       });

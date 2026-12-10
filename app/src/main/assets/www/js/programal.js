@@ -67,7 +67,8 @@
     var c = {
       kisiler: kisiler, kisiK: kisiler.map(key),
       islem: [   // uzun ifadeler önce
-        ['ASI_SA', ifade(['AsiSabahAksam'])], ['ASI_S', ifade(['AsiSabah'])], ['ASI_A', ifade(['AsiAksam'])], ['TOP', ifade(['TopPer', 'TopKem'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
+        ['ASI_SA', ifade(['AsiSabahAksam'])], ['ASI_S', ifade(['AsiSabah'])], ['ASI_A', ifade(['AsiAksam'])], ['ASI_T', ifade(['AsiTakip']).concat(['ASI TAKIP'])],
+        ['TOP', ifade(['TopPer', 'TopKem'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
         ['YAT', ifade(['Yat'])], ['EKK', ifade(['EkKons'])], ['ASI', ifade(['Asi'])]
       ],
       tasima: ifade(['Tasima']), kargo: ifade(['KargoTK', 'KargoAse']),
@@ -418,11 +419,12 @@
     return Math.min(1, hk + dn + ns);
   }
   PA._kimlik = function (t, d) { return kimlik({ kod: kodOku(t), toks: norm(t).split(' ') }, d); };
-  var SLOT_TUR = { SK: [1], ASI: [2, 3, 4, 5], ASI_S: [2, 3, 4, 5], ASI_SA: [2, 3, 4, 5], ASI_A: [9, 10, 11, 12], TOP: [6], YAT: [8] };
+  var SLOT_TUR = { SK: [1], ASI: [2, 3, 4, 5], ASI_S: [2, 3, 4, 5], ASI_SA: [2, 3, 4, 5], ASI_A: [9, 10, 11, 12], ASI_T: [2, 3, 4, 5, 9, 10, 11, 12], TOP: [6], YAT: [8] };
   var TUR_AD = { 1: 'Sağlık kontrolü', 6: 'Toplama', 7: 'Ürün taşıma', 8: 'Hastane yatış' };
   function slotAd(x, t) {
-    if (t.slot >= 2 && t.slot <= 5) return 'Aşı ' + (t.slot - 1) + '. gün' + (x.sabahAksam ? ' · sabah' : '');
-    if (t.slot >= 9) return 'Aşı ' + (t.slot - 8) + '. gün · akşam';
+    var dis = DT.asiDisMi(x, t.slot) ? ' · şehir dışı (aşı takip)' : '';
+    if (t.slot >= 2 && t.slot <= 5) return 'Aşı ' + (t.slot - 1) + '. gün' + (x.sabahAksam ? ' · sabah' : '') + dis;
+    if (t.slot >= 9) return 'Aşı ' + (t.slot - 8) + '. gün · akşam' + dis;
     if (t.slot === 6 && x.kem) return 'Kemik iliği toplama';
     return TUR_AD[t.slot] || 'Görev';
   }
@@ -450,6 +452,7 @@
     var L = state.lists, c = PA.ctx(state), ov = state.overrides || {};
     var gunGorev = pool.filter(function (t) { return t.date === tarih; });
     var kullanildi = {}, atama = [], ekler = [], notlar = [], eslesmeyen = [], ayniSay = 0;
+    var asiDis = [], takipSonra = [];   // şehir dışında aşı: bu telefonda işaretlenecek donörler; akşamı sonra bakılacak satırlar
     var sabahYeni = {};   // donör|gün → sabah aşısının yeni kişisi (akşam kendiliğinden ona uyar)
     var hkDonor = {};
     D.forEach(function (x) { var k = gevsek(x.d.hk); if (k && !(k in hkDonor)) hkDonor[k] = x; });
@@ -483,11 +486,34 @@
         if (b.serbest) for (var j = n0; j < notlar.length; j++) notlar[j].belirsiz = true;   // başlıkla ilk kişi arasında: program dışı olabilir
       });
     });
+    // “AŞI TAKİP”: şehir dışında aşılanan donörün o günkü şehir dışı dozları (birinci telefonda tek satır).
+    // Donör, o gün aşı görevi olan donörler arasından seçilir; bu telefonda şehir dışı işaretliyse o dozlar,
+    // değilse sabah dozu (akşam dozu programda ayrı satır yoksa sonra eklenir) ve işaret önerilir.
+    function takipSatiri(sat, kim, t) {
+      var asiG = gunGorev.filter(function (g) { return g.kind === 'asi' && !kullanildi[g.i + '|' + g.slot]; });
+      var gor = {}, best = null, bs = 0, ikinci = 0;
+      asiG.forEach(function (g) {
+        if (gor[g.i]) return; gor[g.i] = true;
+        var s = kimlik(sat, D[g.i].d);
+        if (s > bs) { ikinci = bs; bs = s; best = g.i; } else if (s > ikinci) ikinci = s;
+      });
+      if (best == null || bs < 0.6 || (ikinci === bs && bs < 0.95)) return false;
+      var x = D[best], tg = asiG.filter(function (g) { return g.i === best; });
+      var dis = tg.filter(function (g) { return DT.asiDisMi(x, g.slot); });
+      var sec = dis.length ? dis : [tg.filter(function (g) { return g.slot <= 5; })[0] || tg[0]];
+      sec.forEach(function (g) { if (ekle(x, g, kim, t)) atama[atama.length - 1].takip = true; });
+      if (!dis.length) takipSonra.push({ x: x, t: sec[0], kim: kim, satir: t });
+      if (!x.asiDisVar && !asiDis.some(function (a) { return a.x === x; })) {
+        asiDis.push({ id: 'ad' + x.d.id, x: x, ad: x.d.ad, islem: 'Aşı yeri', eski: 'Ankara’da', yeni: 'Şehir dışında (aşı takip)', satir: t });
+      }
+      return true;
+    }
     function satirIsle(b, t) {
       (function () {
         var kim = b.notlar ? '' : b.kim;
         var sat = { t: t, kod: kodOku(t), toks: norm(t).split(' ').filter(Boolean) };
         var it = b.notlar ? null : islemTuru(t, c), donorlu = donorSatiriMi(t);
+        if (!b.notlar && it && it.tur === 'ASI_T' && takipSatiri(sat, kim, t)) return;
         if (!b.notlar && it && SLOT_TUR[it.tur]) {
           var aday = gunGorev.filter(function (g) { return g.slot !== 7 && SLOT_TUR[it.tur].indexOf(g.slot) >= 0 && !kullanildi[g.i + '|' + g.slot]; });
           var best = null, bs = 0, ikinci = 0;
@@ -552,9 +578,15 @@
         else eslesmeyen.push({ satir: ts.t, kim: ts.kim, neden: 'Bu telefonda o gün bu ürün taşıma yok', id: 'u' + eslesmeyen.length });
       });
     });
+    // AŞI TAKİP satırının akşam dozu: programda o donörün o gün ayrı akşam satırı yoksa aynı kişiye
+    takipSonra.forEach(function (e) {
+      if (!e.t || e.t.slot > 5 || !e.x.sabahAksam) return;
+      var ak = gunGorev.filter(function (g) { return g.i === e.t.i && g.slot === e.t.slot + 7; })[0];
+      if (ak && ekle(e.x, ak, e.kim, e.satir)) atama[atama.length - 1].takip = true;
+    });
     // akşam aşısı sabahla aynı kişiye gidiyorsa ayrı atama gerekmez (sabaha uyar)
     atama.forEach(function (a) {
-      if (a.slot < 9 || a.ayni) return;
+      if (a.slot < 9 || a.ayni || a.takip || DT.asiDisMi(a.x, a.slot) || DT.asiDisMi(a.x, a.slot - 7)) return;
       var sy = sabahYeni[a.t.i + '|' + a.t.date];
       if (sy != null && sy === a.yeni && !Object.prototype.hasOwnProperty.call(ov, a.key)) a.sabahaUyar = true;
     });
@@ -572,11 +604,11 @@
     });
     var sil = [];
     mevcut.forEach(function (m, i) { if (!eslesti[i] && m.tur === 'plan' && m.kayit.kaynak === 'wa') sil.push({ id: 's' + m.kayit.id, kayit: m.kayit, metin: m.metin, kim: m.kim }); });
-    var programdaYok = gunGorev.filter(function (g) { return !(g.slot === 7 && g.yd) && !kullanildi[g.i + '|' + g.slot] && !(g.slot >= 9 && kullanildi[g.i + '|' + (g.slot - 7)]); })
+    var programdaYok = gunGorev.filter(function (g) { return !(g.slot === 7 && g.yd) && !kullanildi[g.i + '|' + g.slot] && !(g.slot >= 9 && !DT.asiAyri(D[g.i], g.slot) && kullanildi[g.i + '|' + (g.slot - 7)]); })
       .map(function (g) { var x = D[g.i]; return { ad: x.d.ad, islem: g.slot === 7 ? 'Ürün taşıma · ' + g.islem : slotAd(x, g), kim: S(x.pers[g.slot]) }; });
     var bilinmeyen = [];
     [atama, ekler, notlar, eslesmeyen].forEach(function (A) { A.forEach(function (r) { var k = r.yeni != null ? r.yeni : r.kim; if (r.bilinmeyen && k && bilinmeyen.indexOf(k) < 0) bilinmeyen.push(k); }); });
-    return { tarih: tarih, atama: atama, ekler: ekler, notlar: notlar, sil: sil, eslesmeyen: eslesmeyen, ayni: ayniSay, programdaYok: programdaYok, gorevSay: gunGorev.length, bilinmeyen: bilinmeyen };
+    return { tarih: tarih, atama: atama, ekler: ekler, notlar: notlar, sil: sil, eslesmeyen: eslesmeyen, ayni: ayniSay, programdaYok: programdaYok, gorevSay: gunGorev.length, bilinmeyen: bilinmeyen, asiDis: asiDis };
   };
   // önerideki satırın varsayılan seçimi
   PA.varsayilan = function (tur, r) {
@@ -584,7 +616,7 @@
     if (r.belirsiz) return false;
     if (tur === 'atama' || tur === 'ek') return !r.ayni;
     if (tur === 'not') return r.durum === 'yeni' || r.durum === 'kisi';
-    if (tur === 'sil') return true;
+    if (tur === 'sil' || tur === 'asiDis') return true;
     return false;   // eşleşmeyen: isteğe bağlı not
   };
   PA.secili = function (sec, tur, r) { return Object.prototype.hasOwnProperty.call(sec, r.id) ? !!sec[r.id] : PA.varsayilan(tur, r); };
@@ -592,7 +624,13 @@
   PA.uygula = function (state, o, sec, metinler) {
     sec = sec || {}; metinler = metinler || {};
     var geri = JSON.parse(JSON.stringify({ overrides: state.overrides, planNotlar: state.planNotlar, ekGorevler: state.ekGorevler, ekKons: state.ekKons, ajanda: state.ajanda }));
-    var n = { atama: 0, ek: 0, not: 0, notKisi: 0, sil: 0 };
+    var n = { atama: 0, ek: 0, not: 0, notKisi: 0, sil: 0, asiDis: 0 };
+    geri.asiDis = [];
+    (o.asiDis || []).forEach(function (r) {
+      if (!PA.secili(sec, 'asiDis', r) || r.x.d.asiDis) return;
+      geri.asiDis.push({ id: r.x.d.id, v: r.x.d.asiDis == null ? null : r.x.d.asiDis });
+      r.x.d.asiDis = true; n.asiDis++;
+    });
     var ov = state.overrides = state.overrides || {};
     o.atama.forEach(function (a) {
       if (a.ayni || !PA.secili(sec, 'atama', a)) return;
@@ -624,7 +662,15 @@
     n.geri = geri;
     return n;
   };
-  PA.geriAl = function (state, geri) { Object.keys(geri).forEach(function (k) { state[k] = geri[k]; }); };
+  PA.geriAl = function (state, geri) {
+    Object.keys(geri).forEach(function (k) {
+      if (k !== 'asiDis') { state[k] = geri[k]; return; }
+      (geri.asiDis || []).forEach(function (e) {
+        var d = (state.donors || []).filter(function (z) { return z.id === e.id; })[0];
+        if (d) { if (e.v == null) delete d.asiDis; else d.asiDis = e.v; }
+      });
+    });
+  };
 
   /* ---------------- giriş: metin ya da ekran görüntüleri ---------------- */
   PA.programMi = function (metin) { return S(metin).split('\n').some(function (l) { return baslikMi(l); }); };

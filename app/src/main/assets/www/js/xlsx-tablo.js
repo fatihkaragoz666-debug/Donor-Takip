@@ -275,9 +275,12 @@
     var out = [];
     ctx.D.forEach(function (x) {
       for (var s = 1; s <= 12; s++) {
-        var k = x.d.id + '|' + s; if (!HAS(ov, k)) continue;
+        // şehir dışında aşı: Excel bu dozların kişisini (sağlık kontrolüne bakan; sabahı şehir dışında kalan Ankara akşamında
+        // ilgilenen) bilmez, seçim olarak yazılır
+        var k = x.d.id + '|' + s, dis = DT.asiDisMi(x, s) || DT.asiAyri(x, s);
+        if (!HAS(ov, k) && !dis) continue;
         var t = gorev[x.i + '|' + s]; if (!t || t.date < lo || (s === 7 && t.yd)) continue;
-        out.push({ p: x.i * 12 + s, ad: S(ov[k]).trim() });
+        out.push({ p: x.i * 12 + s, ad: HAS(ov, k) ? S(ov[k]).trim() : S(x.pers[s]).trim() });
       }
     });
     return out.sort(function (a, b) { return a.p - b.p; });

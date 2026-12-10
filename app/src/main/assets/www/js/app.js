@@ -278,12 +278,40 @@
     return 'p-pri';
   }
   function kindName(k) { return { sk: 'Sağlık kontrolü', asi: 'Aşı', top: 'Toplama', tas: 'Ürün taşıma', yat: 'Hastane yatış' }[k]; }
+  // Şehir dışında aşı: seçili dozların kısa yazısı (“1.–3. gün sabah ve akşam, 4. gün sabah”)
+  function asiDisYazi(x) {
+    var a = x.asiDis || {}, parca = [], gr = null;
+    for (var n = 1; n <= x.asiGun; n++) {
+      var sb = !!a[1 + n], ak = !!(x.sabahAksam && a[8 + n]);
+      var k = sb && ak ? 'sabah ve akşam' : sb ? (x.sabahAksam ? 'sabah' : '') : ak ? 'akşam' : null;
+      if (k == null) { gr = null; continue; }
+      if (gr && gr.k === k && gr.son === n - 1) gr.son = n;
+      else { gr = { bas: n, son: n, k: k }; parca.push(gr); }
+    }
+    var out = parca.map(function (g) { return (g.bas === g.son ? g.bas + '. gün' : g.bas + '.–' + g.son + '. gün') + (g.k ? ' ' + g.k : ''); });
+    if (a[13]) out.push('toplama günü');
+    return out.length ? out.join(', ') : 'doz seçilmedi';
+  }
+  // Donör formunda şehir dışındaki dozlar (kutucuklar) ve açıklama
+  function asiDisKutu(x, d) {
+    if (!d.asiDis) return '';
+    var dz = DT.asiDozlari(x), a = x.asiDis || {};
+    if (!dz.length) return '<div class="calc">' + (x.kem || x.asiYok ? 'Bu donörde aşı yok' : 'Toplama tarihi girilince aşı dozları seçilir') + '</div>';
+    var ov = state.overrides || {}, k1 = d.id + '|1';
+    var sk = Object.prototype.hasOwnProperty.call(ov, k1) ? S(ov[k1]) : S(d.personel), ifade = DT.xtrim(state.lists.prog.AsiTakip) || 'AŞI TAKİP';
+    return '<div class="dozlar">' + dz.map(function (z) {
+      var on = !!a[z.slot];
+      return '<label class="doz' + (on ? ' on' : '') + '"><input type="checkbox" data-doz="' + z.slot + '"' + (on ? ' checked' : '') + '><span>' + h((z.gun ? z.gun + '. gün · ' : '') + DT.fmtShort(z.date)) + '</span><b>' + h(z.ad) + '</b></label>';
+    }).join('') + '</div><div class="hint">İşaretli dozlar şehir dışında yapılır: Çalışma Programı’nda sağlık kontrolüne bakan personelin (' + h(sk || 'atanmamış') + ') altında günde tek satır “' + h(ifade) + '” yazılır. ' +
+      'İşaretsizler Ankara’da yapılır.' + (x.sabahAksam ? ' Bilkent ve Etlik’te toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez.' : '') + '</div>';
+  }
+  function asiBirlesik(x, t) { return t.slot >= 2 && t.slot <= 5 && x.sabahAksam && !DT.asiAyri(x, t.slot + 7); }
   function taskTitle(x, t) {
-    if (t.slot >= 2 && t.slot <= 5 && x.sabahAksam) return 'AŞI (' + t.gun + '. gün) · SABAH-AKŞAM';
+    if (asiBirlesik(x, t)) return t.dis ? 'AŞI TAKİP (' + t.gun + '. gün) · ŞEHİR DIŞI' : 'AŞI (' + t.gun + '. gün) · SABAH-AKŞAM';
     if (t.slot === 7) return 'ÜRÜN TAŞIMA · ' + t.islem;
     return t.islem;
   }
-  function taskSlots(x, t) { return (t.slot >= 2 && t.slot <= 5 && x.sabahAksam) ? [t.slot, t.slot + 7] : [t.slot]; }
+  function taskSlots(x, t) { return asiBirlesik(x, t) ? [t.slot, t.slot + 7] : [t.slot]; }
   function whoBtn(x, t) {
     if (t.slot === 7 && t.yd) return '<span class="who" title="Yurt dışı ürünü personel taşımaz">Yurt dışı</span>';
     var slots = taskSlots(x, t);
@@ -410,8 +438,9 @@
   }
   function giBtn(it, b) {
     var on = b.dk != null, AY = DT.giAyar(state), alt = '';
-    if (on) alt = (b.dk >= 1440 ? DT.fmtShort(it.date + Math.floor(b.dk / 1440)) + ' ' : '') + DT.dkSaat(b.dk) + (b.plan != null ? ' · ' + DT.farkYazi(b.fark, AY.pay) : '');
+    if (on) alt = (b.dk >= 1440 ? DT.fmtShort(it.date + Math.floor(b.dk / 1440)) + ' ' : '') + DT.dkSaat(b.dk) + (b.plan != null ? ' · ' + DT.farkYazi(b.fark, AY.pay) : b.dis ? ' · şehir dışı' : '');
     else if (b.plan != null) alt = DT.dkSaat(b.plan);
+    else if (b.dis) alt = 'şehir dışı';
     var cls = !on && b.pd === 'gecikti' ? ' gec' : !on && b.pd === 'saat' ? ' yak' : on && b.plan != null && b.fark > AY.pay ? ' gecy' : '';
     return '<button class="gib gc-' + it.tur + (on ? ' on' : '') + cls + '" data-act="giMark" data-k="' + h(b.key) + '" data-adim="' + b.adim + '"' + (it.gelecek ? ' disabled' : '') + '>' +
       '<span class="et">' + (on ? '✓ ' : '') + h(b.etiket) + '</span>' + (alt ? '<span class="sa">' + h(alt) + '</span>' : '') + '</button>';
@@ -420,11 +449,12 @@
     var x = it.x, d = x.d, t = it.t, bas = S(d.ad) || S(d.hk) || '(adsız)', alt, plan = '';
     if (it.tur === 'tas') alt = [d.hk, t.islem + (x.sehir && x.sehir !== 'Diğer' ? ' (' + x.sehir + ')' : ''), it.pers ? 'taşıyan ' + it.pers : 'taşıyan atanmamış'];
     else {
-      if (it.tur === 'asi') bas += t.topGunu ? ' · toplama günü' : ' · ' + t.gun + '. gün';
-      alt = [d.hk, d.hastane, it.tur === 'top' ? d.yontem : '', it.pers || 'personel atanmamış'];
+      var tumDis = it.tur === 'asi' && it.btn.every(function (b) { return b.dis; });
+      if (it.tur === 'asi') bas += (t.topGunu ? ' · toplama günü' : ' · ' + t.gun + '. gün') + (tumDis ? ' · şehir dışı' : '');
+      alt = [d.hk, d.hastane, it.tur === 'top' ? d.yontem : '', it.pers ? (tumDis ? 'takip ' : '') + it.pers : 'personel atanmamış'];
     }
-    if (it.tur === 'asi' || it.tur === 'sk') {
-      var ps = it.btn.filter(function (b) { return b.plan != null; }).map(function (b) { return DT.dkSaat(b.plan); });
+    var ps = it.btn.filter(function (b) { return b.plan != null; }).map(function (b) { return DT.dkSaat(b.plan); });
+    if ((it.tur === 'asi' || it.tur === 'sk') && ps.length) {
       var ozel = state.giPlan && state.giPlan[d.id];
       plan = '<button class="gisa' + (ozel ? ' oz' : '') + '" data-act="giPlan" data-id="' + h(d.id) + '" aria-label="Saat">' + I.clock + h(ps.join(' · ')) + '</button>';
     }
@@ -468,7 +498,7 @@
     if (k.date > today) { toast('İleri tarihli iş henüz işaretlenemez'); return; }
     var r = state.isTakip[key] || {};
     if (r[adim] != null || k.date !== today) { giSaatSheet(key, adim); return; }
-    var dk = DT.simdiDk(), hata = DT.giIsaret(state, key, adim, dk);
+    var dk = DT.simdiDk(), hata = DT.giIsaret(state, key, adim, dk, DT.asiDisMi(k.x, k.slot));
     if (hata) { giSaatSheet(key, adim, hata + '. Saati girin.'); return; }
     var p = state.isTakip[key].p, ek = adim === 'a' && p != null ? ' · ' + DT.farkYazi(dk - p, DT.giAyar(state).pay) : '';
     giKaydet(DT.giAdimAd(k.x, k.slot, adim) + ' · ' + DT.dkSaat(dk) + ek);
@@ -476,8 +506,9 @@
   function giSaatSheet(key, adim, uyari) {
     var k = giKayitBilgi(key); if (!k) return;
     var r = state.isTakip[key] || {}, dk = r[adim], ad = DT.giAdimAd(k.x, k.slot, adim), tas = DT.taskKind(k.slot) === 'tas';
-    var ertesi = tas && adim === 'b' && r.a != null, plan = adim === 'a' && DT.giAlan(k.slot) ? (r.a != null && r.p != null ? r.p : DT.giPlanDk(state, k.x.d.id, k.slot)) : null;
-    openSheet('<h3>' + h(ad) + '</h3><div class="sub">' + h(S(k.x.d.ad) + ' · ' + DT.fmt(k.date) + ' ' + gunAd(k.date)) + (plan != null ? ' · planlanan ' + DT.dkSaat(plan) : '') + '</div>' +
+    var dis = DT.asiDisMi(k.x, k.slot);
+    var ertesi = tas && adim === 'b' && r.a != null, plan = adim === 'a' && DT.giAlan(k.slot) && !dis ? (r.a != null && r.p != null ? r.p : DT.giPlanDk(state, k.x.d.id, k.slot)) : null;
+    openSheet('<h3>' + h(ad) + '</h3><div class="sub">' + h(S(k.x.d.ad) + ' · ' + DT.fmt(k.date) + ' ' + gunAd(k.date)) + (plan != null ? ' · planlanan ' + DT.dkSaat(plan) : dis ? ' · şehir dışında; teyit saati' : '') + '</div>' +
       (uyari ? '<div class="issues">' + h(uyari) + '</div>' : '') +
       '<label class="lbl" for="giSaat">Saat</label><input class="inp" type="time" id="giSaat" value="' + (dk != null ? DT.dkSaat(dk) : DT.dkSaat(DT.simdiDk())) + '">' +
       (ertesi ? '<div class="hint">Ürün ' + h(DT.dkSaat(r.a)) + '’te alındı; bundan önceki bir saat ertesi gün sayılır.</div>' : '') +
@@ -487,7 +518,7 @@
       var v = DT.saatDk($('#giSaat').value);
       if (v == null) { toast('Saati girin'); return; }
       if (ertesi) { v += Math.floor(r.a / 1440) * 1440; if (v < r.a) v += 1440; }
-      var hata = DT.giIsaret(state, key, adim, v);
+      var hata = DT.giIsaret(state, key, adim, v, dis);
       if (hata) { toast(hata); return; }
       closeSheet(); giKaydet(ad + ' · ' + DT.dkSaat(v) + (plan != null ? ' · ' + DT.farkYazi(v - plan, DT.giAyar(state).pay) : ''));
     };
@@ -515,7 +546,7 @@
         var dk = sifir ? null : DT.saatDk($('#gp_' + a[0]).value);
         v[a[0]] = dk == null || dk === AY[a[0]] ? null : dk;
       });
-      DT.giPlanKaydet(state, id, v); closeSheet(); giKaydet(sifir ? 'Saatler’deki saatler kullanılacak' : 'Saatler kaydedildi');
+      DT.giPlanKaydet(state, id, v, x.asiDis); closeSheet(); giKaydet(sifir ? 'Saatler’deki saatler kullanılacak' : 'Saatler kaydedildi');
     };
     $('#gpOk').onclick = function () { kaydet(false); };
     $('#gpSifir').onclick = function () { kaydet(true); };
@@ -703,7 +734,8 @@
     var tl = [];
     if (d.sk != null) tl.push([d.sk, 'Sağlık kontrolü', 'sk']);
     if (x.asiYok) tl.push([null, 'Aşı yok', 'asi']);
-    else if (x.asi != null) tl.push([x.asi, 'Aşı başlangıcı (' + (x.asiGun > 1 ? '1.–' + x.asiGun + '. gün: ' + DT.fmtShort(x.asi) + ' – ' + DT.fmtShort(x.asi + x.asiGun - 1) : x.asiGun === 1 ? '1 gün: ' + DT.fmtShort(x.asi) : 'toplamadan önce aşı günü yok') + ')' + (d.asiManual != null ? ' · elle' : ''), 'asi']);
+    else if (x.asi != null) tl.push([x.asi, 'Aşı başlangıcı (' + (x.asiGun > 1 ? '1.–' + x.asiGun + '. gün: ' + DT.fmtShort(x.asi) + ' – ' + DT.fmtShort(x.asi + x.asiGun - 1) : x.asiGun === 1 ? '1 gün: ' + DT.fmtShort(x.asi) : 'toplamadan önce aşı günü yok') + ')' + (d.asiManual != null ? ' · elle' : '') +
+      (x.asiDisVar ? ' · şehir dışında: ' + asiDisYazi(x) : ''), 'asi']);
     if (d.top != null && x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) tl.push([d.top - 1, 'Hastane yatış', 'yat']);
     if (d.top != null) tl.push([d.top, 'Toplama' + (S(d.bolge) ? ' → ' + (x.yd === 1 ? 'yurt dışı' : x.baslik) : ''), 'top']);
     if (x.sonIzlem != null) tl.push([x.sonIzlem, 'Son izlem' + (d.sonIzlemManual != null ? ' · elle' : ''), 'sk']);
@@ -715,7 +747,7 @@
       }).join('') + '</div>';
     }
     // Görevler
-    var mine = pool.filter(function (t) { return t.i === x.i && t.slot < 9; });
+    var mine = pool.filter(function (t) { return t.i === x.i && DT.gorunur(x, t); });
     if (mine.length) {
       html += '<div class="sec-title">Görevler ve personel</div><div class="card">' + mine.map(function (t) { return taskCard(t, true); }).join('') + '</div>' +
         '<div class="note" style="margin:-4px 6px 8px">Personel düğmesine dokunarak göreve kişi atayın. Atama Takvim, Çalışma Programı ve takip listelerine yansır.</div>';
@@ -762,6 +794,8 @@
       '<div class="field"><label>Aşı başlama tarihi</label>' + radios('asiMode', asiMode, [['auto', 'Otomatik'], ['manual', 'Elle tarih'], ['yok', 'Aşı yok']]) +
       '<input class="inp" name="asiManual" type="date" value="' + h(typeof d.asiManual === 'number' ? DT.iso(d.asiManual) : '') + '"' + (asiMode === 'manual' ? '' : ' hidden') + '>' +
       '<div class="calc" id="asiCalc"></div></div>' +
+      '<div class="field"><label>Aşı yeri</label>' + radios('asiYer', d.asiDis ? 'dis' : 'ank', [['ank', 'Ankara’da (hastanede)'], ['dis', 'Şehir dışında (kendi ilinde)']]) +
+      '<input type="hidden" name="asiDisSec" value="' + h(Array.isArray(d.asiDis) ? (d.asiDis.length ? d.asiDis.join(',') : '-') : '') + '"><div id="asiDisBox"></div></div>' +
       '<div class="field"><label>Nakil merkezi bölge</label><input class="inp" name="bolge" list="bolgeler" value="' + h(d.bolge) + '" autocapitalize="characters" placeholder="ör. KOÇ ÜNİVERSİTESİ HASTANESİ İST. · YURT DIŞI (ALMANYA - ZKRD)">' +
       '<datalist id="bolgeler">' + Object.keys(bolgeList).sort().map(function (b) { return '<option value="' + h(b) + '">'; }).join('') + '</datalist><div class="calc" id="bolgeCalc" style="margin-top:6px"></div></div>' +
       '<div class="field"><label>Son izlem tarihi</label>' + radios('sonMode', sonMode, [['auto', 'Otomatik (toplama + 20 gün)'], ['manual', 'Elle tarih']]) +
@@ -778,8 +812,15 @@
       title: id ? 'Donörü düzenle' : 'Yeni donör', back: true, html: html, tab: 'donorler',
       after: function () {
         var form = $('#dform');
-        form.addEventListener('input', function () { formPreview(form); });
+        // doz kutucuğu: seçilenler gizli alana (kutu her önizlemede yeniden çizilir)
+        var dozSec = function () {
+          var sec = Array.prototype.map.call(form.querySelectorAll('[data-doz]:checked'), function (c) { return +c.dataset.doz; });
+          form.asiDisSec.value = sec.length ? sec.join(',') : '-';
+        };
+        form.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.doz) dozSec(); formPreview(form); });
         form.addEventListener('change', function (e) {
+          if (e.target.dataset && e.target.dataset.doz) { dozSec(); formPreview(form); return; }
+          if (e.target.name === 'asiYer') form.asiDisSec.value = '';   // yeniden seçilince varsayılan dozlar
           if (e.target.name === 'asiMode') form.asiManual.hidden = e.target.value !== 'manual';
           if (e.target.name === 'sonMode') form.sonIzlemManual.hidden = e.target.value !== 'manual';
           form.querySelectorAll('.radios label').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
@@ -923,6 +964,12 @@
     d.asiManual = am === 'yok' ? 'YOK' : am === 'manual' ? DT.fromIso(v('asiManual')) : null;
     var sm = form.querySelector('[name=sonMode]:checked').value;
     d.sonIzlemManual = sm === 'manual' ? DT.fromIso(v('sonIzlemManual')) : null;
+    // aşı yeri: şehir dışında → true (varsayılan dozlar) ya da seçilen dozlar; '-' hiç doz seçilmedi
+    var ay = form.querySelector('[name=asiYer]:checked');
+    if (ay && ay.value === 'dis') {
+      var sv = S(form.asiDisSec.value).trim();
+      d.asiDis = sv === '-' ? [] : sv ? sv.split(',').map(Number).filter(function (n) { return n > 0; }) : true;
+    } else delete d.asiDis;
     return d;
   }
   function formPreview(form) {
@@ -933,6 +980,8 @@
     if (a) a.textContent = x.asiYok ? 'Aşı yapılmaz' : x.asi != null ? (x.asiGun ? 'Aşı: ' + DT.fmt(x.asi) + (x.asiGun > 1 ? ' – ' + DT.fmt(x.asi + x.asiGun - 1) : '') + ' · ' + x.asiGun + ' gün' : 'Aşı: ' + DT.fmt(x.asi) + ' · toplamadan önce aşı günü yok') +
       ' (' + (d.top != null && d.asiManual == null ? (d.top - x.asi) + ' gün önce' : 'elle') + ')' : 'Toplama tarihi girilince hesaplanır';
     if (s) s.textContent = x.sonIzlem != null ? 'Son izlem: ' + DT.fmt(x.sonIzlem) : 'Toplama tarihi girilince hesaplanır';
+    var kutu = $('#asiDisBox');
+    if (kutu) kutu.innerHTML = asiDisKutu(x, d);
     if (b) b.textContent = !S(d.bolge) ? 'Programda ürün taşıma satırı için gerekli' : x.yd === 1 ? 'Yurt dışı · ürünü personel taşımaz' : 'Şehir: ' + x.sehir + ' · Programda: ' + S(d.hastane || 'HASTANE') + '-' + x.baslik;
   }
   function saveDonorForm(form) {
@@ -955,6 +1004,8 @@
     var t = pool.find(function (k) { return k.i === x.i && k.slot === slots[0]; });
     var title = t ? taskTitle(x, t) : 'Görev';
     var defFor = function (s) {
+      if (DT.asiDisMi(x, s)) return 'aşı takip: sağlık kontrolüne bakan' + (x.pers[1] ? ' (' + x.pers[1] + ')' : '');
+      if (s >= 9 && DT.asiDisMi(x, s - 7)) return S(d.personel) ? 'ilgilenen: ' + d.personel : 'boş';
       if (s >= 9) return 'sabah personeli';
       if (s === 7) return S(d.tasiyan) ? 'taşıyan: ' + d.tasiyan : (S(d.personel) ? 'ilgilenen: ' + d.personel : 'boş');
       return S(d.personel) ? 'ilgilenen: ' + d.personel : 'boş';
@@ -1084,6 +1135,7 @@
     o.notlar.forEach(function (r) { if (r.durum !== 'var' && on('not', r)) n++; });
     o.sil.forEach(function (r) { if (on('sil', r)) n++; });
     o.eslesmeyen.forEach(function (r) { if (on('eslesmeyen', r)) n++; });
+    (o.asiDis || []).forEach(function (r) { if (on('asiDis', r)) n++; });
     return n;
   }
   function paKisi(k) { return k ? h(k) : '<i>atanmamış</i>'; }
@@ -1109,7 +1161,7 @@
     if (deg.length || ayn.length) {
       html += '<div class="sec-title">Personel atamaları (' + deg.length + ')</div><div class="card list">' + deg.map(function (a) {
         return '<label class="item pa"><div class="t1"><span class="name">' + paCb(a.id, on('atama', a)) + h(a.ad) + '</span><span class="pillx p-top">değişir</span></div>' +
-          '<div class="t2">' + h(a.islem) + ': <span class="eski">' + paKisi(a.eski) + '</span> → <b>' + paKisi(a.yeni) + '</b></div>' +
+          '<div class="t2">' + h(a.islem + (a.takip && a.islem.indexOf('şehir dışı') < 0 ? ' · aşı takip' : '')) + ': <span class="eski">' + paKisi(a.eski) + '</span> → <b>' + paKisi(a.yeni) + '</b></div>' +
           (a.sabahaUyar ? '<div class="t2 muted">Akşam aşısı sabahki kişiye uyar</div>' : '') + paBil(a) + '</label>';
       }).join('') + (!deg.length ? emptyBox('Değişecek atama yok', 'Gelen programdaki kişiler bu telefondakiyle aynı.') : '') + '</div>';
       if (ayn.length) {
@@ -1118,6 +1170,13 @@
           return '<div class="item pa ayni"><div class="t1"><span class="name">' + h(a.ad) + '</span><span class="pillx p-grey">aynı</span></div><div class="t2">' + h(a.islem) + ': ' + paKisi(a.yeni) + '</div></div>';
         }).join('') + '</div>';
       }
+    }
+    if (o.asiDis && o.asiDis.length) {
+      html += '<div class="sec-title">Şehir dışında aşı (' + o.asiDis.length + ')</div><div class="card list">' + o.asiDis.map(function (r) {
+        return '<label class="item pa"><div class="t1"><span class="name">' + paCb(r.id, on('asiDis', r)) + h(r.ad) + '</span><span class="pillx p-or">işaretlenecek</span></div>' +
+          '<div class="t2">Programda “AŞI TAKİP”: aşı yeri <span class="eski">Ankara’da</span> → <b>şehir dışında</b></div>' +
+          '<div class="t2 muted">Bu telefonda da işaretlenir; şehir dışı dozlar varsayılan seçilir, donör formundan değiştirilebilir</div></label>';
+      }).join('') + '</div>';
     }
     if (ekD.length || ekA.length) {
       html += '<div class="sec-title">Ek görev ve ek konsültasyon (' + ekD.length + ')</div><div class="card list">' + ekD.concat(ekA).map(function (e) {
@@ -1164,6 +1223,7 @@
     if (r.not) p.push(r.not + ' not');
     if (r.notKisi) p.push(r.notKisi + ' notun kişisi');
     if (r.sil) p.push(r.sil + ' eski not silindi');
+    if (r.asiDis) p.push(r.asiDis + ' donörde aşı şehir dışında');
     return p.join(' · ') || 'değişiklik yok';
   }
   function paDegisim(el) {
@@ -1316,6 +1376,7 @@
         for (var k = 0; k < r.gun; k++) { var s = r.bas + k; days += '<span class="' + (s < t ? 'done' : s === t ? 'now' : '') + '">' + (k + 1) + '. ' + DT.fmtShort(s) + '</span>'; }
         return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '">' + name(x) + '<span class="pillx ' + (r.durum === 2 ? 'p-asi' : r.durum === 3 ? 'p-top' : 'p-grey') + '">' + h(r.text) + '</span></div>' +
           '<div class="days4">' + days + '</div><dl class="kv">' + tail(x) + '<dt>Hastane</dt><dd>' + h(x.d.hastane) + (x.sabahAksam ? ' · sabah-akşam' : '') + '</dd>' +
+          (x.asiDisVar ? '<dt>Aşı yeri</dt><dd>Şehir dışında · ' + h(asiDisYazi(x)) + '</dd>' : '') +
           '<dt>Toplama</dt><dd>' + (x.d.top != null ? h(dateLong(x.d.top)) : '—') + '</dd>' + tel(x) + '<dt>Personel</dt><dd>' + h(r.pers || '—') + '</dd></dl></div>';
       }).join('');
       if (!rows.length) body = emptyBox('Aşı takibi yapılacak donör yok.');
@@ -1628,6 +1689,12 @@
     ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca tablo uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Sabah gönderilen tablo varsayılan olarak sade tablodur: Ana Sayfa’da yalnız PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (bütün takip sayfaları) ve DONÖR KAYIT VE ARŞİV (Donör Kayıt, Donör Raporu) düğmeleri vardır; görünen sayfaların kullanmadığı hesaplar ve boş satırlar atılır, öteki sayfalar gizlenir; böylece tablo tam tablonun beşte biri kadardır ve hızlı açılır. Sade tabloda donör listesinin altında yeni donör için yalnız birkaç düzine satırlık hesap yeri vardır; asıl kayıt uygulamadan yapılır. İlk sade gönderimde tablo bir kez hazırlanır (biraz sürer). Bütün sayfaları içeren tam tablo (Excel tablonuzun aynısı) “Şimdi gönder › Tam tablo” ile istediğiniz an gelir; sabah da tam tablo istenirse “Sabah gönderilen tablo”dan seçilir. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an (sade ya da tam), Donör Raporu sayfasından da (tam) gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
     ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
+    ['Şehir dışında aşı', 'Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör formunda Aşı yeri › “Şehir dışında (kendi ilinde)” seçin. Altında aşı dozları tarihleriyle listelenir; işaretli olanlar şehir dışında yapılır. ' +
+      'Varsayılan: aşı günlerinin hepsi; Bilkent ve Etlik’te (sabah-akşam hastaneleri) toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez, çünkü donör o akşam Ankara’dadır. Kutucuklara dokunarak değiştirebilirsiniz. ' +
+      'Şehir dışındaki dozlar sağlık kontrolüne bakan personele gider: Çalışma Programı’nda onun altında günde tek satır “AŞI TAKİP” yazılır (yazı Ayarlar › Listeler’den değiştirilebilir); Ankara’da yapılan dozlar her zamanki gibi ilgilenen personelde. ' +
+      'Takvim ve Haftalık Plan’da AŞI TAKİP görünür; aynı gün sabahı şehir dışında, akşamı Ankara’da olan dozlar ayrı satırdır. Personel düğmesinden başka kişi atanabilir. ' +
+      'Gün İçi Takip’te şehir dışındaki doz saatsizdir: uyarı ve bildirim vermez, personel donörle görüşüp “Yapıldı” işaretler (teyit); istatistikte saate uyuma katılmaz, ayrıca sayılır. ' +
+      'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış; kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
@@ -1673,7 +1740,7 @@
     var sum = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, persSum = {};
     for (var k = 0; k < 7; k++) {
       var s = ws + k, p = DT.parts(s);
-      var list = pool.filter(function (t) { return t.date === s && t.slot < 9 && !(t.slot === 7 && t.yd); })
+      var list = pool.filter(function (t) { return t.date === s && DT.gorunur(D[t.i], t) && !(t.slot === 7 && t.yd); })
         .map(function (t) { return { t: t, g: DT.planGroup(D[t.i], t) }; }).sort(function (x, y) { return x.g - y.g || x.t.key - y.t.key; });
       var kargo = pool.some(function (t) { return t.date === s && t.slot === 1 && D[t.i].yd === 1; }) ? DT.kargoFor(state.lists, s) : '';
       var notes = state.planNotlar.filter(function (n) { return n.tarih === s; });
@@ -1681,7 +1748,8 @@
         '<span class="grow"></span><span class="tiny">' + list.length + ' görev</span></div>' +
         list.map(function (e) {
           var t = e.t, x = D[t.i], r = PLAN_RENK[e.g]; sum[e.g]++;
-          if (t.kind === 'asi' && x.sabahAksam) r = ['AŞI · S/A', 'p-asi'];
+          if (t.kind === 'asi' && t.dis) r = ['AŞI TAKİP', 'p-asi'];
+          else if (t.kind === 'asi' && x.sabahAksam) r = [asiBirlesik(x, t) ? 'AŞI · S/A' : t.slot >= 9 ? 'AŞI · A' : 'AŞI · S', 'p-asi'];
           var nm = t.slot === 7 ? S(x.d.hastane).replace('PEDİATRİ', 'PED.').replace('ERİŞKİN', 'ERİŞ.') + ' → ' + (x.baslik || x.d.bolge) : DT.planName(x);
           taskSlots(x, t).forEach(function (sl) { var w = x.pers[sl] || '—'; persSum[w] = (persSum[w] || 0) + 1; });
           return '<div class="nbr"><span class="pillx ' + r[1] + '">' + h(r[0]) + (t.kind === 'asi' ? ' ' + t.gun : '') + '</span><span class="grow ellipsis" data-act="donor" data-id="' + h(x.d.id) + '">' + h(nm) + '</span>' + whoBtn(x, t) + '</div>';

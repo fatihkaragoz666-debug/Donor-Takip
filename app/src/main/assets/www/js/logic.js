@@ -84,7 +84,8 @@
     ['Yat', 'HASTANE YATIŞ'], ['Tasima', 'ÜRÜN TAŞIMA'], ['KargoTK', 'KARGO · PZT, ÇAR, CUMA'], ['KargoAse', 'KARGO · SALI, PERŞEMBE'],
     ['EkKons', 'EK KONSÜLTASYON'], ['Sabit1', 'HAFTA İÇİ SABİT SATIR 1'], ['Sabit2', 'HAFTA İÇİ SABİT SATIR 2'],
     ['AsiSabah', 'AŞI · SABAH (sabah-akşam hastaneleri)'], ['AsiAksam', 'AŞI · AKŞAM (sabah-akşam hastaneleri)'],
-    ['AsiSabahAksam', 'AŞI · SABAH-AKŞAM (hafta sonu, aynı kişide tek satır)']
+    ['AsiSabahAksam', 'AŞI · SABAH-AKŞAM (hafta sonu, aynı kişide tek satır)'],
+    ['AsiTakip', 'AŞI TAKİP (şehir dışında aşılanan donör, günde tek satır)']
   ];
   DT.PROG_KEYS_EXCEL = 13;   // Excel’in Listeler sayfasında W3:W15 (Prog_ adları); sonrakiler yalnız uygulamada
   DT.hospProg = function (L, h) {
@@ -167,6 +168,16 @@
       var s2 = lastMatch(c.bas, ea); x.baslik = s2 == null || fold(xtrim(s2)) === 'ankara' ? xtrim(b) : s2;
     }
     x.sabahAksam = (L.asiCift || []).some(function (h) { return eqi(h, d.hastane); });
+    // Şehir dışında aşı (donör kendi ilinde aşılanır): d.asiDis = true (varsayılan dozlar) ya da [slot…] (seçilen dozlar).
+    // x.asiDis = { slot: true }: şehir dışındaki dozlar (işaretli değilse null)
+    x.asiDisVar = !!d.asiDis;
+    x.asiDis = null;
+    if (d.asiDis) {
+      var dozVar = {}, dozSec = Array.isArray(d.asiDis) ? d.asiDis : DT.asiDisVarsayilan(x);
+      DT.asiDozlari(x).forEach(function (z) { dozVar[z.slot] = true; });
+      x.asiDis = {};
+      dozSec.forEach(function (s) { if (dozVar[+s]) x.asiDis[+s] = true; });
+    }
     var slash = ik.indexOf('/');
     x.il = xtrim(slash >= 0 ? ik.substr(slash + 1, 60) : ik);
     // Ülke (yurt dışı nakil merkezi parantezinden)
@@ -232,15 +243,43 @@
     return 'yat';
   };
 
+  // Aşı dozları: [{ slot, date, gun, ad }] · sabah (günde tek doz) 2–5, akşam 9–12 (sabah-akşam hastaneleri), toplama günü 13
+  DT.asiDozlari = function (x) {
+    var out = [], d = x.d;
+    if (x.asi == null || x.kem) return out;
+    for (var n = 0; n < x.asiGun; n++) {
+      out.push({ slot: 2 + n, date: x.asi + n, gun: n + 1, ad: x.sabahAksam ? 'Sabah' : 'Aşı' });
+      if (x.sabahAksam) out.push({ slot: 9 + n, date: x.asi + n, gun: n + 1, ad: 'Akşam' });
+    }
+    if (d.top != null && x.asi <= d.top) out.push({ slot: 13, date: d.top, gun: null, ad: 'Toplama günü' });
+    return out;
+  };
+  // Şehir dışında aşıda varsayılan dozlar: aşı günlerinin hepsi. Sabah-akşam hastanelerinde (Bilkent, Etlik) toplamadan önceki
+  // akşamın aşısı ve toplama günü aşısı seçilmez: donör o akşam Ankara’dadır.
+  DT.asiDisVarsayilan = function (x) {
+    var top = x.d.top;
+    return DT.asiDozlari(x).filter(function (z) { return z.slot !== 13 && !(z.slot >= 9 && top != null && z.date === top - 1); })
+      .map(function (z) { return z.slot; });
+  };
+  // Sabah-akşam hastanesinde o günün bir dozu şehir dışında, öbürü Ankara’da: akşam görevi ayrı görünür (s: akşam slotu)
+  DT.asiAyri = function (x, s) { var a = x && x.asiDis; return !!a && s >= 9 && s <= 12 && !!a[s] !== !!a[s - 7]; };
+  // Takvim, listeler ve planlarda görünen görev: akşam aşısı sabahla birleşir, ayrılan akşam ayrıca görünür
+  DT.gorunur = function (x, t) { return t.slot < 9 || DT.asiAyri(x, t.slot); };
+  DT.asiDisMi = function (x, slot) { return !!(x && x.asiDis && x.asiDis[slot]); };
+
   DT.resolvePersonnel = function (state, D) {
     var ov = state.overrides || {};
     D.forEach(function (x) {
-      var d = x.d, M = S(d.personel);
+      var d = x.d, M = S(d.personel), dis = x.asiDis || {};
       var get = function (slot, def) { var k = d.id + '|' + slot; return Object.prototype.hasOwnProperty.call(ov, k) ? S(ov[k]) : def; };
       var P = {};
-      [1, 2, 3, 4, 5, 6, 8].forEach(function (s) { P[s] = get(s, M); });
+      [1, 6, 8].forEach(function (s) { P[s] = get(s, M); });
+      // şehir dışındaki aşı dozları (aşı takip) sağlık kontrolüne bakan personelde
+      [2, 3, 4, 5].forEach(function (s) { P[s] = get(s, dis[s] ? P[1] : M); });
       P[7] = x.yd === 1 ? '' : get(7, S(d.tasiyan) !== '' ? S(d.tasiyan) : M);
-      [9, 10, 11, 12].forEach(function (s) { P[s] = get(s, P[s - 7]); });
+      // akşam: sabahın kişisi; sabahı şehir dışında kalan Ankara akşamı ilgilenen personelde
+      [9, 10, 11, 12].forEach(function (s) { P[s] = get(s, dis[s] ? P[1] : dis[s - 7] ? M : P[s - 7]); });
+      P[13] = dis[13] ? P[1] : P[6];   // toplama günü aşısı (yalnız gün içi takipte)
       x.pers = P;
       x.persOverridden = {};
       for (var s = 1; s <= 12; s++) x.persOverridden[s] = Object.prototype.hasOwnProperty.call(ov, d.id + '|' + s);
@@ -262,9 +301,13 @@
         if (extra) for (var k in extra) t[k] = extra[k];
         tasks.push(t);
       }
+      var dis = x.asiDis || {};
+      // şehir dışındaki doz: aşı takip (sağlık kontrolüne bakan personel telefonla izler)
+      var takipAd = function (n, ak) { return 'AŞI TAKİP (' + n + '. gün)' + (x.sabahAksam ? (ak ? ' · AKŞAM' : ' · SABAH') : '') + ' · ŞEHİR DIŞI'; };
+      var asiEk = function (o, s) { if (dis[s]) o.dis = true; return o; };
       if (d.sk != null) T(1, d.sk, 'SAĞLIK KONTROLÜ', 1, 0, 4);
       if (x.asi != null && !x.kem) {
-        for (var n = 0; n < x.asiGun; n++) T(2 + n, x.asi + n, 'AŞI (' + (n + 1) + '. gün)' + (x.sabahAksam ? ' · SABAH' : ''), 2, 0, 5, { gun: n + 1 });
+        for (var n = 0; n < x.asiGun; n++) T(2 + n, x.asi + n, dis[2 + n] ? takipAd(n + 1, false) : 'AŞI (' + (n + 1) + '. gün)' + (x.sabahAksam ? ' · SABAH' : ''), 2, 0, 5, asiEk({ gun: n + 1 }, 2 + n));
       }
       if (d.top != null) {
         T(6, d.top, 'TOPLAMA', 3, 0, x.kem ? 1 : 2);
@@ -272,7 +315,7 @@
         if (x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) T(8, d.top - 1, 'HASTANE YATIŞ', 3, 2, 3);
       }
       if (x.sabahAksam && x.asi != null && !x.kem) {
-        for (var m = 0; m < x.asiGun; m++) T(9 + m, x.asi + m, 'AŞI (' + (m + 1) + '. gün) · AKŞAM', 2, 1, 5, { aksam: true, gun: m + 1 });
+        for (var m = 0; m < x.asiGun; m++) T(9 + m, x.asi + m, dis[9 + m] ? takipAd(m + 1, true) : 'AŞI (' + (m + 1) + '. gün) · AKŞAM', 2, 1, 5, asiEk({ aksam: true, gun: m + 1 }, 9 + m));
       }
     });
     tasks.sort(function (a, b) { return a.key - b.key; });
@@ -284,9 +327,9 @@
     var d = x.d;
     if (t.slot === 7) return [t.islem];
     var l1;
-    if (t.slot >= 2 && t.slot <= 5 && x.sabahAksam) {
+    if (t.slot >= 2 && t.slot <= 5 && x.sabahAksam && !DT.asiAyri(x, t.slot + 7)) {
       var ak = x.pers[t.slot + 7];
-      l1 = 'AŞI (' + t.gun + '. gün) · SABAH-AKŞAM' + (t.pers ? ' · ' + t.pers : '') + (ak && ak !== t.pers ? ' / ' + ak : '');
+      l1 = (t.dis ? 'AŞI TAKİP (' + t.gun + '. gün) · ŞEHİR DIŞI' : 'AŞI (' + t.gun + '. gün) · SABAH-AKŞAM') + (t.pers ? ' · ' + t.pers : '') + (ak && ak !== t.pers ? ' / ' + ak : '');
     } else l1 = t.islem + (t.pers ? ' · ' + t.pers : '');
     var l2 = (S(d.hk) ? d.hk + ' · ' : '') + S(d.ad);
     var l3 = S(d.hastane) + (S(d.tel) ? (S(d.hastane) ? ' · ' : '') + d.tel : '');
@@ -296,12 +339,12 @@
   // Takvimde görünen görevler (akşam satırları sabah satırıyla birleşir)
   DT.calendarTasks = function (pool, D, from, to, persFilter) {
     return pool.filter(function (t) {
-      if (t.slot >= 9) return false;
       if (t.date < from || t.date >= to) return false;
+      var x = D[t.i];
+      if (!DT.gorunur(x, t)) return false;
       if (!persFilter) return true;
       if (eqi(t.pers, persFilter)) return true;
-      var x = D[t.i];
-      return t.slot >= 2 && t.slot <= 5 && x.sabahAksam && eqi(x.pers[t.slot + 7], persFilter);
+      return t.slot >= 2 && t.slot <= 5 && x.sabahAksam && !DT.asiAyri(x, t.slot + 7) && eqi(x.pers[t.slot + 7], persFilter);
     });
   };
 
@@ -319,7 +362,7 @@
       }
       var ao;
       if (d.sk != null) { ao = d.sk - base; if (ok(ao)) add(1, 2, ao, 'Sağlık kontrolüne ' + ao + ' gün kaldı  ·  ' + where, ank ? 2 : 1, x.pers[1]); }
-      if (x.asi != null) { ao = x.asi - base; if (ok(ao)) add(2, 1, ao, 'Aşı başlangıcına ' + ao + ' gün kaldı  ·  ' + where, ank ? 2 : 1, x.pers[2]); }
+      if (x.asi != null) { ao = x.asi - base; if (ok(ao)) add(2, 1, ao, 'Aşı başlangıcına ' + ao + ' gün kaldı  ·  ' + where + (DT.asiDisMi(x, 2) ? '  ·  aşı şehir dışında (takip)' : ''), ank ? 2 : 1, x.pers[2]); }
       if (d.top != null) { ao = d.top - base; if (ok(ao)) add(3, 3, ao, 'Toplamaya ' + ao + ' gün kaldı  ·  ' + where, ank ? 2 : 1, x.pers[6]); }
       if (d.top != null && x.yd !== 1) {
         ao = d.top - base;
@@ -458,6 +501,7 @@
   };
   DT.islemProg = function (L, x, slot) {
     var P = L.prog || {};
+    if (DT.asiDisMi(x, slot)) return xtrim(P.AsiTakip) || 'AŞI TAKİP';
     if (slot === 1) return S(P.SK);
     if (slot >= 2 && slot <= 5) return S(x.sabahAksam ? P.AsiSabah : P.Asi);
     if (slot >= 9) return S(P.AsiAksam);
@@ -514,17 +558,23 @@
     var kargo = false, haftaIci = DT.haftaIci(L, date);
     // hafta sonu (ve tam gün tatil): aynı kişiye giden sabah ve akşam aşısı tek satır, “AŞI (SABAH-AKŞAM)”
     var sabahAsi = {}, asiSA = xtrim(P.AsiSabahAksam) || 'AŞI (SABAH-AKŞAM)';
+    // şehir dışında aşılanan donör: o günün şehir dışı dozları aynı kişideyse tek satır “AŞI TAKİP”
+    var takipAsi = {};
     dayTasks.forEach(function (t) {
       if (t.slot === 7) return;
       var x = D[t.i], who = canon(t.pers);
-      if (!haftaIci && x.sabahAksam && t.slot >= 9) {
+      if (t.dis) {
+        var tk = takipAsi[t.i];
+        if (tk && tk.who === who) { tk.it.ek = (tk.it.ek || []).concat([t]); return; }
+      } else if (!haftaIci && x.sabahAksam && t.slot >= 9) {
         var sb = sabahAsi[t.i];
         if (sb && sb.who === who) { sb.it.text = DT.donorLine(L, x) + ' ' + asiSA; sb.it.aksam = t; return; }
       }
       var g = grp(who), it = { cd: t.cd, text: DT.donorLine(L, x) + ' ' + DT.islemProg(L, x, t.slot), t: t };
       g.items.push(it);
       g.prio = Math.min(g.prio, t.prio);
-      if (x.sabahAksam && t.slot >= 2 && t.slot <= 5) sabahAsi[t.i] = { it: it, who: who };
+      if (t.dis) takipAsi[t.i] = { it: it, who: who };
+      else if (x.sabahAksam && t.slot >= 2 && t.slot <= 5) sabahAsi[t.i] = { it: it, who: who };
       if (t.slot === 1 && x.yd === 1) kargo = true;
     });
     var ekByCode = {};
@@ -858,6 +908,8 @@
     pool.forEach(function (t) {
       if (t.date < from || t.date > to || (t.slot === 7 && t.yd)) return;
       var who = DT.inPersonel(L, t.pers), x = D[t.i], d = x.d;
+      // şehir dışında aşı: sabah ve akşam takibi aynı kişideyse günde tek iş (programdaki tek satır gibi)
+      if (t.dis && t.slot >= 9 && DT.asiDisMi(x, t.slot - 7) && eqi(x.pers[t.slot - 7], t.pers)) return;
       if (!who) { eksik++; return; }
       var r = { tarih: t.date, personel: who, kaynak: 'Program', aciklama: t.islem + ' – ' + S(d.hastane) + ' – ' + (S(d.hk) ? d.hk + ' ' : '') + S(d.ad) };
       if (t.slot === 1) r.tur = 'Sağlık muayenesi';
@@ -1086,7 +1138,7 @@
   // İşaretin adı: “Toplama başladı”, “Akşam aşı yapıldı”, “Ürün alındı”
   DT.giAdimAd = function (x, slot, adim) {
     var tur = DT.taskKind(slot);
-    if (tur === 'asi') return (slot === DT.GI_TOPASI ? 'Toplama günü aşı' : slot >= 9 ? 'Akşam aşı' : x && x.sabahAksam ? 'Sabah aşı' : 'Aşı') + ' yapıldı';
+    if (tur === 'asi') return (slot === DT.GI_TOPASI ? 'Toplama günü aşı' : slot >= 9 ? 'Akşam aşı' : x && x.sabahAksam ? 'Sabah aşı' : 'Aşı') + ' yapıldı' + (DT.asiDisMi(x, slot) ? ' (şehir dışı)' : '');
     if (tur === 'tas') return adim === 'b' ? 'Teslim edildi' : 'Ürün alındı';
     return DT.GI_TUR[tur].ad + ' ' + (adim === 'b' ? 'bitti' : 'başladı');
   };
@@ -1099,7 +1151,11 @@
     var ekle = function (it, slot, adim, etiket, pers) {
       var key = DT.giKey(it.x.d.id, slot, date), r = IT[key] || {}, al = adim === 'a' ? DT.giAlan(slot) : null;
       var b = { key: key, slot: slot, adim: adim, etiket: etiket, pers: xtrim(pers), dk: r[adim] != null ? r[adim] : null };
-      if (al) {
+      if (al && DT.asiDisMi(it.x, slot)) {
+        // şehir dışındaki doz: saati bilinmez, uyarı ve bildirim yok; “yapıldı” teyit işaretidir
+        b.alan = al; b.dis = true; b.plan = null;
+        b.pd = b.dk != null ? 'yapildi' : gecmis ? 'eksik' : 'plan';
+      } else if (al) {
         b.alan = al;
         b.plan = b.dk != null && r.p != null ? r.p : DT.giPlanDk(state, it.x.d.id, slot);
         if (b.dk != null) { b.pd = 'yapildi'; b.fark = b.dk - b.plan; }
@@ -1114,7 +1170,7 @@
       var x = D[t.i];
       if (t.kind === 'top' && x.asi != null && !x.kem && x.asi <= date) {
         // toplama günü sabahı aşı (aşı alan donörde)
-        ekle(yeni('asi', { i: t.i, slot: DT.GI_TOPASI, date: date, kind: 'asi', key: t.key, gun: date - x.asi + 1, topGunu: true }, x), DT.GI_TOPASI, 'a', 'Yapıldı', x.pers[6]);
+        ekle(yeni('asi', { i: t.i, slot: DT.GI_TOPASI, date: date, kind: 'asi', key: t.key, gun: date - x.asi + 1, topGunu: true }, x), DT.GI_TOPASI, 'a', 'Yapıldı', x.pers[13] != null ? x.pers[13] : x.pers[6]);
       }
       var it = yeni(t.kind, t, x);
       if (t.kind === 'asi') {
@@ -1131,20 +1187,24 @@
       var isAd = function (z) { return it.tur === 'sk' ? 'Sağlık kontrolü' : iki ? z.etiket + ' aşı' : it.t.topGunu ? 'Toplama günü aşı' : 'Aşı'; };
       var on = function (z) { return iki ? z.etiket + ' ' : ''; };
       if (it.tur === 'asi' || (it.tur === 'sk' && A == null && B == null)) {
-        var acik = b.filter(function (z) { return z.plan != null && z.dk == null; });
+        // açık dozlar: saatli olanlar ve şehir dışındakiler (saatsiz, uyarısız)
+        var acik = b.filter(function (z) { return (z.plan != null || z.dis) && z.dk == null; });
         var ilk = function (pd) { return acik.filter(function (z) { return z.pd === pd; })[0]; };
         var gk = ilk('gecikti'), sa = ilk('saat'), yk = ilk('yaklasti');
+        var tumDis = b.every(function (z) { return z.dis; }), disAcik = acik.filter(function (z) { return z.dis; }), saatli = acik.filter(function (z) { return !z.dis; });
         if (gk) { d = ['gecikti', buyuk(on(gk) + 'gecikti · ' + DT.sureYazi(gk.gecen)), 'p-red']; sev = 2; um = isAd(gk) + ' ' + DT.dkSaat(gk.plan) + ' · ' + DT.sureYazi(gk.gecen) + ' gecikti'; }
         else if (sa) { d = ['saat', buyuk(on(sa) + 'saati geldi · ' + DT.sureYazi(sa.gecen)), 'p-or']; sev = 1; um = isAd(sa) + ' ' + DT.dkSaat(sa.plan) + ' · saati geldi'; }
         else if (it.tur === 'asi' && !acik.length) {
           var gec = b.filter(function (z) { return z.fark > AY.pay; }).length;
-          d = ['tamam', iki ? 'Sabah ve akşam yapıldı' + (gec ? ' · gecikmeli' : '') : 'Yapıldı · ' + DT.farkYazi(b[0].fark, AY.pay), gec ? 'p-asi' : 'p-top'];
+          d = ['tamam', iki ? 'Sabah ve akşam yapıldı' + (gec ? ' · gecikmeli' : '') + (tumDis ? ' · şehir dışı' : '') : 'Yapıldı · ' + (b[0].dis ? 'şehir dışı' : DT.farkYazi(b[0].fark, AY.pay)), gec ? 'p-asi' : 'p-top'];
         } else if (yk) { d = ['yaklasti', buyuk(on(yk) + DT.sureYazi(-yk.gecen) + ' sonra'), 'p-sk']; sev = 0; um = isAd(yk) + ' ' + DT.dkSaat(yk.plan) + ' · ' + DT.sureYazi(-yk.gecen) + ' sonra'; }
         else if (it.tur === 'asi' && acik.length < b.length) {
           var y0 = b.filter(function (z) { return z.dk != null; })[0], a0 = acik[0];
-          d = [gecmis ? 'eksik' : 'kismen', y0.etiket + ' yapıldı · ' + a0.etiket.toLocaleLowerCase('tr') + ' ' + (gecmis ? 'işaretlenmedi' : DT.dkSaat(a0.plan)), gecmis ? 'p-or' : 'p-asi'];
+          d = [gecmis ? 'eksik' : 'kismen', y0.etiket + ' yapıldı · ' + a0.etiket.toLocaleLowerCase('tr') + ' ' + (gecmis ? 'işaretlenmedi' : a0.dis ? 'şehir dışında' : DT.dkSaat(a0.plan)), gecmis ? 'p-or' : 'p-asi'];
         } else if (gecmis) d = ['eksik', 'İşaretlenmedi', 'p-grey'];
-        else d = ['bekliyor', (it.tur === 'sk' ? 'Randevu ' : 'Saat ') + acik.map(function (z) { return DT.dkSaat(z.plan); }).join(' · '), 'p-grey'];
+        else if (it.tur === 'asi' && !saatli.length) d = ['bekliyor', 'Şehir dışında · teyit bekleniyor', 'p-grey'];
+        else d = ['bekliyor', (it.tur === 'sk' ? 'Randevu ' : 'Saat ') + saatli.map(function (z) { return DT.dkSaat(z.plan); }).join(' · ') +
+          (disAcik.length ? ' · ' + disAcik.map(function (z) { return z.etiket.toLocaleLowerCase('tr'); }).join(', ') + ' şehir dışında' : ''), 'p-grey'];
       } else if (it.tur === 'tas') {
         var tb = topBitis[it.t.i];
         it.topBitis = tb;
@@ -1209,27 +1269,30 @@
     out.sort(function (p, q) { return q.sev - p.sev || q.date - p.date || giIlkPlan(p) - giIlkPlan(q) || p.t.key - q.t.key; });
     return out;
   };
-  // İşaret yaz / sil. Saat tutarlı değilse hata metni döner. Aşı ve sağlık kontrolünde planlanan saat (p) saklanır.
-  DT.giIsaret = function (state, key, adim, dk) {
+  // İşaret yaz / sil. Saat tutarlı değilse hata metni döner. Aşı ve sağlık kontrolünde planlanan saat (p) saklanır
+  // (planYok: şehir dışındaki doz, saati bilinmez).
+  DT.giIsaret = function (state, key, adim, dk, planYok) {
     var IT = state.isTakip = state.isTakip || {}, r = Object.assign({}, IT[key]), p = String(key).split('|'), slot = +p[1], tas = DT.taskKind(slot) === 'tas';
     if (dk == null) { delete r[adim]; if (adim === 'a') delete r.p; }
     else {
       if (adim === 'b' && r.a != null && dk < r.a) return tas ? 'Teslim saati alınış saatinden önce olamaz' : 'Bitiş saati başlangıçtan önce olamaz';
       if (adim === 'a' && r.b != null && dk > r.b) return tas ? 'Alınış saati teslim saatinden sonra olamaz' : 'Başlangıç saati bitişten sonra olamaz';
       r[adim] = dk;
-      if (adim === 'a' && DT.giAlan(slot) && r.p == null) r.p = DT.giPlanDk(state, p[0], slot);
+      if (planYok) delete r.p;
+      else if (adim === 'a' && DT.giAlan(slot) && r.p == null) r.p = DT.giPlanDk(state, p[0], slot);
     }
     if (r.a == null && r.b == null) delete IT[key]; else IT[key] = r;
     return '';
   };
   // Donöre özel saatler: v = { s, a, t, sk } (dakika; null ya da boş: Saatler’deki). Bu alanlardaki işaretlerin planlanan saati de yenilenir.
-  DT.giPlanKaydet = function (state, id, v) {
+  // dis: şehir dışındaki dozlar ({ slot: true }); onların işaretinde planlanan saat tutulmaz
+  DT.giPlanKaydet = function (state, id, v, dis) {
     var P = state.giPlan = state.giPlan || {}, cur = Object.assign({}, P[id]), IT = state.isTakip || {};
     Object.keys(v).forEach(function (k) { if (v[k] == null || v[k] === '' || isNaN(v[k])) delete cur[k]; else cur[k] = +v[k]; });
     if (Object.keys(cur).length) P[id] = cur; else delete P[id];
     Object.keys(IT).forEach(function (key) {
       var p = key.split('|'), al = DT.giAlan(+p[1]);
-      if (p[0] === id && al && v.hasOwnProperty(al) && IT[key].a != null) IT[key] = Object.assign({}, IT[key], { p: DT.giPlanDk(state, id, +p[1]) });
+      if (p[0] === id && al && v.hasOwnProperty(al) && IT[key].a != null && !(dis && dis[+p[1]])) IT[key] = Object.assign({}, IT[key], { p: DT.giPlanDk(state, id, +p[1]) });
     });
   };
 
@@ -1248,6 +1311,7 @@
         if (it.tur === 'asi') {
           it.btn.forEach(function (b) {
             if (bugun && b.dk == null && b.pd !== 'gecikti') return;
+            if (b.dis) { out.push(Object.assign({}, temel, { doz: DT.giDozAd(x, b.slot), gun: it.t.gun, plan: null, a: b.dk, b: null, fark: null, pers: b.pers, dis: true, durum: b.dk != null ? 'Şehir dışında yapıldı' : 'İşaretlenmedi' })); return; }
             out.push(Object.assign({}, temel, { doz: DT.giDozAd(x, b.slot), gun: it.t.gun, plan: b.plan, a: b.dk, b: null, fark: b.dk != null ? b.fark : null, pers: b.pers, durum: durum(b.dk != null ? b.fark : null) }));
           });
           return;
@@ -1286,7 +1350,13 @@
     };
     var sure = function (list, f) { var s = al(list, f || function (k) { return k.sure; }); return { sureN: s.length, sureOrt: ort(s), sureMin: enAz(s), sureMax: enCok(s) }; };
     var R = { from: from, to: Math.min(to, simdi.gun), pay: pay, kayitlar: K };
-    var asi = tur('asi'), sk = tur('sk'), top = tur('top'), tas = tur('tas');
+    // şehir dışındaki dozlar saate uyumda sayılmaz (saati bilinmez); ayrıca sayılır
+    var asiDis = tur('asi').filter(function (k) { return k.dis; });
+    var asi = tur('asi').filter(function (k) { return !k.dis; }), sk = tur('sk'), top = tur('top'), tas = tur('tas');
+    R.asiDis = { n: asiDis.length, yap: asiDis.filter(function (k) { return k.a != null; }).length,
+      donor: asiDis.reduce(function (m, k) { m[k.x.d.id] = 1; return m; }, {}) };
+    R.asiDis.isaretsiz = R.asiDis.n - R.asiDis.yap;
+    R.asiDis.donor = Object.keys(R.asiDis.donor).length;
     R.asi = uyum(asi);
     R.asiDoz = ['Sabah', 'Tek doz', 'Akşam', 'Toplama günü'].map(function (dz) { return Object.assign({ ad: dz }, uyum(asi.filter(function (k) { return k.doz === dz; }))); }).filter(function (r) { return r.n; });
     R.asiPers = grup(asi, function (k) { return k.pers || 'Atanmamış'; }, uyum);
@@ -1315,9 +1385,12 @@
     R.tasPers = grup(tas, function (k) { return k.pers || 'Atanmamış'; }, tasOz);
     // donör bazında
     R.donor = grup(K, function (k) { return k.x.d.id; }, function (l) {
-      var x = l[0].x, a = l.filter(function (k) { return k.tur === 'asi'; }), u = uyum(a);
+      var x = l[0].x, a = l.filter(function (k) { return k.tur === 'asi' && !k.dis; }), u = uyum(a);
       var bir = function (t) { return l.filter(function (k) { return k.tur === t; })[0] || {}; };
-      return { x: x, n: l.length, asi: u, sk: bir('sk'), top: bir('top'), tas: bir('tas') };
+      var ad = l.filter(function (k) { return k.tur === 'asi' && k.dis; });
+      var o = { x: x, n: l.length, asi: u, sk: bir('sk'), top: bir('top'), tas: bir('tas') };
+      if (ad.length) o.asiDis = { n: ad.length, yap: ad.filter(function (k) { return k.a != null; }).length };
+      return o;
     }).sort(function (p, q) { return (p.top.tarih || p.x.d.top || 0) - (q.top.tarih || q.x.d.top || 0) || S(p.x.d.ad).localeCompare(S(q.x.d.ad), 'tr'); });
     return R;
   };

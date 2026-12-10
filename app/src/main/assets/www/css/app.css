@@ -139,6 +139,13 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .radios input { display: none; }
 .radios label.on { background: var(--pri-soft); border-color: var(--pri-2); color: var(--pri); font-weight: 600; }
 .calc { background: var(--grey-bg); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+/* şehir dışında aşı: doz kutucukları (donör formu) */
+.dozlar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 6px; }
+.doz { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 10px; background: #fff; font-size: 13px; color: var(--ink-2); min-height: 40px; }
+.doz input { width: 18px; height: 18px; accent-color: var(--asi); flex: none; margin: 0; }
+.doz span { flex: 1; }
+.doz b { font-weight: 600; color: var(--ink); }
+.doz.on { border-color: var(--asi); background: var(--asi-bg, #fff4e5); }
 
 /* ---------- Donör listesi ---------- */
 .list .item { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line); color: inherit; }
