@@ -33,8 +33,15 @@ jobs:
             echo "::error title=İmza anahtarı yok::GitHub'da Settings › Secrets and variables › Actions bölümüne DT_IMZA_ANAHTARI ve DT_IMZA_SIFRESI eklenmeli."
             exit 1
           fi
-          printf '%s' "$IMZA_ANAHTARI" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/imza.jks" || {
-            echo "::error title=Anahtar okunamadı::DT_IMZA_ANAHTARI eksik ya da bozuk yapıştırılmış."; exit 1; }
+          # Telefondan yapıştırırken araya giren boşluk, satır sonu, tırnak ve görünmez karakterler atılır (yalnız base64 harfleri kalır).
+          # Günlüğe yalnız uzunluk yazılır, anahtarın kendisi yazılmaz.
+          TEMIZ=$(printf '%s' "$IMZA_ANAHTARI" | tr -cd 'A-Za-z0-9+/=')
+          echo "Anahtar metni: ${#TEMIZ} karakter (atılan $(( ${#IMZA_ANAHTARI} - ${#TEMIZ} )) karakter)"
+          if [ $(( ${#TEMIZ} % 4 )) -ne 0 ]; then
+            echo "::error title=Anahtar eksik::DT_IMZA_ANAHTARI'nın bir kısmı eksik kopyalanmış (${#TEMIZ} karakter). Dosyadaki metnin tamamını kopyalayıp secret'ı yeniden kaydedin."; exit 1
+          fi
+          printf '%s' "$TEMIZ" | base64 -d > "$RUNNER_TEMP/imza.jks" 2>/dev/null || {
+            echo "::error title=Anahtar okunamadı::DT_IMZA_ANAHTARI bozuk yapıştırılmış (${#TEMIZ} karakter)."; exit 1; }
           keytool -list -keystore "$RUNNER_TEMP/imza.jks" -storepass "$IMZA_SIFRESI" > /dev/null 2>&1 || {
             echo "::error title=Anahtar açılamadı::DT_IMZA_ANAHTARI ile DT_IMZA_SIFRESI birbirini tutmuyor."; exit 1; }
 
