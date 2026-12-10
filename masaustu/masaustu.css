@@ -1,12 +1,12 @@
 /* Donör Takip – bilgisayar görünümü (telefon sayfalarının üzerine eklenir) */
-.tb, .page, #tabs .in { max-width: 1040px; }
-.banner img, .banner.k img { max-width: 760px; }
+.tb, .page, #tabs .in { max-width: 1040px !important; }
+.banner img, .banner.k img { max-width: 760px !important; }
 
 /* Alttan açılan pencereler bilgisayarda ortada açılır */
-#sheet { justify-content: center; padding: 28px 20px; }
-#sheet .panel { max-width: 700px; border-radius: 16px; max-height: 100%; padding-bottom: 18px; box-shadow: 0 24px 64px rgba(10, 20, 30, .28); }
-#sheet .grab { display: none; }
-#toast { bottom: 84px; }
+#sheet { justify-content: center !important; padding: 28px 20px; }
+#sheet .panel { max-width: 700px !important; border-radius: 16px !important; max-height: 100% !important; padding-bottom: 18px !important; box-shadow: 0 24px 64px rgba(10, 20, 30, .28); }
+#sheet .grab { display: none !important; }
+#toast { bottom: 84px !important; }
 
 /* Fare ile kullanım */
 button, [data-act], .chip, .opt, .popt, select, summary, a[href], #tabs button { cursor: pointer; }

@@ -46,6 +46,8 @@ module.exports = async function oztest(ctx) {
       'try { var r = await fetch(location.origin + "/css/app.css"); o.fetchMutlak = r.status; } catch (e) { o.fetchMutlak = String(e); } ' +
       'try { var r2 = await fetch("css/app.css"); o.fetchGoreli = r2.status; } catch (e) { o.fetchGoreli = String(e); } return JSON.stringify(o); })()');
     adim('tanı', true, tani);
+    const ua = await js('navigator.userAgent');
+    adim('tarayıcı kimliği yalnız İngilizce harf', /^[\x20-\x7e]+$/.test(ua), ua);
     adim('sayfa açıldı', await js('!!window.DTApp && document.querySelector("#view").children.length > 0'), await js('document.querySelector("#title").textContent'));
     adim('köprü (AndroidBridge)', await js('typeof AndroidBridge === "object" && typeof AndroidBridge.fileBegin === "function"'));
     adim('sürüm', true, await js('AndroidBridge.appVersion()'));
@@ -93,6 +95,11 @@ module.exports = async function oztest(ctx) {
     wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
     await bekle(500);
+    // pencere odakta değilse (sunucuda) tuş sayfaya ulaşmaz: aynı tuş sayfanın içinden gönderilir
+    if (acildi && !(await js('document.querySelector("#sheet").hidden'))) {
+      await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+      await bekle(500);
+    }
     adim('pencere açılıp Esc ile kapanıyor', acildi && (await js('document.querySelector("#sheet").hidden')), acildi ? '' : 'pencere düğmesi bulunamadı');
 
     // ekran görüntüsü okuma: sayfada yazı çizilen görüntüler (açık ve koyu tema)

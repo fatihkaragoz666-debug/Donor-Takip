@@ -35,6 +35,19 @@ app.setPath('userData', TEST ? fs.mkdtempSync(path.join(os.tmpdir(), 'dt-oztest-
 app.commandLine.appendSwitch('lang', 'tr');
 if (process.platform === 'win32') app.setAppUserModelId('com.oabkm.donortakip.masaustu');
 
+/*
+ * Tarayıcı kimliğinde (User-Agent) Türkçe harf olmamalı: Electron program adını ("DonörTakip") kimliğe yazar ve
+ * sayfa dosyası isteklerinin başlığı geçersiz sayılıp sayfa boş açılır. Kimlik yalnızca İngilizce harflerle verilir.
+ */
+function asciiKimlik(ua) { return String(ua || '').replace(/Don\S*?Takip/g, 'DonorTakip').replace(/[^\x20-\x7e]/g, ''); }
+function kimlikDuzelt() {
+  try {
+    if (app.userAgentFallback) app.userAgentFallback = asciiKimlik(app.userAgentFallback);
+    if (app.isReady() && session.defaultSession.getUserAgent()) session.defaultSession.setUserAgent(asciiKimlik(session.defaultSession.getUserAgent()));
+  } catch (e) { hataKaydi(e); }
+}
+kimlikDuzelt();
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ]);
@@ -120,6 +133,7 @@ function pencere(hemenGoster) {
   win.once('ready-to-show', () => { if (!ARKA || hemenGoster || TEST) win.show(); });
 
   const wc = win.webContents;
+  if (wc.getUserAgent()) wc.setUserAgent(asciiKimlik(wc.getUserAgent()));
   if (TEST) {
     wc.on('console-message', (e, level, message, line, kaynak) => testKaydi.konsol.push(level + ' ' + String(message).slice(0, 400) + ' @' + String(kaynak || '').split('/').pop() + ':' + line));
     wc.on('did-fail-load', (e, kod, ac, url) => testKaydi.yukleme.push('yüklenemedi ' + kod + ' ' + ac + ' ' + url));
@@ -715,8 +729,7 @@ function basla() {
   app.on('before-quit', () => { cikiliyor = true; });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
-    // tarayıcı kimliğinde Türkçe harf olmasın (bazı istek başlıklarında sorun çıkarabilir)
-    try { app.userAgentFallback = app.userAgentFallback.replace(/Donör Takip/g, 'DonorTakip'); } catch (e) { /* geç */ }
+    kimlikDuzelt();
     if (TEST) {
       session.defaultSession.webRequest.onErrorOccurred((d) => testKaydi.ag.push(d.resourceType + ' ' + d.url + ' ' + d.error));
     }
