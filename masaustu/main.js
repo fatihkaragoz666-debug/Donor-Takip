@@ -145,7 +145,12 @@ function pencere(hemenGoster) {
     try { wc.insertCSS(fs.readFileSync(path.join(KOK, 'masaustu.css'), 'utf8')); } catch (e) { hataKaydi(e); }
     if (ayar.zoom) wc.setZoomFactor(ayar.zoom);
   });
-  wc.on('did-start-loading', () => { sayfaHazir = false; });
+  // yalnızca başka bir sayfa yüklenirken beklet (# ile sayfa içi geçişlerde değil)
+  wc.on('did-start-navigation', (e, url, yerinde, anaCerceve) => {
+    const ayniSayfa = e && typeof e.isSameDocument === 'boolean' ? e.isSameDocument : !!yerinde;
+    const ana = e && typeof e.isMainFrame === 'boolean' ? e.isMainFrame : anaCerceve !== false;
+    if (ana && !ayniSayfa) sayfaHazir = false;
+  });
   wc.on('did-finish-load', () => {
     sayfaHazir = true;
     calistir('window.setInsets && window.setInsets(0, 0)');

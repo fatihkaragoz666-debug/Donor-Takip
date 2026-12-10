@@ -84,6 +84,11 @@ module.exports = async function oztest(ctx) {
       adim('sayfa ' + (r || 'ana sayfa'), !hata, await js('document.querySelector("#title").textContent'));
       await resim(ad);
     }
+    // sayfa içi geçişlerden sonra programdan sayfaya bildirim gidiyor mu
+    await js('AndroidBridge.toast("öz test bildirimi")');
+    await bekle(400);
+    const tt = await js('document.getElementById("toast").textContent');
+    adim('programdan sayfaya bildirim (sayfa geçişlerinden sonra)', tt === 'öz test bildirimi', tt);
     // bir pencere (yedek / mail) açıkken ve Esc ile kapanınca
     await js('location.hash = "#/mihmandarlik"');
     await bekle(700);
