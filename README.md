@@ -44,9 +44,27 @@ Her yeni yüklemede sürüm numarası artar ve yeni APK eskisinin üzerine kurul
 
 ## Ana sayfa
 
-Beş bölüm: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV; günün görevleri, uyarılar, yeni donör), EŞLEŞME (eşleşme tablosu),
+Beş bölüm: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP; günün görevleri, uyarılar, yeni donör), EŞLEŞME (eşleşme tablosu),
 MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar).
 Alt sekmeler PERSONEL MESAİ dışındaki bölümlerdir.
+
+## Gün İçi Takip (MİHMANDARLIK)
+
+Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme). Liste programdaki görevlerden gelir
+(`DT.gunIci`): Toplama, Ürün taşıma, Aşı, Sağlık kontrolü.
+
+- **Aşı:** “Yapıldı”; sabah-akşam aşı yapılan hastanelerde “Sabah” ve “Akşam” ayrı düğme.
+- **Sağlık kontrolü ve toplama:** “Başladı” ve “Bitti”; geçen süre ve toplam süre yazılır.
+- **Ürün taşıma:** “Ürün alındı” ve “Teslim edildi”; yoldaki süre yazılır. Yurt dışı ürünü (kurye) listede yoktur.
+- Düğmeye dokununca o anın saati yazılır; geçmiş bir gün işaretlenirken saat sorulur; ileri tarihli işler işaretlenmez.
+  İşaretli düğmeye dokununca saat düzeltilir ya da işaret kaldırılır. Bitiş başlangıçtan önce olamaz; teslim saati alınış
+  saatinden önceyse ertesi gün sayılır.
+- **Uyarılar** (`DT.giUyarilar`, son 7 gün ve bugün): toplama bitti ama ürün alınmadı, ürün yolda, geçmiş günde ürün alındı
+  ya da teslim edildi işaretlenmedi. MİHMANDARLIK sayfasının üstünde ve Ana Sayfa’da da görünür; MİHMANDARLIK’taki
+  “Bugünün görevleri” listesinde her işin durumu yazar. Sayfa açıkken süreler dakikada bir yenilenir.
+- Kayıt: `state.isTakip['donörId|slot|tarih'] = { a, b }` — dakika, işin gününün 00:00’ından (ertesi gün 1440 ve üstü).
+  Yalnız bu telefonda saklanır, yedeğe girer; Excel’den yeniden içe aktarınca işaretler yeni donör kayıtlarına bağlanır.
+  `tests/gunici.js` ve `tests/ui25.js` sınar.
 
 ## Çalışma Programı metni
 

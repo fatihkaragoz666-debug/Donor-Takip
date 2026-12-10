@@ -830,7 +830,7 @@
   DT.uid = function () { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
   DT.newState = function (lists) {
     return { version: 1, donors: [], overrides: {}, ekGorevler: [], ekKons: [], ajanda: [], planNotlar: [], gorevKayit: [], tasimaKayit: [], kapanis: { kesim: null },
-      lists: JSON.parse(JSON.stringify(lists)), settings: { esik: 35 } };
+      isTakip: {}, lists: JSON.parse(JSON.stringify(lists)), settings: { esik: 35 } };
   };
 
   /* ---------------- Haftalık Plan sırası ---------------- */
@@ -1028,6 +1028,124 @@
     return z[2] + (xtrim(sebep) ? ': ' + xtrim(sebep) : '');
   };
 
+
+  /* ---------------- Gün içi takip (MİHMANDARLIK) ----------------
+   * Yönetici gün içinde yapılan işleri işaretler: state.isTakip['donörId|slot|tarih'] = { a: dk, b: dk }
+   * dk: işin gününün 00:00'ından geçen dakika (gece yarısından sonrası 1440 ve üstü).
+   * Aşı: a = yapıldı (sabah-akşam hastanelerinde sabah ve akşam ayrı) · Sağlık kontrolü ve toplama: a = başladı, b = bitti
+   * Ürün taşıma: a = ürün alındı, b = teslim edildi. Yurt dışı ürününü personel taşımadığı için listede yok.
+   */
+  DT.GI_TUR = {
+    top: { ad: 'Toplama', adim: [['a', 'Başladı'], ['b', 'Bitti']] },
+    tas: { ad: 'Ürün taşıma', adim: [['a', 'Ürün alındı'], ['b', 'Teslim edildi']] },
+    asi: { ad: 'Aşı', adim: [['a', 'Yapıldı']] },
+    sk: { ad: 'Sağlık kontrolü', adim: [['a', 'Başladı'], ['b', 'Bitti']] }
+  };
+  DT.GI_SIRA = ['top', 'tas', 'asi', 'sk'];
+  DT.GI_GUN = 7;   // taşıma uyarılarında geriye bakılan gün sayısı
+  DT.giKey = function (id, slot, date) { return id + '|' + slot + '|' + date; };
+  DT.simdiDk = function () { if (root.__NOW_DK != null) return root.__NOW_DK; var n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  DT.dkSaat = function (dk) { var m = ((Math.round(dk) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  DT.saatDk = function (str) {
+    var m = /^(\d{1,2})[:.](\d{2})/.exec(xtrim(str));
+    return !m || +m[1] > 23 || +m[2] > 59 ? null : +m[1] * 60 + +m[2];
+  };
+  DT.sureYazi = function (dk) {
+    dk = Math.max(0, Math.round(dk || 0));
+    if (dk < 60) return dk + ' dk';
+    var g = Math.floor(dk / 1440), s = Math.floor(dk % 1440 / 60), m = dk % 60;
+    if (g) return g + ' gün' + (s ? ' ' + s + ' sa' : '');
+    return s + ' sa' + (m ? ' ' + m + ' dk' : '');
+  };
+  // İşaretin adı: “Toplama başladı”, “Akşam aşı yapıldı”, “Ürün alındı”
+  DT.giAdimAd = function (x, slot, adim) {
+    var tur = DT.taskKind(slot);
+    if (tur === 'asi') return (slot >= 9 ? 'Akşam aşı' : x && x.sabahAksam ? 'Sabah aşı' : 'Aşı') + ' yapıldı';
+    if (tur === 'tas') return adim === 'b' ? 'Teslim edildi' : 'Ürün alındı';
+    return DT.GI_TUR[tur].ad + ' ' + (adim === 'b' ? 'bitti' : 'başladı');
+  };
+  // Bir günün görevlerinden takip satırları; simdi = { gun: bugün, dk: şimdiki dakika }
+  function giSatirlar(state, D, tasks, date, simdi) {
+    var IT = state.isTakip || {}, items = [], topBitis = {};
+    var now = (simdi.gun - date) * 1440 + simdi.dk, gecmis = date < simdi.gun, gelecek = date > simdi.gun;
+    tasks.forEach(function (t) {
+      if (t.date !== date || t.slot === 8 || t.slot >= 9 || (t.slot === 7 && t.yd)) return;
+      var x = D[t.i], it = { tur: t.kind, t: t, x: x, date: date, btn: [], gecmis: gecmis, gelecek: gelecek };
+      var ekle = function (slot, adim, etiket) {
+        var key = DT.giKey(x.d.id, slot, date), r = IT[key];
+        it.btn.push({ key: key, slot: slot, adim: adim, etiket: etiket, pers: xtrim(x.pers[slot]), dk: r && r[adim] != null ? r[adim] : null });
+      };
+      if (t.kind === 'asi') {
+        if (x.sabahAksam) { ekle(t.slot, 'a', 'Sabah'); ekle(t.slot + 7, 'a', 'Akşam'); }
+        else ekle(t.slot, 'a', 'Yapıldı');
+      } else DT.GI_TUR[t.kind].adim.forEach(function (a) { ekle(t.slot, a[0], a[1]); });
+      if (t.kind === 'top' && it.btn[1].dk != null) topBitis[t.i] = it.btn[1].dk;
+      var pp = [];
+      it.btn.forEach(function (b) { if (b.pers && pp.indexOf(b.pers) < 0) pp.push(b.pers); });
+      it.pers = pp.join(' / ');
+      items.push(it);
+    });
+    items.forEach(function (it) {
+      var b = it.btn, A = b[0].dk, B = b.length > 1 ? b[1].dk : null, d;
+      if (it.tur === 'asi') {
+        var n = b.filter(function (z) { return z.dk != null; }).length;
+        if (n === b.length) d = ['tamam', b.length > 1 ? 'Sabah ve akşam yapıldı' : 'Yapıldı', 'p-top'];
+        else if (n) d = ['kismen', (A != null ? 'Sabah yapıldı · akşam ' : 'Akşam yapıldı · sabah ') + (gecmis ? 'işaretlenmedi' : 'bekliyor'), gecmis ? 'p-or' : 'p-asi'];
+        else d = gecmis ? ['eksik', 'İşaretlenmedi', 'p-grey'] : ['bekliyor', gelecek ? 'Planlandı' : 'Bekliyor', 'p-grey'];
+      } else if (it.tur === 'tas') {
+        var tb = topBitis[it.t.i];
+        if (B != null) d = ['tamam', 'Teslim edildi' + (A != null ? ' · yolda ' + DT.sureYazi(B - A) : ''), 'p-top'];
+        else if (A != null) d = gecmis ? ['uyari', 'Teslim edildi işaretlenmedi', 'p-red'] : ['yolda', 'Yolda · ' + DT.sureYazi(now - A), 'p-or'];
+        else if (tb != null) d = gecmis ? ['uyari', 'Ürün alındı işaretlenmedi', 'p-red'] : ['hazir', 'Ürün alınmadı · ' + DT.sureYazi(now - tb), 'p-or'];
+        else d = gecmis ? ['eksik', 'İşaretlenmedi', 'p-grey'] : ['bekliyor', gelecek ? 'Planlandı' : 'Toplama bekleniyor', 'p-grey'];
+        it.uyari = d[0] === 'yolda' || d[0] === 'hazir' || d[0] === 'uyari';
+        if (it.uyari) it.uyariMetin = d[0] === 'yolda' ? 'Ürün yolda · ' + DT.sureYazi(now - A) :
+          d[0] === 'hazir' ? 'Toplama bitti, ürün alınmadı · ' + DT.sureYazi(now - tb) : d[1];
+      } else {
+        if (B != null) d = ['tamam', 'Bitti' + (A != null ? ' · ' + DT.sureYazi(B - A) : ''), 'p-top'];
+        else if (A != null) d = gecmis ? ['eksik', 'Bitiş işaretlenmedi', 'p-or'] : ['suruyor', 'Sürüyor · ' + DT.sureYazi(now - A), 'p-sk'];
+        else d = gecmis ? ['eksik', 'İşaretlenmedi', 'p-grey'] : ['bekliyor', gelecek ? 'Planlandı' : 'Başlamadı', 'p-grey'];
+      }
+      it.durum = d[0]; it.metin = d[1]; it.cls = d[2];
+    });
+    items.sort(function (p, q) { return DT.GI_SIRA.indexOf(p.tur) - DT.GI_SIRA.indexOf(q.tur) || p.t.key - q.t.key; });
+    return items;
+  }
+  DT.gunIci = function (state, D, pool, date, simdi) {
+    var items = giSatirlar(state, D, pool.filter(function (t) { return t.date === date; }), date, simdi);
+    var O = { toplam: items.length, tamam: 0, uyari: 0, tur: {} };
+    DT.GI_SIRA.forEach(function (k) { O.tur[k] = { n: 0, tamam: 0 }; });
+    items.forEach(function (it) {
+      O.tur[it.tur].n++;
+      if (it.durum === 'tamam') { O.tamam++; O.tur[it.tur].tamam++; }
+      if (it.uyari) O.uyari++;
+    });
+    return { items: items, ozet: O };
+  };
+  // Açık ürün taşımaları (son DT.GI_GUN gün ve bugün): toplama bitti alınmadı, yolda, teslim işaretlenmedi
+  DT.giUyarilar = function (state, D, pool, simdi) {
+    var from = simdi.gun - DT.GI_GUN, by = {}, out = [];
+    pool.forEach(function (t) {
+      if ((t.slot !== 6 && t.slot !== 7) || t.date < from || t.date > simdi.gun) return;
+      (by[t.date] = by[t.date] || []).push(t);
+    });
+    Object.keys(by).map(Number).sort(function (a, b) { return b - a; }).forEach(function (g) {
+      giSatirlar(state, D, by[g], g, simdi).forEach(function (it) { if (it.uyari) out.push(it); });
+    });
+    return out;
+  };
+  // İşaret yaz / sil. Saat tutarlı değilse hata metni döner.
+  DT.giIsaret = function (state, key, adim, dk) {
+    var IT = state.isTakip = state.isTakip || {}, r = Object.assign({}, IT[key]), tas = DT.taskKind(+String(key).split('|')[1]) === 'tas';
+    if (dk == null) delete r[adim];
+    else {
+      if (adim === 'b' && r.a != null && dk < r.a) return tas ? 'Teslim saati alınış saatinden önce olamaz' : 'Bitiş saati başlangıçtan önce olamaz';
+      if (adim === 'a' && r.b != null && dk > r.b) return tas ? 'Alınış saati teslim saatinden sonra olamaz' : 'Başlangıç saati bitişten sonra olamaz';
+      r[adim] = dk;
+    }
+    if (r.a == null && r.b == null) delete IT[key]; else IT[key] = r;
+    return '';
+  };
 
   root.DT = DT;
   if (typeof module !== 'undefined' && module.exports) module.exports = DT;

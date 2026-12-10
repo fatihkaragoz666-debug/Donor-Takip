@@ -11,7 +11,7 @@
   var ui = {
     search: '', dfilter: 'all', dsort: 'new', dlimit: 60,
     calY: null, calM: null, calSel: null, calP: '',
-    progDate: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
+    progDate: null, giDate: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
     rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true },
     scroll: {}
@@ -102,6 +102,7 @@
     s.donors = s.donors || []; s.overrides = s.overrides || {}; s.ekGorevler = s.ekGorevler || []; s.ekKons = s.ekKons || []; s.ajanda = s.ajanda || [];
     s.planNotlar = s.planNotlar || []; s.gorevKayit = s.gorevKayit || []; s.tasimaKayit = s.tasimaKayit || []; s.kapanis = s.kapanis || { kesim: null };
     s.harcama = s.harcama || []; s.ilEslesme = s.ilEslesme || {}; s.yemekKart = s.yemekKart || [];
+    s.isTakip = s.isTakip && typeof s.isTakip === 'object' ? s.isTakip : {};
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.lists = Object.assign({}, base.lists, s.lists || {});
     s.lists.prog = Object.assign({}, base.lists.prog, s.lists.prog || {});
@@ -151,6 +152,8 @@
     dashboard: { ad: 'DASHBOARD', renk: '#5B3A8C', acik: '#ECE5F5', alt: 'İstatistikler ve grafikler', pages: [
       ['/dashboard', 'Dashboard', 'Donör ve görev istatistikleri, grafikler'], ['/dash/isyuku', 'İş Yükü', 'Personel iş yükü'],
       ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
+    gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı yapıldı, başladı–bitti, ürün alındı–teslim edildi', pages: [
+      ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme']] },
     eslesme: { ad: 'EŞLEŞME', renk: '#0E7C86', acik: '#DDF1F2', alt: 'Kök hücre eşleşme takibi', pages: [] },
     harcama: { ad: 'MALİ İŞLER', renk: '#A3262A', acik: '#F8E4E3', alt: 'Donör harcaması, yemek kartı ve harcama dashboard', pages: [
       ['/harcama', 'Harcama Dashboard', 'Yıllara, kategoriye, ulaşıma ve ile göre harcama'], ['/harcama/kayitlar', 'Harcama Kayıtları', 'Harcama satırları: ekle, düzenle, Excel’den al'],
@@ -172,7 +175,7 @@
   };
   GROUPS.eslesme.pages = ES_SAYFA.kayit.concat(ES_SAYFA.dash);
   // Ana Sayfa'daki dört bölüm; PLANLAMA, TAKİP ve DONÖR KAYIT VE ARŞİV, MİHMANDARLIK'ın içindedir
-  var MIH = { ad: 'MİHMANDARLIK', renk: '#1F3A5F', acik: '#E4E9F0', alt: 'Planlama, takip, donör kayıt ve arşiv', gruplar: ['planlama', 'takip', 'arsiv'] };
+  var MIH = { ad: 'MİHMANDARLIK', renk: '#1F3A5F', acik: '#E4E9F0', alt: 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', gruplar: ['planlama', 'takip', 'arsiv', 'gunici'] };
   function topOf(gk) { return gk && MIH.gruplar.indexOf(gk) >= 0 ? 'mihmandarlik' : gk; }
   function groupOf(path) {
     if (path === '/' || path === '') return null;
@@ -186,6 +189,7 @@
     if (k === 'harcama') return 'harcama';
     if (k === 'es') return 'eslesme';
     if (k === 'mesai') return 'mesai';
+    if (k === 'gunici') return 'gunici';
     return null;
   }
   var TABS = [['home', '/', 'Ana Sayfa', I.home], ['mihmandarlik', '/mihmandarlik', 'Mihmandarlık', I.users], ['eslesme', '/g/eslesme', 'Eşleşme', I.link],
@@ -202,6 +206,7 @@
     try {
       if (p.length === 0) out = scrHome();
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
+      else if (p[0] === 'gunici') out = scrGunIci();
       else if (p[0] === 'g' && p[1] === 'eslesme') out = scrEsHome();
       else if (p[0] === 'es') out = scrEs(p[1], p[2]);
       else if (p[0] === 'mesai') out = scrMs(p[1], p[2], p[3]);
@@ -287,12 +292,12 @@
     var none = !names[0] && !(slots.length === 2 && names[1]);
     return '<button class="who' + (none ? ' none' : '') + (ov ? ' ov' : '') + '" data-act="pick" data-id="' + h(x.d.id) + '" data-slots="' + slots.join(',') + '">' + h(none ? 'Ata' : label) + '</button>';
   }
-  function taskCard(t, showDate) {
+  function taskCard(t, showDate, ek) {
     var x = D[t.i], d = x.d;
     var l2 = t.slot === 7 ? (S(d.hk) ? d.hk + ' · ' : '') + S(d.ad) + ' · ' + (x.sehir || '') : (S(d.hk) ? d.hk + ' · ' : '') + S(d.ad);
     var l3 = t.slot === 7 ? S(d.bolge) : S(d.hastane) + (S(d.tel) ? ' · ' + d.tel : '');
     return '<div class="task"><div class="bar k-' + t.kind + '"></div><div class="b" data-act="donor" data-id="' + h(d.id) + '">' +
-      '<div class="l1">' + (showDate ? '<span class="muted">' + h(DT.fmtShort(t.date)) + ' · </span>' : '') + h(taskTitle(x, t)) + '</div>' +
+      '<div class="l1">' + (showDate ? '<span class="muted">' + h(DT.fmtShort(t.date)) + ' · </span>' : '') + h(taskTitle(x, t)) + (ek || '') + '</div>' +
       '<div class="l2">' + h(l2) + '</div><div class="l3">' + h(l3) + '</div></div>' + whoBtn(x, t) + '</div>';
   }
   function emptyBox(title, text) { return '<div class="empty"><b>' + h(title) + '</b>' + h(text || '') + '</div>'; }
@@ -304,6 +309,7 @@
   /* ---------------- Ana sayfa: MİHMANDARLIK · EŞLEŞME · MALİ İŞLER · DASHBOARD ---------------- */
   function scrHome() {
     var t = today, bugun = DT.calendarTasks(pool, D, t, t + 1, '').length, yarin = DT.calendarTasks(pool, D, t + 1, t + 2, '').length, uyari = DT.alerts(D, t, '').length;
+    var giU = DT.giUyarilar(state, D, pool, giSimdi()).length;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
     var topY = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && DT.year(x.d.top) === Y; }).length;
     var btn = function (h0, renk, ikon, ad, alt, canli) {
@@ -314,7 +320,7 @@
       '<div class="hometitle k"><div class="ht">OABKM KÖK HÜCRE BİRİMİ</div><div class="hs">Bugün  ' + h(DT.fmt(t)) + '  ·  ' + h(gunAd(t)) + (holMap[t] ? '  ·  <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
     html += '<div class="anabtns">' +
-      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv', 'Bugün ' + bugun + ' · yarın ' + yarin + ' görev' + (uyari ? ' · ' + uyari + ' uyarı' : '')) +
+      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', 'Bugün ' + bugun + ' · yarın ' + yarin + ' görev' + (uyari ? ' · ' + uyari + ' uyarı' : '') + (giU ? ' · ' + giU + ' taşıma uyarısı' : '')) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
@@ -328,9 +334,12 @@
     var t = today, todayTasks = DT.calendarTasks(pool, D, t, t + 1, ''), tomorrow = DT.calendarTasks(pool, D, t + 1, t + 2, '');
     var alerts = DT.alerts(D, t, ''), kontrol = D.filter(function (x) { return x.kontrol; }).length;
     var unassigned = tomorrow.filter(function (k) { var x = D[k.i]; return !(k.slot === 7 && k.yd) && !x.pers[k.slot]; }).length;
+    var sim = giSimdi(), gi = DT.gunIci(state, D, pool, t, sim), giU = DT.giUyarilar(state, D, pool, sim), giMap = {};
+    gi.items.forEach(function (it) { giMap[it.t.i + '|' + it.t.slot] = it; });
     var html = '<div class="page home">' +
       '<div class="ghead" style="background:' + MIH.renk + '"><div class="gt">' + MIH.ad + '</div><div class="gs">Bugün ' + h(DT.fmt(t)) + ' · ' + h(gunAd(t)) + (holMap[t] ? ' · ' + h(holMap[t]) : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
+    if (giU.length) html += giUyariKart(giU, false);
     html += '<div class="tiles">' +
       '<button class="tile" data-act="calToday"><div class="n">' + todayTasks.length + '</div><div class="l">Bugün · görev</div><div class="s">Takvim’de bugünün görevleri</div></button>' +
       '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + tomorrow.length + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span style="color:var(--red)">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
@@ -340,17 +349,121 @@
       '<div class="btns"><button class="btn pdfbtn" data-act="pdfPick">' + I.up + 'PDF’ten donör ekle</button><button class="btn pdfbtn" data-act="mailDurum">' + I.mail + 'Mailden iptal / erteleme</button></div>' +
       '<div class="groups">' + MIH.gruplar.map(function (k) {
         var g = GROUPS[k];
+        if (k === 'gunici') {
+          var gs = gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok';
+          return '<button class="gbtn" style="background:' + g.renk + '" data-act="giSet" data-v="' + t + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(gs) + '</span>' +
+            (giU.length ? '<span class="gbadge">' + giU.length + ' taşıma uyarısı</span>' : '') + '</button>';
+        }
         return '<button class="gbtn" style="background:' + g.renk + '" data-act="goto" data-h="/g/' + k + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(g.alt) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin:2px 4px 6px">Bir gruba dokununca o grubun sayfaları açılır. Her sayfanın üstündeki düğmelerle gruptaki sayfalar arasında geçebilirsiniz.</div>' +
       '<div class="sec-title">Bugünün görevleri</div><div class="card">' +
-      (todayTasks.length ? todayTasks.map(function (k) { return taskCard(k); }).join('') : emptyBox('Bugün için görev yok', '')) + '</div>';
+      (todayTasks.length ? todayTasks.map(function (k) {
+        var it = giMap[k.i + '|' + k.slot];
+        return taskCard(k, false, it && it.durum !== 'bekliyor' ? ' <span class="pillx ' + it.cls + '">' + h(it.metin) + '</span>' : '');
+      }).join('') : emptyBox('Bugün için görev yok', '')) + '</div>';
     if (alerts.length) {
       html += '<div class="sec-title">Yaklaşan uyarılar</div><div class="card">' + alerts.slice(0, 4).map(alertRow).join('') +
         (alerts.length > 4 ? '<button class="btn ghost block" data-act="goto" data-h="/plan/uyarilar">Tümünü gör (' + alerts.length + ')</button>' : '') + '</div>';
     }
     html += '</div>';
     return { title: 'Mihmandarlık', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
+  }
+
+  /* ---------------- GÜN İÇİ TAKİP: yönetici gün içinde işleri işaretler ----------------
+   * Aşı: yapıldı (sabah-akşam hastanelerinde sabah ve akşam ayrı) · Sağlık kontrolü ve toplama: başladı, bitti
+   * Ürün taşıma: ürün alındı, teslim edildi; toplama bitip ürün alınmadıysa ya da ürün yoldaysa uyarı
+   */
+  function giSimdi() { return { gun: today, dk: DT.simdiDk() }; }
+  function giUyariKart(list, sayfada) {
+    return '<div class="giuy"' + (sayfada ? '' : ' data-act="giSet" data-v="' + today + '"') + '><div class="t">' + I.warn + '<span class="grow">Ürün taşıma uyarısı</span><span class="n">' + list.length + '</span></div>' +
+      list.map(function (it) {
+        var x = it.x, gun = it.date === today ? '' : DT.fmtShort(it.date) + ' · ';
+        return '<div class="r' + (it.gecmis ? ' gec' : '') + '" data-act="giSet" data-v="' + it.date + '"><b>' + h(gun + S(x.d.ad)) + '</b> → ' + h(x.baslik || x.d.bolge) +
+          '<div>' + h(it.uyariMetin) + (it.pers ? ' · taşıyan ' + h(it.pers) : '') + '</div></div>';
+      }).join('') + '</div>';
+  }
+  function giBtn(it, b) {
+    var on = b.dk != null, ertesi = on && b.dk >= 1440 ? DT.fmtShort(it.date + Math.floor(b.dk / 1440)) + ' ' : '';
+    return '<button class="gib gc-' + it.tur + (on ? ' on' : '') + '" data-act="giMark" data-k="' + h(b.key) + '" data-adim="' + b.adim + '"' + (it.gelecek ? ' disabled' : '') + '>' +
+      '<span class="et">' + (on ? '✓ ' : '') + h(b.etiket) + '</span>' + (on ? '<span class="sa">' + h(ertesi + DT.dkSaat(b.dk)) + '</span>' : '') + '</button>';
+  }
+  function giSatir(it) {
+    var x = it.x, d = x.d, t = it.t, bas = S(d.ad) || S(d.hk) || '(adsız)', alt;
+    if (it.tur === 'tas') alt = [d.hk, t.islem + (x.sehir && x.sehir !== 'Diğer' ? ' (' + x.sehir + ')' : ''), it.pers ? 'taşıyan ' + it.pers : 'taşıyan atanmamış'];
+    else {
+      if (it.tur === 'asi') bas += ' · ' + t.gun + '. gün';
+      alt = [d.hk, d.hastane, it.tur === 'top' ? d.yontem : '', it.pers || 'personel atanmamış'];
+    }
+    return '<div class="girow' + (it.uyari ? ' uy' : '') + '"><div class="gih" data-act="donor" data-id="' + h(d.id) + '"><span class="name">' + h(bas) + '</span><span class="pillx ' + it.cls + '">' + h(it.metin) + '</span></div>' +
+      '<div class="gis">' + h(alt.filter(function (v) { return S(v).trim(); }).join(' · ')) + '</div><div class="gibs">' + it.btn.map(function (b) { return giBtn(it, b); }).join('') + '</div></div>';
+  }
+  function scrGunIci() {
+    var s = ui.giDate != null ? ui.giDate : today, sim = giSimdi();
+    var G = DT.gunIci(state, D, pool, s, sim), O = G.ozet, uy = DT.giUyarilar(state, D, pool, sim);
+    var html = '<div class="page">' +
+      '<div class="datebar"><button class="icon" data-act="giMove" data-v="-1">' + I.left + '</button><input class="inp" type="date" value="' + DT.iso(s) + '" data-ui="giDate" data-type="date">' +
+      '<button class="icon" data-act="giMove" data-v="1">' + I.right + '</button></div>' +
+      '<div class="row wrap" style="margin-bottom:10px;gap:6px"><button class="chip' + (s === today ? ' on' : '') + '" data-act="giSet" data-v="' + today + '">Bugün</button>' +
+      '<button class="chip' + (s === today - 1 ? ' on' : '') + '" data-act="giSet" data-v="' + (today - 1) + '">Dün</button>' +
+      '<span class="small muted grow right">' + h(gunAd(s)) + (holMap[s] ? ' · ' + h(holMap[s]) : '') + '</span></div>';
+    if (uy.length) html += giUyariKart(uy, true);
+    if (!G.items.length) html += '<div class="card">' + emptyBox(s === today ? 'Bugün için iş yok' : 'Bu gün için iş yok', 'Aşı, sağlık kontrolü, toplama ve ürün taşıma görevleri burada listelenir.') + '</div>';
+    else {
+      html += '<div class="summary">' + (s > today ? 'İleri tarih: işler henüz işaretlenemez · ' + O.toplam + ' iş' :
+        O.tamam + ' / ' + O.toplam + ' iş tamamlandı' + (O.uyari ? ' · ' + O.uyari + ' taşıma uyarısı' : '')) + '</div>';
+      DT.GI_SIRA.forEach(function (k) {
+        var list = G.items.filter(function (it) { return it.tur === k; });
+        if (!list.length) return;
+        html += '<div class="sec-title">' + h(DT.GI_TUR[k].ad) + '<span class="cnt">' + O.tur[k].tamam + ' / ' + O.tur[k].n + '</span></div><div class="card">' + list.map(giSatir).join('') + '</div>';
+      });
+    }
+    html += '<div class="note">Düğmeye dokununca o anın saati yazılır; geçmiş günlerde saat sorulur. İşaretli düğmeye dokunarak saati düzeltebilir ya da işareti kaldırabilirsiniz. ' +
+      'Toplama bitip ürün alınmadıysa, ürün yoldaysa ya da teslim edildi işaretlenmediyse (son ' + DT.GI_GUN + ' gün) uyarı çıkar. Yurt dışı ürünleri (kurye) listede yoktur. İşaretler yalnızca bu telefonda saklanır.</div></div>';
+    return { title: 'Gün İçi Takip', html: html };
+  }
+  function giKayitBilgi(key) {
+    var p = String(key).split('|'), x = byId[p[0]];
+    return x ? { x: x, slot: +p[1], date: +p[2] } : null;
+  }
+  function giMark(key, adim) {
+    var k = giKayitBilgi(key); if (!k) return;
+    if (k.date > today) { toast('İleri tarihli iş henüz işaretlenemez'); return; }
+    var r = state.isTakip[key] || {};
+    if (r[adim] != null || k.date !== today) { giSaatSheet(key, adim); return; }
+    var dk = DT.simdiDk(), hata = DT.giIsaret(state, key, adim, dk);
+    if (hata) { giSaatSheet(key, adim, hata + '. Saati girin.'); return; }
+    save(); render(true); toast(DT.giAdimAd(k.x, k.slot, adim) + ' · ' + DT.dkSaat(dk));
+  }
+  function giSaatSheet(key, adim, uyari) {
+    var k = giKayitBilgi(key); if (!k) return;
+    var r = state.isTakip[key] || {}, dk = r[adim], ad = DT.giAdimAd(k.x, k.slot, adim), tas = DT.taskKind(k.slot) === 'tas';
+    var ertesi = tas && adim === 'b' && r.a != null;
+    openSheet('<h3>' + h(ad) + '</h3><div class="sub">' + h(S(k.x.d.ad) + ' · ' + DT.fmt(k.date) + ' ' + gunAd(k.date)) + '</div>' +
+      (uyari ? '<div class="issues">' + h(uyari) + '</div>' : '') +
+      '<label class="lbl" for="giSaat">Saat</label><input class="inp" type="time" id="giSaat" value="' + (dk != null ? DT.dkSaat(dk) : DT.dkSaat(DT.simdiDk())) + '">' +
+      (ertesi ? '<div class="hint">Ürün ' + h(DT.dkSaat(r.a)) + '’te alındı; bundan önceki bir saat ertesi gün sayılır.</div>' : '') +
+      '<div class="btns" style="margin-top:14px">' + (dk != null ? '<button class="btn danger" id="giSil">İşareti kaldır</button>' : '<button class="btn" data-act="closeSheet">Vazgeç</button>') +
+      '<button class="btn pri" id="giOk">Kaydet</button></div>');
+    $('#giOk').onclick = function () {
+      var v = DT.saatDk($('#giSaat').value);
+      if (v == null) { toast('Saati girin'); return; }
+      if (ertesi) { v += Math.floor(r.a / 1440) * 1440; if (v < r.a) v += 1440; }
+      var hata = DT.giIsaret(state, key, adim, v);
+      if (hata) { toast(hata); return; }
+      closeSheet(); save(); render(true); toast(ad + ' · ' + DT.dkSaat(v));
+    };
+    var sil = $('#giSil');
+    if (sil) sil.onclick = function () { DT.giIsaret(state, key, adim, null); closeSheet(); save(); render(true); toast('İşaret kaldırıldı'); };
+  }
+  // Excel'den içe aktarınca donör kimlikleri değişir: işaretler yeni kayıtlara bağlanır
+  function giRelink(it, eski, yeni) {
+    var seen = {}, ids = [];
+    Object.keys(it || {}).forEach(function (k) { var id = k.split('|')[0]; if (!seen[id]) { seen[id] = 1; ids.push(id); } });
+    var rel = HR.relink(ids.map(function (id) { return { donorId: id }; }), eski || [], yeni || []), map = {}, out = {};
+    ids.forEach(function (id, i) { map[id] = rel[i] && rel[i].donorId; });
+    Object.keys(it || {}).forEach(function (k) { var p = k.split('|'), n = map[p[0]]; if (n) out[n + '|' + p[1] + '|' + p[2]] = it[k]; });
+    return out;
   }
 
   /* ---------------- Grup menüleri (Excel'deki PLANLAMA / TAKİP / DONÖR KAYIT VE ARŞİV / DASHBOARD sayfaları) ---------------- */
@@ -1356,7 +1469,7 @@
 
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
-    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
     ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
@@ -1371,6 +1484,7 @@
     ['Haftalık Program', 'Haftanın 7 günü alt alta, her günün görevleri ve atanmış personel. Görevlere buradan da kişi atanabilir.'],
     ['Ajanda', 'Her gün 08:00–18:00 saatleri ve serbest satır. Programa girmesini istediğiniz notta DURUM: PROGRAMA EKLE seçin; personel seçerseniz onun altına, seçmezseniz NOTLAR başlığı altına yazılır.'],
     ['Görev Listesi', 'Geri sayım uyarıları: aşı başlangıcı, sağlık kontrolü, toplama ve ürün taşıma. İKAMETİ’nde “Ankara” yazmayanlarda 10 gün (YÜKSEK), yazanlarda 5 gün (ORTA) önceden; ürün taşımada şehir dışı 10, Ankara içi 5 gün önceden.'],
+    ['Gün İçi Takip', 'MİHMANDARLIK › GÜN İÇİ TAKİP: yönetici gün içinde yapılan işleri işaretler. Aşı: personel aşıyı yapınca “Yapıldı” (sabah-akşam hastanelerinde sabah ve akşam ayrı düğme). Sağlık kontrolü ve toplama: “Başladı” ve “Bitti”; süre yazılır. Ürün taşıma: “Ürün alındı” ve “Teslim edildi”; yoldaki süre yazılır. Düğmeye dokununca o anın saati kaydedilir; geçmiş bir günü işaretlerken saat sorulur. İşaretli düğmeye dokunarak saati düzeltebilir ya da işareti kaldırabilirsiniz; teslim saati alınış saatinden önceyse ertesi gün sayılır. Uyarılar: toplama bitti ama ürün alınmadı, ürün yolda, geçmiş günde ürün alındı ya da teslim edildi işaretlenmedi (son 7 gün). Uyarılar MİHMANDARLIK sayfasının üstünde ve Ana Sayfa’da da görünür; bugünün görevlerinde de işaret durumu yazar. Yurt dışı ürünleri kuryeyle gittiği için listede yoktur. İşaretler yalnızca bu telefonda saklanır, yedeğe girer.'],
     ['Takip sayfaları', 'Sağlık Kontrolü, Aşı, Toplama, Ürün Taşıma, Son İzlem ve IDM sayfaları bugün ya da sonrasındaki kayıtları en yakın tarih üstte olacak şekilde listeler. Hafta sonu ya da resmi tatile denk gelen tarih turuncu görünür.'],
     ['Ek Konsültasyon', 'HASTA KODU ve KONSÜLTASYON TARİHİ girin; donör bilgileri ve sağlık kontrolüne bakan personel kendiliğinden gelir. Başka biri gidecekse PERSONEL (DEĞİŞTİR) seçin. Konsültasyon günü programa yazılır.'],
     ['İptal / erteleme / red / vazgeçme / hasta ex', 'AÇIKLAMA’ya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör takvimden, programlardan, uyarılardan ve takip listelerinden çıkar; Dashboard’da “süreç durdu” sayılır. Kelime silinince donör planlara geri döner.'],
@@ -3761,6 +3875,8 @@
     // personel mesai kayıtları: gelen veride yoksa telefondakiler korunur
     var msBos = function (m) { return !m || (!Object.keys(m.gun || {}).length && !(m.gorev || []).length); };
     if (msBos(s.mesai) && !msBos(state.mesai)) s.mesai = state.mesai;
+    // gün içi takip işaretleri: gelen veride yoksa telefondakiler yeni kayıtlara bağlanır
+    if ((!s.isTakip || !Object.keys(s.isTakip).length) && state.isTakip && Object.keys(state.isTakip).length) s.isTakip = giRelink(state.isTakip, state.donors, s.donors);
     s = migrate(s);
     state = s; save(); recompute(); ui.calY = null; ui.calSel = null; ui.progDate = null;
     go('/', true); render(); toast(msg);
@@ -3780,6 +3896,7 @@
       confirmSheet('Kaydı sil', (x.d.ad || x.d.hk) + ' kaydı ve görev atamaları silinecek.', 'Sil', true, function () {
         state.donors = state.donors.filter(function (d) { return d.id !== x.d.id; });
         Object.keys(state.overrides).forEach(function (k) { if (k.indexOf(x.d.id + '|') === 0) delete state.overrides[k]; });
+        Object.keys(state.isTakip || {}).forEach(function (k) { if (k.indexOf(x.d.id + '|') === 0) delete state.isTakip[k]; });
         save(); recompute(); toast('Kayıt silindi'); history.back();
       });
     },
@@ -3794,6 +3911,9 @@
     progFor: function (el) { ui.progDate = +el.dataset.v; go('/plan/program', true); },
     progMove: function (el) { ui.progDate = (ui.progDate || today + 1) + (+el.dataset.v); render(true); },
     progSet: function (el) { ui.progDate = +el.dataset.v; render(true); },
+    giMove: function (el) { var g = (ui.giDate != null ? ui.giDate : today) + (+el.dataset.v); ui.giDate = g === today ? null : g; render(true); },
+    giSet: function (el) { var g = +el.dataset.v; ui.giDate = g === today ? null : g; if (route()[0] === 'gunici') render(true); else go('/gunici'); },
+    giMark: function (el) { giMark(el.dataset.k, el.dataset.adim); },
     mailProg: function () {
       var p = DT.parts(ui.progDate);
       emailText(('0' + p.d).slice(-2) + '.' + ('0' + p.m).slice(-2) + '.' + p.y + ' Çalışma Programı', DT.program(state, D, pool, ui.progDate).text);
@@ -4009,8 +4129,18 @@
     if (pdfPrefill && !/\/donor\/[^/]+(\/duzenle)?$/.test(location.hash)) pdfPrefill = null;
     render();
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && DT.today() !== today) { recompute(); render(true); } });
-  setInterval(function () { if (DT.today() !== today) { recompute(); render(true); } }, 60000);
+  // gün içi takip: bugün süren işler varsa (sürüyor, yolda, ürün alınmadı) geçen süre dakikada bir yenilenir
+  function giCanliMi() {
+    var r = route()[0], a = document.activeElement;
+    if (!(r === 'gunici' && (ui.giDate == null || ui.giDate === today)) && r !== 'mihmandarlik') return false;
+    if (!$('#sheet').hidden || (a && view.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return false;
+    return DT.gunIci(state, D, pool, today, giSimdi()).items.some(function (it) { return /^(suruyor|yolda|hazir)$/.test(it.durum); });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    if (DT.today() !== today) { recompute(); render(true); } else if (giCanliMi()) render(true);
+  });
+  setInterval(function () { if (DT.today() !== today) { recompute(); render(true); } else if (giCanliMi()) render(true); }, 60000);
 
   /* ---------------- Android köprüsü ---------------- */
   window.setInsets = function (top, bottom) {
