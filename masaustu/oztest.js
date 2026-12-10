@@ -1,0 +1,128 @@
+'use strict';
+/*
+ * Öz test: DonorTakip.exe --oztest <klasör>
+ * GitHub'da derlenen program Windows'ta açılır, sayfalar, veri saklama, köprü, dosya aktarma ve ekran görüntüsü
+ * okuma denenir; sayfaların ekran görüntüleri ve sonuc.json klasöre yazılır. Hepsi geçerse çıkış kodu 0.
+ * Geçici veri klasörü kullanılır; kullanıcının verilerine dokunulmaz.
+ */
+const { app, Notification } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { execFile } = require('child_process');
+
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'takip', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'ayarlar'];
+// ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
+const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook']);
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+
+module.exports = async function oztest(ctx) {
+  const { dizin, win, NB } = ctx;
+  fs.mkdirSync(dizin, { recursive: true });
+  const sonuc = { surum: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, adimlar: [], konsol: [] };
+  const adim = (ad, ok, ek) => { sonuc.adimlar.push({ ad: ad, ok: !!ok, ek: ek == null ? '' : String(ek).slice(0, 1500) }); };
+  const yaz = () => fs.writeFileSync(path.join(dizin, 'sonuc.json'), JSON.stringify(sonuc, null, 2));
+  const bitir = (kod) => { yaz(); setTimeout(() => app.exit(kod), 300); };
+  const zaman = setTimeout(() => { adim('zaman aşımı (5 dk)', false); bitir(3); }, 300000);
+  const wc = win.webContents;
+  wc.on('console-message', (e, level, message) => { if (level >= 2) sonuc.konsol.push(String(message).slice(0, 300)); });
+  const js = (s) => wc.executeJavaScript(s, true);
+  const yuklendi = () => new Promise((r) => { if (!wc.isLoading()) r(); else wc.once('did-finish-load', () => r()); });
+  const resim = async (ad) => { const img = await wc.capturePage(); fs.writeFileSync(path.join(dizin, ad + '.png'), img.toPNG()); };
+
+  try {
+    await yuklendi();
+    await bekle(2500);
+    adim('sayfa açıldı', await js('!!window.DTApp && document.querySelector("#view").children.length > 0'), await js('document.querySelector("#title").textContent'));
+    adim('köprü (AndroidBridge)', await js('typeof AndroidBridge === "object" && typeof AndroidBridge.fileBegin === "function"'));
+    adim('sürüm', true, await js('AndroidBridge.appVersion()'));
+    const genis = await js('getComputedStyle(document.querySelector(".page") || document.body).maxWidth');
+    adim('bilgisayar görünümü (CSS)', genis === '1040px', genis);
+    adim('pano yaz / oku', await js('AndroidBridge.copyText("dt öz test ğüşıöç 123"), AndroidBridge.panoOku() === "dt öz test ğüşıöç 123"'));
+    const bd = await js('(function(){ if (!AndroidBridge.fileBegin("Öz test tablosu.xlsx")) return "başlatılamadı " + AndroidBridge.sonHata(); ' +
+      'if (!AndroidBridge.fileAppend(btoa("PK deneme 1"))) return "yazılamadı"; if (!AndroidBridge.fileAppend(btoa(" 2"))) return "yazılamadı 2"; return "ok"; })()');
+    adim('büyük dosya parça parça yazma', bd === 'ok', bd);
+
+    // veri saklama: yeniden açılınca kalıyor mu
+    await js('localStorage.setItem("dt_oztest", "kalıcı")');
+    const idb = await js('new Promise(function(r){var q=indexedDB.open("dtoz",1);q.onupgradeneeded=function(){q.result.createObjectStore("x")};' +
+      'q.onsuccess=function(){var t=q.result.transaction("x","readwrite");t.objectStore("x").put(new Uint8Array([1,2,3]).buffer,"k");t.oncomplete=function(){r(true)};t.onerror=function(){r(false)}};q.onerror=function(){r(false)}})');
+    wc.reload();
+    await bekle(500);
+    await yuklendi();
+    await bekle(1500);
+    adim('yerel depo (localStorage) yeniden açılışta kalıyor', (await js('localStorage.getItem("dt_oztest")')) === 'kalıcı');
+    adim('dosya deposu (IndexedDB)', idb && (await js('new Promise(function(r){var q=indexedDB.open("dtoz",1);q.onsuccess=function(){var g=q.result.transaction("x").objectStore("x").get("k");g.onsuccess=function(){r(!!g.result&&g.result.byteLength===3)};g.onerror=function(){r(false)}};q.onerror=function(){r(false)}})')));
+
+    // bırakılan dosya: sayfa /paylasilan/ adresinden okuyabiliyor mu
+    const pf = path.join(dizin, 'paylasilan deneme.json');
+    fs.writeFileSync(pf, '{"deneme":"çalışıyor"}');
+    ctx.paylasilanAyarla({ yol: pf, mime: 'application/json' });
+    adim('bırakılan dosyayı okuma', (await js('fetch("/paylasilan/x").then(function(r){return r.json()}).then(function(o){return o.deneme})')) === 'çalışıyor');
+
+    // sayfalar
+    for (const r of ROTALAR) {
+      await js('location.hash = "#/' + r + '"');
+      await bekle(900);
+      const ad = (r || 'anasayfa').replace(/\//g, '_');
+      const hata = await js('(document.querySelector("#view").innerText || "").indexOf("Bir hata oluştu") >= 0');
+      adim('sayfa ' + (r || 'ana sayfa'), !hata, await js('document.querySelector("#title").textContent'));
+      await resim(ad);
+    }
+    // bir pencere (yedek / mail) açıkken ve Esc ile kapanınca
+    await js('location.hash = "#/mihmandarlik"');
+    await bekle(700);
+    const acildi = await js('(function(){var b=Array.prototype.find.call(document.querySelectorAll("[data-act]"),function(x){return /Mailden/.test(x.textContent)});if(!b)return false;b.click();return !document.querySelector("#sheet").hidden})()');
+    await bekle(500);
+    if (acildi) await resim('pencere');
+    win.focus();
+    wc.focus();
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    await bekle(500);
+    adim('pencere açılıp Esc ile kapanıyor', acildi && (await js('document.querySelector("#sheet").hidden')), acildi ? '' : 'pencere düğmesi bulunamadı');
+
+    // ekran görüntüsü okuma: sayfada yazı çizilen görüntüler (açık ve koyu tema)
+    const ocr = require('./ocr');
+    const ciz = (zemin, yazi) => js('(function(){var c=document.createElement("canvas");c.width=880;c.height=420;var x=c.getContext("2d");' +
+      'x.fillStyle="' + zemin + '";x.fillRect(0,0,880,420);x.fillStyle="' + yazi + '";x.font="bold 34px Arial";x.fillText("Ahmet Yılmaz",40,80);' +
+      'x.font="34px Arial";x.fillText("Mesai 08:00-17:00 giriş çıkış",40,160);x.fillText("Bugün",380,250);x.font="22px Arial";x.fillText("10:45",760,330);' +
+      'return c.toDataURL("image/png").split(",")[1]})()');
+    for (const [ad, z, y] of [['açık', '#ffffff', '#111111'], ['koyu', '#0b141a', '#e9edef']]) {
+      const t0 = Date.now();
+      const o = await ocr.oku({ png: Buffer.from(await ciz(z, y), 'base64'), ad: 'oztest', zaman: Date.now() });
+      const metin = (o.satirlar || []).map((s) => s.t).join(' | ');
+      const kelime = (o.satirlar || []).reduce((n, s) => n + (s.e || []).length, 0);
+      adim('ekran görüntüsü okuma (' + ad + ' tema)', !o.hata && /08:00/.test(metin) && /Ahmet/.test(metin) && /17:00/.test(metin) && kelime >= 5,
+        metin + ' · ' + kelime + ' kelime · ' + (Date.now() - t0) + ' ms' + (o.hata ? ' · HATA ' + o.hata : ''));
+    }
+    // sayfanın ekran görüntüsü sonucunu işlemesi (telefondaki gibi receiveOcr → mesai ekranı)
+    const o2 = await ocr.oku({ png: Buffer.from(await ciz('#ffffff', '#111111'), 'base64'), ad: 'Ekran görüntüsü 2026-12-10 101500.png', zaman: Date.now() });
+    await js('window.receiveOcr(' + JSON.stringify(JSON.stringify([o2])) + ')');
+    await bekle(1200);
+    adim('okunan görüntü mesai ekranında açılıyor', (await js('location.hash')).indexOf('#/mesai/wa') === 0, await js('location.hash'));
+    await resim('mesai_ekran_goruntusu');
+
+    // WhatsApp için dosyayı panoya koyma (Windows)
+    const f = path.join(dizin, 'pano deneme ü.xlsx');
+    fs.writeFileSync(f, 'x');
+    const pd = await ctx.panoyaDosya(f);
+    const liste = await new Promise((r) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-Clipboard -Format FileDropList | ForEach-Object { $_.FullName }) -join ";"'],
+      { windowsHide: true, timeout: 20000 }, (e, out) => r(e ? 'okunamadı: ' + e.message : String(out).trim())));
+    adim('dosyayı panoya koyma', pd && liste.indexOf('pano deneme') >= 0, liste);
+    adim('WhatsApp seçenekleri', true, NB.whatsappUygulamalari());
+    adim('Outlook', true, NB.hasOutlook() ? 'var' : 'yok');
+    adim('bildirim destekleniyor', Notification.isSupported());
+
+    NB.hatirlatmaKur(JSON.stringify({ on: true, saat: 8, dakika: 30, tatil: '', hergun: false }));
+    const d = JSON.parse(NB.hatirlatmaDurum());
+    adim('hatırlatma planı', d.sonraki > Date.now(), d.sonraki ? new Date(d.sonraki).toString() : 'yok');
+    NB.giBildirimKur(JSON.stringify({ on: true, liste: [{ at: Date.now() + 3600e3, id: 1, baslik: 'Aşı', metin: 'deneme' }] }));
+    adim('gün içi bildirim planı', JSON.parse(NB.giBildirimDurum()).adet === 1);
+  } catch (e) {
+    adim('beklenmeyen hata', false, e && e.stack);
+  }
+  clearTimeout(zaman);
+  const kalan = sonuc.adimlar.filter((a) => !a.ok && !BILGI.has(a.ad));
+  sonuc.basarili = kalan.length === 0;
+  bitir(sonuc.basarili ? 0 : 1);
+};

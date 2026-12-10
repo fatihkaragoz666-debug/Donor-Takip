@@ -1,0 +1,74 @@
+{
+  "name": "donor-takip-masaustu",
+  "productName": "Donör Takip",
+  "version": "1.0.0",
+  "description": "Donör Takip – bilgisayar (Windows) sürümü",
+  "author": "OABKM Kök Hücre Birimi",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "hazirla": "node hazirla.js",
+    "start": "node hazirla.js && electron .",
+    "derle": "node hazirla.js && electron-builder --win nsis portable --publish never"
+  },
+  "dependencies": {
+    "tesseract.js": "5.1.1",
+    "@tesseract.js-data/tur": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.oabkm.donortakip.masaustu",
+    "productName": "Donör Takip",
+    "executableName": "DonorTakip",
+    "copyright": "OABKM Kök Hücre Birimi",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "derleme-kaynak"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "ocr.js",
+      "oztest.js",
+      "masaustu.css",
+      "package.json",
+      "gorsel/**/*",
+      "www/**/*",
+      "ocr-veri/**/*",
+      "!node_modules/@tesseract.js-data/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "gorsel/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "artifactName": "DonorTakip-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Donör Takip",
+      "uninstallDisplayName": "Donör Takip",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "gorsel/icon.ico",
+      "uninstallerIcon": "gorsel/icon.ico",
+      "artifactName": "DonorTakip-Kurulum-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "DonorTakip-Tasinabilir-${version}.${ext}",
+      "requestExecutionLevel": "user"
+    }
+  }
+}

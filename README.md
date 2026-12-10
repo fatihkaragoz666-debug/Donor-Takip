@@ -33,6 +33,22 @@ Hazır APK deponun **Releases** bölümünde `DonorTakip-1.0.N.apk` olarak gör�
 Her yeni yüklemede sürüm numarası artar ve yeni APK eskisinin üzerine kurulur, veriler silinmez.
 İmza anahtarı (`app/donortakip.jks`) depoda durduğu için depoyu **gizli (private)** tutun.
 
+## Bilgisayar sürümü (Windows)
+
+`masaustu/` klasörü aynı sayfaları Windows programı olarak açar (Electron). `.github/workflows/masaustu.yml`
+GitHub'da derler ve deponun **Releases** bölümüne `masaustu-v1.0.N` adıyla iki dosya koyar:
+
+- `DonorTakip-Kurulum-1.0.N.exe`: **yönetici izni istemez**; program kullanıcının kendi klasörüne
+  (`%LOCALAPPDATA%\Programs`) kurulur, masaüstüne ve Başlat menüsüne kısayol gelir. Yeni sürüm eskisinin üzerine kurulur.
+- `DonorTakip-Tasinabilir-1.0.N.exe`: kurulumsuz çalışır.
+
+Veriler `%APPDATA%\DonorTakip` içinde, gönderilen / kaydedilen dosyalar `Belgeler\Donör Takip` içinde durur.
+Telefondaki işlerin bilgisayar karşılıkları: tablo WhatsApp'a gönderilirken dosya panoya konur ve WhatsApp
+(bilgisayardaki program ya da WhatsApp Web) açılır, sohbette Ctrl+V ile yapıştırılır; e-postada Outlook ekli iletiyle açılır;
+ekran görüntüsü okuma programın içindeki Tesseract ile yapılır (panodaki Win+Shift+S görüntüsü de okunur);
+PDF, Excel, yedek ve ekran görüntüleri pencereye sürüklenebilir; hatırlatmalar Windows bildirimiyle gelir.
+Derleme sırasında program Windows'ta açılıp kendini dener (`--oztest`); sonuçlar ve sayfa görüntüleri derlemenin `oztest` ekinde.
+
 ## İlk kullanım
 
 1. Uygulamayı açın, **Excel dosyası seç** ile Donör Takip `.xlsx` dosyanızı seçin.

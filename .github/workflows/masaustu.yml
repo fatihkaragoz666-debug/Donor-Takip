@@ -1,0 +1,110 @@
+name: Bilgisayar programı (Windows)
+
+# Donör Takip'in Windows sürümü: telefon uygulamasının sayfalarıyla (app/src/main/assets/www) derlenir.
+# Kurulum yönetici izni istemez (kullanıcının kendi klasörüne kurulur). Sayfalar değişince bu da yeniden derlenir.
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'masaustu/**'
+      - '.github/workflows/masaustu.yml'
+      - 'app/src/main/assets/www/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Paketler
+        working-directory: masaustu
+        run: npm install --no-audit --no-fund
+
+      - name: Sayfaları ve dil verilerini hazırla
+        working-directory: masaustu
+        run: node hazirla.js
+
+      - name: Programı derle (kurulum + taşınabilir)
+        working-directory: masaustu
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis portable --publish never "-c.extraMetadata.version=1.0.${{ github.run_number }}"
+
+      - name: Yönetici izni istemiyor mu?
+        run: |
+          Get-ChildItem masaustu/dist -Recurse -Depth 1 -Filter *.exe | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
+          python masaustu/ci/izin_denetle.py masaustu/dist
+          if ($LASTEXITCODE -ne 0) { throw 'Bir exe yönetici izni istiyor' }
+
+      - name: Öz test (derlenen program)
+        run: |
+          $exe = Get-ChildItem masaustu/dist/win-unpacked -Filter *.exe | Where-Object { $_.Name -notmatch '^(Uninstall|elevate)' } | Select-Object -First 1
+          "Program: $($exe.FullName)"
+          $d = Join-Path $PWD 'oztest\derlenen'
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @('--oztest', "`"$d`"") -Wait -PassThru
+          Get-Content (Join-Path $d 'sonuc.json') -Encoding UTF8 -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Öz test başarısız (çıkış kodu $($p.ExitCode))" }
+
+      - name: Kurulum testi (kullanıcı klasörüne, yönetici izni olmadan)
+        run: |
+          $kur = (Get-ChildItem masaustu/dist/DonorTakip-Kurulum-*.exe | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $kur -ArgumentList '/S' -Wait -PassThru
+          "Kurulum çıkış kodu: $($p.ExitCode)"
+          Start-Sleep -Seconds 3
+          Get-Process | Where-Object { $_.ProcessName -match 'Donor|Donör' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^Don' } | Select-Object -First 1
+          if (-not $exe) { throw 'Program kullanıcı klasörüne (LOCALAPPDATA\Programs) kurulmadı' }
+          "Kurulduğu yer: $($exe.FullName)"
+          "Başlat menüsü: " + ((Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter *.lnk -Recurse | Where-Object { $_.Name -match 'Don' } | ForEach-Object { $_.Name }) -join ', ')
+          "Masaüstü: " + ((Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Don' } | ForEach-Object { $_.Name }) -join ', ')
+          $d = Join-Path $PWD 'oztest\kurulu'
+          $p2 = Start-Process -FilePath $exe.FullName -ArgumentList @('--oztest', "`"$d`"") -Wait -PassThru
+          Get-Content (Join-Path $d 'sonuc.json') -Encoding UTF8 -ErrorAction SilentlyContinue
+          if ($p2.ExitCode -ne 0) { throw "Kurulu programda öz test başarısız (çıkış kodu $($p2.ExitCode))" }
+
+      - name: Taşınabilir sürüm testi
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          $exe = (Get-ChildItem masaustu/dist/DonorTakip-Tasinabilir-*.exe | Select-Object -First 1).FullName
+          $d = Join-Path $PWD 'oztest\tasinabilir'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--oztest', "`"$d`"") -Wait -PassThru
+          "Çıkış kodu: $($p.ExitCode)"
+          Get-Content (Join-Path $d 'sonuc.json') -Encoding UTF8 -ErrorAction SilentlyContinue
+
+      - name: Test sonuçlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oztest
+          path: oztest/
+          if-no-files-found: ignore
+
+      - name: Sürüm (Release) oluştur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: masaustu-v1.0.${{ github.run_number }}
+          name: Donör Takip Bilgisayar 1.0.${{ github.run_number }}
+          make_latest: false
+          body: |
+            **Donör Takip'in bilgisayar (Windows 10 / 11) sürümü. Kurarken yönetici izni istemez.**
+
+            - **DonorTakip-Kurulum-1.0.${{ github.run_number }}.exe**: indirip çift tıklayın. Program kendi kullanıcı klasörünüze kurulur; masaüstüne ve Başlat menüsüne "Donör Takip" gelir. Yeni sürüm eskisinin üzerine kurulur, veriler korunur.
+            - **DonorTakip-Tasinabilir-1.0.${{ github.run_number }}.exe**: kurulum yapmadan çalışır; kurulum dosyası açılmazsa bunu kullanın.
+
+            Windows "Bilgisayarınız korundu" derse **Ek bilgi › Yine de çalıştır**'a basın.
+            Telefondaki verileri almak için: telefonda Ayarlar › Yedek al; dosyayı bilgisayara gönderin; programda Ayarlar › Yedekten yükle (ya da dosyayı pencereye sürükleyin).
+          files: |
+            masaustu/dist/DonorTakip-Kurulum-*.exe
+            masaustu/dist/DonorTakip-Tasinabilir-*.exe

@@ -3,12 +3,15 @@ name: APK oluştur
 on:
   push:
     branches: [ main, master ]
-    # Antalya Transfer (transfer-apk.yml) ve Berber Randevu (berber-apk.yml) ayrı derlenir; onların dosyaları Donör Takip'i yeniden derletmez.
+    # Antalya Transfer (transfer-apk.yml), Berber Randevu (berber-apk.yml) ve bilgisayar programı (masaustu.yml) ayrı derlenir;
+    # onların dosyaları Donör Takip APK'sını yeniden derletmez.
     paths-ignore:
       - 'transfer/**'
       - '.github/workflows/transfer-apk.yml'
       - 'berber/**'
       - '.github/workflows/berber-apk.yml'
+      - 'masaustu/**'
+      - '.github/workflows/masaustu.yml'
   workflow_dispatch:
 
 permissions:

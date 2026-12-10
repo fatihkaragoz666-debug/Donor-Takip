@@ -10,3 +10,7 @@
 .cxx/
 /transfer/build/
 /transfer/app/build/
+/masaustu/node_modules/
+/masaustu/dist/
+/masaustu/www/
+/masaustu/ocr-veri/
