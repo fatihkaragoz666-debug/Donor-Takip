@@ -64,7 +64,11 @@ jobs:
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
           if [ -z "$APKSIGNER" ]; then echo "::warning::apksigner bulunamadı; imza denetlenemedi."; exit 0; fi
-          PARMAK=$("$APKSIGNER" verify --print-certs AntalyaTransfer-*.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          CIKTI=$("$APKSIGNER" verify --print-certs AntalyaTransfer-*.apk 2>&1) || {
+            echo "$CIKTI" | tail -5; echo "::error title=İmza doğrulanamadı::apksigner APK'yı doğrulayamadı."; exit 1; }
+          # apksigner sürümüne göre satır "Signer #1 certificate …" ya da "Signer (minSdkVersion=…) certificate …" olabilir
+          echo "$CIKTI" | grep -i "SHA-256" || true
+          PARMAK=$(echo "$CIKTI" | sed -n 's/^Signer.*certificate SHA-256 digest: *//p' | head -1 | tr -d ' ')
           echo "İmza parmak izi: $PARMAK"
           if [ "$PARMAK" != "$BEKLENEN" ]; then
             echo "::error title=Yanlış imza::APK beklenen anahtarla imzalanmamış; Secrets'taki DT_IMZA_ANAHTARI'nı kontrol edin."
