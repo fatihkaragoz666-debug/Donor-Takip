@@ -47,16 +47,6 @@ jobs:
           python masaustu/ci/izin_denetle.py masaustu/dist
           if ($LASTEXITCODE -ne 0) { throw 'Bir exe yönetici izni istiyor' }
 
-      - name: Öz test (eski adres yöntemiyle, karşılaştırma)
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          $exe = Get-ChildItem masaustu/dist/win-unpacked -Filter *.exe | Where-Object { $_.Name -notmatch '^(Uninstall|elevate)' } | Select-Object -First 1
-          $d = Join-Path $PWD 'oztest\eski'
-          $p = Start-Process -FilePath $exe.FullName -ArgumentList @('--oztest', "`"$d`"", '--protokol=eski') -Wait -PassThru
-          "Çıkış kodu: $($p.ExitCode)"
-          Get-Content (Join-Path $d 'sonuc.json') -Encoding UTF8 -ErrorAction SilentlyContinue
-
       - name: Öz test (derlenen program)
         run: |
           $exe = Get-ChildItem masaustu/dist/win-unpacked -Filter *.exe | Where-Object { $_.Name -notmatch '^(Uninstall|elevate)' } | Select-Object -First 1
