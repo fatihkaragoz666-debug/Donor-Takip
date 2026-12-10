@@ -431,7 +431,10 @@
     if (L.tasAnahtar) { column('AF', 3, 152, L.tasAnahtar.map(function (x) { return x.kelime; })); column('AG', 3, 152, L.tasAnahtar.map(function (x) { return x.sehir; })); }
     if (L.basAnahtar) { column('AL', 3, 152, L.basAnahtar.map(function (x) { return x.kelime; })); column('AM', 3, 152, L.basAnahtar.map(function (x) { return x.baslik; })); }
     if (L.isTuru) { column('Y', 3, 14, L.isTuru); column('Z', 3, 14, L.isTuru.map(function (t) { return DT.ANA_GRUP[t] || ''; })); }
-    if (L.prog && DT.PROG_KEYS) column('W', 3, 2 + DT.PROG_KEYS.length, DT.PROG_KEYS.map(function (pk) { return L.prog[pk[0]]; }));
+    if (L.prog && DT.PROG_KEYS) {
+      var pkN = DT.PROG_KEYS_EXCEL || DT.PROG_KEYS.length;   // Excel’de olmayan program yazıları (ör. SABAH-AKŞAM) Listeler’e yazılmaz
+      column('W', 3, 2 + pkN, DT.PROG_KEYS.slice(0, pkN).map(function (pk) { return L.prog[pk[0]]; }));
+    }
     return chg;
   }
 

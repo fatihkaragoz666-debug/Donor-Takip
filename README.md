@@ -48,6 +48,21 @@ Beş bölüm: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV; günün 
 MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar).
 Alt sekmeler PERSONEL MESAİ dışındaki bölümlerdir.
 
+## Çalışma Programı metni
+
+WhatsApp’a giden program (`DT.program`): başlık, personel başlıkları ve altlarında görevleri, NOTLAR, ürün taşıma ve kargo
+satırları, hafta içi sabit satırlar (Listeler › Program metinleri: sabit satır 1 “OABKM”, sabit satır 2), İYİ ÇALIŞMALAR.
+
+- **Hafta içi** (Pazartesi–Cuma, tam gün tatil değil; arife hafta içi sayılır) personel atanmamış işler (görev, ek görev,
+  ek konsültasyon) ayrı başlıkta değil, **OABKM** (sabit satır 1) satırının hemen altında, sabit satır 2’den önce yazılır.
+  Sabit satır 1 boşsa ya da hafta sonu / tam gün tatilde “PERSONEL ATANMAMIŞ” başlığı kalır.
+- **Hafta sonu ve tam gün tatilde** sabah-akşam aşı yapılan hastanelerde aynı kişiye giden sabah ve akşam aşısı tek satırdır:
+  “… AŞI (SABAH-AKŞAM)” (Listeler’de değiştirilebilir; Excel’in Listeler sayfasına yazılmaz). Akşam başka kişiye atanmışsa
+  iki satır kalır. Hafta içi sabah ve akşam her zaman ayrı satırdır.
+- Excel’in Çalışma Programı sayfası kendi formülleriyle eski düzende (PERSONEL ATANMAMIŞ başlığı, ayrı sabah/akşam) kalır;
+  `tests/run.js` Excel’in programını yeni düzene çevirip karşılaştırır, `tests/program-oabkm.js` kuralları ve ikinci telefona
+  aktarımı sınar.
+
 ## Gelen programı al (ikinci telefon)
 
 Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdiği Çalışma Programı bu telefona aktarılabilir
@@ -62,6 +77,8 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
   ürün taşıma satırları bu telefondaki o günün görevleriyle eşleştirilir (hasta kodu / donör no / ad; OCR hatalarına dayanıklı).
   Önizlemede değişecek atamalar, eklenecek ek işler ve notlar işaretli gelir; bu telefonda olmayan donörler ve personel
   listesinde olmayan kişiler ayrıca gösterilir. Yalnız işaretli satırlar yazılır; sonra **Geri al** ile önceki hâle dönülür.
+- OABKM satırının altındaki işler personel atanmamış sayılır (bu telefonda atama kaldırılır); sabit satır 2 bölümü kapatır.
+  Eski sürümlerin “PERSONEL ATANMAMIŞ” başlıklı metni de okunur. “AŞI (SABAH-AKŞAM)” satırı sabah ve akşam aşısını aynı kişiye yazar.
 - Notlar o güne not olarak (`planNotlar`, `kaynak: 'wa'`) yazılır. Aynı program yeniden alınırsa yalnız farklar gelir; önceki
   aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Kullanıcının kendi notlarına dokunulmaz.
 

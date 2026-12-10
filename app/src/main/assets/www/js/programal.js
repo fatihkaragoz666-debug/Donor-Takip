@@ -67,11 +67,13 @@
     var c = {
       kisiler: kisiler, kisiK: kisiler.map(key),
       islem: [   // uzun ifadeler önce
-        ['ASI_S', ifade(['AsiSabah'])], ['ASI_A', ifade(['AsiAksam'])], ['TOP', ifade(['TopPer', 'TopKem'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
+        ['ASI_SA', ifade(['AsiSabahAksam'])], ['ASI_S', ifade(['AsiSabah'])], ['ASI_A', ifade(['AsiAksam'])], ['TOP', ifade(['TopPer', 'TopKem'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
         ['YAT', ifade(['Yat'])], ['EKK', ifade(['EkKons'])], ['ASI', ifade(['Asi'])]
       ],
       tasima: ifade(['Tasima']), kargo: ifade(['KargoTK', 'KargoAse']),
       sabit: [norm(P.Sabit1), norm(P.Sabit2)].filter(Boolean), sabitV: [norm(D0.Sabit1), norm(D0.Sabit2)].filter(Boolean),
+      // hafta içi personel atanmamış işler sabit satır 1’in (OABKM) altında, sabit satır 2’ye kadar
+      sabit1: [norm(P.Sabit1), norm(D0.Sabit1)].filter(Boolean), sabit2: [norm(P.Sabit2), norm(D0.Sabit2)].filter(Boolean),
       atanmamis: key((window.DT && DT.UNASSIGNED) || 'PERSONEL ATANMAMIŞ')
     };
     c.islem.forEach(function (e) { e[2] = e[1].map(function (x) { return x.split(' '); }); });
@@ -96,6 +98,7 @@
     if (c.sabit.concat(c.sabitV, c.kargo).some(function (z) { return z.replace(/ /g, '') === k; })) return false;
     return true;
   }
+  function sabitMi(t, c) { var n = norm(t); return (c.sabit1 || []).concat(c.sabit2 || []).some(function (z) { return n === z || (z.length >= 5 && lev(n, z, 1) <= 1); }); }
   function notlarMi(t) { var k = key(t); return k === 'NOTLAR' || (k.length === 6 && lev(k, 'NOTLAR', 1) <= 1); }
   function sonMu(t) { var k = key(t).replace(/\d+$/, ''); return k.indexOf('IYICALISMALAR') === 0 || (k.length >= 12 && k.length <= 16 && lev(k.slice(0, 13), 'IYICALISMALAR', 2) <= 2); }
   // başlık: "04.12.2026 (CUMA) ÇALIŞMA PROGRAMIMIZ" (ekranda iki satıra bölünebilir). Sohbetteki "çalışma programı" sözü başlık sayılmaz.
@@ -312,7 +315,7 @@
     M.forEach(function (r, i) {
       var bos = r.bosluk != null && r.bosluk > 1.6;
       var t = xt(r.t);
-      var ozel = baslikMi(t) || notlarMi(t) || sonMu(t) || (c && !/^[(\-)]/.test(t) && kisiBasligi(t, c) !== null && t.length <= 24);
+      var ozel = baslikMi(t) || notlarMi(t) || sonMu(t) || (c && !/^[(\-)]/.test(t) && (kisiBasligi(t, c) !== null || sabitMi(t, c)) && t.length <= 24);
       if (i === 0 || bos || ozel || !cur) { bitir(); basla(r, bos); if (ozel) bitir(); return; }
       var ilk = t.charAt(0);
       if (kodluMu(t) || /^\d{1,2}[:.]\d{2}\s/.test(t)) { bitir(); basla(r, false); return; }
@@ -346,9 +349,14 @@
       var n = sb.length, sondan = L.slice(-n).map(function (s) { return norm(s.t); });
       if (sondan.length === n && sondan.every(function (x, q) { return x === sb[q] || (sb[q].length >= 5 && lev(x, sb[q], 1) <= 1); })) L = L.slice(0, L.length - n);
     });
-    var bolumler = [], cur = null, tasima = [], kuyruk = false, serbest = [];
+    var bolumler = [], cur = null, tasima = [], kuyruk = false, serbest = [], oabkm = false;
+    var esit = function (t, list) { var n = norm(t); return list.some(function (z) { return n === z || (z.length >= 5 && lev(n, z, 1) <= 1); }); };
     L.forEach(function (s, i) {
-      var t = s.t, k = kisiBasligi(t, c), bil = false;
+      var t = s.t;
+      // OABKM başlığı: altındaki işler personel atanmamış (sabit satır 2’ye ya da sona kadar)
+      if (c.sabit1.length && esit(t, c.sabit1)) { cur = { kim: '', satirlar: [], oabkm: true }; bolumler.push(cur); oabkm = true; kuyruk = false; return; }
+      if (oabkm) { if (c.sabit2.length && esit(t, c.sabit2)) { cur = null; kuyruk = true; oabkm = false; return; } cur.satirlar.push(t); return; }
+      var k = kisiBasligi(t, c), bil = false;
       var tasI = c.tasima.length ? tasimaAyir(t, c) : null;
       if (tasI) { tasima.push(tasI); kuyruk = true; return; }
       if (c.kargo.some(function (g) { return norm(t) === g; })) { kuyruk = true; return; }
@@ -402,7 +410,7 @@
     return Math.min(1, hk + dn + ns);
   }
   PA._kimlik = function (t, d) { return kimlik({ kod: kodOku(t), toks: norm(t).split(' ') }, d); };
-  var SLOT_TUR = { SK: [1], ASI: [2, 3, 4, 5], ASI_S: [2, 3, 4, 5], ASI_A: [9, 10, 11, 12], TOP: [6], YAT: [8] };
+  var SLOT_TUR = { SK: [1], ASI: [2, 3, 4, 5], ASI_S: [2, 3, 4, 5], ASI_SA: [2, 3, 4, 5], ASI_A: [9, 10, 11, 12], TOP: [6], YAT: [8] };
   var TUR_AD = { 1: 'Sağlık kontrolü', 6: 'Toplama', 7: 'Ürün taşıma', 8: 'Hastane yatış' };
   function slotAd(x, t) {
     if (t.slot >= 2 && t.slot <= 5) return 'Aşı ' + (t.slot - 1) + '. gün' + (x.sabahAksam ? ' · sabah' : '');
@@ -476,7 +484,14 @@
           var aday = gunGorev.filter(function (g) { return g.slot !== 7 && SLOT_TUR[it.tur].indexOf(g.slot) >= 0 && !kullanildi[g.i + '|' + g.slot]; });
           var best = null, bs = 0, ikinci = 0;
           aday.forEach(function (g) { var s = kimlik(sat, D[g.i].d); if (s > bs) { ikinci = bs; bs = s; best = g; } else if (s > ikinci) ikinci = s; });
-          if (best && bs >= 0.6 && !(ikinci === bs && bs < 0.95)) { ekle(D[best.i], best, kim, t); return; }
+          if (best && bs >= 0.6 && !(ikinci === bs && bs < 0.95)) {
+            ekle(D[best.i], best, kim, t);
+            if (it.tur === 'ASI_SA') {   // hafta sonu tek satır: akşam aşısı da aynı kişiye
+              var ak = gunGorev.filter(function (g) { return g.i === best.i && g.slot === best.slot + 7; })[0];
+              if (ak) ekle(D[ak.i], ak, kim, t);
+            }
+            return;
+          }
           if (donorlu) {
             var dx = donorBul(sat);
             eslesmeyen.push({ satir: t, kim: kim, neden: dx ? 'Bu telefonda ' + dx.d.ad + ' için bu günde bu görev yok' : 'Donör bu telefonda bulunamadı', id: 'u' + eslesmeyen.length });

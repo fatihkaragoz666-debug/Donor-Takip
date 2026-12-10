@@ -83,8 +83,10 @@
     ['SK', 'SAĞLIK KONTROLÜ'], ['Asi', 'AŞI'], ['TopPer', 'TOPLAMA (PERİFERİK)'], ['TopKem', 'TOPLAMA (KEMİK İLİĞİ)'],
     ['Yat', 'HASTANE YATIŞ'], ['Tasima', 'ÜRÜN TAŞIMA'], ['KargoTK', 'KARGO · PZT, ÇAR, CUMA'], ['KargoAse', 'KARGO · SALI, PERŞEMBE'],
     ['EkKons', 'EK KONSÜLTASYON'], ['Sabit1', 'HAFTA İÇİ SABİT SATIR 1'], ['Sabit2', 'HAFTA İÇİ SABİT SATIR 2'],
-    ['AsiSabah', 'AŞI · SABAH (sabah-akşam hastaneleri)'], ['AsiAksam', 'AŞI · AKŞAM (sabah-akşam hastaneleri)']
+    ['AsiSabah', 'AŞI · SABAH (sabah-akşam hastaneleri)'], ['AsiAksam', 'AŞI · AKŞAM (sabah-akşam hastaneleri)'],
+    ['AsiSabahAksam', 'AŞI · SABAH-AKŞAM (hafta sonu, aynı kişide tek satır)']
   ];
+  DT.PROG_KEYS_EXCEL = 13;   // Excel’in Listeler sayfasında W3:W15 (Prog_ adları); sonrakiler yalnız uygulamada
   DT.hospProg = function (L, h) {
     for (var i = 0; i < L.hastane.length; i++) {
       var e = L.hastane[i];
@@ -104,6 +106,8 @@
   DT.fullHoliday = function (L, s) {
     return (L.tatiller || []).some(function (t) { return t.tarih === s && fold(t.ad).indexOf('arife') < 0; });
   };
+  // Programın “hafta içi” günü: Pazartesi–Cuma ve tam gün tatil değil (arife hafta içi sayılır). Sabit satırlar yalnız bu günlerde yazılır.
+  DT.haftaIci = function (L, s) { return DT.weekday(s) <= 5 && !DT.fullHoliday(L, s); };
   function prepKeywords(list, field) {
     return (list || []).map(function (e) { return { k: normKey(e.kelime), v: S(e[field]) }; })
       .filter(function (e) { return e.k !== ''; });
@@ -494,12 +498,20 @@
       return groups[name];
     }
     var dayTasks = pool.filter(function (t) { return t.date === date; });
-    var kargo = false;
+    var kargo = false, haftaIci = DT.haftaIci(L, date);
+    // hafta sonu (ve tam gün tatil): aynı kişiye giden sabah ve akşam aşısı tek satır, “AŞI (SABAH-AKŞAM)”
+    var sabahAsi = {}, asiSA = xtrim(P.AsiSabahAksam) || 'AŞI (SABAH-AKŞAM)';
     dayTasks.forEach(function (t) {
       if (t.slot === 7) return;
-      var x = D[t.i], g = grp(canon(t.pers));
-      g.items.push({ cd: t.cd, text: DT.donorLine(L, x) + ' ' + DT.islemProg(L, x, t.slot), t: t });
+      var x = D[t.i], who = canon(t.pers);
+      if (!haftaIci && x.sabahAksam && t.slot >= 9) {
+        var sb = sabahAsi[t.i];
+        if (sb && sb.who === who) { sb.it.text = DT.donorLine(L, x) + ' ' + asiSA; sb.it.aksam = t; return; }
+      }
+      var g = grp(who), it = { cd: t.cd, text: DT.donorLine(L, x) + ' ' + DT.islemProg(L, x, t.slot), t: t };
+      g.items.push(it);
       g.prio = Math.min(g.prio, t.prio);
+      if (x.sabahAksam && t.slot >= 2 && t.slot <= 5) sabahAsi[t.i] = { it: it, who: who };
       if (t.slot === 1 && x.yd === 1) kargo = true;
     });
     var ekByCode = {};
@@ -528,7 +540,10 @@
       if (who) grp(who).ek.push({ text: xtrim(n.not), plan: n }); else notlar.push(xtrim(n.not));
     });
     var posOf = function (name) { var i = persList.indexOf(name); return i >= 0 ? i + 1 : persList.length + 1; };
-    var ordered = gorder.map(function (n) { return groups[n]; })
+    // hafta içi personel atanmamış işler OABKM (sabit satır 1) başlığının altına yazılır
+    var sabit1 = xtrim(P.Sabit1), sabit2 = xtrim(P.Sabit2);
+    var oabkm = haftaIci && sabit1 !== '' && groups[DT.UNASSIGNED] ? groups[DT.UNASSIGNED] : null;
+    var ordered = gorder.map(function (n) { return groups[n]; }).filter(function (g) { return g !== oabkm; })
       .sort(function (a, b) { return (a.prio * 100 + posOf(a.name)) - (b.prio * 100 + posOf(b.name)); });
     var lines = [];
     var p = DT.parts(date);
@@ -548,11 +563,17 @@
       var k = (wd === 1 || wd === 3 || wd === 5) ? S(P.KargoTK) : (wd === 2 || wd === 4) ? S(P.KargoAse) : '';
       if (k) lines.push(k);
     }
-    if (wd <= 5 && !DT.fullHoliday(L, date)) {
-      [P.Sabit1, P.Sabit2].forEach(function (s) { if (xtrim(s) !== '') lines.push(xtrim(s)); });
+    if (haftaIci) {
+      if (sabit1) lines.push(sabit1);
+      if (oabkm) {
+        oabkm.items.sort(function (a, b) { return a.cd - b.cd; });
+        oabkm.items.forEach(function (it) { lines.push(it.text); });
+        oabkm.ek.forEach(function (it) { lines.push(it.text); });
+      }
+      if (sabit2) lines.push(sabit2);
     }
     lines.push('İYİ ÇALIŞMALAR');
-    return { lines: lines, text: lines.join('\n'), groups: ordered, tasks: dayTasks, tasima: tasLines, notlar: notlar };
+    return { lines: lines, text: lines.join('\n'), groups: ordered, oabkm: oabkm, tasks: dayTasks, tasima: tasLines, notlar: notlar };
   };
 
   /* ---------------- Dashboard ---------------- */
