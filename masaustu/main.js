@@ -28,6 +28,7 @@ const argv = process.argv.slice(1);
 const ti = argv.indexOf('--oztest');
 const TEST = ti >= 0 ? path.resolve(argv[ti + 1] && !argv[ti + 1].startsWith('--') ? argv[ti + 1] : 'oztest') : null;
 const ARKA = argv.indexOf('--arka-plan') >= 0;
+const ESKI_PROTOKOL = argv.indexOf('--protokol=eski') >= 0;
 
 // Veriler: %APPDATA%\DonorTakip (öz testte geçici klasör; gerçek verilere dokunmaz)
 app.setPath('userData', TEST ? fs.mkdtempSync(path.join(os.tmpdir(), 'dt-oztest-')) : path.join(app.getPath('appData'), 'DonorTakip'));
@@ -66,7 +67,14 @@ const iki = (n) => (n < 10 ? '0' : '') + n;
 /* ---------------- pencere ---------------- */
 let win = null, tray = null, cikiliyor = false, sayfaHazir = false;
 /** öz testte: sayfa iletileri, adres istekleri, yükleme hataları */
-const testKaydi = { konsol: [], istek: [], yukleme: [] };
+const testKaydi = { konsol: [], istek: [], yukleme: [], ana: [], ag: [] };
+if (TEST) {
+  // Electron'un kendi hataları da (ör. adres işleyicisi) kayda geçsin
+  ['error', 'warn'].forEach((k) => {
+    const asil = console[k].bind(console);
+    console[k] = (...a) => { testKaydi.ana.push(k + ': ' + a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 600)); asil(...a); };
+  });
+}
 const bekleyenJs = [];
 
 function calistir(js) {
@@ -177,31 +185,42 @@ const MIME = {
 };
 /** Bırakılan / açılan dosya: sayfa /paylasilan/ adresinden okur (telefondaki "Paylaş" gibi) */
 let paylasilan = null;
+async function cevapHazirla(adres) {
+  const u = new URL(adres);
+  if (u.host !== HOST) return { durum: 404 };
+  let p = decodeURIComponent(u.pathname);
+  if (p.startsWith('/paylasilan/')) {
+    if (!paylasilan) return { durum: 404 };
+    return { durum: 200, mime: paylasilan.mime, veri: await fs.promises.readFile(paylasilan.yol) };
+  }
+  if (p === '/' || p === '') p = '/index.html';
+  const f = path.normalize(path.join(WWW, p));
+  if (f !== WWW && !f.startsWith(WWW + path.sep)) return { durum: 403 };
+  return { durum: 200, mime: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', veri: await fs.promises.readFile(f) };
+}
 function protokol() {
+  const kaydet = (adres, durum, not) => { if (TEST) testKaydi.istek.push(adres + ' → ' + durum + (not ? ' ' + not : '')); };
+  if (ESKI_PROTOKOL && protocol.registerBufferProtocol) {
+    protocol.registerBufferProtocol('app', (req, cb) => {
+      cevapHazirla(req.url).then((c) => {
+        kaydet(req.url, c.durum, 'eski');
+        if (c.durum !== 200) { cb({ statusCode: c.durum, mimeType: 'text/plain', data: Buffer.alloc(0) }); return; }
+        const m = /^([^;]+)(?:;\s*charset=([^;]+))?/.exec(c.mime);
+        cb({ statusCode: 200, mimeType: m[1], charset: m[2], data: c.veri });
+      }, (e) => { kaydet(req.url, 404, hataYazi(e)); cb({ statusCode: 404, mimeType: 'text/plain', data: Buffer.alloc(0) }); });
+    });
+    return;
+  }
   protocol.handle('app', async (req) => {
-    let durum = 0, not = '';
     try {
-      const u = new URL(req.url);
-      if (u.host !== HOST) { durum = 404; return new Response('', { status: 404 }); }
-      let p = decodeURIComponent(u.pathname);
-      if (p.startsWith('/paylasilan/')) {
-        if (!paylasilan) { durum = 404; return new Response('', { status: 404 }); }
-        const d = await fs.promises.readFile(paylasilan.yol);
-        durum = 200;
-        return new Response(new Uint8Array(d), { status: 200, headers: { 'content-type': paylasilan.mime } });
-      }
-      if (p === '/' || p === '') p = '/index.html';
-      const f = path.normalize(path.join(WWW, p));
-      if (f !== WWW && !f.startsWith(WWW + path.sep)) { durum = 403; return new Response('', { status: 403 }); }
-      const d = await fs.promises.readFile(f);
-      durum = 200;
-      return new Response(new Uint8Array(d), { status: 200, headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' } });
+      const c = await cevapHazirla(req.url);
+      kaydet(req.url, c.durum);
+      if (c.durum !== 200) return new Response('', { status: c.durum });
+      return new Response(new Uint8Array(c.veri), { status: 200, headers: { 'content-type': c.mime, 'cache-control': 'no-cache' } });
     } catch (e) {
-      durum = 404; not = hataYazi(e);
+      kaydet(req.url, 404, hataYazi(e));
       if (e && e.code !== 'ENOENT') hataKaydi(e);
       return new Response('', { status: 404 });
-    } finally {
-      if (TEST) testKaydi.istek.push(req.method + ' ' + req.url + ' → ' + durum + (not ? ' ' + not : ''));
     }
   });
 }
@@ -696,6 +715,11 @@ function basla() {
   app.on('before-quit', () => { cikiliyor = true; });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
+    // tarayıcı kimliğinde Türkçe harf olmasın (bazı istek başlıklarında sorun çıkarabilir)
+    try { app.userAgentFallback = app.userAgentFallback.replace(/Donör Takip/g, 'DonorTakip'); } catch (e) { /* geç */ }
+    if (TEST) {
+      session.defaultSession.webRequest.onErrorOccurred((d) => testKaydi.ag.push(d.resourceType + ' ' + d.url + ' ' + d.error));
+    }
     ayarOku();
     session.defaultSession.setPermissionRequestHandler((wc, izin, cb) => cb(izin === 'clipboard-sanitized-write'));
     protokol();

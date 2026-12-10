@@ -24,6 +24,8 @@ module.exports = async function oztest(ctx) {
     const k = ctx.testKaydi || {};
     sonuc.sayfaIletileri = (k.konsol || []).slice(-60);
     sonuc.yukleme = k.yukleme || [];
+    sonuc.anaSurec = (k.ana || []).slice(0, 30);
+    sonuc.agHatalari = (k.ag || []).slice(0, 30);
     sonuc.istekler = (k.istek || []).slice(0, 40).concat((k.istek || []).length > 40 ? ['… ' + k.istek.length + ' istek'] : []);
     try { sonuc.hataLog = fs.readFileSync(path.join(app.getPath('userData'), 'hata.log'), 'utf8').slice(-3000); } catch (e) { /* yok */ }
     fs.writeFileSync(path.join(dizin, 'sonuc.json'), JSON.stringify(sonuc, null, 2));
@@ -39,6 +41,11 @@ module.exports = async function oztest(ctx) {
     await yuklendi();
     await bekle(2500);
     await resim('ilk_acilis');
+    const tani = await js('(async function(){ var o = { adres: location.href, koken: location.origin, goreli: new URL("css/app.css", location.href).href, betik: document.scripts.length, stil: document.styleSheets.length, ' +
+      'kaynaklar: performance.getEntriesByType("resource").map(function(e){ return e.name + " " + (e.responseStatus || "") }).slice(0, 20), ua: navigator.userAgent }; ' +
+      'try { var r = await fetch(location.origin + "/css/app.css"); o.fetchMutlak = r.status; } catch (e) { o.fetchMutlak = String(e); } ' +
+      'try { var r2 = await fetch("css/app.css"); o.fetchGoreli = r2.status; } catch (e) { o.fetchGoreli = String(e); } return JSON.stringify(o); })()');
+    adim('tanı', true, tani);
     adim('sayfa açıldı', await js('!!window.DTApp && document.querySelector("#view").children.length > 0'), await js('document.querySelector("#title").textContent'));
     adim('köprü (AndroidBridge)', await js('typeof AndroidBridge === "object" && typeof AndroidBridge.fileBegin === "function"'));
     adim('sürüm', true, await js('AndroidBridge.appVersion()'));
