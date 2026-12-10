@@ -24,14 +24,45 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: İmza anahtarını hazırla
+        env:
+          IMZA_ANAHTARI: ${{ secrets.DT_IMZA_ANAHTARI }}
+          IMZA_SIFRESI: ${{ secrets.DT_IMZA_SIFRESI }}
+        run: |
+          if [ -z "$IMZA_ANAHTARI" ] || [ -z "$IMZA_SIFRESI" ]; then
+            echo "::error title=İmza anahtarı yok::GitHub'da Settings › Secrets and variables › Actions bölümüne DT_IMZA_ANAHTARI ve DT_IMZA_SIFRESI eklenmeli."
+            exit 1
+          fi
+          printf '%s' "$IMZA_ANAHTARI" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/imza.jks" || {
+            echo "::error title=Anahtar okunamadı::DT_IMZA_ANAHTARI eksik ya da bozuk yapıştırılmış."; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/imza.jks" -storepass "$IMZA_SIFRESI" > /dev/null 2>&1 || {
+            echo "::error title=Anahtar açılamadı::DT_IMZA_ANAHTARI ile DT_IMZA_SIFRESI birbirini tutmuyor."; exit 1; }
+
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: APK derle
+        env:
+          DT_IMZA_DOSYASI: ${{ runner.temp }}/imza.jks
+          DT_IMZA_SIFRESI: ${{ secrets.DT_IMZA_SIFRESI }}
         run: |
           chmod +x gradlew
           ./gradlew -p transfer assembleRelease --no-daemon --stacktrace
           cp transfer/app/build/outputs/apk/release/app-release.apk "AntalyaTransfer-1.0.${GITHUB_RUN_NUMBER}.apk"
+
+      - name: İmzayı doğrula
+        env:
+          # Anahtarın parmak izi (gizli değildir). Anahtar bilerek değiştirilirse bu da güncellenmeli.
+          BEKLENEN: 6b0694719f111fca457793b84ad2cca4577e13382ded1b8ded6d6dde34340dff
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then echo "::warning::apksigner bulunamadı; imza denetlenemedi."; exit 0; fi
+          PARMAK=$("$APKSIGNER" verify --print-certs AntalyaTransfer-*.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "İmza parmak izi: $PARMAK"
+          if [ "$PARMAK" != "$BEKLENEN" ]; then
+            echo "::error title=Yanlış imza::APK beklenen anahtarla imzalanmamış; Secrets'taki DT_IMZA_ANAHTARI'nı kontrol edin."
+            exit 1
+          fi
 
       - name: APK'yı derleme sonucuna ekle
         uses: actions/upload-artifact@v4
@@ -44,6 +75,6 @@ jobs:
         with:
           tag_name: transfer-v1.0.${{ github.run_number }}
           name: Antalya Transfer 1.0.${{ github.run_number }}
-          body: Antalya Transfer 2026 takip uygulaması. Telefona indirip kurun; önceki sürümün üzerine kurulur, kayıtlar korunur. Donör Takip'ten ayrı bir uygulamadır.
+          body: "Antalya Transfer 2026 takip uygulaması. Telefona indirip kurun; önceki sürümün üzerine kurulur, kayıtlar korunur. Donör Takip'ten ayrı bir uygulamadır. İmza anahtarı yenilendi: telefonda 1.0.4 ya da daha eski bir sürüm varsa bunun üzerine kurulmaz; yalnız bir kereliğine Ayarlar › Yedek al → eski uygulamayı kaldırın → bunu kurun → Yedekten yükle."
           make_latest: false
           files: AntalyaTransfer-*.apk

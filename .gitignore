@@ -14,3 +14,7 @@
 /masaustu/dist/
 /masaustu/www/
 /masaustu/ocr-veri/
+
+# İmza anahtarları depoya girmez (GitHub Secrets'ta durur)
+*.jks
+*.keystore

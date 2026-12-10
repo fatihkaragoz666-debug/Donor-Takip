@@ -31,7 +31,26 @@ Komut satırından: `./gradlew assembleDebug` (Windows'ta `gradlew.bat assembleD
 Proje GitHub'a yüklendiğinde `.github/workflows/apk.yml` APK'yı otomatik derler (5–10 dakika).
 Hazır APK deponun **Releases** bölümünde `DonorTakip-1.0.N.apk` olarak görünür; telefondan indirip kurun.
 Her yeni yüklemede sürüm numarası artar ve yeni APK eskisinin üzerine kurulur, veriler silinmez.
-İmza anahtarı (`app/donortakip.jks`) depoda durduğu için depoyu **gizli (private)** tutun.
+
+### İmza anahtarı
+
+İmza anahtarı ve şifresi **depoda tutulmaz**; GitHub'da **Settings › Secrets and variables › Actions** bölümünde iki gizli değer olarak durur:
+
+| Ad | İçerik |
+|---|---|
+| `DT_IMZA_ANAHTARI` | Anahtar dosyasının (`.jks`) base64 hâli |
+| `DT_IMZA_SIFRESI` | Anahtarın şifresi |
+
+Derleme bu değerleri geçici bir dosyaya açar, APK'yı imzalar ve yayınlamadan önce imzanın doğru anahtardan geldiğini
+parmak iziyle denetler (`apk.yml` › İmzayı doğrula). Değerler eksik ya da hatalıysa derleme açık bir hata mesajıyla durur,
+yanlış imzalı APK yayınlanmaz. Anahtarın yedeğini depo dışında güvenli bir yerde saklayın: kaybolursa yeni sürümler eskisinin
+üzerine kurulamaz. Android Studio'da yerel derlemede bu değerler olmadığından APK hata ayıklama anahtarıyla imzalanır ve
+GitHub'dan kurulan uygulamanın üzerine kurulmaz.
+
+Anahtar Aralık 2026'da yenilendi. Telefonda **1.0.40 ya da daha eski** bir sürüm varsa yeni sürüm onun üzerine kurulmaz;
+yalnız bir kereliğine: Ayarlar › **Yedek al** (dosyayı İndirilenler'e kaydedin) → eski uygulamayı kaldırın → yeni APK'yı kurun →
+Ayarlar › **Yedekten yükle**. Yedek donörleri, programı, harcama, yemek kartı, mesai ve eşleşme kayıtlarını taşır; uygulama
+isterse Excel tablosunu bir kez yeniden seçin ve bildirim iznini yeniden verin.
 
 ## Bilgisayar sürümü (Windows)
 

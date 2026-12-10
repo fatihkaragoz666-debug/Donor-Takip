@@ -6,6 +6,12 @@ plugins {
 // GitHub Actions'ta her derlemede sürüm numarası artar; böylece yeni APK eskisinin üzerine kurulur (veriler korunur).
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
+// İmza bilgileri ortam değişkenlerinden gelir (bkz. aşağıdaki signingConfigs).
+val imzaDosyasi: File? = System.getenv("DT_IMZA_DOSYASI")?.takeIf { it.isNotBlank() }?.let { file(it) }?.takeIf { it.isFile }
+val imzaSifresi: String? = System.getenv("DT_IMZA_SIFRESI")?.takeIf { it.isNotEmpty() }
+val imzaAdi: String = System.getenv("DT_IMZA_ADI")?.takeIf { it.isNotBlank() } ?: "donortakip"
+val imzaVar = imzaDosyasi != null && imzaSifresi != null
+
 android {
     namespace = "com.oabkm.donortakip"
     compileSdk = 35
@@ -22,24 +28,29 @@ android {
         }
     }
 
-    // Sabit imza anahtarı: güncellemeler eski sürümün üzerine kurulabilsin diye her derlemede aynı anahtar kullanılır.
-    // Depoyu (repository) gizli (private) tutun.
+    // İmza anahtarı depoda DEĞİL. GitHub'da derlenirken Settings › Secrets and variables › Actions'taki
+    // DT_IMZA_ANAHTARI ve DT_IMZA_SIFRESI kullanılır (iş akışı anahtarı geçici bir dosyaya açıp yolunu verir).
+    // Her derlemede aynı anahtar kullanıldığı için yeni APK eskisinin üzerine kurulur, veriler korunur.
+    // Bu değişkenler yoksa (ör. Android Studio'da yerel derleme) APK hata ayıklama anahtarıyla imzalanır;
+    // o APK, GitHub'dan kurulan uygulamanın üzerine kurulmaz.
     signingConfigs {
-        create("donortakip") {
-            storeFile = file("donortakip.jks")
-            storePassword = "DonorTakip-FhlbxChQ55"
-            keyAlias = "donortakip"
-            keyPassword = "DonorTakip-FhlbxChQ55"
+        if (imzaVar) {
+            create("donortakip") {
+                storeFile = imzaDosyasi
+                storePassword = imzaSifresi
+                keyAlias = imzaAdi
+                keyPassword = imzaSifresi
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("donortakip")
+            if (imzaVar) signingConfig = signingConfigs.getByName("donortakip")
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("donortakip")
+            signingConfig = signingConfigs.getByName(if (imzaVar) "donortakip" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
