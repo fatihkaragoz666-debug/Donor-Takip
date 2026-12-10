@@ -41,7 +41,7 @@ Her yeni yüklemede sürüm numarası artar ve yeni APK eskisinin üzerine kurul
 | `DT_IMZA_ANAHTARI` | Anahtar dosyasının (`.jks`) base64 hâli |
 | `DT_IMZA_SIFRESI` | Anahtarın şifresi |
 
-İki değer 10 Aralık 2026'da depoya eklendi (ilk yeni anahtarlı sürüm 1.0.43).
+İki değer 10 Aralık 2026'da depoya eklendi.
 Derleme bu değerleri geçici bir dosyaya açar, APK'yı imzalar ve yayınlamadan önce imzanın doğru anahtardan geldiğini
 parmak iziyle denetler (`apk.yml` › İmzayı doğrula). Değerler eksik ya da hatalıysa derleme açık bir hata mesajıyla durur,
 yanlış imzalı APK yayınlanmaz. Anahtarın yedeğini depo dışında güvenli bir yerde saklayın: kaybolursa yeni sürümler eskisinin
