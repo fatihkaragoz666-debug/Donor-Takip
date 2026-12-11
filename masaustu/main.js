@@ -10,7 +10,7 @@
  * veriler %APPDATA%\DonorTakip içinde, gönderilen / kaydedilen dosyalar Belgeler\Donör Takip içinde durur.
  * Program internete çıkmaz; yalnızca WhatsApp / e-posta bağlantılarını Windows'a verir.
  */
-const { app, BrowserWindow, protocol, ipcMain, dialog, shell, clipboard, Notification, Menu, Tray, nativeImage, screen, session } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, dialog, shell, clipboard, Notification, Menu, Tray, nativeImage, screen, session, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -22,7 +22,9 @@ const HOST = 'donortakip';
 const ADRES = 'app://' + HOST + '/';
 const IKON = path.join(KOK, 'gorsel', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const BILDIRIM_IKON = path.join(KOK, 'gorsel', 'icon.png');
-const SURUMLER = 'https://github.com/fatihkaragoz666-debug/Donor-Takip/releases';
+/** Her zaman en son sürümün bulunduğu sayfa; program güncellemeyi buradan (latest.yml) denetler */
+const SURUMLER = 'https://github.com/fatihkaragoz666-debug/Donor-Takip/releases/tag/masaustu-guncel';
+const GUNCELLEME_ADRESI = 'https://github.com/fatihkaragoz666-debug/Donor-Takip/releases/download/masaustu-guncel';
 
 const argv = process.argv.slice(1);
 const ti = argv.indexOf('--oztest');
@@ -393,7 +395,7 @@ async function paylas(kaynak, target, o) {
 
 /* ---------------- hatırlatma ve gün içi bildirimleri ---------------- */
 const acikBildirimler = new Set();
-function bildir(baslik, metin, eylem) {
+function bildir(baslik, metin, eylem, tikla) {
   if (TEST) return;
   try {
     if (Notification.isSupported()) {
@@ -401,6 +403,7 @@ function bildir(baslik, metin, eylem) {
       acikBildirimler.add(n);
       n.on('click', () => {
         acikBildirimler.delete(n);
+        if (tikla) { tikla(); return; }
         goster();
         if (eylem) calistir('window.onNativeAction && window.onNativeAction(' + JSON.stringify(eylem) + ')');
       });
@@ -476,6 +479,104 @@ function arkaPlanBilgisi() {
   ayarYaz();
   bildir('Donör Takip arka planda çalışıyor', 'Hatırlatmalar için açık kalır. Tamamen kapatmak için saatin yanındaki simgeye sağ tıklayıp Çıkış’ı seçin.');
 }
+/* ---------------- otomatik güncelleme ----------------
+ * Telefon uygulaması güncellenince GitHub bilgisayar sürümünü de derleyip "masaustu-guncel" sayfasına koyar.
+ * Kurulu program açılışta ve 4 saatte bir bakar; yeni sürümü arka planda indirir, sorup yeniden başlar
+ * (ya da program kapanınca kendiliğinden kurulur). Kurulum kullanıcı klasörüne olduğu için yönetici izni gerekmez.
+ * Taşınabilir sürüm kendini güncelleyemez: yeni sürüm çıkınca bildirir, indirme sayfasını açar.
+ */
+let guncelleyici = null, hazirSurum = null, elleIstendi = false, soruAcik = false;
+const tasinabilir = () => !!process.env.PORTABLE_EXECUTABLE_FILE;
+function surumBuyuk(a, b) {
+  const x = String(a || '').split('.').map((n) => parseInt(n, 10) || 0), y = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length, 3); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+function bilgiKutusu(mesaj, ayrinti, tur) {
+  return dialog.showMessageBox(win && win.isVisible() ? win : undefined, { type: tur || 'info', title: 'Donör Takip', message: mesaj, detail: ayrinti || '', noLink: true });
+}
+function guncellemeyiKur() {
+  if (!guncelleyici) return;
+  cikiliyor = true;
+  try { guncelleyici.quitAndInstall(true, true); } catch (e) { hataKaydi(e); cikiliyor = false; }
+}
+function guncellemeHazir(surum) {
+  hazirSurum = surum;
+  if (win && !win.isDestroyed() && win.isVisible()) {
+    if (soruAcik) return;
+    soruAcik = true;
+    dialog.showMessageBox(win, {
+      type: 'info', title: 'Güncelleme hazır', noLink: true, defaultId: 0, cancelId: 1,
+      message: 'Donör Takip ' + surum + ' indirildi.',
+      detail: 'Telefon uygulamasındaki son güncellemeler bilgisayar sürümüne de geldi. Şimdi yeniden başlatırsanız birkaç saniye içinde yeni sürümle açılır; verileriniz korunur.\n\n"Sonra" derseniz program kapanırken kendiliğinden kurulur.',
+      buttons: ['Şimdi yeniden başlat', 'Sonra']
+    }).then((r) => { soruAcik = false; if (r.response === 0) guncellemeyiKur(); }, () => { soruAcik = false; });
+  } else {
+    bildir('Donör Takip güncellemesi hazır', surum + ' sürümü indirildi. Kurmak için tıklayın (birkaç saniye sürer).', null, guncellemeyiKur);
+  }
+}
+async function tasinabilirDenetle(elle) {
+  try {
+    const r = await net.fetch(GUNCELLEME_ADRESI + '/latest.yml', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const m = /^version:\s*['"]?([0-9.]+)/m.exec(await r.text());
+    const yeni = m ? m[1] : '';
+    if (yeni && surumBuyuk(yeni, app.getVersion())) {
+      if (elle || ayar.bildirilenSurum !== yeni) {
+        ayar.bildirilenSurum = yeni;
+        ayarYaz();
+        if (elle) {
+          const c = await dialog.showMessageBox(win || undefined, { type: 'info', title: 'Donör Takip', noLink: true, message: 'Yeni sürüm var: ' + yeni,
+            detail: 'Taşınabilir sürüm kendini güncelleyemez. İndirme sayfasından yenisini alın; kurulumlu sürüm ise kendini otomatik günceller.', buttons: ['İndirme sayfasını aç', 'Kapat'], defaultId: 0, cancelId: 1 });
+          if (c.response === 0) shell.openExternal(SURUMLER);
+        } else bildir('Donör Takip ' + yeni + ' çıktı', 'Taşınabilir sürümü yenilemek için tıklayın; indirme sayfası açılır.', null, () => shell.openExternal(SURUMLER));
+      }
+    } else if (elle) bilgiKutusu('En son sürümü kullanıyorsunuz.', 'Donör Takip ' + app.getVersion());
+  } catch (e) {
+    hataKaydi(e);
+    if (elle) bilgiKutusu('Güncelleme denetlenemedi.', 'İnternet bağlantısı yok ya da kurum ağı GitHub’a erişimi engelliyor olabilir.\n(' + hataYazi(e) + ')', 'warning');
+  }
+}
+function guncellemeBaslat() {
+  if (TEST || !app.isPackaged || process.platform !== 'win32') return;
+  if (tasinabilir()) {
+    setTimeout(() => tasinabilirDenetle(false), 30000);
+    setInterval(() => tasinabilirDenetle(false), 6 * 3600e3);
+    return;
+  }
+  try { guncelleyici = require('electron-updater').autoUpdater; } catch (e) { hataKaydi(e); return; }
+  const au = guncelleyici;
+  au.autoDownload = true;
+  au.autoInstallOnAppQuit = true;
+  au.logger = { info() {}, debug() {}, warn(m) { hataKaydi(new Error('güncelleme: ' + m)); }, error(m) { hataKaydi(new Error('güncelleme: ' + ((m && m.stack) || m))); } };
+  au.on('update-available', (i) => { if (elleIstendi) { elleIstendi = false; sayfaToast('Yeni sürüm (' + i.version + ') indiriliyor; hazır olunca sorulacak', 6000); } });
+  au.on('update-not-available', () => { if (elleIstendi) { elleIstendi = false; bilgiKutusu('En son sürümü kullanıyorsunuz.', 'Donör Takip ' + app.getVersion()); } });
+  au.on('update-downloaded', (i) => guncellemeHazir(i.version));
+  au.on('error', (e) => {
+    hataKaydi(e);
+    if (elleIstendi) { elleIstendi = false; bilgiKutusu('Güncelleme denetlenemedi.', 'İnternet bağlantısı yok ya da kurum ağı GitHub’a erişimi engelliyor olabilir.', 'warning'); }
+  });
+  const denetle = () => { if (!hazirSurum) au.checkForUpdates().catch((e) => hataKaydi(e)); };
+  setTimeout(denetle, 20000);
+  setInterval(denetle, 4 * 3600e3);
+}
+function elleDenetle() {
+  if (!app.isPackaged) { bilgiKutusu('Bu kopya geliştirme kopyası; güncelleme denetlenmez.'); return; }
+  if (tasinabilir() || !guncelleyici) { tasinabilirDenetle(true); return; }
+  if (hazirSurum) { guncellemeHazir(hazirSurum); return; }
+  elleIstendi = true;
+  guncelleyici.checkForUpdates().catch((e) => { hataKaydi(e); });
+}
+/** Güncellemeden sonraki ilk açılışta kısa bilgi */
+function surumNotu() {
+  const once = ayar.sonSurum;
+  if (once !== app.getVersion()) {
+    ayar.sonSurum = app.getVersion();
+    ayarYaz();
+    if (once && surumBuyuk(app.getVersion(), once) && !TEST) setTimeout(() => sayfaToast('Donör Takip ' + app.getVersion() + ' sürümüne güncellendi', 6000), 1500);
+  }
+}
+
 function tepsi() {
   if (tray || TEST) return;
   try {
@@ -483,6 +584,7 @@ function tepsi() {
     tray.setToolTip('Donör Takip');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Donör Takip’i aç', click: goster },
+      { label: 'Güncellemeleri denetle', click: elleDenetle },
       { type: 'separator' },
       { label: 'Çıkış', click: () => { cikiliyor = true; app.quit(); } }
     ]));
@@ -718,7 +820,8 @@ function menu() {
     ] },
     { label: 'Yardım', submenu: [
       { label: 'Donör Takip ' + app.getVersion() + ' (bilgisayar)', enabled: false },
-      { label: 'Yeni sürümler (GitHub)', click: () => shell.openExternal(SURUMLER) }
+      { label: 'Güncellemeleri denetle', click: elleDenetle },
+      { label: 'İndirme sayfası (GitHub)', click: () => shell.openExternal(SURUMLER) }
     ] }
   ]));
 }
@@ -744,6 +847,8 @@ function basla() {
     menu();
     pencere(false);
     tepsi();
+    surumNotu();
+    guncellemeBaslat();
     setInterval(kontrol, 20000);
     setTimeout(kontrol, 4000);
     const d = argumanDosyalari(process.argv);
@@ -756,4 +861,4 @@ function basla() {
 basla();
 
 // Denetim için (Electron bunu kullanmaz)
-module.exports = { NB: NB, kontrol: kontrol, waNumara: waNumara, hatSonraki: hatSonraki, paylas: paylas, dosyalariAl: dosyalariAl, ic: () => ({ ayar: ayar, bekleyenJs: bekleyenJs, paylasilan: paylasilan }) };
+module.exports = { surumBuyuk: surumBuyuk, NB: NB, kontrol: kontrol, waNumara: waNumara, hatSonraki: hatSonraki, paylas: paylas, dosyalariAl: dosyalariAl, ic: () => ({ ayar: ayar, bekleyenJs: bekleyenJs, paylasilan: paylasilan }) };

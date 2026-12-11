@@ -139,6 +139,37 @@ module.exports = async function oztest(ctx) {
     adim('Outlook', true, NB.hasOutlook() ? 'var' : 'yok');
     adim('bildirim destekleniyor', Notification.isSupported());
 
+    // otomatik güncelleme: bu bilgisayarda açılan geçici bir adreste "yeni sürüm" yayınlanır; program bulup indirebiliyor mu
+    try {
+      const http = require('http'), crypto = require('crypto');
+      const { autoUpdater } = require('electron-updater');
+      const dosya = Buffer.alloc(400000, 7);
+      const sha = crypto.createHash('sha512').update(dosya).digest('base64');
+      const ad = 'DonorTakip-Kurulum-99.0.0.exe';
+      const yml = 'version: 99.0.0\nfiles:\n  - url: ' + ad + '\n    sha512: ' + sha + '\n    size: ' + dosya.length + '\npath: ' + ad + '\nsha512: ' + sha + "\nreleaseDate: '2026-12-11T00:00:00.000Z'\n";
+      const sv = http.createServer((q, r) => {
+        if (q.url.indexOf('/latest.yml') === 0) { r.writeHead(200, { 'content-type': 'text/yaml' }); r.end(yml); }
+        else if (q.url.indexOf('/' + ad) === 0) { r.writeHead(200, { 'content-length': dosya.length }); r.end(dosya); }
+        else { r.writeHead(404); r.end(); }
+      });
+      await new Promise((res) => sv.listen(0, '127.0.0.1', res));
+      autoUpdater.setFeedURL({ provider: 'generic', url: 'http://127.0.0.1:' + sv.address().port });
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = false;
+      autoUpdater.disableDifferentialDownload = true;
+      const sonucP = new Promise((res) => {
+        autoUpdater.once('update-downloaded', (i) => res('indirildi ' + i.version + ' → ' + (i.downloadedFile || '')));
+        autoUpdater.once('error', (e) => res('hata ' + ((e && e.message) || e)));
+        setTimeout(() => res('zaman aşımı'), 90000);
+      });
+      const kontrol = await autoUpdater.checkForUpdates();
+      const gs = await sonucP;
+      sv.close();
+      adim('otomatik güncelleme: yeni sürüm bulunup indiriliyor', /^indirildi 99\.0\.0/.test(gs), gs + ' · bulunan: ' + (kontrol && kontrol.updateInfo ? kontrol.updateInfo.version : 'yok'));
+    } catch (e) { adim('otomatik güncelleme: yeni sürüm bulunup indiriliyor', false, e && e.stack); }
+    adim('güncelleme ayarı (app-update.yml)', fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')),
+      fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')) ? fs.readFileSync(path.join(process.resourcesPath, 'app-update.yml'), 'utf8') : 'yok');
+
     NB.hatirlatmaKur(JSON.stringify({ on: true, saat: 8, dakika: 30, tatil: '', hergun: false }));
     const d = JSON.parse(NB.hatirlatmaDurum());
     adim('hatırlatma planı', d.sonraki > Date.now(), d.sonraki ? new Date(d.sonraki).toString() : 'yok');

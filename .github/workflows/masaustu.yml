@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# Üst üste gelen güncellemeler sırayla yayımlansın
+concurrency:
+  group: masaustu
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
@@ -40,6 +45,14 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win nsis portable --publish never "-c.extraMetadata.version=1.0.${{ github.run_number }}"
+
+      - name: Otomatik güncelleme bilgisi oluştu mu?
+        run: |
+          $y = Get-Content masaustu/dist/latest.yml -Raw
+          $y
+          if ($y -notmatch "version: 1.0.${{ github.run_number }}") { throw 'latest.yml yok ya da sürümü yanlış' }
+          if (-not (Test-Path masaustu/dist/win-unpacked/resources/app-update.yml)) { throw 'app-update.yml yok' }
+          Get-Content masaustu/dist/win-unpacked/resources/app-update.yml
 
       - name: Yönetici izni istemiyor mu?
         run: |
@@ -91,20 +104,53 @@ jobs:
           path: oztest/
           if-no-files-found: ignore
 
-      - name: Sürüm (Release) oluştur
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: masaustu-v1.0.${{ github.run_number }}
-          name: Donör Takip Bilgisayar 1.0.${{ github.run_number }}
-          make_latest: false
-          body: |
-            **Donör Takip'in bilgisayar (Windows 10 / 11) sürümü. Kurarken yönetici izni istemez.**
+      - name: Yayımla (kurulu programlar buradan kendini günceller)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURUM: 1.0.${{ github.run_number }}
+        run: |
+          $tag = 'masaustu-guncel'
+          $baslik = "Donör Takip Bilgisayar $env:SURUM"
+          $notlar = @"
+          **Donör Takip'in bilgisayar (Windows 10 / 11) sürümü: en son sürüm hep bu sayfadadır. Kurarken yönetici izni istemez.**
 
-            - **DonorTakip-Kurulum-1.0.${{ github.run_number }}.exe**: indirip çift tıklayın. Program kendi kullanıcı klasörünüze kurulur; masaüstüne ve Başlat menüsüne "Donör Takip" gelir. Yeni sürüm eskisinin üzerine kurulur, veriler korunur.
-            - **DonorTakip-Tasinabilir-1.0.${{ github.run_number }}.exe**: kurulum yapmadan çalışır; kurulum dosyası açılmazsa bunu kullanın.
+          - **DonorTakip-Kurulum-$($env:SURUM).exe**: indirip çift tıklayın. Program kendi kullanıcı klasörünüze kurulur; masaüstüne ve Başlat menüsüne "Donör Takip" gelir. Bundan sonra **kendini otomatik günceller**: telefon uygulaması güncellenince yeni sürümü arka planda indirir, "Şimdi yeniden başlat" diye sorar (ya da program kapanınca kurulur). Veriler korunur.
+          - **DonorTakip-Tasinabilir-$($env:SURUM).exe**: kurulum yapmadan çalışır; kendini güncelleyemez, yeni sürüm çıkınca haber verir.
 
-            Windows "Bilgisayarınız korundu" derse **Ek bilgi › Yine de çalıştır**'a basın.
-            Telefondaki verileri almak için: telefonda Ayarlar › Yedek al; dosyayı bilgisayara gönderin; programda Ayarlar › Yedekten yükle (ya da dosyayı pencereye sürükleyin).
-          files: |
-            masaustu/dist/DonorTakip-Kurulum-*.exe
-            masaustu/dist/DonorTakip-Tasinabilir-*.exe
+          Windows "Bilgisayarınız korundu" derse **Ek bilgi › Yine de çalıştır**'a basın.
+          Telefondaki verileri almak için: telefonda Ayarlar › Yedek al; dosyayı bilgisayara gönderin; programda Ayarlar › Yedekten yükle (ya da dosyayı pencereye sürükleyin).
+
+          (latest.yml ve .blockmap dosyaları otomatik güncelleme içindir, indirmeniz gerekmez.)
+          "@
+          $notlar | Out-File -Encoding utf8NoBOM notlar.md
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $baslik --notes-file notlar.md --latest=false
+            if ($LASTEXITCODE -ne 0) { throw 'Sürüm sayfası oluşturulamadı' }
+          }
+          # önce kurulum dosyaları, en son latest.yml: programlar eksik dosyaya yönlenmesin
+          gh release upload $tag "masaustu/dist/DonorTakip-Kurulum-$env:SURUM.exe" "masaustu/dist/DonorTakip-Kurulum-$env:SURUM.exe.blockmap" "masaustu/dist/DonorTakip-Tasinabilir-$env:SURUM.exe" --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Dosyalar yüklenemedi' }
+          gh release upload $tag masaustu/dist/latest.yml --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'latest.yml yüklenemedi' }
+          gh release edit $tag --title $baslik --notes-file notlar.md --latest=false
+          # eski sürümlerin dosyaları silinir
+          $eski = gh release view $tag --json assets --jq '.assets[].name' | Where-Object { $_ -match '\d+\.\d+\.\d+' -and $_ -notmatch ('-' + [regex]::Escape($env:SURUM) + '\.') }
+          foreach ($a in $eski) { "Siliniyor: $a"; gh release delete-asset $tag $a --yes }
+          gh release view $tag --json assets --jq '.assets[] | .name + "  " + (.size|tostring)'
+
+      - name: Güncelleme adresi yeni sürümü gösteriyor mu?
+        env:
+          SURUM: 1.0.${{ github.run_number }}
+        run: |
+          $url = 'https://github.com/fatihkaragoz666-debug/Donor-Takip/releases/download/masaustu-guncel/latest.yml'
+          for ($i = 0; $i -lt 8; $i++) {
+            try {
+              $t = (Invoke-WebRequest $url -UseBasicParsing -Headers @{ 'Cache-Control' = 'no-cache' }).Content
+              if ($t -is [byte[]]) { $t = [Text.Encoding]::UTF8.GetString($t) }
+              if ($t -match "version: $env:SURUM") { "Tamam: $env:SURUM yayında"; exit 0 }
+              "Henüz eski: " + ($t -split "`n")[0]
+            } catch { $_.Exception.Message }
+            Start-Sleep -Seconds 10
+          }
+          throw 'Güncelleme adresi yeni sürümü göstermiyor'

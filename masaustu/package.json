@@ -15,7 +15,8 @@
   "dependencies": {
     "tesseract.js": "5.1.1",
     "@tesseract.js-data/tur": "^1.0.0",
-    "@tesseract.js-data/eng": "^1.0.0"
+    "@tesseract.js-data/eng": "^1.0.0",
+    "electron-updater": "^6.3.9"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -69,6 +70,12 @@
     "portable": {
       "artifactName": "DonorTakip-Tasinabilir-${version}.${ext}",
       "requestExecutionLevel": "user"
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/fatihkaragoz666-debug/Donor-Takip/releases/download/masaustu-guncel"
+      }
+    ]
   }
 }
