@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'takip', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'ayarlar'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'takip', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'dash/sonizlem', 'ayarlar'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook']);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
