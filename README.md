@@ -58,18 +58,26 @@ isterse Excel tablosunu bir kez yeniden seçin ve bildirim iznini yeniden verin.
 ## Bilgisayar sürümü (Windows)
 
 `masaustu/` klasörü aynı sayfaları Windows programı olarak açar (Electron). `.github/workflows/masaustu.yml`
-GitHub'da derler ve deponun **Releases** bölümüne `masaustu-v1.0.N` adıyla iki dosya koyar:
+telefon sayfaları (`app/src/main/assets/www`) ya da `masaustu/` her değiştiğinde Windows'ta derler, programı açıp
+kendini denetir (`--oztest`) ve hep aynı sayfaya yayımlar: **Releases › `masaustu-guncel`**
+(https://github.com/fatihkaragoz666-debug/Donor-Takip/releases/tag/masaustu-guncel). Orada yalnızca son sürüm durur:
 
 - `DonorTakip-Kurulum-1.0.N.exe`: **yönetici izni istemez**; program kullanıcının kendi klasörüne
-  (`%LOCALAPPDATA%\Programs`) kurulur, masaüstüne ve Başlat menüsüne kısayol gelir. Yeni sürüm eskisinin üzerine kurulur.
-- `DonorTakip-Tasinabilir-1.0.N.exe`: kurulumsuz çalışır.
+  (`%LOCALAPPDATA%\Programs`) kurulur, masaüstüne ve Başlat menüsüne kısayol gelir.
+- `DonorTakip-Tasinabilir-1.0.N.exe`: kurulumsuz çalışır; kendini güncelleyemez, yeni sürüm çıkınca haber verir.
+- `latest.yml` ve `.blockmap`: otomatik güncelleme için.
+
+**Otomatik güncelleme:** kurulu program açılışta ve 4 saatte bir `masaustu-guncel/latest.yml`'e bakar (electron-updater),
+yeni sürümü arka planda indirir, “Şimdi yeniden başlat” diye sorar ya da program kapanırken sessizce kurar
+(kullanıcı klasörüne kurulum olduğu için yönetici izni gerekmez). Menü: Yardım › Güncellemeleri denetle.
+Böylece telefon uygulamasına yapılan her güncelleme bilgisayarlara da kendiliğinden gelir.
 
 Veriler `%APPDATA%\DonorTakip` içinde, gönderilen / kaydedilen dosyalar `Belgeler\Donör Takip` içinde durur.
 Telefondaki işlerin bilgisayar karşılıkları: tablo WhatsApp'a gönderilirken dosya panoya konur ve WhatsApp
 (bilgisayardaki program ya da WhatsApp Web) açılır, sohbette Ctrl+V ile yapıştırılır; e-postada Outlook ekli iletiyle açılır;
 ekran görüntüsü okuma programın içindeki Tesseract ile yapılır (panodaki Win+Shift+S görüntüsü de okunur);
 PDF, Excel, yedek ve ekran görüntüleri pencereye sürüklenebilir; hatırlatmalar Windows bildirimiyle gelir.
-Derleme sırasında program Windows'ta açılıp kendini dener (`--oztest`); sonuçlar ve sayfa görüntüleri derlemenin `oztest` ekinde.
+Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüsü okumayı ve güncellemenin indirilmesini dener.
 
 ## İlk kullanım
 
