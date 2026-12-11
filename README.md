@@ -282,6 +282,17 @@ satırlardır (tarih, tür, tutar; konaklamada refakatçi ve gece). Donor_Harcam
 “Excel’den al” ile donörlere (hasta kodu + donör no) bağlanarak yüklenir. Dashboard hesapları Excel’deki dashboard’la
 karşılaştırılarak doğrulandı; şehir içi = ikamet ili Ankara.
 
+## DLİ ödemeleri
+
+DLİ bağışçısı: AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıt (`x.dli`). DASHBOARD › DLİ Ödemeleri (ve Raporlar › DLİ ödeme
+raporu; `dliRaporu`) bu kayıtlara bağlı ödemeleri sayar: harcama satırları (`hrows`) ve yemek kartı yüklemeleri (`yrows`),
+dönem ödeme tarihine göre (`RP.dliOdemeler`). Göstergeler: toplam, ödeme yapılan bağışçı, bağışçı başına, bütün ödemeler
+içindeki pay, ulaşım (akaryakıt / otopark dahil), konaklama, yemek + yemek kartı, diğer bağışçılarda bağışçı başına.
+Tablolar: ödeme türü ve harcama kalemi, dönemlere göre, DLİ / diğer karşılaştırması, hastane, ikamet, bağışçı listesi
+(“İlk bağış ödemesi”: aynı hasta kodlu DLİ olmayan kayıttaki bütün ödemeler) ve ödeme satırları (Excel’de ayrı sayfalar).
+Donöre bağlanmamış satırlar sayılmaz (bilgi satırında yazar). Dashboard’daki DLİ kartında ve Harcama Dashboard’da seçilen
+yılın özeti vardır. `tests/dli.js` sınar.
+
 ## Yemek kartı
 
 MALİ İŞLER › Yemek Kartı: MetropolCard “Yükleme Detay Raporu” Excel’i taranır (`js/yemekkart.js`). Yüklemeler ad soyaddan
@@ -291,7 +302,7 @@ aşama ve donör elle değiştirilebilir. Tekrar yüklemede aynı satır iki kez
 ## Raporlar (PDF ve Excel)
 
 DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Dashboard özeti, Yemek kartı raporu,
-Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu.
+Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu, DLİ ödeme raporu.
 Tarih aralığı hazır seçeneklerle ya da başlangıç–bitiş tarihiyle seçilir; rapor sayfada önizlenir. PDF kütüphanesiz üretilir
 (`js/pdf-rapor.js`): A4, tablolar, grafikler, Türkçe karakterler için gömülü “DT Rapor” yazı tipi (Carlito’dan türetilmiş alt küme,
 SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Özet sayfası ve uzun listeler (donörler, harcama satırları,

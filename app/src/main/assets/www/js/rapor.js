@@ -18,11 +18,12 @@
     ['mesai', 'Personel mesai raporu', 'Fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin ve görevlendirme; personel bazında ve gün gün'],
     ['gunici', 'Gün içi takip raporu', 'Aşı ve sağlık kontrolü saatine uyum, gecikmeler; toplama, sağlık kontrolü ve taşıma süreleri; personel, hastane ve donör bazında'],
     ['asidis', 'Şehir dışı aşı raporu', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; donör listesi'],
-    ['sonizlem', 'Son izlem raporu', 'Son izlem görevleri: donör ile görüşme, sonucun hastane ile paylaşımı, evrak arşivi; personel, hastane, bekleyenler']
+    ['sonizlem', 'Son izlem raporu', 'Son izlem görevleri: donör ile görüşme, sonucun hastane ile paylaşımı, evrak arşivi; personel, hastane, bekleyenler'],
+    ['dli', 'DLİ ödeme raporu', 'DLİ bağışçılarına ödemeler: ulaşım, konaklama, yemek ve yemek kartı; bağışçı bazında, diğer bağışçılarla karşılaştırma']
   ];
   RP.ad = function (tur) { for (var i = 0; i < RP.TURLER.length; i++) if (RP.TURLER[i][0] === tur) return RP.TURLER[i][1]; return 'Rapor'; };
-  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu' };
-  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu' };
+  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu', dli: 'DLİ Ödeme Raporu' };
+  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu', dli: 'DLI_Odeme_Raporu' };
 
   /* ---------------- biçimler ---------------- */
   var nf = function (v, d) { return (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -870,6 +871,117 @@
     return out.join(' · ');
   };
 
+  /* ================= 10 · DLİ ÖDEMELERİ ================= */
+  // DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt (x.dli). Ödeme: MALİ İŞLER’deki harcama satırları
+  // ve yemek kartı yüklemeleri; dönem ödeme tarihine göre. Donöre bağlanmamış satırlar DLİ olup olmadığı bilinmediği için sayılmaz.
+  var DLI_RENK = '#0E7C86';
+  RP.DLI_KAT = ['Ulaşım', 'Konaklama', 'Yemek', 'Akaryakıt / Otopark', 'Diğer', 'Yemek kartı'];
+  var DLI_KAT_RENK = { 'Ulaşım': '#2F6FB0', 'Konaklama': '#A3262A', 'Yemek': '#D99A2B', 'Akaryakıt / Otopark': '#5B3A8C', 'Diğer': '#8a8f98', 'Yemek kartı': '#15803d' };
+  // dönemdeki ödeme satırları: { tarih, x, kat, kalem, tutar, not, kaynak }
+  RP.dliOdemeler = function (c, from, to) {
+    var KAT = root.HR ? root.HR.KATEGORI : [], out = [], inR = function (s) { return s != null && (from == null || (s >= from && s <= to)); };
+    (c.hrows || []).forEach(function (q) {
+      if (!inR(q.r.tarih)) return;
+      out.push({ tarih: q.r.tarih, x: q.x, kat: KAT.indexOf(q.r.kategori) >= 0 ? q.r.kategori : 'Diğer', kalem: S(q.r.detay) || S(q.r.kategori) || 'Diğer', tutar: q.tutar,
+        not: S(q.r.not), kaynak: 'Harcama', ad: S(q.r.ad) });
+    });
+    (c.yrows || []).forEach(function (q) {
+      if (!inR(q.r.tarih)) return;
+      out.push({ tarih: q.r.tarih, x: q.x, kat: 'Yemek kartı', kalem: 'Yemek kartı' + (q.asama ? ' · ' + q.asama : ''), tutar: q.tutar,
+        not: S(q.r.aciklama || q.r.aciklama2), kaynak: 'Yemek kartı', ad: S(q.r.ad) });
+    });
+    return out.sort(function (a, b) { return a.tarih - b.tarih; });
+  };
+  function dliRaporu(c, o) {
+    var B = [], tut = function (p) { return p.tutar; };
+    var odeme = RP.dliOdemeler(c, o.from, o.to);
+    var dli = odeme.filter(function (p) { return p.x && p.x.dli; }), diger = odeme.filter(function (p) { return p.x && !p.x.dli; }), bagsiz = odeme.filter(function (p) { return !p.x; });
+    var donorlar = function (L) {
+      var m = {}, order = [];
+      L.forEach(function (p) {
+        var id = p.x.d.id;
+        if (!m[id]) { m[id] = { x: p.x, kat: {}, t: 0, n: 0 }; order.push(id); }
+        var g = m[id]; g.kat[p.kat] = (g.kat[p.kat] || 0) + p.tutar; g.t += p.tutar; g.n++;
+      });
+      return order.map(function (id) { return m[id]; });
+    };
+    var DD = donorlar(dli).sort(function (a, b) { return b.t - a.t || S(a.x.d.ad).localeCompare(S(b.x.d.ad), 'tr'); }), DG = donorlar(diger);
+    var top = sum(dli, tut), topD = sum(diger, tut), topAll = sum(odeme, tut);
+    var katT = function (L, k) { return sum(L, function (p) { return p.kat === k ? p.tutar : 0; }); };
+    var ulas = function (L) { return katT(L, 'Ulaşım') + katT(L, 'Akaryakıt / Otopark'); }, yem = function (L) { return katT(L, 'Yemek') + katT(L, 'Yemek kartı'); };
+    var nd = function (L) { var m = {}; L.forEach(function (p) { m[p.x.d.id] = 1; }); return Object.keys(m).length; };
+    B.push({ type: 'kpis', per: 4, items: [
+      { v: top, f: 'tl0', l: 'DLİ bağışçılarına ödeme', c: DLI_RENK }, { v: DD.length, f: 'int', l: 'Ödeme yapılan DLİ bağışçısı', c: '#2F6FB0' },
+      { v: div(top, DD.length), f: 'tl0', l: 'DLİ bağışçısı başına', c: '#D99A2B' }, { v: div(top, topAll), f: 'pct', l: 'Bütün bağışçı ödemeleri içinde', c: '#5B3A8C' },
+      { v: ulas(dli), f: 'tl0', l: 'Ulaşım (akaryakıt, otopark dahil)', c: '#2F6FB0' }, { v: katT(dli, 'Konaklama'), f: 'tl0', l: 'Konaklama', c: '#A3262A' },
+      { v: yem(dli), f: 'tl0', l: 'Yemek ve yemek kartı', c: '#D99A2B' }, { v: div(topD, DG.length), f: 'tl0', l: 'Diğer bağışçılarda bağışçı başına', c: '#8a8f98' }] });
+    if (!dli.length) B.push(NOTE('Bu dönemde DLİ bağışçısına ödeme yok. DLİ bağışçısı: donör kaydının AÇIKLAMA’sında DLİ yazan kayıt; ödemeler MALİ İŞLER’deki harcama satırları ve yemek kartı yüklemeleridir.'));
+    if (dli.length) {
+      // ödeme türü
+      var katR = RP.DLI_KAT.map(function (k) { var a = dli.filter(function (p) { return p.kat === k; }), t = sum(a, tut), n = nd(a); return [k, t, div(t, top), a.length, n, div(t, n)]; })
+        .filter(function (r) { return r[3] > 0; });
+      B.push(H('Ödeme türü', fmt(top, 'tl') + ' · ' + dli.length + ' ödeme satırı'));
+      B.push(ROW(T({ cols: [col('Tür'), col('Tutar', 'tl'), col('Pay', 'pct'), col('Satır', 'int'), col('Bağışçı', 'int'), col('Bağışçı başına', 'tl')], rows: katR,
+        tot: ['Toplam', top, 1, dli.length, DD.length, div(top, DD.length)] }),
+        { type: 'hbars', rows: katR.map(function (r) { return [r[0], r[1], DLI_KAT_RENK[r[0]]]; }), f: 'tl0', xlsx: false }));
+      var kal = {}, kalS = [];
+      dli.forEach(function (p) { if (!kal[p.kalem]) { kal[p.kalem] = { ad: p.kalem, n: 0, t: 0 }; kalS.push(p.kalem); } kal[p.kalem].n++; kal[p.kalem].t += p.tutar; });
+      B.push(T({ title: 'Harcama kalemine göre', cols: [col('Kalem'), col('Adet', 'int'), col('Tutar', 'tl'), col('Ortalama', 'tl')],
+        rows: kalS.map(function (k) { return kal[k]; }).sort(function (a, b) { return b.t - a.t; }).map(function (g) { return [g.ad, g.n, g.t, div(g.t, g.n)]; }), tot: ['Toplam', dli.length, top, div(top, dli.length)] }));
+      // dönemlere göre
+      var dl = dilimler(o.tumu ? dli[0].tarih : o.from, o.tumu ? dli[dli.length - 1].tarih : o.to);
+      if (dl.length > 1 && dl.length <= 24) {
+        var dd = dl.map(function (d) { return { d: d, a: dli.filter(function (p) { return icinde(p.tarih, d); }) }; });
+        B.push({ type: 'bars', title: dl.baslik + ' · DLİ ödemesi', labels: dd.map(function (z) { return z.d.ad; }), f: 'tl', xlsx: false, series: [
+          { name: 'Ulaşım', color: DLI_KAT_RENK['Ulaşım'], values: dd.map(function (z) { return ulas(z.a); }) }, { name: 'Konaklama', color: DLI_KAT_RENK['Konaklama'], values: dd.map(function (z) { return katT(z.a, 'Konaklama'); }) },
+          { name: 'Yemek ve yemek kartı', color: DLI_KAT_RENK['Yemek'], values: dd.map(function (z) { return yem(z.a); }) }] });
+        var drow = function (ad, a) { var t = sum(a, tut); return [ad, ulas(a), katT(a, 'Konaklama'), yem(a), katT(a, 'Diğer'), t, nd(a)]; };
+        B.push(T({ title: dl.baslik, cols: [col(dl.sutun), col('Ulaşım', 'tlz'), col('Konaklama', 'tlz'), col('Yemek ve kart', 'tlz'), col('Diğer', 'tlz'), col('Toplam', 'tlz'), col('Bağışçı', 'intz')],
+          rows: dd.map(function (z) { return drow(z.d.uzun, z.a); }), tot: drow('Toplam', dli) }));
+      }
+      // diğer bağışçılarla karşılaştırma
+      B.push(H('Karşılaştırma', 'bağışçı başına ödeme'));
+      var grow = function (ad, L, n) { var t = sum(L, tut); return [ad, n, t, div(t, n), div(ulas(L), n), div(katT(L, 'Konaklama'), n), div(yem(L), n), div(t, topAll)]; };
+      B.push(T({ title: 'DLİ ve diğer bağışçılar', cols: [col('Bağışçı'), col('Ödeme yapılan', 'int'), col('Toplam', 'tl'), col('Bağışçı başına', 'tl'), col('Ulaşım / bağışçı', 'tl'),
+        col('Konaklama / bağışçı', 'tl'), col('Yemek / bağışçı', 'tl'), col('Pay', 'pct')],
+        rows: [grow('DLİ', dli, DD.length), grow('Diğer (DLİ olmayan)', diger, DG.length)], tot: grow('Tümü', dli.concat(diger), DD.length + DG.length),
+        note: bagsiz.length ? 'Donöre bağlanmamış ' + bagsiz.length + ' ödeme satırı (' + fmt(sum(bagsiz, tut), 'tl') + ') DLİ olup olmadığı bilinmediği için sayılmadı; pay bütün ödemelere göredir.' : '' }));
+      // hastane ve ikamet
+      var grup = function (keyFn) {
+        var m = {}, order = [];
+        DD.forEach(function (g) { var k = keyFn(g.x); if (!m[k]) { m[k] = { ad: k, n: 0, t: 0, ul: 0, kon: 0 }; order.push(k); } var r = m[k]; r.n++; r.t += g.t; r.ul += (g.kat['Ulaşım'] || 0) + (g.kat['Akaryakıt / Otopark'] || 0); r.kon += g.kat['Konaklama'] || 0; });
+        return order.map(function (k) { return m[k]; }).sort(function (a, b) { return b.t - a.t; });
+      };
+      var hrow = function (r) { return [r.ad, r.n, r.ul, r.kon, r.t, div(r.t, r.n)]; };
+      var hcols = function (ad) { return [col(ad), col('Bağışçı', 'int'), col('Ulaşım', 'tlz'), col('Konaklama', 'tlz'), col('Toplam', 'tl'), col('Bağışçı başına', 'tl')]; };
+      var tot = hrow({ ad: 'Toplam', n: DD.length, ul: ulas(dli), kon: katT(dli, 'Konaklama'), t: top });
+      B.push(T({ title: 'Toplama hastanesine göre', cols: hcols('Hastane'), rows: grup(function (x) { return xtrim(x.d.hastane) || 'Belirtilmemiş'; }).map(hrow), tot: tot }));
+      B.push(T({ title: 'İkamete göre', cols: hcols('İkamet'), rows: grup(function (x) { return x.h ? x.h.konum + (x.h.konum === 'Şehir Dışı' && x.h.il ? ' · ' + x.h.il : '') : 'Belirtilmemiş'; }).map(hrow), tot: tot,
+        note: 'Şehir içi: ikameti Ankara olan bağışçı.' }));
+    }
+    // bağışçı listesi ve ödeme satırları (Excel’de ayrı sayfa; PDF’te isteğe bağlı)
+    var ilkBagis = function (x) {
+      var k = c.D.filter(function (z) { return z !== x && !z.dli && S(z.d.hk) && eqi(z.d.hk, x.d.hk) && (!S(x.d.dno) || !S(z.d.dno) || eqi(z.d.dno, x.d.dno)); });
+      return k.length ? sum(k, function (z) { return (z.h ? z.h.toplam : 0) + (z.yk ? z.yk.toplam : 0); }) : null;
+    };
+    B.push(Object.assign(H('DLİ bağışçıları', DD.length + ' bağışçı'), { pdf: o.ayrinti, xlsx: false }));
+    B.push(T({ sheet: 'DLİ bağışçıları', cols: [col('Hasta kodu'), col('Donör'), col('Hastane'), col('İl'), col('Toplama', 'date', { a: 'c' }), col('Durum')]
+      .concat(RP.DLI_KAT.map(function (k) { return col(k, 'tlz'); }), [col('Toplam', 'tl'), col('Satır', 'int'), col('İlk bağış ödemesi', 'tl')]),
+      xw: [12, 22, 18, 13, 11, 18, 12, 12, 12, 12, 10, 12, 13, 7, 14],
+      rows: DD.map(function (g) { var x = g.x, d = x.d; return [S(d.hk), S(d.ad), S(d.hastane), x.h ? x.h.il : '', d.top, x.durum].concat(RP.DLI_KAT.map(function (k) { return g.kat[k] || 0; }), [g.t, g.n, ilkBagis(x)]); }),
+      tot: ['Toplam', '', '', '', '', ''].concat(RP.DLI_KAT.map(function (k) { return katT(dli, k); }), [top, dli.length, '']),
+      note: 'İlk bağış ödemesi: aynı hasta kodlu, DLİ olmayan kayıttaki bütün ödemeler (dönemden bağımsız).', pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde DLİ bağışçısına ödeme yok' }));
+    B.push(Object.assign(H('Ödeme satırları', dli.length + ' satır · tarihe göre'), { pdf: o.ayrinti, xlsx: false }));
+    B.push(T({ sheet: 'Ödemeler', cols: [col('Tarih', 'date', { a: 'c' }), col('Bağışçı'), col('Hasta kodu'), col('Kaynak'), col('Kalem'), col('Not', 'txt', { wrap: 2 }), col('Tutar', 'tl')],
+      xw: [11, 22, 12, 12, 26, 40, 12], rows: dli.map(function (p) { return [p.tarih, S(p.x.d.ad), S(p.x.d.hk), p.kaynak, p.kalem, p.not, p.tutar]; }),
+      tot: ['', 'Toplam', '', '', '', '', top], pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde DLİ bağışçısına ödeme yok' }));
+    var info = bagsiz.length ? ['Donöre bağlanmamış ' + bagsiz.length + ' ödeme satırı sayılmadı (' + fmt(sum(bagsiz, tut), 'tl') + ').'] : [];
+    var not = 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt. Ödeme: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ' +
+      've yemek kartı yüklemeleri; dönem ödeme tarihine göre. Ulaşıma akaryakıt ve otopark da katılır. Diğer: DLİ olmayan bağışçılar.';
+    return { landscape: true, info: info, blocks: B, ayrinti: { ad: 'Bağışçı listesi ve ödeme satırları', n: DD.length + dli.length },
+      ozet: fmt(top, 'tl') + ' · ' + DD.length + ' DLİ bağışçısı · bağışçı başına ' + fmt(div(top, DD.length), 'tl') + ' · bütün ödemelerdeki payı ' + fmt(div(top, topAll), 'pct'), not: not };
+  }
+
   /* ---------------- rapor modeli ---------------- */
   /** c: { state, D, pool, hrows, yrows, today } · o: { tur, from, to, ayrinti, filtre } */
   RP.build = function (c, o) {
@@ -877,7 +989,7 @@
     o.tumu = o.from == null || o.to == null;
     var period = RP.donemAd(o.from, o.to);
     if (o.tumu) { var k = kapsam(c); o.from = k.from; o.to = k.to; }
-    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu }[o.tur] || donorRaporu;
+    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu, dli: dliRaporu }[o.tur] || donorRaporu;
     var m = fn(c, o);
     m.tur = o.tur; m.title = BASLIK[o.tur] || 'Rapor'; m.period = period;
     m.info = (o.tumu ? [] : [DT.fmt(o.from) + ' – ' + DT.fmt(o.to)]).concat(m.info || []);

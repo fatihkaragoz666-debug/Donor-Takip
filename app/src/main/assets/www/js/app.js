@@ -13,8 +13,8 @@
     calY: null, calM: null, calSel: null, calP: '',
     progDate: null, giDate: null, giHz: 'buay', giBas: null, giBit: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
-    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true }, adHz: 'buyil', adBas: null, adBit: null,
-    siHz: 'buay', siBas: null, siBit: null,
+    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true, dli: true }, adHz: 'buyil', adBas: null, adBit: null,
+    siHz: 'buay', siBas: null, siBit: null, dlHz: 'buyil', dlBas: null, dlBit: null,
     scroll: {}
   };
 
@@ -157,6 +157,7 @@
       ['/dashboard', 'Dashboard', 'Donör ve görev istatistikleri, grafikler'], ['/dash/isyuku', 'İş Yükü', 'Personel iş yükü'],
       ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/asidis', 'Şehir Dışı Aşı', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip; PDF ve Excel'],
       ['/dash/sonizlem', 'Son İzlem', 'Görüşme, sonuç paylaşımı, evrak arşivi: oranlar, bekleyenler; PDF ve Excel'],
+      ['/dash/dli', 'DLİ Ödemeleri', 'DLİ bağışçılarına ödemeler: tür, bağışçı, diğer bağışçılarla karşılaştırma; PDF ve Excel'],
       ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
     gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi, istatistik', pages: [
       ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme, saat uyarıları'], ['/gunici/istatistik', 'İstatistik', 'Saate uyum, gecikmeler, süreler; PDF ve Excel']] },
@@ -226,6 +227,7 @@
       else if (p[0] === 'dash' && p[1] === 'tasima') out = scrTasimaIst();
       else if (p[0] === 'dash' && p[1] === 'asidis') out = scrAsiDis();
       else if (p[0] === 'dash' && p[1] === 'sonizlem') out = scrSonIzlemIst();
+      else if (p[0] === 'dash' && p[1] === 'dli') out = scrDliOdeme();
       else if (p[0] === 'dash' && p[1] === 'raporlar') out = scrRaporlar();
       else if (p[0] === 'harcama' && p[1] === 'kayitlar') out = scrHrKayit();
       else if (p[0] === 'harcama' && p[1] === 'donorler') out = scrHrDonor();
@@ -1634,6 +1636,59 @@
     if (m) html += (m.info.length > 1 ? '<div class="note" style="margin:-2px 6px 8px">' + m.info.slice(1).map(h).join('<br>') + '</div>' : '') + rpPreview(m);
     return { title: 'Son İzlem', html: html + '</div>' };
   }
+  // ---- DLİ ödemeleri (DASHBOARD): DLİ bağışçılarına harcama ve yemek kartı ödemeleri, ödeme tarihine göre dönem ----
+  function dlDonem() {
+    if (ui.dlHz === 'ozel') {
+      var a = ui.dlBas != null ? ui.dlBas : today, b = ui.dlBit != null ? ui.dlBit : a;
+      return a <= b ? { from: a, to: b } : { from: b, to: a };
+    }
+    return RP.hazir(ui.dlHz, today);
+  }
+  function dlModel() {
+    var r = dlDonem();
+    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today }, { tur: 'dli', from: r.from, to: r.to, ayrinti: !!ui.rpAyr.dli, filtre: {} });
+  }
+  // Dashboard ve Harcama Dashboard’daki DLİ kartları için kısa özet (yıl boşsa bütün yıllar)
+  function dliOdemeOzet(Y) {
+    var t = 0, hepsi = 0, ids = {}, f = function (q) {
+      if (q.r.tarih == null || (Y && DT.year(q.r.tarih) !== Y)) return;
+      hepsi += q.tutar;
+      if (q.x && q.x.dli) { t += q.tutar; ids[q.x.d.id] = 1; }
+    };
+    hrows.forEach(f); yrows.forEach(f);
+    var n = Object.keys(ids).length;
+    return { t: t, n: n, ort: n ? t / n : null, pay: hepsi ? t / hepsi : null };
+  }
+  function dliKart(Y) {
+    var o = dliOdemeOzet(Y);
+    return tbl(['Ödeme' + (Y ? ' · ' + Y : ' · tüm yıllar'), ''], [['DLİ bağışçılarına ödeme', tl(o.t)], ['Ödeme yapılan DLİ bağışçısı', o.n], ['Bağışçı başına', o.ort == null ? '–' : tl(o.ort)],
+      ['Bütün bağışçı ödemeleri içinde', pct(o.pay)]]) +
+      '<button class="btn block" data-act="goto" data-h="/dash/dli" style="margin-top:10px">' + I.tl + 'DLİ ödeme istatistiği</button>';
+  }
+  function scrDliOdeme() {
+    var r = dlDonem(), m = null, err = null;
+    try { m = dlModel(); } catch (e) { console.error(e); err = e; }
+    var dn = D.filter(function (x) { return x.dli; }).length;
+    var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/dli') +
+      '<div class="card pad" style="margin-top:4px"><div class="chips">' + RP.HAZIR.map(function (z) {
+        return '<button class="chip' + (ui.dlHz === z[0] ? ' on' : '') + '" data-act="dlHz" data-v="' + z[0] + '">' + h(z[1]) + '</button>';
+      }).join('') + '</div>' +
+      (ui.dlHz === 'tumu' ? '<div class="small muted" style="margin-top:10px">Bütün ödemeler.</div>' :
+        '<div class="grid2" style="margin-top:10px"><div class="field" style="margin:0"><label>Başlangıç</label><input class="inp" type="date" data-ui="dlBas" data-type="date" value="' + DT.iso(r.from) + '"></div>' +
+        '<div class="field" style="margin:0"><label>Bitiş</label><input class="inp" type="date" data-ui="dlBit" data-type="date" value="' + DT.iso(r.to) + '"></div></div>') +
+      '<div class="rpdonem"><b>' + h(m ? m.period : RP.donemAd(r.from, r.to)) + '</b> · ödeme tarihine göre</div></div>' +
+      '<div class="small muted" style="margin:0 4px 10px">' + dn + ' DLİ kaydı (AÇIKLAMA’da DLİ yazan). Ödemeler MALİ İŞLER’deki harcama satırları ve yemek kartı yüklemeleridir.' +
+      (hrows.length || yrows.length ? '' : ' <b>Henüz harcama ya da yemek kartı kaydı yok.</b>') + '</div>';
+    if (m && m.ayrinti && m.ayrinti.n) {
+      html += '<label class="opt rpayr"><input type="checkbox" data-act-change="dlAyr"' + (ui.rpAyr.dli ? ' checked' : '') + '><span>' + h(m.ayrinti.ad) + ' PDF’te de olsun<div class="s">' +
+        num(m.ayrinti.n) + ' satır. Excel’de her zaman vardır.</div></span></label>';
+    }
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="dlRapor" data-v="pdf"' + (m ? '' : ' disabled') + '>' + I.doc + 'PDF oluştur</button>' +
+      '<button class="btn xls" data-act="dlRapor" data-v="xlsx"' + (m ? '' : ' disabled') + '>' + I.down + 'Excel oluştur</button></div>';
+    if (err) html += '<div class="card pad"><b>İstatistik hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    if (m) html += (m.info.length > 1 ? '<div class="note" style="margin:-2px 6px 8px">' + m.info.slice(1).map(h).join('<br>') + '</div>' : '') + rpPreview(m);
+    return { title: 'DLİ Ödemeleri', html: html + '</div>' };
+  }
   function yearsInData() {
     var ys = {};
     state.donors.forEach(function (d) { if (d.top != null) ys[DT.year(d.top)] = 1; if (d.sk != null) ys[DT.year(d.sk)] = 1; });
@@ -1727,7 +1782,8 @@
     html += card('Önümüzdeki 4 hafta · personel planı', tbl(['Personel'].concat(R.dortHafta.map(function (w) { return DT.fmtShort(w.bas); })).concat(['Toplam']), R.persHafta.map(function (r) { return [r.ad].concat(r.weeks).concat([r.toplam]); })));
     var dl = R.dli;
     html += card('DLİ', tbl(['', 'Donör', 'Pay'], [['DLİ kaydı', dl.kayit, pct(dl.kayitPay)], ['Toplama gerçekleşen', dl.ger, pct(dl.gerPay)], ['Planlanan toplama', dl.plan, pct(dl.planPay)], ['Süreç durdu', dl.durdu, pct(dl.durduPay)]]) +
-      '<div class="hr"></div>' + tbl(['Hastane', 'DLİ kaydı', 'Toplama gerç.'], dl.hastane.map(function (r) { return [r.ad, r.kayit, r.ger]; })), 'AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıtlar.');
+      '<div class="hr"></div>' + tbl(['Hastane', 'DLİ kaydı', 'Toplama gerç.'], dl.hastane.map(function (r) { return [r.ad, r.kayit, r.ger]; })) +
+      '<div class="hr"></div>' + dliKart(Y || null), 'AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıtlar. Ödeme: MALİ İŞLER’deki harcama ve yemek kartı, ödeme yılına göre.');
     html += '</div>';
     return { title: 'Dashboard', html: html };
   }
@@ -1888,6 +1944,10 @@
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) dört sayfa var: Harcama Dashboard, Harcama Kayıtları, Donör Harcama ve Yemek Kartı. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
+    ['DLİ ödemeleri', 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ yazan kayıt. DASHBOARD › DLİ Ödemeleri bu bağışçılara yapılan ödemeleri gösterir: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ve yemek kartı yüklemeleri; dönem ödeme tarihine göre (varsayılan bu yıl). ' +
+      'Göstergeler: toplam ödeme, ödeme yapılan DLİ bağışçısı, bağışçı başına ortalama, bütün bağışçı ödemeleri içindeki payı, ulaşım, konaklama, yemek ve yemek kartı, diğer bağışçılarda bağışçı başına ortalama. ' +
+      'Tablolar: ödeme türü ve harcama kalemi, aylara göre, DLİ ve diğer bağışçılar karşılaştırması, hastane ve ikamet, bağışçı listesi (aynı hasta kodlu ilk bağıştaki ödemeyle) ve ödeme satırları; PDF ve Excel (Raporlar’da da var). ' +
+      'Donöre bağlanmamış harcama satırları sayılmaz. Dashboard’daki ve Harcama Dashboard’daki DLİ kartında seçilen yılın kısa özeti vardır.'],
     ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca tablo uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Sabah gönderilen tablo varsayılan olarak sade tablodur: Ana Sayfa’da yalnız PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (bütün takip sayfaları) ve DONÖR KAYIT VE ARŞİV (Donör Kayıt, Donör Raporu) düğmeleri vardır; görünen sayfaların kullanmadığı hesaplar ve boş satırlar atılır, öteki sayfalar gizlenir; böylece tablo tam tablonun beşte biri kadardır ve hızlı açılır. Sade tabloda donör listesinin altında yeni donör için yalnız birkaç düzine satırlık hesap yeri vardır; asıl kayıt uygulamadan yapılır. İlk sade gönderimde tablo bir kez hazırlanır (biraz sürer). Bütün sayfaları içeren tam tablo (Excel tablonuzun aynısı) “Şimdi gönder › Tam tablo” ile istediğiniz an gelir; sabah da tam tablo istenirse “Sabah gönderilen tablo”dan seçilir. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an (sade ya da tam), Donör Raporu sayfasından da (tam) gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
     ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
@@ -2242,6 +2302,7 @@
       html += card('Süreç durumu', tbl(['Durum', 'Donör', 'Pay', 'Harcama'], R.durum.map(function (d) { return [d.ad, d.n, pct(d.pay), tl(d.tutar)]; }),
         ['Toplam', R.toplamDonor, pct(1), tl(R.durum.reduce(function (a, d) { return a + d.tutar; }, 0))]));
       html += card('Yöntem ve hastane', tbl(['Yöntem / hastane', 'Donör', 'Toplama', 'Başarı', 'Harcama'], R.yontem.concat(R.hastane).map(function (r) { return [r.ad, r.n, r.top, pct(r.basari), tl(r.tutar)]; })));
+      html += card('DLİ bağışçıları', dliKart(Y), 'AÇIKLAMA’sında DLİ yazan kayıtlar; harcama ve yemek kartı birlikte.');
     } else if (tab === 'ulasim') {
       html += card('Ulaşım türü ve harcama dağılımı', ulTbl(R.ulasim), 'Şahsi araç = akaryakıt + otopark giderleri.');
       html += card(Y + ' harcama türleri', tbl(['Tür', 'Kategori', P + ' tutar', P + ' adet', Y + ' tutar', Y + ' adet', P + ' Oca–' + ay, 'Değişim'], R.turler.map(function (t) {
@@ -4370,6 +4431,8 @@
     izAyar: function () { izAyarSheet(); },
     siHz: function (el) { ui.siHz = el.dataset.v; var r = RP.hazir(ui.siHz, today); ui.siBas = r.from; ui.siBit = r.to; render(true); },
     siRapor: function (el) { rpUret(el.dataset.v, siModel); },
+    dlHz: function (el) { ui.dlHz = el.dataset.v; var r = RP.hazir(ui.dlHz, today); ui.dlBas = r.from; ui.dlBit = r.to; render(true); },
+    dlRapor: function (el) { rpUret(el.dataset.v, dlModel); },
     mailProg: function () {
       var p = DT.parts(ui.progDate);
       emailText(('0' + p.d).slice(-2) + '.' + ('0' + p.m).slice(-2) + '.' + p.y + ' Çalışma Programı', DT.program(state, D, pool, ui.progDate).text);
@@ -4559,6 +4622,7 @@
       ui[el.dataset.ui] = v;
       if (el.dataset.ui === 'rpBas' || el.dataset.ui === 'rpBit') { var r0 = rpDonem(); if (ui.rpHz !== 'ozel') { ui.rpBas = el.dataset.ui === 'rpBas' ? v : r0.from; ui.rpBit = el.dataset.ui === 'rpBit' ? v : r0.to; } ui.rpHz = 'ozel'; }
       if (el.dataset.ui === 'adBas' || el.dataset.ui === 'adBit') { var a0 = RP.hazir(ui.adHz, today); if (ui.adHz !== 'ozel') { ui.adBas = el.dataset.ui === 'adBas' ? v : a0.from; ui.adBit = el.dataset.ui === 'adBit' ? v : a0.to; } ui.adHz = 'ozel'; }
+      if (el.dataset.ui === 'dlBas' || el.dataset.ui === 'dlBit') { var l0 = RP.hazir(ui.dlHz, today); if (ui.dlHz !== 'ozel') { ui.dlBas = el.dataset.ui === 'dlBas' ? v : l0.from; ui.dlBit = el.dataset.ui === 'dlBit' ? v : l0.to; } ui.dlHz = 'ozel'; }
       if (el.dataset.ui === 'siBas' || el.dataset.ui === 'siBit') { var s0 = RP.hazir(ui.siHz, today); if (ui.siHz !== 'ozel') { ui.siBas = el.dataset.ui === 'siBas' ? v : s0.from; ui.siBit = el.dataset.ui === 'siBit' ? v : s0.to; } ui.siHz = 'ozel'; }
       if (el.dataset.ui === 'giBas' || el.dataset.ui === 'giBit') { var g0 = RP.hazir(ui.giHz, today); if (ui.giHz !== 'ozel') { ui.giBas = el.dataset.ui === 'giBas' ? v : g0.from; ui.giBit = el.dataset.ui === 'giBit' ? v : g0.to; } ui.giHz = 'ozel'; }
       render(true);
@@ -4572,6 +4636,8 @@
       ui.rpAyr.asidis = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'siAyr') {
       ui.rpAyr.sonizlem = el.checked; render(true);
+    } else if (el.dataset && el.dataset.actChange === 'dlAyr') {
+      ui.rpAyr.dli = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'adIsaret') {
       var adD = state.donors.filter(function (d) { return d.id === el.dataset.id; })[0];
       if (adD) { if (el.checked) adD.asiDis = true; else delete adD.asiDis; commit(); }
