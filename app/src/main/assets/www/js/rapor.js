@@ -16,11 +16,12 @@
     ['ozet', 'Dashboard özeti', 'Dönemin sayıları ve grafikleri tek raporda: yöneticiye sunum için'],
     ['yemek', 'Yemek kartı raporu', 'Yemek kartı yüklemeleri: sağlık kontrolü, aşı + toplama, toplama süreci ve donör bazında'],
     ['mesai', 'Personel mesai raporu', 'Fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin ve görevlendirme; personel bazında ve gün gün'],
-    ['gunici', 'Gün içi takip raporu', 'Aşı ve sağlık kontrolü saatine uyum, gecikmeler; toplama, sağlık kontrolü ve taşıma süreleri; personel, hastane ve donör bazında']
+    ['gunici', 'Gün içi takip raporu', 'Aşı ve sağlık kontrolü saatine uyum, gecikmeler; toplama, sağlık kontrolü ve taşıma süreleri; personel, hastane ve donör bazında'],
+    ['asidis', 'Şehir dışı aşı raporu', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; donör listesi']
   ];
   RP.ad = function (tur) { for (var i = 0; i < RP.TURLER.length; i++) if (RP.TURLER[i][0] === tur) return RP.TURLER[i][1]; return 'Rapor'; };
-  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu' };
-  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu' };
+  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Dashboard Özeti', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu' };
+  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Dashboard_Ozeti', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu' };
 
   /* ---------------- biçimler ---------------- */
   var nf = function (v, d) { return (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -671,6 +672,82 @@
       ozet: A.yap + ' aşı dozu (' + fmt(A.zamOran, 'pct') + ' zamanında) · ' + SK.yap + ' sağlık kontrolü · ' + TP.sureN + ' toplama · ' + TS.teslim + ' taşıma', not: not };
   }
 
+  /* ================= 8 · ŞEHİR DIŞINDA AŞI ================= */
+  // Dönem: aşı başlangıç tarihi. Şehir dışı: donör formunda Aşı yeri › Şehir dışında seçilen donörler ve seçilen dozlar.
+  var AD_RENK = '#B3261E';
+  function asiDisRaporu(c, o) {
+    var B = [], IT = c.state.isTakip || {}, today = c.today;
+    // dönemde aşıya başlayan, süreci durmayan, aşısı olan (periferik) donörler
+    var asili = c.D.filter(function (x) {
+      return x.asi != null && !x.kem && x.asiGun > 0 && !x.stopped && (S(x.d.hk) + S(x.d.ad)).length > 0 && x.asi >= o.from && x.asi <= o.to;
+    });
+    var ankDis = asili.filter(function (x) { return x.ankara !== 1; });
+    var R = asili.filter(function (x) { return x.asiDisVar; }).map(function (x) {
+      var dz = DT.asiDozlari(x), dis = dz.filter(function (z) { return DT.asiDisMi(x, z.slot); });
+      var gecmis = dis.filter(function (z) { return z.date <= today; });
+      var teyit = gecmis.filter(function (z) { var r = IT[DT.giKey(x.d.id, z.slot, z.date)]; return r && r.a != null; }).length;
+      var gunler = {}, kisi = [];
+      dis.forEach(function (z) { gunler[z.date] = 1; var p = xtrim(x.pers[z.slot]) || 'Atanmamış'; if (kisi.indexOf(p) < 0) kisi.push(p); });
+      return { x: x, dis: dis.length, ank: dz.length - dis.length, gun: Object.keys(gunler).length, gecmis: gecmis.length, teyit: teyit,
+        takip: kisi.join(' / ') || '–', il: x.il || 'Belirtilmemiş' };
+    }).sort(function (a, b) { return a.x.asi - b.x.asi || S(a.x.d.ad).localeCompare(S(b.x.d.ad), 'tr'); });
+    var top = function (k) { return R.reduce(function (t, r) { return t + r[k]; }, 0); };
+    var disN = top('dis'), ankN = top('ank'), gunN = top('gun'), gecN = top('gecmis'), teyN = top('teyit');
+    var disAD = R.filter(function (r) { return r.x.ankara !== 1; }).length, iller = {};
+    R.forEach(function (r) { iller[r.il] = 1; });
+    var ilSay = Object.keys(iller).length;
+    B.push({ type: 'kpis', per: 4, items: [
+      { v: R.length, f: 'int', l: 'Şehir dışında aşılanan donör', c: AD_RENK }, { v: div(R.length, asili.length), f: 'pct', l: 'Aşı yapılan donörler içinde', c: '#5B3A8C' },
+      { v: div(disAD, ankDis.length), f: 'pct', l: 'Ankara dışından gelenler içinde', c: '#2F6FB0' }, { v: ilSay, f: 'int', l: 'İl', c: '#0E7C86' },
+      { v: disN, f: 'int', l: 'Şehir dışında yapılan doz', c: AD_RENK }, { v: ankN, f: 'int', l: 'Bu donörlerin Ankara’daki dozu', c: NAVY },
+      { v: gunN, f: 'int', l: 'Şehir dışında geçen aşı günü', c: '#D99A2B' }, { v: div(teyN, gecN), f: 'pct', l: 'Teyit edilen doz (gün içi)', c: '#15803d' }] });
+    if (!R.length) B.push(NOTE('Bu dönemde şehir dışında aşılanan donör yok. Donör formunda Aşı yeri › “Şehir dışında” seçilen donörler burada sayılır; geçmiş donörler de işaretlenebilir.'));
+    // dönemlere göre (aşı başlangıcı)
+    var dl = dilimler(o.from, o.to);
+    if (dl.length > 1 && dl.length <= 24) {
+      var dd = dl.map(function (d) {
+        var s2 = R.filter(function (r) { return icinde(r.x.asi, d); });
+        return { d: d, a: asili.filter(function (x) { return icinde(x.asi, d); }).length, s: s2.length, doz: s2.reduce(function (t, r) { return t + r.dis; }, 0) };
+      });
+      B.push({ type: 'bars', title: dl.baslik + ' · aşı başlangıcı', labels: dd.map(function (a) { return a.d.ad; }), f: 'int', xlsx: false, series: [
+        { name: 'Aşı yapılan donör', color: '#8a8f98', values: dd.map(function (a) { return a.a; }) }, { name: 'Şehir dışında', color: AD_RENK, values: dd.map(function (a) { return a.s; }) }] });
+      B.push(T({ title: dl.baslik, cols: [col(dl.sutun), col('Aşı yapılan donör', 'int'), col('Şehir dışında', 'intz'), col('Pay', 'pct'), col('Şehir dışı doz', 'intz')],
+        rows: dd.map(function (a) { return [a.d.uzun, a.a, a.s, div(a.s, a.a), a.doz]; }), tot: ['Toplam', asili.length, R.length, div(R.length, asili.length), disN] }));
+    }
+    var grup = function (keyFn) {
+      var m = {}, order = [];
+      R.forEach(function (r) {
+        var k = keyFn(r);
+        if (!m[k]) { m[k] = { ad: k, n: 0, dis: 0, ank: 0, gun: 0, gecmis: 0, teyit: 0 }; order.push(k); }
+        var g = m[k]; g.n++; g.dis += r.dis; g.ank += r.ank; g.gun += r.gun; g.gecmis += r.gecmis; g.teyit += r.teyit;
+      });
+      return order.map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || b.dis - a.dis || S(a.ad).localeCompare(S(b.ad), 'tr'); });
+    };
+    var cols = function (bas) { return [col(bas), col('Donör', 'int'), col('Şehir dışı doz', 'int'), col('Ankara’da doz', 'intz'), col('Şehir dışı gün', 'int'), col('Teyit edilen', 'intz'), col('Teyit %', 'pct')]; };
+    var row = function (g) { return [g.ad, g.n, g.dis, g.ank, g.gun, g.teyit, div(g.teyit, g.gecmis)]; };
+    var tot = row({ ad: 'Toplam', n: R.length, dis: disN, ank: ankN, gun: gunN, teyit: teyN, gecmis: gecN });
+    if (R.length) {
+      B.push(H('İl ve hastane', R.length + ' donör · ' + ilSay + ' il'));
+      B.push(T({ title: 'İle göre (ikamet)', cols: cols('İl'), rows: grup(function (r) { return r.il; }).map(row), tot: tot }));
+      B.push(T({ title: 'Toplama hastanesine göre', cols: cols('Hastane'), rows: grup(function (r) { return S(r.x.d.hastane) || 'Belirtilmemiş'; }).map(row), tot: tot,
+        note: 'Sabah-akşam aşı yapılan hastanelerde (Bilkent, Etlik) toplamadan önceki akşamın aşısı ve toplama günü aşısı Ankara’da yapılır.' }));
+      B.push(H('Aşı takip', 'sağlık kontrolüne bakan personel'));
+      B.push(T({ title: 'Takip personeline göre', cols: cols('Personel'), rows: grup(function (r) { return r.takip; }).map(row), tot: tot,
+        note: 'Teyit: Gün İçi Takip’te “Yapıldı” işaretlenen şehir dışı dozlar; bugünden sonraki dozlar teyit oranına katılmaz.' }));
+    }
+    // donör listesi (Excel’de ayrı sayfa; PDF’te isteğe bağlı)
+    B.push(Object.assign(H('Donörler', R.length + ' donör'), { pdf: o.ayrinti, xlsx: false }));
+    B.push(T({ sheet: 'Donörler', cols: [col('Hasta kodu'), col('Donör'), col('İl'), col('Hastane'), col('Aşı başlangıcı', 'date', { a: 'c' }), col('Toplama', 'date', { a: 'c' }),
+      col('Şehir dışındaki dozlar'), col('Şehir dışı doz', 'int'), col('Ankara’da doz', 'intz'), col('Takip personeli'), col('Teyit'), col('Durum')], xw: [12, 22, 14, 20, 12, 11, 34, 10, 10, 18, 8, 22],
+      rows: R.map(function (r) { var x = r.x, d = x.d; return [S(d.hk), S(d.ad), r.il, S(d.hastane), x.asi, d.top, DT.asiDisYazi(x), r.dis, r.ank, r.takip, r.gecmis ? r.teyit + '/' + r.gecmis : '–', x.durum]; }),
+      pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde şehir dışında aşılanan donör yok' }));
+    var not = 'Dönem: aşı başlangıç tarihine göre. Şehir dışı: donör formunda Aşı yeri › Şehir dışında seçilen donörler ve seçilen dozlar. ' +
+      'Ankara’da doz: bu donörlerin Ankara’da yapılan dozları (Bilkent ve Etlik’te toplamadan önceki akşam, toplama günü). Şehir dışı gün: şehir dışında doz yapılan gün. ' +
+      'Aşı yapılan donör: dönemde aşıya başlayan, süreci durmayan (iptal, erteleme, red, vazgeçme) periferik donörler; Ankara dışından gelen: ikameti Ankara dışında olanlar.';
+    return { landscape: true, info: [], blocks: B, ayrinti: { ad: 'Donör listesi', n: R.length },
+      ozet: R.length + ' donör şehir dışında aşılandı' + (asili.length ? ' (' + fmt(div(R.length, asili.length), 'pct') + ')' : '') + ' · ' + disN + ' doz · ' + ilSay + ' il', not: not };
+  }
+
   /* ---------------- rapor modeli ---------------- */
   /** c: { state, D, pool, hrows, yrows, today } · o: { tur, from, to, ayrinti, filtre } */
   RP.build = function (c, o) {
@@ -678,7 +755,7 @@
     o.tumu = o.from == null || o.to == null;
     var period = RP.donemAd(o.from, o.to);
     if (o.tumu) { var k = kapsam(c); o.from = k.from; o.to = k.to; }
-    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu }[o.tur] || donorRaporu;
+    var fn = { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu }[o.tur] || donorRaporu;
     var m = fn(c, o);
     m.tur = o.tur; m.title = BASLIK[o.tur] || 'Rapor'; m.period = period;
     m.info = (o.tumu ? [] : [DT.fmt(o.from) + ' – ' + DT.fmt(o.to)]).concat(m.info || []);

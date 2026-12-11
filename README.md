@@ -42,6 +42,8 @@ Her yeni yüklemede sürüm numarası artar ve yeni APK eskisinin üzerine kurul
 | `DT_IMZA_SIFRESI` | Anahtarın şifresi |
 
 İki değer 10 Aralık 2026'da depoya eklendi.
+Excel şablonu telefonun belleğindedir (yedeğe girmez): yedek yüklenince ya da uygulama yeniden kurulunca bellekte şablon
+yoksa ayarlardaki şablon bilgisi silinir, “Excel şablonunu seç” görünür.
 Derleme bu değerleri geçici bir dosyaya açar, APK'yı imzalar ve yayınlamadan önce imzanın doğru anahtardan geldiğini
 parmak iziyle denetler (`apk.yml` › İmzayı doğrula). Değerler eksik ya da hatalıysa derleme açık bir hata mesajıyla durur,
 yanlış imzalı APK yayınlanmaz. Anahtarın yedeğini depo dışında güvenli bir yerde saklayın: kaybolursa yeni sürümler eskisinin
@@ -160,6 +162,12 @@ Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör form
 - İkinci telefon “AŞI TAKİP” satırını o donörün o günkü aşı dozlarıyla eşleştirir (akşam satırı ayrıca yoksa akşamı da) ve
   donörü orada da şehir dışı işaretlemeyi önerir; Geri al işareti de kaldırır.
 - Excel’e giden Haftalık Program seçim listesine bu dozların kişisi yazılır. `tests/asidis.js` sınar.
+- **İstatistik:** DASHBOARD › Şehir Dışı Aşı (ve Raporlar › Şehir dışı aşı raporu; `asiDisRaporu`). Dönem aşı başlangıcına
+  göredir. Göstergeler: şehir dışında aşılanan donör, aşı yapılan donörler ve Ankara dışından gelenler içindeki payı, il,
+  şehir dışı / Ankara’daki doz, şehir dışı gün, teyit oranı (gün içi “Yapıldı”; gelecek dozlar hariç). Tablolar: dönemlere,
+  ile, toplama hastanesine, takip personeline göre; donör listesi (Excel’de ayrı sayfa). Süreci duran donörler sayılmaz.
+  “Şehir dışında aşılananları işaretle” listesi, dönemde aşıya başlayan Ankara dışı donörleri tek dokunuşla işaretler
+  (geçmiş donörler için).
 
 ## Gelen programı al (ikinci telefon)
 

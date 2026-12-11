@@ -266,6 +266,20 @@
   // Takvim, listeler ve planlarda görünen görev: akşam aşısı sabahla birleşir, ayrılan akşam ayrıca görünür
   DT.gorunur = function (x, t) { return t.slot < 9 || DT.asiAyri(x, t.slot); };
   DT.asiDisMi = function (x, slot) { return !!(x && x.asiDis && x.asiDis[slot]); };
+  // Şehir dışındaki dozların kısa yazısı: “1.–3. gün sabah ve akşam, 4. gün sabah”, tek dozda “1.–4. gün”
+  DT.asiDisYazi = function (x) {
+    var a = x.asiDis || {}, parca = [], gr = null;
+    for (var n = 1; n <= x.asiGun; n++) {
+      var sb = !!a[1 + n], ak = !!(x.sabahAksam && a[8 + n]);
+      var k = sb && ak ? 'sabah ve akşam' : sb ? (x.sabahAksam ? 'sabah' : '') : ak ? 'akşam' : null;
+      if (k == null) { gr = null; continue; }
+      if (gr && gr.k === k && gr.son === n - 1) gr.son = n;
+      else { gr = { bas: n, son: n, k: k }; parca.push(gr); }
+    }
+    var out = parca.map(function (g) { return (g.bas === g.son ? g.bas + '. gün' : g.bas + '.–' + g.son + '. gün') + (g.k ? ' ' + g.k : ''); });
+    if (a[13]) out.push('toplama günü');
+    return out.length ? out.join(', ') : 'doz seçilmedi';
+  };
 
   DT.resolvePersonnel = function (state, D) {
     var ov = state.overrides || {};

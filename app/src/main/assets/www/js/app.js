@@ -13,7 +13,7 @@
     calY: null, calM: null, calSel: null, calP: '',
     progDate: null, giDate: null, giHz: 'buay', giBas: null, giBit: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
-    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false },
+    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true }, adHz: 'buyil', adBas: null, adBit: null,
     scroll: {}
   };
 
@@ -153,7 +153,8 @@
       ['/ayarlar/listeler', 'Listeler', 'Personel, hastane ve açılır listeler']] },
     dashboard: { ad: 'DASHBOARD', renk: '#5B3A8C', acik: '#ECE5F5', alt: 'İstatistikler ve grafikler', pages: [
       ['/dashboard', 'Dashboard', 'Donör ve görev istatistikleri, grafikler'], ['/dash/isyuku', 'İş Yükü', 'Personel iş yükü'],
-      ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
+      ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/asidis', 'Şehir Dışı Aşı', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip; PDF ve Excel'],
+      ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
     gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi, istatistik', pages: [
       ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme, saat uyarıları'], ['/gunici/istatistik', 'İstatistik', 'Saate uyum, gecikmeler, süreler; PDF ve Excel']] },
     eslesme: { ad: 'EŞLEŞME', renk: '#0E7C86', acik: '#DDF1F2', alt: 'Kök hücre eşleşme takibi', pages: [] },
@@ -220,6 +221,7 @@
       else if (p[0] === 'arsiv' && p[1] === 'tasima') out = scrTasimaKayit();
       else if (p[0] === 'dash' && p[1] === 'isyuku') out = scrIsYuku();
       else if (p[0] === 'dash' && p[1] === 'tasima') out = scrTasimaIst();
+      else if (p[0] === 'dash' && p[1] === 'asidis') out = scrAsiDis();
       else if (p[0] === 'dash' && p[1] === 'raporlar') out = scrRaporlar();
       else if (p[0] === 'harcama' && p[1] === 'kayitlar') out = scrHrKayit();
       else if (p[0] === 'harcama' && p[1] === 'donorler') out = scrHrDonor();
@@ -278,20 +280,7 @@
     return 'p-pri';
   }
   function kindName(k) { return { sk: 'Sağlık kontrolü', asi: 'Aşı', top: 'Toplama', tas: 'Ürün taşıma', yat: 'Hastane yatış' }[k]; }
-  // Şehir dışında aşı: seçili dozların kısa yazısı (“1.–3. gün sabah ve akşam, 4. gün sabah”)
-  function asiDisYazi(x) {
-    var a = x.asiDis || {}, parca = [], gr = null;
-    for (var n = 1; n <= x.asiGun; n++) {
-      var sb = !!a[1 + n], ak = !!(x.sabahAksam && a[8 + n]);
-      var k = sb && ak ? 'sabah ve akşam' : sb ? (x.sabahAksam ? 'sabah' : '') : ak ? 'akşam' : null;
-      if (k == null) { gr = null; continue; }
-      if (gr && gr.k === k && gr.son === n - 1) gr.son = n;
-      else { gr = { bas: n, son: n, k: k }; parca.push(gr); }
-    }
-    var out = parca.map(function (g) { return (g.bas === g.son ? g.bas + '. gün' : g.bas + '.–' + g.son + '. gün') + (g.k ? ' ' + g.k : ''); });
-    if (a[13]) out.push('toplama günü');
-    return out.length ? out.join(', ') : 'doz seçilmedi';
-  }
+  function asiDisYazi(x) { return DT.asiDisYazi(x); }
   // Donör formunda şehir dışındaki dozlar (kutucuklar) ve açıklama
   function asiDisKutu(x, d) {
     if (!d.asiDis) return '';
@@ -634,6 +623,61 @@
     if (err) html += '<div class="card pad"><b>İstatistik hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
     if (m) html += (m.info.length > 1 ? '<div class="note" style="margin:-2px 6px 8px">' + m.info.slice(1).map(h).join('<br>') + '</div>' : '') + rpPreview(m);
     return { title: 'Gün İçi İstatistik', html: html + '</div>' };
+  }
+  // ---- Şehir dışında aşı istatistiği (DASHBOARD): aşı başlangıcına göre dönem ----
+  function adDonem() {
+    if (ui.adHz === 'ozel') {
+      var a = ui.adBas != null ? ui.adBas : today, b = ui.adBit != null ? ui.adBit : a;
+      return a <= b ? { from: a, to: b } : { from: b, to: a };
+    }
+    return RP.hazir(ui.adHz, today);
+  }
+  function adModel() {
+    var r = adDonem();
+    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today }, { tur: 'asidis', from: r.from, to: r.to, ayrinti: !!ui.rpAyr.asidis, filtre: {} });
+  }
+  // işaretleme listesi: dönemde aşıya başlayan, süreci durmayan, Ankara dışında oturan donörler (yeniden eskiye)
+  function adAdaylar() {
+    var r = adDonem();
+    return D.filter(function (x) {
+      return x.asi != null && !x.kem && x.asiGun > 0 && !x.stopped && x.ankara !== 1 && (S(x.d.hk) + S(x.d.ad)).length > 0 &&
+        (r.from == null || (x.asi >= r.from && x.asi <= r.to));
+    }).sort(function (a, b) { return b.asi - a.asi || S(a.d.ad).localeCompare(S(b.d.ad), 'tr'); });
+  }
+  function scrAsiDis() {
+    var r = adDonem(), m = null, err = null;
+    try { m = adModel(); } catch (e) { console.error(e); err = e; }
+    var ad = adAdaylar(), isa = ad.filter(function (x) { return x.asiDisVar; }).length;
+    var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/asidis') +
+      '<div class="card pad" style="margin-top:4px"><div class="chips">' + RP.HAZIR.map(function (z) {
+        return '<button class="chip' + (ui.adHz === z[0] ? ' on' : '') + '" data-act="adHz" data-v="' + z[0] + '">' + h(z[1]) + '</button>';
+      }).join('') + '</div>' +
+      (ui.adHz === 'tumu' ? '<div class="small muted" style="margin-top:10px">Bütün donörler.</div>' :
+        '<div class="grid2" style="margin-top:10px"><div class="field" style="margin:0"><label>Başlangıç</label><input class="inp" type="date" data-ui="adBas" data-type="date" value="' + DT.iso(r.from) + '"></div>' +
+        '<div class="field" style="margin:0"><label>Bitiş</label><input class="inp" type="date" data-ui="adBit" data-type="date" value="' + DT.iso(r.to) + '"></div></div>') +
+      '<div class="rpdonem"><b>' + h(m ? m.period : RP.donemAd(r.from, r.to)) + '</b> · aşı başlangıcına göre</div></div>' +
+      '<button class="btn block" data-act="adIsaretAc" style="margin:0 0 10px">' + I.edit + 'Şehir dışında aşılananları işaretle</button>' +
+      '<div class="small muted" style="margin:-4px 4px 10px">Bu dönemde aşıya başlayan Ankara dışı ' + ad.length + ' donörden ' + isa + ' tanesi işaretli. Geçmiş donörleri buradan işaretleyebilirsiniz.</div>';
+    if (m && m.ayrinti) {
+      html += '<label class="opt rpayr"><input type="checkbox" data-act-change="adAyr"' + (ui.rpAyr.asidis ? ' checked' : '') + '><span>' + h(m.ayrinti.ad) + ' PDF’te de olsun<div class="s">' +
+        num(m.ayrinti.n) + ' satır. Excel’de her zaman vardır.</div></span></label>';
+    }
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="adRapor" data-v="pdf"' + (m ? '' : ' disabled') + '>' + I.doc + 'PDF oluştur</button>' +
+      '<button class="btn xls" data-act="adRapor" data-v="xlsx"' + (m ? '' : ' disabled') + '>' + I.down + 'Excel oluştur</button></div>';
+    if (err) html += '<div class="card pad"><b>İstatistik hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    if (m) html += (m.info.length > 1 ? '<div class="note" style="margin:-2px 6px 8px">' + m.info.slice(1).map(h).join('<br>') + '</div>' : '') + rpPreview(m);
+    return { title: 'Şehir Dışı Aşı', html: html + '</div>' };
+  }
+  // geçmiş donörleri işaretleme: kutucuk işaretlenince donör şehir dışı olur (varsayılan dozlar), kaldırılınca Ankara’da
+  function adIsaretSheet() {
+    var r = adDonem(), L = adAdaylar();
+    openSheet('<h3>Şehir dışında aşılananları işaretle</h3><div class="sub">' + h(RP.donemAd(r.from, r.to)) + ' · aşıya başlayan, Ankara dışında oturan ' + L.length + ' donör</div>' +
+      '<div class="small muted" style="margin:-4px 0 10px">İşaretlenen donörün aşı dozları şehir dışı sayılır (Bilkent ve Etlik’te toplamadan önceki akşam ve toplama günü Ankara’da). Dozları donör formunda değiştirebilirsiniz.</div>' +
+      (L.length ? '<div class="adlist">' + L.map(function (x) {
+        return '<label class="opt' + (x.asiDisVar ? ' on' : '') + '"><input type="checkbox" data-act-change="adIsaret" data-id="' + h(x.d.id) + '"' + (x.asiDisVar ? ' checked' : '') + '><span><b>' + h(x.d.ad) + '</b> · ' + h(x.il || 'il yok') +
+          '<div class="s">' + h([x.d.hk, x.d.hastane, 'aşı ' + DT.fmtShort(x.asi) + (x.asiGun > 1 ? '–' + DT.fmtShort(x.asi + x.asiGun - 1) : '')].filter(Boolean).join(' · ')) + '</div></span></label>';
+      }).join('') + '</div>' : '<div class="small muted" style="padding:8px 2px">Bu dönemde Ankara dışında oturan, aşıya başlayan donör yok.</div>') +
+      '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="closeSheet">Tamam</button></div>');
   }
   // Excel'den içe aktarınca donör kimlikleri değişir: işaretler ve donöre özel saatler yeni kayıtlara bağlanır
   function giRelink(it, eski, yeni, anahtar) {
@@ -1694,7 +1738,9 @@
       'Şehir dışındaki dozlar sağlık kontrolüne bakan personele gider: Çalışma Programı’nda onun altında günde tek satır “AŞI TAKİP” yazılır (yazı Ayarlar › Listeler’den değiştirilebilir); Ankara’da yapılan dozlar her zamanki gibi ilgilenen personelde. ' +
       'Takvim ve Haftalık Plan’da AŞI TAKİP görünür; aynı gün sabahı şehir dışında, akşamı Ankara’da olan dozlar ayrı satırdır. Personel düğmesinden başka kişi atanabilir. ' +
       'Gün İçi Takip’te şehir dışındaki doz saatsizdir: uyarı ve bildirim vermez, personel donörle görüşüp “Yapıldı” işaretler (teyit); istatistikte saate uyuma katılmaz, ayrıca sayılır. ' +
-      'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir.'],
+      'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir. ' +
+      'İstatistik: DASHBOARD › Şehir Dışı Aşı (aşı başlangıcına göre dönem; il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; PDF ve Excel; Raporlar’da da var). ' +
+      'Geçmiş donörleri oradaki “Şehir dışında aşılananları işaretle” listesinden tek dokunuşla işaretleyebilirsiniz.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış; kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
@@ -4085,7 +4131,8 @@
     // telefona özgü ayarlar (tablo şablonu, WhatsApp hatırlatması) korunur
     s.settings = s.settings || {};
     if (state.settings && state.settings.tablo && !s.settings.tablo) s.settings.tablo = state.settings.tablo;
-    if (state.settings && state.settings.sablon && !s.settings.sablon) s.settings.sablon = state.settings.sablon;
+    // Excel şablonu bu telefonun belleğindedir; yedekteki şablon bilgisi (başka telefon ya da eski kurulum) taşınmaz
+    if (state.settings && state.settings.sablon) s.settings.sablon = state.settings.sablon; else delete s.settings.sablon;
     // Excel'den içe aktarmada harcamalar korunur; donör kimlikleri yeni kayıtlara yeniden bağlanır
     if ((!s.harcama || !s.harcama.length) && state.harcama && state.harcama.length) {
       s.harcama = HR.relink(state.harcama, state.donors, s.donors || []);
@@ -4141,6 +4188,9 @@
     giPlan: function (el) { giPlanSheet(el.dataset.id); },
     giHz: function (el) { ui.giHz = el.dataset.v; var r = RP.hazir(ui.giHz, today); ui.giBas = r.from; ui.giBit = r.to; render(true); },
     giRapor: function (el) { rpUret(el.dataset.v, giModel); },
+    adHz: function (el) { ui.adHz = el.dataset.v; var r = RP.hazir(ui.adHz, today); ui.adBas = r.from; ui.adBit = r.to; render(true); },
+    adRapor: function (el) { rpUret(el.dataset.v, adModel); },
+    adIsaretAc: function () { adIsaretSheet(); },
     mailProg: function () {
       var p = DT.parts(ui.progDate);
       emailText(('0' + p.d).slice(-2) + '.' + ('0' + p.m).slice(-2) + '.' + p.y + ' Çalışma Programı', DT.program(state, D, pool, ui.progDate).text);
@@ -4329,6 +4379,7 @@
       if (el.dataset.type === 'date') { v = DT.fromIso(el.value); if (v == null) return; }
       ui[el.dataset.ui] = v;
       if (el.dataset.ui === 'rpBas' || el.dataset.ui === 'rpBit') { var r0 = rpDonem(); if (ui.rpHz !== 'ozel') { ui.rpBas = el.dataset.ui === 'rpBas' ? v : r0.from; ui.rpBit = el.dataset.ui === 'rpBit' ? v : r0.to; } ui.rpHz = 'ozel'; }
+      if (el.dataset.ui === 'adBas' || el.dataset.ui === 'adBit') { var a0 = RP.hazir(ui.adHz, today); if (ui.adHz !== 'ozel') { ui.adBas = el.dataset.ui === 'adBas' ? v : a0.from; ui.adBit = el.dataset.ui === 'adBit' ? v : a0.to; } ui.adHz = 'ozel'; }
       if (el.dataset.ui === 'giBas' || el.dataset.ui === 'giBit') { var g0 = RP.hazir(ui.giHz, today); if (ui.giHz !== 'ozel') { ui.giBas = el.dataset.ui === 'giBas' ? v : g0.from; ui.giBit = el.dataset.ui === 'giBit' ? v : g0.to; } ui.giHz = 'ozel'; }
       render(true);
     } else if (el.dataset && el.dataset.actChange === 'esBas') {
@@ -4337,6 +4388,12 @@
       ui.rpAyr[ui.rpTur] = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'giAyr') {
       ui.rpAyr.gunici = el.checked; render(true);
+    } else if (el.dataset && el.dataset.actChange === 'adAyr') {
+      ui.rpAyr.asidis = el.checked; render(true);
+    } else if (el.dataset && el.dataset.actChange === 'adIsaret') {
+      var adD = state.donors.filter(function (d) { return d.id === el.dataset.id; })[0];
+      if (adD) { if (el.checked) adD.asiDis = true; else delete adD.asiDis; commit(); }
+      var adL = el.closest('label'); if (adL) adL.classList.toggle('on', el.checked);
     } else if (el.dataset && el.dataset.actChange === 'esik') {
       var n = parseInt(el.value, 10); if (n > 0) { state.settings.esik = n; commit(); }
     }
@@ -4386,6 +4443,11 @@
 
   load(); recompute(); render();
   giBildirimGuncelle(true);
+  // uygulama yeniden kurulup yedek yüklendiyse Excel şablonu bellekte yoktur: ayarlarda “seçili” görünmesin
+  setTimeout(function () {
+    if (!state.settings || !state.settings.sablon) return;
+    IDB.get('sablon').then(function (t) { if (t && t.buf) return; delete state.settings.sablon; save(); render(true); }, function () { /* okunamadı */ });
+  }, 900);
   esYukle();
   setTimeout(syncReminder, 500);
 })();

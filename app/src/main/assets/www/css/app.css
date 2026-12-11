@@ -258,6 +258,11 @@ table.t tr.tot td { font-weight: 700; background: #fafbfc; }
 .opt:last-child { border-bottom: 0; }
 .opt input { flex: none; width: 20px; height: 20px; accent-color: var(--pri); }
 .opt .s { font-weight: 400; color: var(--ink-3); font-size: 13px; }
+/* şehir dışı aşı: geçmiş donörleri işaretleme listesi */
+.adlist { border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; }
+.adlist .opt { padding: 10px 4px; font-weight: 500; }
+.adlist .opt input { accent-color: var(--asi); }
+.adlist .opt.on b { color: var(--asi); }
 .popts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .popt { border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; font-weight: 600; font-size: 14.5px; background: #fff; min-height: 46px; display: flex; align-items: center; gap: 6px; }
 .popt input { display: none; }
