@@ -18,6 +18,7 @@ const { execFile, execFileSync, spawn } = require('child_process');
 
 const KOK = __dirname;
 const WWW = path.join(KOK, 'www');
+const ARAYUZ = path.join(KOK, 'arayuz');
 const HOST = 'donortakip';
 const ADRES = 'app://' + HOST + '/';
 const IKON = path.join(KOK, 'gorsel', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -144,7 +145,6 @@ function pencere(hemenGoster) {
   wc.setWindowOpenHandler(({ url }) => { if (!url.startsWith(ADRES)) disariAc(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => { if (!url.startsWith(ADRES)) { e.preventDefault(); disariAc(url); } });
   wc.on('dom-ready', () => {
-    try { wc.insertCSS(fs.readFileSync(path.join(KOK, 'masaustu.css'), 'utf8')); } catch (e) { hataKaydi(e); }
     if (ayar.zoom) wc.setZoomFactor(ayar.zoom);
   });
   // yalnızca başka bir sayfa yüklenirken beklet (# ile sayfa içi geçişlerde değil)
@@ -214,10 +214,23 @@ async function cevapHazirla(adres) {
     if (!paylasilan) return { durum: 404 };
     return { durum: 200, mime: paylasilan.mime, veri: await fs.promises.readFile(paylasilan.yol) };
   }
+  // bilgisayar arayüzü (sol menü, geniş ekran düzeni): masaustu/arayuz klasöründen
+  if (p.startsWith('/_masaustu/')) {
+    const a = path.normalize(path.join(ARAYUZ, p.slice('/_masaustu/'.length)));
+    if (!a.startsWith(ARAYUZ + path.sep)) return { durum: 403 };
+    return { durum: 200, mime: MIME[path.extname(a).toLowerCase()] || 'application/octet-stream', veri: await fs.promises.readFile(a) };
+  }
   if (p === '/' || p === '') p = '/index.html';
   const f = path.normalize(path.join(WWW, p));
   if (f !== WWW && !f.startsWith(WWW + path.sep)) return { durum: 403 };
-  return { durum: 200, mime: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', veri: await fs.promises.readFile(f) };
+  let veri = await fs.promises.readFile(f);
+  if (p === '/index.html') {
+    // telefon sayfasına yalnız bilgisayarda: arayüz CSS'i (app.css'ten sonra) ve betiği (app.js'ten sonra)
+    veri = Buffer.from(String(veri)
+      .replace('</head>', '<link rel="stylesheet" href="_masaustu/masaustu.css">\n</head>')
+      .replace('</body>', '<script src="_masaustu/arayuz.js"></script>\n</body>'));
+  }
+  return { durum: 200, mime: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', veri: veri };
 }
 function protokol() {
   const kaydet = (adres, durum, not) => { if (TEST) testKaydi.istek.push(adres + ' → ' + durum + (not ? ' ' + not : '')); };

@@ -4687,7 +4687,9 @@
     document.documentElement.style.setProperty('--sab', (bottom || 0) + 'px');
   };
   window.handleBack = function () { return closeSheet(); };
-  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); } };
+  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
+    // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
+    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I } };
 
   load(); recompute(); render();
   giBildirimGuncelle(true);

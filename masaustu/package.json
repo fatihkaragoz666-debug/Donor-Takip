@@ -37,7 +37,7 @@
       "preload.js",
       "ocr.js",
       "oztest.js",
-      "masaustu.css",
+      "arayuz/**/*",
       "package.json",
       "gorsel/**/*",
       "www/**/*",

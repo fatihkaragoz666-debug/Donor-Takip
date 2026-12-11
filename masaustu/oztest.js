@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'takip', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'dash/sonizlem', 'dash/dli', 'ayarlar'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'dash/sonizlem', 'dash/dli', 'ayarlar'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook']);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +41,12 @@ module.exports = async function oztest(ctx) {
     await yuklendi();
     await bekle(2500);
     await resim('ilk_acilis');
+    // deneme verisi (uydurma isimler): sayfalar dolu görünsün; geçici veri klasöründe kalır
+    await js('(function(){ var s = JSON.parse(JSON.stringify(DTApp.state())), t = DT.today(), ad = ["AHMET KAYA", "FATMA DEMİR", "MUSTAFA ÇELİK", "EMİNE ŞAHİN", "ALİ YILDIZ", "ZEHRA ÖZTÜRK"]; ' +
+      's.lists.personel = ["AYŞE", "MEHMET", "EMRE", "ZEYNEP"]; s.donors = ad.map(function (a, i) { return { id: "OZ" + i, dno: "T48" + (2300 + i), hk: "KK9" + (2100 + i) + "P", ad: a, tel: "0 53" + i + " 100 10 1" + i, ' +
+      'ikamet: i % 2 ? "MELİKGAZİ/KAYSERİ" : "ÇANKAYA/ANKARA", hastane: ["BİLKENT ERİŞKİN", "ONKOLOJİ", "ETLİK"][i % 3], yontem: "PERİFERİK", sk: t - 14 + i * 3, top: t - 4 + i * 3, bolge: "ANKARA HACETTEPE", ' +
+      'personel: s.lists.personel[i % 4], tasiyan: s.lists.personel[(i + 1) % 4], aciklama: "" }; }); DTApp.replaceState(s, ""); return s.donors.length; })()');
+    await bekle(800);
     const tani = await js('(async function(){ var o = { adres: location.href, koken: location.origin, goreli: new URL("css/app.css", location.href).href, betik: document.scripts.length, stil: document.styleSheets.length, ' +
       'kaynaklar: performance.getEntriesByType("resource").map(function(e){ return e.name + " " + (e.responseStatus || "") }).slice(0, 20), ua: navigator.userAgent }; ' +
       'try { var r = await fetch(location.origin + "/css/app.css"); o.fetchMutlak = r.status; } catch (e) { o.fetchMutlak = String(e); } ' +
@@ -51,8 +57,18 @@ module.exports = async function oztest(ctx) {
     adim('sayfa açıldı', await js('!!window.DTApp && document.querySelector("#view").children.length > 0'), await js('document.querySelector("#title").textContent'));
     adim('köprü (AndroidBridge)', await js('typeof AndroidBridge === "object" && typeof AndroidBridge.fileBegin === "function"'));
     adim('sürüm', true, await js('AndroidBridge.appVersion()'));
-    const genis = await js('getComputedStyle(document.querySelector(".page") || document.body).maxWidth');
-    adim('bilgisayar görünümü (CSS)', genis === '1040px', genis);
+    const arayuz = JSON.parse(await js('JSON.stringify({ menu: !!document.getElementById("dt-yan"), bag: document.querySelectorAll("#dt-yan a[data-yol]").length, ' +
+      'gorunur: getComputedStyle(document.getElementById("dt-yan") || document.body).display, gen: innerWidth, css: !!Array.prototype.find.call(document.styleSheets, function (x) { return /_masaustu/.test(x.href || ""); }) })'));
+    adim('bilgisayar arayüzü (sol menü, geniş ekran CSS)', arayuz.menu && arayuz.bag > 30 && arayuz.css && (arayuz.gen < 1000 || arayuz.gorunur !== 'none'), JSON.stringify(arayuz));
+    const arama = await js('(function(){ var i = document.getElementById("dt-ara"); i.value = "aşı tak"; i.dispatchEvent(new Event("input", { bubbles: true })); ' +
+      'var ilk = document.querySelector(".dt-sonuc .dt-bul b"); var ad = ilk ? ilk.textContent : ""; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return ad; })()');
+    await bekle(600);
+    const aramaYer = await js('location.hash');
+    adim('sayfa arama (Ctrl+K kutusu)', arama === 'Aşı Takip' && aramaYer === '#/takip/asi', arama + ' → ' + aramaYer);
+    await js('location.hash = "#/donorler"');
+    await bekle(700);
+    adim('Donör Kayıt tablo başlığı ve menüde seçili sayfa', await js('!!document.querySelector("#dlist a.item") && !!document.querySelector("#dlist .dt-liste-bas") && (document.querySelector("#dt-yan a.on") || {}).textContent === "Donör Kayıt"'),
+      await js('(document.querySelector("#dt-yan a.on") || {}).textContent + " · " + document.getElementById("dt-yol").textContent'));
     adim('pano yaz / oku', await js('AndroidBridge.copyText("dt öz test ğüşıöç 123"), AndroidBridge.panoOku() === "dt öz test ğüşıöç 123"'));
     const bd = await js('(function(){ if (!AndroidBridge.fileBegin("Öz test tablosu.xlsx")) return "başlatılamadı " + AndroidBridge.sonHata(); ' +
       'if (!AndroidBridge.fileAppend(btoa("PK deneme 1"))) return "yazılamadı"; if (!AndroidBridge.fileAppend(btoa(" 2"))) return "yazılamadı 2"; return "ok"; })()');

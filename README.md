@@ -72,6 +72,11 @@ yeni sürümü arka planda indirir, “Şimdi yeniden başlat” diye sorar ya d
 (kullanıcı klasörüne kurulum olduğu için yönetici izni gerekmez). Menü: Yardım › Güncellemeleri denetle.
 Böylece telefon uygulamasına yapılan her güncelleme bilgisayarlara da kendiliğinden gelir.
 
+**Bilgisayar arayüzü:** program telefon sayfalarına yalnız bilgisayarda `masaustu/arayuz/` (masaustu.css, arayuz.js) ekler:
+solda bölüm menüsü (uygulamanın `DTApp.nav` bölüm listesinden; telefona eklenen sayfa menüye de gelir), üstte yol ve tarih,
+Ctrl+K ile sayfa arama, geniş ekran yerleşimi (Donör Kayıt tablo, takvim + gün listesi yan yana, istatistikler iki sütun,
+donör sayfası iki sütun). Pencere 1000 pikselden darsa telefon görünümü kalır. Telefon uygulaması bu dosyaları kullanmaz.
+
 Veriler `%APPDATA%\DonorTakip` içinde, gönderilen / kaydedilen dosyalar `Belgeler\Donör Takip` içinde durur.
 Telefondaki işlerin bilgisayar karşılıkları: tablo WhatsApp'a gönderilirken dosya panoya konur ve WhatsApp
 (bilgisayardaki program ya da WhatsApp Web) açılır, sohbette Ctrl+V ile yapıştırılır; e-postada Outlook ekli iletiyle açılır;
