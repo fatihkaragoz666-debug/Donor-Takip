@@ -67,8 +67,8 @@ module.exports = async function oztest(ctx) {
     adim('sayfa arama (Ctrl+K kutusu)', arama === 'Aşı Takip' && aramaYer === '#/takip/asi', arama + ' → ' + aramaYer);
     await js('location.hash = "#/donorler"');
     await bekle(700);
-    adim('Donör Kayıt tablo başlığı ve menüde seçili sayfa', await js('!!document.querySelector("#dlist a.item") && !!document.querySelector("#dlist .dt-liste-bas") && (document.querySelector("#dt-yan a.on") || {}).textContent === "Donör Kayıt"'),
-      await js('(document.querySelector("#dt-yan a.on") || {}).textContent + " · " + document.getElementById("dt-yol").textContent'));
+    adim('Donör Kayıt tablo başlığı ve menüde seçili sayfa', await js('!!document.querySelector("#dlist a.item") && !!document.querySelector("#dlist .dt-liste-bas") && (document.querySelector("#dt-yan .dt-menu a.on") || {}).textContent === "Donör Kayıt"'),
+      await js('(document.querySelector("#dt-yan .dt-menu a.on") || {}).textContent + " · " + document.getElementById("dt-yol").textContent'));
     adim('pano yaz / oku', await js('AndroidBridge.copyText("dt öz test ğüşıöç 123"), AndroidBridge.panoOku() === "dt öz test ğüşıöç 123"'));
     const bd = await js('(function(){ if (!AndroidBridge.fileBegin("Öz test tablosu.xlsx")) return "başlatılamadı " + AndroidBridge.sonHata(); ' +
       'if (!AndroidBridge.fileAppend(btoa("PK deneme 1"))) return "yazılamadı"; if (!AndroidBridge.fileAppend(btoa(" 2"))) return "yazılamadı 2"; return "ok"; })()');

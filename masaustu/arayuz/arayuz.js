@@ -193,7 +193,7 @@
   var ara = yan.querySelector('#dt-ara'), sonuc = yan.querySelector('.dt-sonuc'), secili = 0, bulunan = [];
   function aramaYap() {
     var q = katla(ara.value).trim();
-    if (!q) { sonuc.hidden = true; menu.hidden = false; bulunan = []; return; }
+    if (!q) { sonuc.hidden = true; sonuc.innerHTML = ''; menu.hidden = false; bulunan = []; return; }
     var kel = q.split(/\s+/);
     bulunan = DUZ.map(function (x) {
       var ad = katla(x.ad), hep = katla(x.ad + ' ' + x.yer + ' ' + x.alt), puan = 0;
