@@ -8,6 +8,7 @@
   --top: #15803d; --top-bg: #e4f5e9;
   --tas: #0f766e; --tas-bg: #def4f1;
   --yat: #7c3aed; --yat-bg: #efe8fd;
+  --izl: #9d174d; --izl-bg: #fce7f3;
   --red: #c62828; --red-bg: #fdecea;
   --orange: #c2560a; --orange-bg: #fff1e3;
   --grey-bg: #eef1f4;
@@ -112,6 +113,7 @@ a { color: var(--pri-2); text-decoration: none; }
 .p-top { background: var(--top-bg); color: var(--top); }
 .p-tas { background: var(--tas-bg); color: var(--tas); }
 .p-yat { background: var(--yat-bg); color: var(--yat); }
+.p-izl { background: var(--izl-bg); color: var(--izl); }
 .p-red { background: var(--red-bg); color: var(--red); }
 .p-or { background: var(--orange-bg); color: var(--orange); }
 .p-grey { background: var(--grey-bg); color: var(--ink-2); }
@@ -170,7 +172,7 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .task .who { flex: none; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; padding: 5px 9px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task .who.none { color: var(--red); border-color: #f1c6c2; background: var(--red-bg); }
 .task .who.ov { border-color: var(--pri-2); color: var(--pri); }
-.k-sk { background: var(--sk); } .k-asi { background: var(--asi); } .k-top { background: var(--top); } .k-tas { background: var(--tas); } .k-yat { background: var(--yat); }
+.k-sk { background: var(--sk); } .k-asi { background: var(--asi); } .k-top { background: var(--top); } .k-tas { background: var(--tas); } .k-yat { background: var(--yat); } .k-izl { background: var(--izl); }
 
 /* ---------- Takvim ---------- */
 .calhead { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
@@ -568,7 +570,15 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .gib .et { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .gib .sa { font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
 .gib.on { background: var(--kc); color: #fff; }
-.gib.gc-top { --kc: var(--top); } .gib.gc-tas { --kc: var(--tas); } .gib.gc-asi { --kc: var(--asi); } .gib.gc-sk { --kc: var(--sk); }
+.gib.gc-top { --kc: var(--top); } .gib.gc-tas { --kc: var(--tas); } .gib.gc-asi { --kc: var(--asi); } .gib.gc-sk { --kc: var(--sk); } .gib.gc-izl { --kc: var(--izl); }
+/* son izlem görevleri: görüşme · paylaşım · arşiv */
+.izrow .gib { font-size: 13.5px; }
+.izrow .gib .sa { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.izrow .gis .grow { overflow: hidden; text-overflow: ellipsis; }
+.izrow.dn .gih { cursor: default; }
+.izayar { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px dashed var(--line-2); background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); margin: 4px 0 10px; }
+.izayar svg { width: 16px; height: 16px; flex: none; }
+.izayar b { color: var(--ink); }
 .gib[disabled] { opacity: .4; }
 .gib.gec { border-color: var(--red); color: var(--red); background: #fdecea; }
 .gib.yak { border-color: var(--orange); color: #9a4a06; background: var(--orange-bg); }

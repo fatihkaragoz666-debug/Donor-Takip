@@ -177,6 +177,29 @@ Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör form
   “Şehir dışında aşılananları işaretle” listesi, dönemde aşıya başlayan Ankara dışı donörleri tek dokunuşla işaretler
   (geçmiş donörler için).
 
+## Son izlem görevleri
+
+Son izlem toplamadan 20 gün sonradır (formda elle de girilir). Her donörde üç görev vardır (`DT.izlem`):
+**donör ile görüşme** son izlemden 10 gün önce; son izlemden sonra **sonucun hastane ile paylaşılması** ve **evrak arşivi**.
+Görevler sağlık kontrolüne bakan personeldedir (`pers[1]`).
+
+- İşaretler `state.izlem[donörId] = { g, p, a }` (işaretlenen gün). Ayarlar `settings.izlem = { once, bas }`: görüşme kaç gün önce
+  (varsayılan 10) ve görev tutulan ilk son izlem tarihi (varsayılan 01.12.2026; daha önceki son izlemler listeye ve istatistiğe
+  girmez, geçmiş donörler için daha eski tarih seçilir). Süreci duran donörler sayılmaz.
+- TAKİP › Son İzlem Takip: Yapılacak (görüşme günü gelen, bugün son izlemi olan, son izlemi geçip paylaşılmayan ya da
+  arşivlenmeyen), Yaklaşan, Tamamlanan (son 30 gün). Görüşme / Paylaşım / Arşiv düğmesi bugünün tarihini yazar; işaretli
+  düğmede tarih düzeltilir ya da işaret kalkar; son izlem geçtiyse görüşme günü sorulur. Paylaşım ve arşiv son izlemden önce
+  kapalıdır; son izlemden 7 gün (`DT.IZLEM_GEC`) sonra hâlâ bekleyen iş kırmızıdır.
+- Donör sayfasında aynı düğmeler; Takvim’de görüşme günü, son izlem günü ve ertesi gün “SONUÇ PAYLAŞIMI · EVRAK ARŞİVİ”
+  (`DT.izlemTakvim`, pembe). MİHMANDARLIK’ta TAKİP düğmesinde ve Ana Sayfa’da bekleyen iş sayısı. Çalışma Programı değişmez.
+- Excel’den içe aktarmada işaretler ve ayarlar yeni kayıtlara bağlanır (yedekten yüklemede yedektekiler geçerlidir);
+  şehir dışında aşı işareti de aynı biçimde korunur. Donör silinince işaretleri de silinir.
+- **İstatistik:** DASHBOARD › Son İzlem (ve Raporlar › Son izlem raporu; `sonIzlemRaporu`). Dönem son izlem tarihine göredir.
+  Göstergeler: donör, görüşme / paylaşım / arşiv yapılma oranı (zamanı gelenlerde), zamanında görüşme, ortalama görüşme ve
+  paylaşım günü, bekleyen görev. Tablolar: dönemlere göre, görüşme (zamanında, geç, bekliyor, yapılmadı), son izlemden sonra
+  (0–1, 2–3, 4–7, 8+ gün), takip eden personel, hastane, bekleyen görevler ve donör listesi (Excel’de ayrı sayfa).
+  `tests/sonizlem.js` ve `tests/ui28.js` sınar.
+
 ## Gelen programı al (ikinci telefon)
 
 Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdiği Çalışma Programı bu telefona aktarılabilir
@@ -268,7 +291,7 @@ aşama ve donör elle değiştirilebilir. Tekrar yüklemede aynı satır iki kez
 ## Raporlar (PDF ve Excel)
 
 DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Dashboard özeti, Yemek kartı raporu,
-Personel mesai raporu.
+Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu.
 Tarih aralığı hazır seçeneklerle ya da başlangıç–bitiş tarihiyle seçilir; rapor sayfada önizlenir. PDF kütüphanesiz üretilir
 (`js/pdf-rapor.js`): A4, tablolar, grafikler, Türkçe karakterler için gömülü “DT Rapor” yazı tipi (Carlito’dan türetilmiş alt küme,
 SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Özet sayfası ve uzun listeler (donörler, harcama satırları,

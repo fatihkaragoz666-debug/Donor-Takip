@@ -13,7 +13,8 @@
     calY: null, calM: null, calSel: null, calP: '',
     progDate: null, giDate: null, giHz: 'buay', giBas: null, giBit: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
-    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true }, adHz: 'buyil', adBas: null, adBit: null,
+    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true }, adHz: 'buyil', adBas: null, adBit: null,
+    siHz: 'buay', siBas: null, siBit: null,
     scroll: {}
   };
 
@@ -104,6 +105,7 @@
     s.harcama = s.harcama || []; s.ilEslesme = s.ilEslesme || {}; s.yemekKart = s.yemekKart || [];
     s.isTakip = s.isTakip && typeof s.isTakip === 'object' ? s.isTakip : {};
     s.giPlan = s.giPlan && typeof s.giPlan === 'object' ? s.giPlan : {};
+    s.izlem = s.izlem && typeof s.izlem === 'object' ? s.izlem : {};
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.lists = Object.assign({}, base.lists, s.lists || {});
     s.lists.prog = Object.assign({}, base.lists.prog, s.lists.prog || {});
@@ -144,7 +146,7 @@
     takip: { ad: 'TAKİP', renk: '#1E6B3A', acik: '#E2F1E7', alt: 'Donörlerin süreç takibi', pages: [
       ['/takip/saglik', 'Sağlık Kontrolü Takip', 'Sağlık kontrolü yaklaşan donörler'], ['/takip/asi', 'Aşı Takip', 'Aşıdaki ve aşıya başlayacak donörler'],
       ['/takip/toplama', 'Toplama Takip', 'Toplaması yaklaşan donörler'], ['/takip/tasima', 'Ürün Taşıma', 'Taşınacak ürünler ve taşıyan personel'],
-      ['/takip/ekkons', 'Ek Konsültasyon', 'Ek konsültasyona gidecek donörler'], ['/takip/sonizlem', 'Son İzlem Takip', 'Son izlem tarihi yaklaşan donörler'],
+      ['/takip/ekkons', 'Ek Konsültasyon', 'Ek konsültasyona gidecek donörler'], ['/takip/sonizlem', 'Son İzlem Takip', 'Görüşme, sonuç paylaşımı, evrak arşivi'],
       ['/takip/idm', 'IDM', 'IDM tarih aralığı işaretlenen donörler']] },
     arsiv: { ad: 'DONÖR KAYIT VE ARŞİV', renk: '#8A6D0B', acik: '#F5EEDA', alt: 'Donör kayıtları, raporlar ve arşiv', pages: [
       ['/donorler', 'Donör Kayıt', 'Donör bilgileri: ana tablo'], ['/arsiv/rapor', 'Donör Raporu', 'Yöneticiye gönderilecek temiz kopya'],
@@ -154,6 +156,7 @@
     dashboard: { ad: 'DASHBOARD', renk: '#5B3A8C', acik: '#ECE5F5', alt: 'İstatistikler ve grafikler', pages: [
       ['/dashboard', 'Dashboard', 'Donör ve görev istatistikleri, grafikler'], ['/dash/isyuku', 'İş Yükü', 'Personel iş yükü'],
       ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/asidis', 'Şehir Dışı Aşı', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip; PDF ve Excel'],
+      ['/dash/sonizlem', 'Son İzlem', 'Görüşme, sonuç paylaşımı, evrak arşivi: oranlar, bekleyenler; PDF ve Excel'],
       ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
     gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi, istatistik', pages: [
       ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme, saat uyarıları'], ['/gunici/istatistik', 'İstatistik', 'Saate uyum, gecikmeler, süreler; PDF ve Excel']] },
@@ -222,6 +225,7 @@
       else if (p[0] === 'dash' && p[1] === 'isyuku') out = scrIsYuku();
       else if (p[0] === 'dash' && p[1] === 'tasima') out = scrTasimaIst();
       else if (p[0] === 'dash' && p[1] === 'asidis') out = scrAsiDis();
+      else if (p[0] === 'dash' && p[1] === 'sonizlem') out = scrSonIzlemIst();
       else if (p[0] === 'dash' && p[1] === 'raporlar') out = scrRaporlar();
       else if (p[0] === 'harcama' && p[1] === 'kayitlar') out = scrHrKayit();
       else if (p[0] === 'harcama' && p[1] === 'donorler') out = scrHrDonor();
@@ -326,8 +330,12 @@
   }
 
   /* ---------------- Ana sayfa: MİHMANDARLIK · EŞLEŞME · MALİ İŞLER · DASHBOARD ---------------- */
+  // son izlem: bugün yapılacak ya da bekleyen görev sayısı (görüşme günü gelen, son izlemi geçip paylaşılmayan / arşivlenmeyen)
+  function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
-    var t = today, bugun = DT.calendarTasks(pool, D, t, t + 1, '').length, yarin = DT.calendarTasks(pool, D, t + 1, t + 2, '').length, uyari = DT.alerts(D, t, '').length;
+    var t = today, uyari = DT.alerts(D, t, '').length;
+    var bugun = DT.calendarTasks(pool, D, t, t + 1, '').length + DT.izlemTakvim(state, D, t, t + 1, '').length, yarin = DT.calendarTasks(pool, D, t + 1, t + 2, '').length + DT.izlemTakvim(state, D, t + 1, t + 2, '').length;
+    var izB = izBekleyen();
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
     giSonSay = giU;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
@@ -340,7 +348,7 @@
       '<div class="hometitle k"><div class="ht">OABKM KÖK HÜCRE BİRİMİ</div><div class="hs">Bugün  ' + h(DT.fmt(t)) + '  ·  ' + h(gunAd(t)) + (holMap[t] ? '  ·  <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
     html += '<div class="anabtns">' +
-      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', 'Bugün ' + bugun + ' · yarın ' + yarin + ' görev' + (uyari ? ' · ' + uyari + ' uyarı' : '') + (giU ? ' · ' + giU + ' gün içi uyarı' : '')) +
+      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', 'Bugün ' + bugun + ' · yarın ' + yarin + ' görev' + (uyari ? ' · ' + uyari + ' uyarı' : '') + (giU ? ' · ' + giU + ' gün içi uyarı' : '') + (izB ? ' · ' + izB + ' son izlem işi' : '')) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
@@ -352,17 +360,19 @@
   /* ---------------- MİHMANDARLIK (önceki ana sayfa) ---------------- */
   function scrMihmandarlik() {
     var t = today, todayTasks = DT.calendarTasks(pool, D, t, t + 1, ''), tomorrow = DT.calendarTasks(pool, D, t + 1, t + 2, '');
+    var izBugun = DT.izlemTakvim(state, D, t, t + 1, ''), izYarin = DT.izlemTakvim(state, D, t + 1, t + 2, '');
     var alerts = DT.alerts(D, t, ''), kontrol = D.filter(function (x) { return x.kontrol; }).length;
     var unassigned = tomorrow.filter(function (k) { var x = D[k.i]; return !(k.slot === 7 && k.yd) && !x.pers[k.slot]; }).length;
     var sim = giSimdi(), gi = DT.gunIci(state, D, pool, t, sim), giL = giUyarilar(), giU = giL.filter(function (it) { return it.sev >= 1; }), giMap = {};
     gi.items.forEach(function (it) { if (!it.t.topGunu) giMap[it.t.i + '|' + it.t.slot] = it; });
+    var izBek = izBekleyen();
     var html = '<div class="page home">' +
       '<div class="ghead" style="background:' + MIH.renk + '"><div class="gt">' + MIH.ad + '</div><div class="gs">Bugün ' + h(DT.fmt(t)) + ' · ' + h(gunAd(t)) + (holMap[t] ? ' · ' + h(holMap[t]) : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
     html += giUyariKart(giL, false);
     html += '<div class="tiles">' +
-      '<button class="tile" data-act="calToday"><div class="n">' + todayTasks.length + '</div><div class="l">Bugün · görev</div><div class="s">Takvim’de bugünün görevleri</div></button>' +
-      '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + tomorrow.length + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span style="color:var(--red)">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
+      '<button class="tile" data-act="calToday"><div class="n">' + (todayTasks.length + izBugun.length) + '</div><div class="l">Bugün · görev</div><div class="s">Takvim’de bugünün görevleri</div></button>' +
+      '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + (tomorrow.length + izYarin.length) + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span style="color:var(--red)">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
       '<button class="tile' + (alerts.length ? ' warn' : ' ok') + '" data-act="goto" data-h="/plan/uyarilar"><div class="n">' + alerts.length + '</div><div class="l">Geri sayım uyarısı</div><div class="s">Görev Listesi: kaç gün kaldı</div></button>' +
       '<button class="tile' + (kontrol ? ' warn' : ' ok') + '" data-act="kontrolList"><div class="n">' + kontrol + '</div><div class="l">Kontrol notu</div><div class="s">Donör Kayıt’ta eksik ya da uyumsuz bilgi</div></button></div>' +
       '<div class="actions"><button class="btn newdonor" data-act="newDonor">' + I.plus + 'YENİ DONÖR EKLE</button><button class="btn wa" data-act="shareTomorrow">' + I.wa + 'Yarının programı</button></div>' +
@@ -374,14 +384,15 @@
           return '<button class="gbtn" style="background:' + g.renk + '" data-act="giSet" data-v="' + t + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(gs) + '</span>' +
             (giU.length ? '<span class="gbadge">' + giU.length + ' uyarı</span>' : '') + '</button>';
         }
-        return '<button class="gbtn" style="background:' + g.renk + '" data-act="goto" data-h="/g/' + k + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(g.alt) + '</span></button>';
+        return '<button class="gbtn" style="background:' + g.renk + '" data-act="goto" data-h="/g/' + k + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(g.alt) + '</span>' +
+          (k === 'takip' && izBek ? '<span class="gbadge">' + izBek + ' son izlem işi</span>' : '') + '</button>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin:2px 4px 6px">Bir gruba dokununca o grubun sayfaları açılır. Her sayfanın üstündeki düğmelerle gruptaki sayfalar arasında geçebilirsiniz.</div>' +
       '<div class="sec-title">Bugünün görevleri</div><div class="card">' +
       (todayTasks.length ? todayTasks.map(function (k) {
         var it = giMap[k.i + '|' + k.slot];
         return taskCard(k, false, it && (it.durum !== 'bekliyor' || it.tur === 'asi' || it.tur === 'sk') ? ' <span class="pillx ' + it.cls + '">' + h(it.metin) + '</span>' : '');
-      }).join('') : emptyBox('Bugün için görev yok', '')) + '</div>';
+      }).join('') + izBugun.map(izTakvimSatir).join('') : izBugun.length ? izBugun.map(izTakvimSatir).join('') : emptyBox('Bugün için görev yok', '')) + '</div>';
     if (alerts.length) {
       html += '<div class="sec-title">Yaklaşan uyarılar</div><div class="card">' + alerts.slice(0, 4).map(alertRow).join('') +
         (alerts.length > 4 ? '<button class="btn ghost block" data-act="goto" data-h="/plan/uyarilar">Tümünü gör (' + alerts.length + ')</button>' : '') + '</div>';
@@ -782,7 +793,9 @@
       (x.asiDisVar ? ' · şehir dışında: ' + asiDisYazi(x) : ''), 'asi']);
     if (d.top != null && x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) tl.push([d.top - 1, 'Hastane yatış', 'yat']);
     if (d.top != null) tl.push([d.top, 'Toplama' + (S(d.bolge) ? ' → ' + (x.yd === 1 ? 'yurt dışı' : x.baslik) : ''), 'top']);
-    if (x.sonIzlem != null) tl.push([x.sonIzlem, 'Son izlem' + (d.sonIzlemManual != null ? ' · elle' : ''), 'sk']);
+    var izT = DT.izlemTakipte(state, x), izR = izT ? DT.izlem(state, x, today) : null;
+    if (izR) tl.push([izR.gPlan, 'Son izlem görüşmesi (' + izR.once + ' gün önce)' + (izR.g != null ? ' · yapıldı ' + DT.fmtShort(izR.g) : ''), 'izl']);
+    if (x.sonIzlem != null) tl.push([x.sonIzlem, 'Son izlem' + (d.sonIzlemManual != null ? ' · elle' : ''), izR ? 'izl' : 'sk']);
     if (d.idmBas != null || d.idmBit != null) tl.push([d.idmBas, 'IDM ' + DT.fmt(d.idmBas) + (d.idmBit != null ? ' – ' + DT.fmt(d.idmBit) : ''), 'yat']);
     if (tl.length) {
       html += '<div class="sec-title">Süreç</div><div class="card timeline">' + tl.map(function (e) {
@@ -790,6 +803,7 @@
           (e[0] != null ? '<div class="tiny muted">' + gunAd(e[0]) + (holMap[e[0]] ? ' · ' + h(holMap[e[0]]) : '') + (e[0] >= today ? ' · ' + (e[0] === today ? 'bugün' : (e[0] - today) + ' gün sonra') : '') + '</div>' : '') + '</div></div>';
       }).join('') + '</div>';
     }
+    if (izR) html += '<div class="sec-title">Son izlem görevleri</div><div class="card">' + izSatir(izR, true) + '</div>';
     // Görevler
     var mine = pool.filter(function (t) { return t.i === x.i && DT.gorunur(x, t); });
     if (mine.length) {
@@ -1095,25 +1109,29 @@
     var first = DT.serial(ui.calY, ui.calM, 1), start = DT.weekStart(first), next = DT.serial(ui.calY, ui.calM + 1, 1);
     var tasks = DT.calendarTasks(pool, D, start, start + 42, ui.calP);
     var byDay = {}; tasks.forEach(function (t) { (byDay[t.date] = byDay[t.date] || []).push(t); });
+    // son izlem: görüşme, son izlem günü, ertesi gün sonuç paylaşımı ve evrak arşivi
+    var izl = DT.izlemTakvim(state, D, start, start + 42, ui.calP), izDay = {};
+    izl.forEach(function (o) { (izDay[o.date] = izDay[o.date] || []).push(o); });
+    var izAy = izl.filter(function (o) { return o.tur === 's' && o.date >= first && o.date < next; }).length;
     var mt = tasks.filter(function (t) { return t.date >= first && t.date < next; });
     var c = function (fn) { return mt.filter(fn).length; };
     var html = '<div class="calhead"><button class="icon" data-act="calMove" data-v="-1" aria-label="Önceki ay">' + I.left + '</button><div class="m">' + DT.AYLAR[ui.calM - 1] + ' ' + ui.calY + '</div>' +
       '<button class="icon" data-act="calMove" data-v="1" aria-label="Sonraki ay">' + I.right + '</button></div>' +
       '<div class="toolbar"><select class="inp" data-ui="calP">' + persOptions(ui.calP, 'Herkes') + '</select><button class="btn sm" data-act="calToday">Bugün</button></div>' +
       '<div class="summary">Bu ay · ' + c(function (t) { return t.slot === 1; }) + ' sağlık kontrolü · ' + c(function (t) { return t.kind === 'asi'; }) + ' aşı · ' +
-      c(function (t) { return t.slot === 8; }) + ' yatış · ' + c(function (t) { return t.slot === 6; }) + ' toplama</div>' +
+      c(function (t) { return t.slot === 8; }) + ' yatış · ' + c(function (t) { return t.slot === 6; }) + ' toplama' + (izAy ? ' · ' + izAy + ' son izlem' : '') + '</div>' +
       '<div class="cal">' + ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(function (g) { return '<div class="wd">' + g + '</div>'; }).join('');
     for (var k = 0; k < 42; k++) {
-      var s = start + k, list = byDay[s] || [], p = DT.parts(s);
+      var s = start + k, list = byDay[s] || [], iz = izDay[s] || [], p = DT.parts(s), n = list.length + iz.length;
       var cls = 'day' + (p.m !== ui.calM ? ' out' : '') + (holMap[s] ? ' hol' : '') + (s === today ? ' today' : '') + (s === ui.calSel ? ' sel' : '');
       html += '<button class="' + cls + '" data-act="calDay" data-v="' + s + '"><span class="num">' + p.d + '</span><span class="dots">' +
-        list.slice(0, 6).map(function (t) { return '<i class="dot k-' + t.kind + '"></i>'; }).join('') + '</span>' +
-        (list.length ? '<span class="more">' + list.length + ' görev</span>' : '') + '</button>';
+        list.map(function (t) { return t.kind; }).concat(iz.map(function () { return 'izl'; })).slice(0, 6).map(function (kd) { return '<i class="dot k-' + kd + '"></i>'; }).join('') + '</span>' +
+        (n ? '<span class="more">' + n + ' görev</span>' : '') + '</button>';
     }
-    html += '</div><div class="legend"><span><i class="k-sk"></i>Sağlık kontrolü</span><span><i class="k-asi"></i>Aşı</span><span><i class="k-top"></i>Toplama</span><span><i class="k-tas"></i>Ürün taşıma</span><span><i class="k-yat"></i>Hastane yatış</span><span><i style="background:#f3c9c9"></i>Resmi tatil</span></div>';
-    var sel = ui.calSel, selList = byDay[sel] || DT.calendarTasks(pool, D, sel, sel + 1, ui.calP);
+    html += '</div><div class="legend"><span><i class="k-sk"></i>Sağlık kontrolü</span><span><i class="k-asi"></i>Aşı</span><span><i class="k-top"></i>Toplama</span><span><i class="k-tas"></i>Ürün taşıma</span><span><i class="k-yat"></i>Hastane yatış</span><span><i class="k-izl"></i>Son izlem</span><span><i style="background:#f3c9c9"></i>Resmi tatil</span></div>';
+    var sel = ui.calSel, selList = byDay[sel] || DT.calendarTasks(pool, D, sel, sel + 1, ui.calP), selIz = izDay[sel] || DT.izlemTakvim(state, D, sel, sel + 1, ui.calP);
     html += '<div class="sec-title">' + h(dateLong(sel)) + (holMap[sel] ? ' · <span style="color:var(--red)">' + h(holMap[sel]) + '</span>' : '') + '</div><div class="card">' +
-      (selList.length ? selList.map(function (t) { return taskCard(t); }).join('') : emptyBox('Bu gün için görev yok', ui.calP ? ui.calP + ' için' : '')) + '</div>' +
+      (selList.length || selIz.length ? selList.map(function (t) { return taskCard(t); }).join('') + selIz.map(izTakvimSatir).join('') : emptyBox('Bu gün için görev yok', ui.calP ? ui.calP + ' için' : '')) + '</div>' +
       '<button class="btn block" data-act="progFor" data-v="' + sel + '">' + I.wa + 'Bu günün çalışma programı</button>';
     return html;
   }
@@ -1454,15 +1472,7 @@
         '<div class="note">En çok ürün giden 8 nakil merkezi gösterilir. Yurt dışı ve süreci durmuş kayıtlar hariç.</div></div>';
       return { title: TT[tab], html: html + '<div class="summary">' + h(head) + '</div>' + body + '</div>' };
     } else if (tab === 'sonizlem') {
-      rows = DT.listSonIzlem(D, t, f);
-      head += ' · ' + rows.filter(function (r) { return r.durum === 2; }).length + ' son izlem bugün · ' + rows.filter(function (r) { return r.date > t && r.date <= t + 7; }).length + ' önümüzdeki 7 günde';
-      body = rows.map(function (r) {
-        var x = r.x;
-        return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '">' + name(x) + '<span class="pillx ' + (r.durum === 2 ? 'p-sk' : 'p-grey') + '">' + h(r.text) + '</span></div><dl class="kv">' +
-          '<dt>Son izlem</dt><dd>' + h(dateLong(r.date)) + (r.gun ? ' · toplamadan ' + h(r.gun) : '') + '</dd><dt>Toplama</dt><dd>' + (x.d.top != null ? h(DT.fmt(x.d.top)) : '—') + '</dd>' + tail(x) +
-          '<dt>Hastane</dt><dd>' + h(x.d.hastane) + '</dd>' + tel(x) + '<dt>Takip eden</dt><dd>' + h(r.pers || 'Atanmamış') + '</dd></dl></div>';
-      }).join('');
-      if (!rows.length) body = emptyBox('Bugün ya da sonrasında son izlemi olan donör yok.');
+      return { title: TT[tab], html: html + izlemSayfa(f) + '</div>' };
     } else {
       rows = DT.listIdm(D, t, f);
       head += ' · ' + rows.filter(function (r) { return r.durum === 1; }).length + ' donörde IDM sürüyor · ' + rows.filter(function (r) { return r.durum === 2; }).length + ' başlayacak';
@@ -1475,6 +1485,154 @@
       if (!rows.length) body = emptyBox('IDM işaretli donör yok.', 'Donör kaydında IDM ✓ işaretleyip tarih aralığını girin.');
     }
     return { title: TT[tab], html: html + '<div class="summary">' + h(head) + '</div><div class="card">' + body + '</div></div>' };
+  }
+
+  /* ---------------- Son izlem görevleri ----------------
+   * Donör ile görüşme (son izlemden N gün önce) · son izlem · sonuç hastane ile paylaşıldı · evrak arşivlendi.
+   * Düğmeye dokununca bugünün tarihi yazılır; işaretli düğmede tarih düzeltilir ya da işaret kalkar. */
+  var IZ_AD = { g: 'Donör ile görüşme', p: 'Sonuç hastane ile paylaşıldı', a: 'Evrak arşivlendi' };
+  function izlemSayfa(f) {
+    var t = today, ay = DT.izlemAyar(state), L = DT.listIzlem(state, D, t, f);
+    var yap = L.filter(function (r) { return r.grup === 'yap'; }), yak = L.filter(function (r) { return r.grup === 'yak'; });
+    var tam = L.filter(function (r) { return r.grup === 'tamam' && r.son >= t - 30; });
+    var c = function (fn) { return L.filter(fn).length; };
+    var gor = c(function (r) { return r.gDurum === 'bugun' || r.gDurum === 'gecikti'; }), pay = c(function (r) { return r.pDurum === 'bekliyor'; }),
+      ars = c(function (r) { return r.aDurum === 'bekliyor'; }), sonB = c(function (r) { return r.son === t; });
+    var bek = [gor ? gor + ' görüşme' : '', pay ? pay + ' sonuç paylaşımı' : '', ars ? ars + ' evrak arşivi' : ''].filter(Boolean);
+    var html = '<div class="summary">Bugün: ' + h(DT.fmt(t)) + ' (' + h(gunAd(t)) + ') · ' + (bek.length ? h(bek.join(', ')) + ' bekliyor' : 'bekleyen görev yok') +
+      (sonB ? ' · bugün ' + sonB + ' son izlem' : '') + '</div>';
+    html += '<div class="sec-title">Yapılacak<span class="cnt">' + yap.length + '</span></div><div class="card">' +
+      (yap.length ? yap.map(function (r) { return izSatir(r); }).join('') : emptyBox('Bekleyen görev yok', 'Görüşme günü gelen ve son izlemi geçen donörlerin görevleri burada görünür.')) + '</div>';
+    html += '<div class="sec-title">Yaklaşan<span class="cnt">' + yak.length + '</span></div><div class="card">' +
+      (yak.length ? yak.map(function (r) { return izSatir(r); }).join('') : emptyBox('Yaklaşan son izlem yok')) + '</div>';
+    if (tam.length) html += '<div class="sec-title">Tamamlanan · son 30 gün<span class="cnt">' + tam.length + '</span></div><div class="card">' + tam.map(function (r) { return izSatir(r); }).join('') + '</div>';
+    html += '<button class="izayar" data-act="izAyar">' + I.gear + '<span class="grow">Görüşme son izlemden <b>' + ay.once + ' gün önce</b> · görevler <b>' + h(DT.fmt(ay.bas)) + '</b> ve sonrasındaki son izlemler için</span>' + I.right + '</button>' +
+      '<button class="btn block" data-act="goto" data-h="/dash/sonizlem" style="margin-bottom:10px">' + I.chart + 'Son izlem istatistiği</button>' +
+      '<div class="note">Son izlem toplamadan 20 gün sonradır (donör formunda elle de girilir). Donör ile görüşme son izlemden ' + ay.once + ' gün önce; sonuç hastane ile paylaşımı ve evrak arşivi son izlemden sonra yapılır. ' +
+      'Görevler sağlık kontrolüne bakan personeldedir. Düğmeye dokununca bugünün tarihi yazılır; işaretli düğmeye dokunarak tarihi düzeltebilir ya da işareti kaldırabilirsiniz. ' +
+      'Son izlemden ' + DT.IZLEM_GEC + ' gün sonra hâlâ bekleyen iş kırmızı görünür. İşaretler bu telefonda saklanır, yedekle taşınır.</div>';
+    return html;
+  }
+  // satır: ad, durum, hasta kodu · hastane · son izlem · takip eden, üç düğme (donör sayfasında ad yerine son izlem tarihi)
+  function izSatir(r, donorde) {
+    var x = r.x, d = x.d, t = today;
+    var bas = donorde ? 'Son izlem ' + DT.fmt(r.son) + ' ' + gunAd(r.son) : S(d.ad) || S(d.hk) || '(adsız)';
+    var alt = donorde ? ['görüşme günü ' + DT.fmtShort(r.gPlan) + ' (' + r.once + ' gün önce)', r.pers ? 'takip ' + r.pers : 'takip eden atanmamış'] :
+      [d.hk, d.hastane, 'son izlem ' + DT.fmtShort(r.son), r.pers ? 'takip ' + r.pers : 'takip eden atanmamış'];
+    var ara = telHref(d.tel) && r.g == null && t <= r.son ? '<a class="gisa" href="' + h(telHref(d.tel)) + '">' + I.phone + 'Ara</a>' : '';
+    return '<div class="girow izrow' + (donorde ? ' dn' : '') + (r.cls === 'p-red' ? ' uy2' : r.cls === 'p-or' ? ' uy1' : '') + '">' +
+      '<div class="gih"' + (donorde ? '' : ' data-act="donor" data-id="' + h(d.id) + '"') + '><span class="name">' + h(bas) + '</span><span class="pillx ' + r.cls + '">' + h(r.metin) + '</span></div>' +
+      '<div class="gis"><span class="grow">' + h(alt.filter(function (v) { return S(v).trim(); }).join(' · ')) + '</span>' + ara + '</div>' +
+      '<div class="gibs">' + izBtn(r, 'g') + izBtn(r, 'p') + izBtn(r, 'a') + '</div></div>';
+  }
+  function izBtn(r, k) {
+    var t = today, v = r[k], on = v != null, et = { g: 'Görüşme', p: 'Paylaşım', a: 'Arşiv' }[k], alt, cls = '', kapali = false;
+    if (k === 'g') {
+      if (on) alt = DT.fmtShort(v) + (r.gDurum === 'gec' ? ' · geç' : '');
+      else if (r.gDurum === 'ileri') alt = DT.fmtShort(r.gPlan) + ' · ' + (r.gPlan - t === 1 ? 'yarın' : (r.gPlan - t) + ' gün sonra');
+      else if (r.gDurum === 'bugun') { alt = 'bugün'; cls = ' yak'; }
+      else if (r.gDurum === 'gecikti') { alt = (t - r.gPlan) + ' gün gecikti'; cls = ' gec'; }
+      else alt = 'yapılmadı';
+    } else {
+      var du = k === 'p' ? r.pDurum : r.aDurum;
+      if (on) alt = DT.fmtShort(v) + (v > r.son ? ' · ' + (v - r.son) + '. gün' : '');
+      else if (du === 'ileri') { alt = DT.fmtShort(r.son) + ' sonrası'; kapali = true; }
+      else if (du === 'hazir') alt = 'bugün';
+      else { alt = (t - r.son) + ' gün geçti'; cls = t - r.son > DT.IZLEM_GEC ? ' gec' : ' yak'; }
+    }
+    return '<button class="gib gc-izl' + (on ? ' on' : '') + cls + '" data-act="izMark" data-id="' + h(r.x.d.id) + '" data-k="' + k + '"' + (kapali ? ' disabled' : '') +
+      ' aria-label="' + h(IZ_AD[k]) + '"><span class="et">' + (on ? '✓ ' : '') + h(et) + '</span><span class="sa">' + h(alt) + '</span></button>';
+  }
+  function izFark(r, k, v) {
+    if (k === 'g') return v <= r.gPlan ? ' · zamanında' : ' · ' + (v - r.gPlan) + ' gün geç';
+    return v === r.son ? ' · son izlem günü' : ' · son izlemden ' + (v - r.son) + ' gün sonra';
+  }
+  function izKaydet(mesaj) { save(); render(true); if (mesaj) toast(mesaj); }
+  function izMark(id, k) {
+    var x = byId[id]; if (!x) return;
+    var t = today, r = DT.izlem(state, x, t);
+    if (r[k] != null) { izSheet(id, k); return; }
+    if (k === 'g' && t > r.son) { izSheet(id, k); return; }   // son izlem geçti: görüşme günü sorulur
+    if (k !== 'g' && t < r.son) { toast('Son izlemden (' + DT.fmt(r.son) + ') sonra işaretlenir'); return; }
+    DT.izlemIsaretle(state, id, k, t);
+    izKaydet(IZ_AD[k] + ' · ' + DT.fmtShort(t) + izFark(r, k, t));
+  }
+  function izSheet(id, k) {
+    var x = byId[id]; if (!x) return;
+    var t = today, r = DT.izlem(state, x, t), v = r[k];
+    var max = k === 'g' ? Math.min(t, r.son) : t, min = k === 'g' ? null : r.son;
+    var def = v != null ? v : k === 'g' ? Math.min(r.gPlan, max) : Math.min(t, Math.max(r.son, t));
+    openSheet('<h3>' + h(IZ_AD[k]) + '</h3><div class="sub">' + h(S(x.d.ad) + ' · son izlem ' + DT.fmt(r.son) + ' ' + gunAd(r.son)) + (k === 'g' ? ' · görüşme günü ' + h(DT.fmt(r.gPlan)) : '') + '</div>' +
+      '<label class="lbl" for="izTarih">Yapıldığı gün</label><input class="inp" type="date" id="izTarih" value="' + DT.iso(def) + '"' + (min != null ? ' min="' + DT.iso(min) + '"' : '') + ' max="' + DT.iso(max) + '">' +
+      '<div class="hint">' + (k === 'g' ? 'Görüşme son izlem gününe kadar yapılır; ' + r.once + ' gün ya da daha önce yapıldıysa zamanında sayılır.' : 'Son izlem günü ya da sonrası; istatistikte son izlemden kaç gün sonra yapıldığı sayılır.') + '</div>' +
+      '<div class="btns" style="margin-top:14px">' + (v != null ? '<button class="btn danger" id="izSil">İşareti kaldır</button>' : '<button class="btn" data-act="closeSheet">Vazgeç</button>') +
+      '<button class="btn pri" id="izOk">Kaydet</button></div>');
+    $('#izOk').onclick = function () {
+      var g = DT.fromIso($('#izTarih').value);
+      if (g == null) { toast('Günü seçin'); return; }
+      if (g > t) { toast('İleri bir gün seçilemez'); return; }
+      if (k === 'g' && g > r.son) { toast('Görüşme son izlemden (' + DT.fmt(r.son) + ') sonra olamaz'); return; }
+      if (k !== 'g' && g < r.son) { toast('Son izlemden (' + DT.fmt(r.son) + ') önce olamaz'); return; }
+      DT.izlemIsaretle(state, id, k, g); closeSheet(); izKaydet(IZ_AD[k] + ' · ' + DT.fmtShort(g) + izFark(r, k, g));
+    };
+    var sil = $('#izSil');
+    if (sil) sil.onclick = function () { DT.izlemIsaretle(state, id, k, null); closeSheet(); izKaydet('İşaret kaldırıldı'); };
+  }
+  function izAyarSheet() {
+    var ay = DT.izlemAyar(state);
+    openSheet('<h3>Son izlem görevleri · ayarlar</h3><div class="sub">Görüşme günü ve görev tutulan son izlemler</div>' +
+      '<div class="field"><label for="izOnce">Donör ile görüşme: son izlemden kaç gün önce</label><input class="inp" type="number" min="1" max="60" id="izOnce" value="' + ay.once + '"></div>' +
+      '<div class="field"><label for="izBas">Görevler şu tarih ve sonrasındaki son izlemler için</label><input class="inp" type="date" id="izBas" value="' + DT.iso(ay.bas) + '">' +
+      '<div class="small muted" style="margin-top:4px">Daha önceki son izlemler görev listesine ve istatistiğe girmez. Geçmiş donörleri de işaretlemek için daha eski bir tarih seçin.</div></div>' +
+      '<div class="btns" style="margin-top:14px"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri" id="izAyOk">Kaydet</button></div>');
+    $('#izAyOk').onclick = function () {
+      var n = parseInt($('#izOnce').value, 10), b = DT.fromIso($('#izBas').value);
+      if (isNaN(n) || n < 1 || n > 60) { toast('Gün sayısı 1–60 arasında olmalı'); return; }
+      if (b == null) { toast('Başlangıç tarihini seçin'); return; }
+      state.settings.izlem = { once: n, bas: b }; closeSheet(); izKaydet('Kaydedildi');
+    };
+  }
+  // takvimde: görüşme, son izlem, ertesi gün sonuç paylaşımı ve evrak arşivi
+  function izTakvimSatir(o) {
+    var d = o.x.d;
+    return '<div class="task"><div class="bar k-izl"></div><div class="b" data-act="donor" data-id="' + h(d.id) + '">' +
+      '<div class="l1">' + h(o.ad + (o.pers ? ' · ' + o.pers : '')) + (o.yapildi ? ' <span class="pillx p-top">✓ yapıldı</span>' : '') + '</div>' +
+      '<div class="l2">' + h((S(d.hk) ? d.hk + ' · ' : '') + S(d.ad)) + '</div><div class="l3">' + h(S(d.hastane) + (S(d.tel) ? (S(d.hastane) ? ' · ' : '') + d.tel : '')) + '</div></div></div>';
+  }
+  // ---- Son izlem istatistiği (DASHBOARD): son izlem tarihine göre dönem ----
+  function siDonem() {
+    if (ui.siHz === 'ozel') {
+      var a = ui.siBas != null ? ui.siBas : today, b = ui.siBit != null ? ui.siBit : a;
+      return a <= b ? { from: a, to: b } : { from: b, to: a };
+    }
+    return RP.hazir(ui.siHz, today);
+  }
+  function siModel() {
+    var r = siDonem();
+    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today }, { tur: 'sonizlem', from: r.from, to: r.to, ayrinti: !!ui.rpAyr.sonizlem, filtre: {} });
+  }
+  function scrSonIzlemIst() {
+    var r = siDonem(), m = null, err = null, ay = DT.izlemAyar(state);
+    try { m = siModel(); } catch (e) { console.error(e); err = e; }
+    var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/sonizlem') +
+      '<div class="card pad" style="margin-top:4px"><div class="chips">' + RP.HAZIR.map(function (z) {
+        return '<button class="chip' + (ui.siHz === z[0] ? ' on' : '') + '" data-act="siHz" data-v="' + z[0] + '">' + h(z[1]) + '</button>';
+      }).join('') + '</div>' +
+      (ui.siHz === 'tumu' ? '<div class="small muted" style="margin-top:10px">Görev tutulan bütün son izlemler.</div>' :
+        '<div class="grid2" style="margin-top:10px"><div class="field" style="margin:0"><label>Başlangıç</label><input class="inp" type="date" data-ui="siBas" data-type="date" value="' + DT.iso(r.from) + '"></div>' +
+        '<div class="field" style="margin:0"><label>Bitiş</label><input class="inp" type="date" data-ui="siBit" data-type="date" value="' + DT.iso(r.to) + '"></div></div>') +
+      '<div class="rpdonem"><b>' + h(m ? m.period : RP.donemAd(r.from, r.to)) + '</b> · son izlem tarihine göre</div></div>' +
+      '<button class="btn block" data-act="goto" data-h="/takip/sonizlem" style="margin:0 0 10px">' + I.edit + 'Görevleri işaretle (Son İzlem Takip)</button>' +
+      '<div class="small muted" style="margin:-4px 4px 10px">Görüşme son izlemden ' + ay.once + ' gün önce; görevler ' + h(DT.fmt(ay.bas)) + ' ve sonrasındaki son izlemler için tutulur.</div>';
+    if (m && m.ayrinti) {
+      html += '<label class="opt rpayr"><input type="checkbox" data-act-change="siAyr"' + (ui.rpAyr.sonizlem ? ' checked' : '') + '><span>' + h(m.ayrinti.ad) + ' PDF’te de olsun<div class="s">' +
+        num(m.ayrinti.n) + ' satır. Excel’de her zaman vardır.</div></span></label>';
+    }
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="siRapor" data-v="pdf"' + (m ? '' : ' disabled') + '>' + I.doc + 'PDF oluştur</button>' +
+      '<button class="btn xls" data-act="siRapor" data-v="xlsx"' + (m ? '' : ' disabled') + '>' + I.down + 'Excel oluştur</button></div>';
+    if (err) html += '<div class="card pad"><b>İstatistik hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    if (m) html += (m.info.length > 1 ? '<div class="note" style="margin:-2px 6px 8px">' + m.info.slice(1).map(h).join('<br>') + '</div>' : '') + rpPreview(m);
+    return { title: 'Son İzlem', html: html + '</div>' };
   }
   function yearsInData() {
     var ys = {};
@@ -1726,7 +1884,7 @@
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
     ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
-    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır.'],
+    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır; görevleri TAKİP › Son İzlem Takip’te.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) dört sayfa var: Harcama Dashboard, Harcama Kayıtları, Donör Harcama ve Yemek Kartı. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
@@ -1741,8 +1899,14 @@
       'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir. ' +
       'İstatistik: DASHBOARD › Şehir Dışı Aşı (aşı başlangıcına göre dönem; il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; PDF ve Excel; Raporlar’da da var). ' +
       'Geçmiş donörleri oradaki “Şehir dışında aşılananları işaretle” listesinden tek dokunuşla işaretleyebilirsiniz.'],
+    ['Son izlem görevleri', 'Son izlem toplamadan 20 gün sonradır (donör formunda elle tarih de girilir). Her donörde üç görev vardır: son izlemden 10 gün önce donör ile görüşme; son izlemden sonra sonucun hastane ile paylaşılması ve evrakın arşivlenmesi. ' +
+      'Görevler sağlık kontrolüne bakan personeldedir. TAKİP › Son İzlem Takip’te donörler Yapılacak (görüşme günü gelen, bugün son izlemi olan, son izlemi geçip paylaşılmayan ya da arşivlenmeyen), Yaklaşan ve Tamamlanan (son 30 gün) olarak listelenir. ' +
+      'Görüşme, Paylaşım, Arşiv düğmesine dokununca bugünün tarihi yazılır; işaretli düğmeye dokunarak tarihi düzeltebilir ya da işareti kaldırabilirsiniz. Son izlem geçtiyse görüşme günü sorulur. Paylaşım ve arşiv son izlemden önce işaretlenemez. ' +
+      'Görüşme son izlemden 10 gün ya da daha önce yapıldıysa zamanında sayılır; son izlemden 7 gün sonra hâlâ bekleyen iş kırmızı görünür. Görevler donör sayfasında da vardır; Takvim’de görüşme günü, son izlem günü ve ertesi gün (sonuç paylaşımı · evrak arşivi) pembe renkle görünür. ' +
+      'Son İzlem Takip’in altındaki ayarlardan görüşme gün sayısı ve görevlerin hangi tarihten sonraki son izlemler için tutulacağı (başlangıç 01.12.2026) değiştirilir; geçmiş donörleri işaretlemek için daha eski bir tarih seçin. ' +
+      'İstatistik: DASHBOARD › Son İzlem (son izlem tarihine göre dönem; yapılma oranları, zamanında görüşme, son izlemden kaç gün sonra paylaşıldığı, takip eden personel, hastane, bekleyen görevler, donör listesi; PDF ve Excel; Raporlar’da da var). İşaretler bu telefonda saklanır, yedekle taşınır.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
-    ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış; kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
+    ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış, pembe son izlem (görüşme, son izlem, sonuç paylaşımı · evrak arşivi); kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
     ['Gelen programı al (2. telefon)', 'Programı diğer telefon hazırlıyorsa: Çalışma Programı › “Gelen programı al”. WhatsApp’ta gelen program mesajının ekran görüntülerini seçin (mesaj uzunsa önce “Devamını oku”ya dokunun; başlıktan İYİ ÇALIŞMALAR’a kadar 2–3 görüntü, hepsini birlikte) ya da mesajı basılı tutup Kopyala’ya dokunun, sonra “Kopyalanan mesajı al”. Galeriden program görüntüsünü Paylaş › Donör Takip ile göndermek de olur. Personel atamaları, ek görev ve ek konsültasyonlar ve notlar bu telefondaki görevlerle eşleştirilir; neyin değişeceği gösterilir, yalnız işaretli satırlar yazılır. Bu telefonda olmayan donörler ve personel listesinde olmayan kişiler ayrıca gösterilir (işaretsiz gelir). Aynı programı yeniden alırsanız yalnız farklar gelir; önceki aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Uyguladıktan sonra “Geri al” ile önceki hâle dönülür. Ekran görüntüsü telefonda okunur, hiçbir yere gönderilmez.'],
     ['Haftalık Program', 'Haftanın 7 günü alt alta, her günün görevleri ve atanmış personel. Görevlere buradan da kişi atanabilir.'],
@@ -3595,7 +3759,7 @@
       '</div>' + tabloCard() + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
       '<button class="btn block" data-act="goto" data-h="/ayarlar/listeler">Listeleri düzenle</button></div>' +
       '<div class="sec-title">Nasıl çalışır?</div><div class="card pad small" style="line-height:1.55">' +
-      'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır. ' +
+      'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
       'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve BİLKENT PEDİATRİ kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
       'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
       '<div class="sec-title">Tehlikeli bölge</div><div class="card pad"><button class="btn danger block" data-act="wipe">Tüm verileri sil</button></div>' +
@@ -4146,6 +4310,16 @@
     if ((!s.isTakip || !Object.keys(s.isTakip).length) && state.isTakip && Object.keys(state.isTakip).length) s.isTakip = giRelink(state.isTakip, state.donors, s.donors);
     if ((!s.giPlan || !Object.keys(s.giPlan).length) && state.giPlan && Object.keys(state.giPlan).length) s.giPlan = giRelink(state.giPlan, state.donors, s.donors, true);
     if (state.settings && state.settings.gi && !(s.settings && s.settings.gi)) { s.settings = s.settings || {}; s.settings.gi = state.settings.gi; }
+    // son izlem görev işaretleri ve ayarları: gelen veride yoksa telefondakiler yeni kayıtlara bağlanır
+    if ((!s.izlem || !Object.keys(s.izlem).length) && state.izlem && Object.keys(state.izlem).length) s.izlem = giRelink(state.izlem, state.donors, s.donors, true);
+    if (state.settings && state.settings.izlem && !s.settings.izlem) s.settings.izlem = state.settings.izlem;
+    // şehir dışında aşı işareti Excel’de yoktur: gelen donörlerin hiçbirinde yoksa telefondakiler yeni kayıtlara taşınır
+    var adEski = {};
+    (state.donors || []).forEach(function (d) { if (d.asiDis) adEski[d.id] = d.asiDis; });
+    if (Object.keys(adEski).length && !(s.donors || []).some(function (d) { return d.asiDis; })) {
+      var adYeni = giRelink(adEski, state.donors, s.donors, true);
+      (s.donors || []).forEach(function (d) { if (adYeni[d.id]) d.asiDis = adYeni[d.id]; });
+    }
     s = migrate(s);
     state = s; save(); recompute(); ui.calY = null; ui.calSel = null; ui.progDate = null;
     go('/', true); render(); toast(msg);
@@ -4167,6 +4341,7 @@
         Object.keys(state.overrides).forEach(function (k) { if (k.indexOf(x.d.id + '|') === 0) delete state.overrides[k]; });
         Object.keys(state.isTakip || {}).forEach(function (k) { if (k.indexOf(x.d.id + '|') === 0) delete state.isTakip[k]; });
         if (state.giPlan) delete state.giPlan[x.d.id];
+        if (state.izlem) delete state.izlem[x.d.id];
         save(); recompute(); toast('Kayıt silindi'); history.back();
       });
     },
@@ -4191,6 +4366,10 @@
     adHz: function (el) { ui.adHz = el.dataset.v; var r = RP.hazir(ui.adHz, today); ui.adBas = r.from; ui.adBit = r.to; render(true); },
     adRapor: function (el) { rpUret(el.dataset.v, adModel); },
     adIsaretAc: function () { adIsaretSheet(); },
+    izMark: function (el) { izMark(el.dataset.id, el.dataset.k); },
+    izAyar: function () { izAyarSheet(); },
+    siHz: function (el) { ui.siHz = el.dataset.v; var r = RP.hazir(ui.siHz, today); ui.siBas = r.from; ui.siBit = r.to; render(true); },
+    siRapor: function (el) { rpUret(el.dataset.v, siModel); },
     mailProg: function () {
       var p = DT.parts(ui.progDate);
       emailText(('0' + p.d).slice(-2) + '.' + ('0' + p.m).slice(-2) + '.' + p.y + ' Çalışma Programı', DT.program(state, D, pool, ui.progDate).text);
@@ -4380,6 +4559,7 @@
       ui[el.dataset.ui] = v;
       if (el.dataset.ui === 'rpBas' || el.dataset.ui === 'rpBit') { var r0 = rpDonem(); if (ui.rpHz !== 'ozel') { ui.rpBas = el.dataset.ui === 'rpBas' ? v : r0.from; ui.rpBit = el.dataset.ui === 'rpBit' ? v : r0.to; } ui.rpHz = 'ozel'; }
       if (el.dataset.ui === 'adBas' || el.dataset.ui === 'adBit') { var a0 = RP.hazir(ui.adHz, today); if (ui.adHz !== 'ozel') { ui.adBas = el.dataset.ui === 'adBas' ? v : a0.from; ui.adBit = el.dataset.ui === 'adBit' ? v : a0.to; } ui.adHz = 'ozel'; }
+      if (el.dataset.ui === 'siBas' || el.dataset.ui === 'siBit') { var s0 = RP.hazir(ui.siHz, today); if (ui.siHz !== 'ozel') { ui.siBas = el.dataset.ui === 'siBas' ? v : s0.from; ui.siBit = el.dataset.ui === 'siBit' ? v : s0.to; } ui.siHz = 'ozel'; }
       if (el.dataset.ui === 'giBas' || el.dataset.ui === 'giBit') { var g0 = RP.hazir(ui.giHz, today); if (ui.giHz !== 'ozel') { ui.giBas = el.dataset.ui === 'giBas' ? v : g0.from; ui.giBit = el.dataset.ui === 'giBit' ? v : g0.to; } ui.giHz = 'ozel'; }
       render(true);
     } else if (el.dataset && el.dataset.actChange === 'esBas') {
@@ -4390,6 +4570,8 @@
       ui.rpAyr.gunici = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'adAyr') {
       ui.rpAyr.asidis = el.checked; render(true);
+    } else if (el.dataset && el.dataset.actChange === 'siAyr') {
+      ui.rpAyr.sonizlem = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'adIsaret') {
       var adD = state.donors.filter(function (d) { return d.id === el.dataset.id; })[0];
       if (adD) { if (el.checked) adD.asiDis = true; else delete adD.asiDis; commit(); }
@@ -4439,7 +4621,7 @@
     document.documentElement.style.setProperty('--sab', (bottom || 0) + 'px');
   };
   window.handleBack = function () { return closeSheet(); };
-  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui };
+  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); } };
 
   load(); recompute(); render();
   giBildirimGuncelle(true);

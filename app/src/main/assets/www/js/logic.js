@@ -483,6 +483,81 @@
     return r.sort(byKey);
   };
 
+  /* ---------------- Son izlem görevleri ----------------
+   * Donör ile görüşme: son izlemden 10 gün önce (gün sayısı Son İzlem Takip › Ayarlar’da) · son izlem ·
+   * son izlemden sonra: sonuç hastane ile paylaşıldı, evrak arşivlendi. Görevler sağlık kontrolüne bakan personelde (pers[1]).
+   * İşaretler state.izlem[donörId] = { g, p, a }: işaretlenen gün. Görevler takip başlangıcından (bas) sonraki son izlemlerde tutulur.
+   */
+  DT.IZLEM_ADIM = [{ k: 'g', ad: 'Donör ile görüşme', kisa: 'Görüşme' }, { k: 'p', ad: 'Sonuç hastane ile paylaşıldı', kisa: 'Sonuç paylaşımı' },
+    { k: 'a', ad: 'Evrak arşivlendi', kisa: 'Evrak arşivi' }];
+  DT.IZLEM_BAS = DT.serial(2026, 12, 1);
+  DT.izlemAyar = function (state) {
+    var o = (state.settings && state.settings.izlem) || {}, once = parseInt(o.once, 10);
+    return { once: isNaN(once) || once < 1 ? 10 : Math.min(60, once), bas: o.bas != null && !isNaN(+o.bas) ? +o.bas : DT.IZLEM_BAS };
+  };
+  DT.izlemIsaret = function (state, id) { return (state.izlem && state.izlem[id]) || {}; };
+  // görev tutulan donör: süreci durmayan, son izlemi takip başlangıcından sonra olan
+  DT.izlemTakipte = function (state, x, ay) {
+    ay = ay || DT.izlemAyar(state);
+    return !x.stopped && x.sonIzlem != null && x.sonIzlem >= ay.bas && (S(x.d.hk) + S(x.d.ad)).length > 0;
+  };
+  // tarih null: işaret kalkar
+  DT.izlemIsaretle = function (state, id, k, tarih) {
+    state.izlem = state.izlem || {};
+    var m = Object.assign({}, state.izlem[id] || {});
+    if (tarih == null) delete m[k]; else m[k] = tarih;
+    if (Object.keys(m).length) state.izlem[id] = m; else delete state.izlem[id];
+  };
+  // Donörün son izlem görevleri: adım durumları, listedeki yeri (yap: yapılacak · yak: yaklaşan · tamam), etiket
+  // g: ileri · bugun · gecikti (son izlem gelmedi) · yapilmadi (son izlem geçti) · zamaninda · gec
+  // p, a: ileri (son izlem gelmedi) · hazir (son izlem günü, işaretlenebilir) · bekliyor · tamam
+  DT.izlem = function (state, x, today, ay) {
+    ay = ay || DT.izlemAyar(state);
+    var t = today, son = x.sonIzlem, G = son - ay.once, m = DT.izlemIsaret(state, x.d.id);
+    var r = { x: x, son: son, gPlan: G, once: ay.once, g: m.g != null ? m.g : null, p: m.p != null ? m.p : null, a: m.a != null ? m.a : null,
+      pers: (x.pers && x.pers[1]) || '' };
+    r.gDurum = r.g != null ? (r.g <= G ? 'zamaninda' : 'gec') : t < G ? 'ileri' : t === G ? 'bugun' : t <= son ? 'gecikti' : 'yapilmadi';
+    var sonra = function (v) { return v != null ? 'tamam' : t < son ? 'ileri' : t === son ? 'hazir' : 'bekliyor'; };
+    r.pDurum = sonra(r.p); r.aDurum = sonra(r.a);
+    var gecen = t - son;
+    if (r.gDurum === 'bugun') { r.grup = 'yap'; r.metin = 'BUGÜN GÖRÜŞME'; r.cls = 'p-izl'; r.sira = G; }
+    else if (r.gDurum === 'gecikti') { r.grup = 'yap'; r.metin = 'Görüşme ' + (t - G) + ' gün gecikti'; r.cls = 'p-red'; r.sira = G; }
+    else if (t < son) {
+      r.grup = 'yak';
+      if (r.gDurum === 'ileri') { r.metin = G - t === 1 ? 'Yarın görüşme' : 'Görüşme ' + (G - t) + ' gün sonra'; r.sira = G; }
+      else { r.metin = son - t === 1 ? 'Yarın son izlem' : 'Son izlem ' + (son - t) + ' gün sonra'; r.sira = son; }
+      r.cls = 'p-grey';
+    } else if (r.p != null && r.a != null) { r.grup = 'tamam'; r.metin = 'Tamamlandı'; r.cls = 'p-top'; r.sira = -son; }
+    else if (t === son) { r.grup = 'yap'; r.metin = 'BUGÜN SON İZLEM'; r.cls = 'p-izl'; r.sira = son; }
+    else { r.grup = 'yap'; r.metin = r.p == null ? 'Sonuç paylaşılacak' : 'Evrak arşivlenecek'; r.cls = gecen > DT.IZLEM_GEC ? 'p-red' : 'p-or'; r.sira = son; }
+    r.gecen = gecen;
+    r.bekleyen = (r.gDurum === 'bugun' || r.gDurum === 'gecikti' ? 1 : 0) + (r.pDurum === 'bekliyor' ? 1 : 0) + (r.aDurum === 'bekliyor' ? 1 : 0);
+    return r;
+  };
+  DT.IZLEM_GEC = 7;   // son izlemden bu kadar gün sonra hâlâ paylaşılmamış ya da arşivlenmemişse kırmızı
+  DT.listIzlem = function (state, D, today, f) {
+    var ay = DT.izlemAyar(state), r = [];
+    D.forEach(function (x) {
+      if (!DT.izlemTakipte(state, x, ay) || !pf(x.pers[1], f)) return;
+      var o = DT.izlem(state, x, today, ay); o.key = o.sira * 1e5 + x.idx; r.push(o);
+    });
+    return r.sort(byKey);
+  };
+  // Takvim: görüşme günü, son izlem günü, ertesi gün sonuç paylaşımı ve evrak arşivi
+  DT.IZLEM_TAKVIM = { g: 'SON İZLEM GÖRÜŞME', s: 'SON İZLEM', pa: 'SONUÇ PAYLAŞIMI · EVRAK ARŞİVİ' };
+  DT.izlemTakvim = function (state, D, from, to, f) {
+    var ay = DT.izlemAyar(state), out = [];
+    D.forEach(function (x) {
+      if (!DT.izlemTakipte(state, x, ay) || (f && !eqi(x.pers[1], f))) return;
+      var son = x.sonIzlem, m = DT.izlemIsaret(state, x.d.id), add = function (tur, date, yapildi) {
+        if (date >= from && date < to) out.push({ x: x, i: x.i, tur: tur, date: date, yapildi: yapildi, pers: x.pers[1] || '', ad: DT.IZLEM_TAKVIM[tur] });
+      };
+      add('g', son - ay.once, m.g != null); add('s', son, false); add('pa', son + 1, m.p != null && m.a != null);
+    });
+    var sira = { g: 0, s: 1, pa: 2 };
+    return out.sort(function (a, b) { return a.date - b.date || sira[a.tur] - sira[b.tur] || a.x.idx - b.x.idx; });
+  };
+
   DT.listIdm = function (D, today, f) {
     var r = [];
     D.forEach(function (x) {
@@ -894,7 +969,7 @@
   DT.uid = function () { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
   DT.newState = function (lists) {
     return { version: 1, donors: [], overrides: {}, ekGorevler: [], ekKons: [], ajanda: [], planNotlar: [], gorevKayit: [], tasimaKayit: [], kapanis: { kesim: null },
-      isTakip: {}, giPlan: {}, lists: JSON.parse(JSON.stringify(lists)), settings: { esik: 35 } };
+      isTakip: {}, giPlan: {}, izlem: {}, lists: JSON.parse(JSON.stringify(lists)), settings: { esik: 35 } };
   };
 
   /* ---------------- Haftalık Plan sırası ---------------- */
