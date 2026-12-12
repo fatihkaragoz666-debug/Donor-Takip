@@ -217,7 +217,13 @@ Toplama → Son izlem → Paylaşım ve arşiv** (`DT.SUREC`, `DT.surec`, `DT.su
   Takip kaydı açılmamış eşleşmeler görünür (`ES.surecAdaylari`; devredilenler hariç). Dokununca eşleşme kaydı açılır.
 - Aşama sırası: ilk bitmemiş aşama. Sağlık kontrolü günü geçince ya da toplama gelince biter; aşı son aşı gününden sonra; toplama
   ertesi gün; son izlem ertesi gün; paylaşım ve arşiv iki işaret de girilince (görev tutulmayan eski son izlemlerde son izlemden
-  sonra) biter. Süreci duran donörler ayrı listededir (son 60 gün); tamamlananlar son 30 gün gösterilir.
+  sonra) biter.
+- **Süreci biten** düğmesi: süreci tamamlanan bütün donörler; dönem seçilir (bu ay, geçen ay, son 3 ay, bu yıl, geçen yıl, tümü
+  ya da tarih aralığı; düğmelerde her dönemin sayısı), liste süreç sonu tarihine göre aylara ayrılır. Süreç sonu: evrak arşivi
+  (görev tutulmayan eski son izlemlerde son izlem günü). Satırda toplama, son izlem, arşiv tarihleri ve sürecin kaç günde bittiği;
+  altta o dönemde bitenlerin süreleri (eşleşme talebi / sağlık kontrolü → süreç sonu dahil). **Süreci duran** düğmesi aynı dönem
+  seçimiyle, yapılmış son işin tarihine göre (`DT.surecListe` `tamamGun` / `durduGun`: null → hepsi; `r.kapanis`). Süreci duranda
+  durma günü bilinmediği için geçmiş sağlık kontrolü yapılmış, sonrası (aşı, toplama, son izlem, arşiv) yapılmamış sayılır.
 - Sayfada aşama kutuları (dokununca yalnız o aşama), personel süzgeci (sağlık kontrolüne bakan), her donörde 6 parçalı çubuk ve
   sıradaki iş; altta son 12 ayda toplananların süreleri (eşleşme talebi → numune → sağlık kontrolü → toplama, son izlem → arşiv;
   ortalama ve ortanca, `DT.surecSureler`).
@@ -225,7 +231,8 @@ Toplama → Son izlem → Paylaşım ve arşiv** (`DT.SUREC`, `DT.surec`, `DT.su
   numunesi, sonuç, sağlık kontrolü, IDM, aşı / şehir dışı dozlar, toplama, ürün taşıma, son izlem görüşmesi, son izlem, paylaşım,
   arşiv). Eşleşme kaydının sayfasında da bağışçının Donör Takip kaydına bağlantı vardır.
 - Rapor: Raporlar › Donör süreci raporu (`surecRaporu`): bugünkü durum, aşamalara göre sayılar, dönemde toplananların süreleri,
-  aylara ve toplama hastanesine göre; Excel’de Donörler ve Eşleşme aşaması sayfaları. `tests/surec.js` ve `tests/ui30.js` sınar.
+  aylara ve toplama hastanesine göre, dönemde süreci biten donörler (aylara göre, süreler); Excel’de Donörler, Süreci bitenler ve
+  Eşleşme aşaması sayfaları. `tests/surec.js`, `tests/ui30.js` ve `tests/ui31.js` sınar.
 
 ## Gelen programı al (ikinci telefon)
 

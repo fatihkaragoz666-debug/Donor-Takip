@@ -990,7 +990,10 @@
   function surecRaporu(c, o) {
     var B = [], st = c.state, t = c.today, ES = root.ES, esV = c.es && c.es.kayitlar && c.es.kayitlar.length ? c.es : null;
     var dz = esV ? ES.unitDizin(esV) : {}, esBul = function (x) { return esV ? ES.donorKaydi(dz, x.d, t) : null; };
-    var L = DT.surecListe(st, c.D, t, esBul, '', { esYuklu: !!esV });
+    var LA = DT.surecListe(st, c.D, t, esBul, '', { esYuklu: !!esV, tamamGun: null });
+    var L = LA.filter(function (r) { return r.grup !== 'tamam' || r.kapanis >= t - 30; });   // bugünkü durum: tamamlananlardan son 30 gün
+    // dönemde süreci biten (süreç sonu: evrak arşivi; görev tutulmayan eski son izlemlerde son izlem günü)
+    var BT = LA.filter(function (r) { return r.grup === 'tamam' && (o.tumu || (r.kapanis >= o.from && r.kapanis <= o.to)); }).reverse();
     var bagli = {};
     c.D.forEach(function (x) { var k = ES.unitAnahtar(x.d.dno); if (k) bagli[k] = 1; });
     var E = esV ? ES.surecAdaylari(esV, t, bagli).reverse() : [];
@@ -1002,7 +1005,7 @@
     var Z = DT.surecSureler(TP), zb = function (k) { return Z.filter(function (q) { return q.k === k; })[0]; };
     B.push({ type: 'kpis', per: 4, items: [
       { v: aktif.length, f: 'int', l: 'Süreçteki donör', c: '#1E6B3A' }, { v: esV ? E.length + g('es').length : null, f: 'int', l: 'Eşleşme aşamasında (son 90 gün)', c: SR_RENK.es },
-      { v: g('tamam').length, f: 'int', l: 'Son 30 günde tamamlanan', c: SR_RENK.top }, { v: g('durdu').length, f: 'int', l: 'Süreci duran (son 60 gün)', c: '#8a8f98' },
+      { v: BT.length, f: 'int', l: 'Dönemde süreci biten', c: SR_RENK.top }, { v: g('durdu').length, f: 'int', l: 'Süreci duran (son 60 gün)', c: '#8a8f98' },
       { v: zb('talepTop').ort, f: 'dec1', l: 'Eşleşme talebinden toplamaya (ortalama gün)', c: SR_RENK.es }, { v: zb('numuneSk').ort, f: 'dec1', l: 'Numuneden sağlık kontrolüne (ortalama gün)', c: SR_RENK.sk },
       { v: zb('skTop').ort, f: 'dec1', l: 'Sağlık kontrolünden toplamaya (ortalama gün)', c: SR_RENK.top }, { v: TP.length, f: 'int', l: 'Dönemde toplanan donör', c: '#5B3A8C' }] });
     B.push(H('Bugünkü durum', DT.fmt(t) + ' · eşleşmeden evrak arşivine'));
@@ -1025,6 +1028,29 @@
       B.push(T({ title: 'Toplama hastanesine göre', cols: [col('Hastane'), col('Toplanan', 'int'), col('Talep → toplama', 'dec1'), col('Sağlık kontrolü → toplama', 'dec1'), col('Numune → sağlık kontrolü', 'dec1')],
         rows: ho.sort(function (a, b) { return hm[b].length - hm[a].length; }).map(function (k) { return [k].concat(grupSure(hm[k])); }), tot: ['Toplam'].concat(grupSure(TP)) }));
     }
+    // süreci bitenler: süreç sonu tarihine göre
+    var ZB = DT.surecSureler(BT, DT.SURE_AD.concat(DT.SURE_EK));
+    B.push(H('Süreci biten donörler', 'süreç sonu dönemde · ' + BT.length + ' donör'));
+    if (BT.length) {
+      var bitSure = function (L2) { var q = DT.surecSureler(L2, DT.SURE_EK.concat([['skTop', ''], ['sonArsiv', '']])); return [L2.length, q[0].ort, q[1].ort, q[2].ort, q[3].ort]; };
+      var dl2 = o.tumu ? dilimler(BT[0].kapanis, BT[BT.length - 1].kapanis) : dl;
+      if (dl2.length > 1 && dl2.length <= 24) {
+        B.push(T({ title: dl2.baslik + ' (süreç sonu tarihine göre)', cols: [col(dl2.sutun), col('Süreci biten', 'intz'), col('Talep → süreç sonu', 'dec1'), col('Sağlık kontrolü → süreç sonu', 'dec1'),
+          col('Sağlık kontrolü → toplama', 'dec1'), col('Son izlem → arşiv', 'dec1')],
+          rows: dl2.map(function (d) { return [d.uzun].concat(bitSure(BT.filter(function (r) { return icinde(r.kapanis, d); }))); }), tot: ['Toplam'].concat(bitSure(BT)) }));
+      }
+      B.push(T({ title: 'Süreler · süreci biten ' + BT.length + ' donör', cols: [col('Aşama'), col('Donör', 'int'), col('Ortalama gün', 'dec1'), col('Ortanca gün', 'dec1'), col('En kısa', 'intz'), col('En uzun', 'intz')],
+        rows: ZB.map(function (q) { return [q.ad, q.n, q.ort, q.med, q.min, q.max]; }), note: 'Süreç sonu: evrak arşivi; görev tutulmayan eski son izlemlerde son izlem günü.' }));
+    }
+    B.push(T({ sheet: 'Süreci bitenler', cols: [col('Süreç sonu', 'date', { a: 'c' }), col('Hasta kodu'), col('Donör'), col('Hastane'), col('Yöntem'), col('Eşleşme talebi', 'date', { a: 'c' }),
+      col('Sağlık kontrolü', 'date', { a: 'c' }), col('Toplama', 'date', { a: 'c' }), col('Son izlem', 'date', { a: 'c' }), col('Paylaşım', 'date', { a: 'c' }), col('Arşiv', 'date', { a: 'c' }),
+      col('Talep → süreç sonu', 'int'), col('Sağlık kontrolü → süreç sonu', 'int')],
+      xw: [11, 12, 22, 18, 12, 11, 11, 11, 11, 11, 11, 10, 10],
+      rows: BT.map(function (r) {
+        var d = r.x.d;
+        return [r.kapanis, S(d.hk), S(d.ad), S(d.hastane), S(d.yontem), r.es ? r.es.talep : null, d.sk, d.top, r.x.sonIzlem, r.izlem ? r.izlem.p : null, r.izlem ? r.izlem.a : null,
+          r.sure.talepBitis, r.sure.skBitis];
+      }), pdf: o.ayrinti, uzun: true, empty: 'Dönemde süreci biten donör yok' }));
     // donör listesi: aşama sırasıyla, sonra tamamlanan ve süreci duran
     var sira = { es: 0, sk: 1, hz: 2, top: 3, si: 4, ar: 5, tamam: 6, durdu: 7 };
     var DL = L.slice().sort(function (a, b) { return sira[a.grup] - sira[b.grup] || a.key - b.key; });
@@ -1052,9 +1078,10 @@
     if (!esV) info.push('Eşleşme tablosu yüklenmemiş: eşleşme adımları ve eşleşme süreleri boş.');
     var not = 'Aşamalar: eşleşme (talep, devir, konfirmasyon numunesi) · sağlık kontrolü · aşı ya da hastane yatış · toplama ve ürün taşıma · son izlem · sonuç paylaşımı ve evrak arşivi. ' +
       'Eşleşme bilgisi, donör numarasının ilk 12 rakamı Bağışçı Unit No ile aynı olan eşleşme kaydından gelir (sağlık kontrolünden önceki bir yıl içindeki en son talep). ' +
-      'Bugünkü durum dönemden bağımsızdır; süreler dönemde toplanan donörlerden hesaplanır. Tamamlanan: son 30 gün; süreci duran: son 60 gün.';
-    return { landscape: true, info: info, blocks: B, ayrinti: { ad: 'Donör ve eşleşme listesi', n: DL.length + E.length },
-      ozet: aktif.length + ' donör süreçte' + (esV ? ' · ' + E.length + ' eşleşme aşamasında' : '') + ' · talepten toplamaya ortalama ' + fmt(zb('talepTop').ort, 'dec1') + ' gün', not: not };
+      'Bugünkü durum dönemden bağımsızdır (Donörler listesinde tamamlananlar son 30 gün, süreci duranlar son 60 gün); süreler dönemde toplanan donörlerden hesaplanır. ' +
+      'Süreci biten: süreç sonu (evrak arşivi; görev tutulmayan eski son izlemlerde son izlem günü) dönemde olan donörler.';
+    return { landscape: true, info: info, blocks: B, ayrinti: { ad: 'Donör, eşleşme ve süreci biten listeleri', n: DL.length + E.length + BT.length },
+      ozet: aktif.length + ' donör süreçte' + (esV ? ' · ' + E.length + ' eşleşme aşamasında' : '') + ' · dönemde ' + BT.length + ' donörün süreci bitti · talepten toplamaya ortalama ' + fmt(zb('talepTop').ort, 'dec1') + ' gün', not: not };
   }
 
   /* ---------------- rapor modeli ---------------- */

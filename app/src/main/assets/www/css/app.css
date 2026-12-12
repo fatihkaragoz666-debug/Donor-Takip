@@ -646,5 +646,9 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .sradim.d-gecikti .ds > div:first-child { color: var(--red); }
 .sradim.d-ileri, .sradim.d-bekliyor { color: var(--ink-2); }
 .sradim.d-yok { color: var(--ink-3); }
+.sradim.d-durdu { color: var(--ink-3); }
+.sradim.d-durdu .tr { text-decoration: line-through; }
+.srasama.ip { opacity: .55; }
+.srasama.ip .du { font-style: italic; }
 .srsure { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
 .srsure b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }

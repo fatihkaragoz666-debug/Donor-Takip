@@ -626,8 +626,15 @@
     } else if (x.sonIzlem != null && !x.stopped) {
       adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, x.sonIzlem < t ? 'bilgi' : 'ileri', 'görev takibi ' + DT.fmt(DT.izlemAyar(state).bas) + ' ve sonrasındaki son izlemlerde');
     } else adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, 'bekliyor', 'son izlemden sonra');
+    // süreci durduysa (vazgeçme, iptal, erteleme, red, hasta ex): durduğu gün bilinmez; geçmiş sağlık kontrolü yapılmış,
+    // sonrası (aşı, toplama, son izlem, arşiv) yapılmamış sayılır
+    var skYapildi = d.sk != null && d.sk < t && !(x.stopped && x.skYapilmadi);
+    if (x.stopped) A.forEach(function (a) {
+      if (a.a === 'es' || a.durum === 'yok' || a.durum === 'bilgi' || (a.a === 'sk' && a.durum === 'tamam' && skYapildi)) return;
+      a.durum = 'durdu'; a.not = (a.tarih != null ? 'planlanmıştı · ' : '') + 'süreç durdu';
+    });
     // aşamalar: biten, uygulanmayan; şu anki aşama ilk bitmemiş olan
-    var bitti = {
+    var bitti = x.stopped ? { es: true, sk: skYapildi, hz: false, top: false, si: false, ar: false } : {
       es: true,
       sk: (d.sk != null && d.sk < t) || (d.top != null && d.top <= t),
       hz: !hzVar || (hzSon != null && t > hzSon) || (d.top != null && d.top <= t),
@@ -640,7 +647,7 @@
     for (var i = 0; i < DT.SUREC.length; i++) { var k = DT.SUREC[i].k; if (uygulanir[k] && !bitti[k]) { asama = k; break; } }
     // sıradaki iş: şu anki aşamanın ilk bitmemiş adımı
     var sonraki = null;
-    for (var j = 0; j < A.length && asama !== 'bitti'; j++) if (A[j].a === asama && ['tamam', 'yok', 'bilgi'].indexOf(A[j].durum) < 0) { sonraki = A[j]; break; }
+    for (var j = 0; j < A.length && asama !== 'bitti' && !x.stopped; j++) if (A[j].a === asama && ['tamam', 'yok', 'bilgi'].indexOf(A[j].durum) < 0) { sonraki = A[j]; break; }
     // etiket
     var metin, cls;
     if (x.stopped) { metin = x.durum || 'Süreç durdu'; cls = 'p-grey'; }
@@ -664,23 +671,30 @@
     var basT = tl != null ? tl : d.sk != null ? d.sk : d.top;
     var bitT = asama === 'bitti' ? (ir && ir.a != null ? Math.max(ir.a, ir.p != null ? ir.p : ir.a) : x.sonIzlem) : null;
     Z.bas = basT; Z.bitis = bitT; Z.toplam = basT != null ? Math.max(0, (bitT != null ? bitT : t) - basT) : null; Z.suruyor = bitT == null && !x.stopped;
+    Z.basK = tl != null ? 'talep' : d.sk != null ? 'sk' : d.top != null ? 'top' : null;   // sürecin başı: eşleşme talebi, yoksa sağlık kontrolü
+    Z.talepBitis = fark(tl, bitT); Z.skBitis = fark(d.sk, bitT);
     var sira = 0;
     DT.SUREC.forEach(function (s, n) { if (s.k === asama) sira = n; });
     return { x: x, es: es || null, adimlar: A, asama: asama, asamaAd: DT.SUREC_AD[asama], bitti: bitti, uygulanir: uygulanir, sira: asama === 'bitti' ? DT.SUREC.length : sira,
       sonraki: sonraki, metin: metin, cls: cls, durdu: !!x.stopped, sure: Z, izlem: ir };
   };
-  // Süreç listesi: Donör Takip kayıtları aşamalarına göre. Tamamlanan ve süreci duranlardan yalnız son günlerdekiler (tamam: 30, durdu: 60 gün).
+  // Süreç listesi: Donör Takip kayıtları aşamalarına göre. Tamamlanan ve süreci duranlardan yalnız son günlerdekiler
+  // (o.tamamGun: 30, o.durduGun: 60; null verilirse hepsi). r.kapanis: süreç sonu (tamam) ya da yapılmış son iş (durdu).
   // esBul(x): eşleşme kaydı ya da null · f: personel (sağlık kontrolüne bakan)
   DT.surecListe = function (state, D, today, esBul, f, o) {
     o = o || {};
-    var out = [], t = today;
+    var out = [], t = today, tg = o.tamamGun === undefined ? 30 : o.tamamGun, dg = o.durduGun === undefined ? 60 : o.durduGun;
     D.forEach(function (x) {
       if ((S(x.d.hk) + S(x.d.ad)).length === 0 || !pf(x.pers && x.pers[1], f)) return;
       var r = DT.surec(state, x, t, esBul ? esBul(x) : null, o), d = x.d;
-      var son = Math.max(d.sk != null ? d.sk : -1e9, d.top != null ? d.top : -1e9, r.es && r.es.talep != null ? r.es.talep : -1e9);
-      if (r.durdu) { if (son < t - 60) return; r.grup = 'durdu'; r.key = -son; }
-      else if (r.asama === 'bitti') { if (r.sure.bitis == null || r.sure.bitis < t - 30) return; r.grup = 'tamam'; r.key = -r.sure.bitis; }
-      else {
+      if (r.durdu || r.asama === 'bitti') {
+        // süreci duranda: yapılmış son iş (eşleşme talebi, sağlık kontrolü); hiçbiri yoksa planlanan ilk tarih
+        var g = r.durdu ? dg : tg, gc = [r.es ? r.es.talep : null, r.bitti.sk ? d.sk : null].filter(function (v) { return v != null && v <= t; });
+        var pl = [d.sk, d.top].filter(function (v) { return v != null; });
+        r.kapanis = !r.durdu ? r.sure.bitis : gc.length ? Math.max.apply(null, gc) : pl.length ? Math.min.apply(null, pl) : null;
+        if (g != null && (r.kapanis == null || r.kapanis < t - g)) return;
+        r.grup = r.durdu ? 'durdu' : 'tamam'; r.key = r.kapanis != null ? -r.kapanis : 9e9;
+      } else {
         r.grup = r.asama;
         var sd = r.sonraki && r.sonraki.tarih != null ? r.sonraki.tarih : 9e9;
         r.key = sd;
@@ -693,8 +707,9 @@
   // Ortalama süreler (gün): talep→numune, numune→sağlık kontrolü, sağlık kontrolü→toplama, talep→toplama, son izlem→arşiv
   DT.SURE_AD = [['talepNumune', 'Eşleşme talebi → numune'], ['numuneSk', 'Numune → sağlık kontrolü'], ['skTop', 'Sağlık kontrolü → toplama'],
     ['talepTop', 'Eşleşme talebi → toplama'], ['sonArsiv', 'Son izlem → evrak arşivi']];
-  DT.surecSureler = function (L) {
-    return DT.SURE_AD.map(function (z) {
+  DT.SURE_EK = [['talepBitis', 'Eşleşme talebi → süreç sonu'], ['skBitis', 'Sağlık kontrolü → süreç sonu']];
+  DT.surecSureler = function (L, anahtar) {
+    return (anahtar || DT.SURE_AD).map(function (z) {
       var v = L.map(function (r) { return r.sure[z[0]]; }).filter(function (n) { return n != null; }).sort(function (a, b) { return a - b; });
       var n = v.length, ort = n ? v.reduce(function (a, b) { return a + b; }, 0) / n : null;
       var med = n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null;
