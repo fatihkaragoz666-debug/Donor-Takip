@@ -335,13 +335,30 @@ aşama ve donör elle değiştirilebilir. Tekrar yüklemede aynı satır iki kez
 
 ## Raporlar (PDF ve Excel)
 
-DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Dashboard özeti, Yemek kartı raporu,
+DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Genel dashboard, Yemek kartı raporu,
 Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu, DLİ ödeme raporu,
-Donör süreci raporu.
+Donör süreci raporu, Eşleşme raporu.
 Tarih aralığı hazır seçeneklerle ya da başlangıç–bitiş tarihiyle seçilir; rapor sayfada önizlenir. PDF kütüphanesiz üretilir
 (`js/pdf-rapor.js`): A4, tablolar, grafikler, Türkçe karakterler için gömülü “DT Rapor” yazı tipi (Carlito’dan türetilmiş alt küme,
-SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Özet sayfası ve uzun listeler (donörler, harcama satırları,
+SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Dashboard sayfası ve uzun listeler (donörler, harcama satırları,
 görev kayıtları) ayrı sayfalardadır. Hazır dosya açılır, telefona kaydedilir, Outlook ya da WhatsApp ile gönderilir.
+
+Rapor düzeni (`RP.build`): her rapor fonksiyonu `blocks` (ilk blok KPI'lar), `dash` (grafikler) ve `bulgular` (öne çıkanlar) verir.
+- **Kapak ve yönetici özeti:** lacivert bant (kurum, rapor adı, dönem, rapor tarihi, hazırlayan), KPI kutuları, öne çıkanlar ve grafikler
+  (çizgi `line`, halka `donut`, oran çubukları `oran`, huni `huni`, yatay ve yığılmış sütun `hbars` / `bars` + `stack`).
+- **Önceki dönemle karşılaştırma** (`RP.oncekiDonem`, `karsilastir`): aynı rapor önceki dönem için kurulur, KPI'ya `p` yazılır; tam aylar
+  önceki aynı sayıda aya, öteki aralıklar aynı uzunluktaki önceki aralığa; dönem sürüyorsa önceki dönemin aynı gün sayısı. KPI'da
+  `y` (1 artış iyi, -1 azalış iyi) rengi, `kars: false` (plan ya da bugünkü durum) karşılaştırmayı belirler; `k` değişen etiketlerde anahtar.
+  %10 ya da 5 puandan büyük değişimler öne çıkanlara cümle olarak eklenir.
+- **İçindekiler** (3 ve daha çok bölümde) ve numaralı bölümler; başlık bir sonraki bloğun başıyla aynı sayfada kalır. Sonda Açıklamalar
+  ve imza alanı (Hazırlayan / Onaylayan; Raporlar › İmza alanı, `settings.rapor`). Altbilgide sayfa numarası ve “kişisel veri içerir” notu.
+- **Genel dashboard** (`ozet`): dönemin sayıları ve grafikleri, ardından süreç, eşleşme, son izlem, gün içi, şehir dışı aşı, DLİ ve
+  mesai raporlarının KPI'ları, öne çıkanları ve ilk grafiği (verisi olanlar).
+- **Eşleşme raporu** (`eslesmeRaporu`, dönem talep tarihine göre): aylara göre talep / numune / devir, numune ve sonuç, hasta türü, yaş,
+  eşleşme oranı, cinsiyet, OABKM bağlıları, devir bölgeleri, vazgeçme ve inaktivasyon nedenleri, personel, Donör Takip’e geçenler;
+  Excel’de Eşleşmeler sayfası. Değerler Türkçe harf ve büyük/küçük harf duyarsız karşılaştırılır.
+- Excel: Dashboard sayfasında göstergeler önceki dönem ve değişimle, öne çıkanlar ve grafiklerin verileri.
+`tests/ui32.js` (önizleme, karşılaştırma, imza, Eşleşme ve Genel dashboard), rapor testleri (`surec`, `dli`, `sonizlem`, `gunici`).
 
 ## WhatsApp’ta güncel tablo
 
@@ -400,9 +417,9 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/xlsx-io.js` — Excel dosyası okuma/yazma
   - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma, donörle bağ
   - `js/mesai.js` — Personel mesai: kurallar, haftalık / aylık / dönem hesapları, Excel ve WhatsApp’tan alma, Excel’e aktarma
-  - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel)
+  - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel; yönetici özeti ve karşılaştırma)
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
-  - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı ve gömülü yazı tipi
+  - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/app.js` — ekranlar
   - `js/defaults.js` — varsayılan listeler (Excel'deki Listeler sayfasından)
 - `app/src/main/java/.../MainActivity.kt` — WebView kabuğu: dosya seçme/kaydetme, WhatsApp'ta

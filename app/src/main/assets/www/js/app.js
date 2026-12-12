@@ -13,7 +13,7 @@
     calY: null, calM: null, calSel: null, calP: '',
     progDate: null, giDate: null, giHz: 'buay', giBas: null, giBit: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
-    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true, dli: true, surec: false }, adHz: 'buyil', adBas: null, adBit: null,
+    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true, dli: true, surec: false, eslesme: false }, adHz: 'buyil', adBas: null, adBit: null,
     siHz: 'buay', siBas: null, siBit: null, dlHz: 'buyil', dlBas: null, dlBit: null, srAsama: '', srHz: 'son3', srBas: null, srBit: null,
     scroll: {}
   };
@@ -2137,7 +2137,9 @@
       'Haftalık, Aylık fazla mesai ve Dönem özeti sayfaları vardır. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
       'Ekran görüntüsünden: WhatsApp grubunun ekran görüntüsünü alıp Paylaş › Donör Takip’e gönderin (birkaç görüntü birden de olur) ya da Mesai sayfasındaki “Ekran görüntüsü” düğmesiyle galeriden seçin. Yazı telefonda okunur, internet gerekmez. Gönderenin adı, gün ayracı (Bugün, Dün, tarih) ve “08:00-17:00” gibi saatler bulunur, önizleme açılır; günü görünmeyen mesajların günü ve tanınmayan gönderenin kim olduğu orada düzeltilir, “Seçilen … kişi-günü yaz” ile kaydedilir. Seçilen gönderen eşleşmesi sonraki alımlarda hatırlanır. ' +
       'Excel’e aktar ile alınan dosya uygulamaya yeniden alınabilir.'],
-    ['Raporlar', 'DASHBOARD › Raporlar (Donör Raporu, Harcama Dashboard ve Yemek Kartı sayfalarından da açılır). Raporlar: Donör raporu (dönemdeki donörler; durum, hastane, yöntem süzgeci ve donör listesi), Harcama raporu (kategori, harcama ve ulaşım türü, il, donör bazında; harcama satırları), İş yükü ve taşıma raporu (personel görevleri, görev türleri, ürün taşımaları) Dashboard özeti (dönemin sayıları ve grafikleri, yöneticiye sunum için), Yemek kartı raporu (yüklemeler aşamalara ve donörlere göre) ve Personel mesai raporu (fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin, görevlendirme ve gün gün kayıtlar). Tarih aralığını Bu ay, Geçen ay, Son 3 ay, Bu yıl, Geçen yıl, Tümü ile ya da başlangıç ve bitiş tarihi yazarak seçin; rapor aşağıda önizlenir. “PDF oluştur” tablolu ve grafikli A4 rapor, “Excel oluştur” aynı tabloları (ve tüm listeleri ayrı sayfalarda) verir. Hazır olunca Aç, Telefona kaydet, Outlook ile gönder, WhatsApp’ta gönder ya da başka uygulamayla paylaş seçilir. Uzun listeler (donör listesi, harcama satırları, görev kayıtları, mesai kayıtları) isterseniz PDF’e de eklenir; Excel’de her zaman vardır.'],
+    ['Raporlar', 'DASHBOARD › Raporlar (Donör Raporu, Harcama Dashboard ve Yemek Kartı sayfalarından da açılır). Raporlar: Donör raporu (dönemdeki donörler; durum, hastane, yöntem süzgeci ve donör listesi), Harcama raporu (kategori, harcama ve ulaşım türü, il, donör bazında; harcama satırları), İş yükü ve taşıma raporu (personel görevleri, görev türleri, ürün taşımaları), Genel dashboard (bütün verilerin özeti, yöneticiye sunum için), Yemek kartı raporu (yüklemeler aşamalara ve donörlere göre) ve Personel mesai raporu (fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin, görevlendirme ve gün gün kayıtlar). Ayrıca Gün içi takip, Şehir dışı aşı, Son izlem, DLİ ödeme, Donör süreci ve Eşleşme raporları; Genel dashboard bütün verileri tek raporda toplar. Tarih aralığını Bu ay, Geçen ay, Son 3 ay, Bu yıl, Geçen yıl, Tümü ile ya da başlangıç ve bitiş tarihi yazarak seçin; rapor aşağıda önizlenir. ' +
+      'Her raporun ilk sayfası yönetici özetidir: göstergeler önceki dönemle karşılaştırılır (dönem sürüyorsa önceki dönemin aynı gün sayısıyla; ▲ ▼ yeşil iyi, kırmızı kötü yönde), öne çıkan bulgular cümleyle yazılır ve grafikler (eğilim, dağılım, oranlar) gelir. ' +
+      'Ardından içindekiler ve numaralı bölümler; sonunda açıklamalar ve isterseniz Hazırlayan / Onaylayan imza alanı (Raporlar › İmza alanı). Sayfa altında sayfa numarası ve “kişisel veri içerir” notu bulunur. “PDF oluştur” tablolu ve grafikli A4 rapor, “Excel oluştur” aynı tabloları (Dashboard sayfasında göstergeler, önceki dönem ve değişim; listeler ayrı sayfalarda) verir. Hazır olunca Aç, Telefona kaydet, Outlook ile gönder, WhatsApp’ta gönder ya da başka uygulamayla paylaş seçilir. Uzun listeler (donör listesi, harcama satırları, görev kayıtları, mesai kayıtları) isterseniz PDF’e de eklenir; Excel’de her zaman vardır.'],
     ['Listeler', 'Personel, hastane (ve programdaki adı), yöntem, ulaşım, konaklama, sabah-akşam aşı hastaneleri, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar buradan değiştirilir.'],
     ['Haftalık Plan', 'Defter görünümü: her günün görevleri şu sırayla yazılır: kök hücre toplama, kemik iliği toplama, hastane yatış, aşı, sağlık kontrolü, ürün taşıma, kargo. Personel düğmesinden atama yapılır. “Not ekle” ile o güne not yazın; not o günün Çalışma Programı’na (personel seçilirse onun altına, seçilmezse NOTLAR bölümüne) girer.'],
     ['Haftalık Kapanış', 'Her hafta bitince (pazartesi) sıradaki haftayı kapatın: o haftanın personeli seçilmiş görevleri, ek konsültasyonlar ve personeli seçili ajanda notları Görev Kayıtları’na yazılır, İş Yükü ve Taşıma İstatistiği kalıcı olur. Haftalar sırayla kapatılır; personeli seçilmemiş görevler arşive girmez.'],
@@ -3856,21 +3858,71 @@
     if (ui.rpHz === 'msdonem' || ui.rpHz === 'msonceki') return MS.donemAraligi(msCtx(), today, ui.rpHz === 'msdonem' ? 0 : -1);
     return RP.hazir(ui.rpHz, today);
   }
+  function rpBilgiOzet(RB) { return RB.imza === false ? 'PDF’te yok' : RB.hazirlayan ? 'Hazırlayan: ' + RB.hazirlayan : 'Hazırlayan / Onaylayan, adlar boş'; }
   function rpAyrinti() { return ui.rpTur !== 'ozet' && !!ui.rpAyr[ui.rpTur]; }
   function rpModel() {
     var r = rpDonem();
     return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData },
       { tur: ui.rpTur, from: r.from, to: r.to, ayrinti: rpAyrinti(), filtre: { durum: ui.rpDurum, hastane: ui.rpHast, yontem: ui.rpYon, olcut: ui.rpOlcut } });
   }
+  // önizleme grafikleri (SVG): çizgi ve halka
+  var RP_PAL = ['#1F3A5F', '#2F6FB0', '#15803d', '#D99A2B', '#A3262A', '#5B3A8C', '#0E7C86', '#c2410c', '#8a8f98', '#9D174D'];
+  function rpKisa(f) { return function (v) { return f === 'tl' || f === 'tl0' ? kisaTL(v) : RP.fmt(v, f === 'pct' ? 'pct' : f === 'dec1' ? 'dec1' : f === 'sa' ? 'sa' : 'int'); }; }
+  function rpLineSvg(b) {
+    var W = 340, H = 130, pad = 34, n = b.labels.length, max = 0, sf = rpKisa(b.f);
+    b.series.forEach(function (s2) { s2.values.forEach(function (v) { if (v > max) max = v; }); });
+    if (b.f === 'pct') max = Math.max(0.25, Math.min(1, max * 1.08)); else max = max ? max * 1.08 : 1;
+    var gx = function (i) { return n === 1 ? pad + (W - pad) / 2 : pad + 8 + i * (W - pad - 16) / (n - 1); }, gy = function (v) { return H - Math.min(v, max) / max * (H - 12); };
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (H + 18 + (b.series.length > 1 ? 14 : 0)) + '" role="img">';
+    [0, .5, 1].forEach(function (f) { var y = H - f * (H - 12); svg += '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#e3e7eb"/><text x="' + (pad - 4) + '" y="' + (y + 3) + '" font-size="9" text-anchor="end" fill="#7b8794">' + h(sf(max * f)) + '</text>'; });
+    b.series.forEach(function (s2, k) {
+      var pts = []; s2.values.forEach(function (v, i) { if (v != null && isFinite(v)) pts.push([gx(i), gy(v), v, i]); });
+      if (!pts.length) return;
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+      if (k === 0 && pts.length > 1) svg += '<path d="' + d + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + H + ' L' + pts[0][0].toFixed(1) + ' ' + H + ' Z" fill="' + s2.color + '" fill-opacity=".12"/>';
+      svg += '<path d="' + d + '" fill="none" stroke="' + s2.color + '" stroke-width="2" stroke-linejoin="round"/>';
+      pts.forEach(function (p) { svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#fff" stroke="' + s2.color + '" stroke-width="1.4"><title>' + h(b.labels[p[3]] + ' · ' + s2.name + ': ' + RP.fmt(p[2], b.f)) + '</title></circle>'; });
+    });
+    var step = n > 12 ? Math.ceil(n / 12) : 1;
+    b.labels.forEach(function (l, i) { if (i % step === 0) svg += '<text x="' + gx(i).toFixed(1) + '" y="' + (H + 12) + '" font-size="9" text-anchor="middle" fill="#4a5764">' + h(l) + '</text>'; });
+    if (b.series.length > 1) { var lx = pad; b.series.forEach(function (s2) { svg += '<rect x="' + lx + '" y="' + (H + 20) + '" width="9" height="9" rx="2" fill="' + s2.color + '"/><text x="' + (lx + 13) + '" y="' + (H + 28) + '" font-size="10" fill="#4a5764">' + h(s2.name) + '</text>'; lx += 24 + S(s2.name).length * 5.6; }); }
+    return svg + '</svg>';
+  }
+  function rpDonutHtml(b) {
+    var rows = b.rows.filter(function (r) { return r[1] > 0; }), tot = 0;
+    rows.forEach(function (r) { tot += r[1]; });
+    if (!rows.length) return '<div class="small muted">Veri yok</div>';
+    var R = 52, r = 31, cx = 60, cy = 60, a = 0, path = '';
+    var pt = function (rad, ang) { return (cx + rad * Math.sin(ang)).toFixed(2) + ' ' + (cy - rad * Math.cos(ang)).toFixed(2); };
+    rows.forEach(function (rr, i) {
+      var da = rr[1] / tot * Math.PI * 2, a1 = a + (rows.length > 1 ? da : da - 1e-4), big = da > Math.PI ? 1 : 0, col = rr[2] || RP_PAL[i % RP_PAL.length];
+      path += '<path d="M' + pt(R, a) + ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + pt(R, a1) + ' L' + pt(r, a1) + ' A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + pt(r, a) + ' Z" fill="' + col + '" stroke="#fff" stroke-width="1.2"><title>' + h(rr[0] + ': ' + RP.fmt(rr[1], b.f)) + '</title></path>';
+      a += da;
+    });
+    var mv = b.merkez ? RP.fmt(b.merkez.v, b.merkez.f || b.f) : RP.fmt(tot, b.f);
+    return '<div class="rpdonut"><svg viewBox="0 0 120 120" role="img">' + path + '<text x="60" y="' + (b.merkez && b.merkez.l ? 61 : 64) + '" font-size="' + (mv.length > 9 ? 10 : 13) + '" font-weight="700" text-anchor="middle" fill="#1d2733">' + h(mv) + '</text>' +
+      (b.merkez && b.merkez.l ? '<text x="60" y="74" font-size="8" text-anchor="middle" fill="#7b8794">' + h(b.merkez.l) + '</text>' : '') + '</svg><div class="lg">' +
+      rows.map(function (rr, i) { return '<div><i style="background:' + (rr[2] || RP_PAL[i % RP_PAL.length]) + '"></i><span class="l">' + h(rr[0]) + '</span><b>' + h(RP.fmt(rr[1], b.f)) + '</b><span class="p">' + h(RP.fmt(rr[1] / tot, 'pct')) + '</span></div>'; }).join('') + '</div></div>';
+  }
   // önizleme: rapor modelinin bölümleri kartlar hâlinde
   function rpBlockHtml(b) {
     if (!b || b.html === false) return '';
     var F = RP.fmt;
+    var cap = b.title ? '<div class="rpcap">' + h(b.title) + '</div>' : '';
     if (b.type === 'row') return b.items.map(rpBlockHtml).join('');
     if (b.type === 'note') return '<div class="note">' + h(b.text) + '</div>';
     if (b.type === 'kpis') return '<div class="kpis rpkpis">' + b.items.map(function (it) {
-      return '<div class="kpi" style="border-top:3px solid ' + (it.c || NAVY) + '"><div class="n">' + h(F(it.v, it.f)) + '</div><div class="l">' + h(it.l) + '</div></div>'; }).join('') + '</div>';
-    if (b.type === 'bars') return (b.title ? '<div class="rpcap">' + h(b.title) + '</div>' : '') +
+      var d = it.p != null && it.v != null && window.PDFR ? PDFR.fark(it, F) : null;
+      return '<div class="kpi" style="border-top:3px solid ' + (it.c || NAVY) + '"><div class="n">' + h(F(it.v, it.f)) + '</div><div class="l">' + h(it.l) + '</div>' +
+        (d ? '<div class="fk" style="color:' + d.renk + '">' + (d.yon > 0 ? '▲ ' : d.yon < 0 ? '▼ ' : '') + h(d.metin) + '<span> · önceki ' + h(F(it.p, it.f)) + '</span></div>' : '') + '</div>'; }).join('') + '</div>';
+    if (b.type === 'bulgular') return '<div class="rpbul"><b>' + h(b.title || 'Öne çıkanlar') + '</b>' + ((b.items || []).length ? '<ul>' + b.items.map(function (it) { return '<li class="k-' + h(it.k || 'bilgi') + '">' + h(it.t) + '</li>'; }).join('') + '</ul>' : '<div class="small muted">Bu dönemde öne çıkan bir bulgu yok.</div>') + '</div>';
+    if (b.type === 'line') return cap + rpLineSvg(b);
+    if (b.type === 'donut') return cap + rpDonutHtml(b);
+    if (b.type === 'oran') return cap + '<div class="rporan">' + b.rows.map(function (r) {
+      return '<div><span class="l">' + h(r.l) + '</span><span class="b"><i style="width:' + Math.max(0, Math.min(1, r.v || 0)) * 100 + '%;background:' + (r.c || NAVY) + '"></i></span><b>' + h(r.v == null ? '–' : F(r.v, 'pct')) + '</b><span class="a">' + h(r.alt || '') + '</span></div>'; }).join('') + '</div>';
+    if (b.type === 'huni') { var hm = Math.max.apply(null, b.rows.map(function (r) { return r[1] || 0; }).concat([1])); return cap + '<div class="rphuni">' + b.rows.map(function (r, i) {
+      return '<div><span class="l">' + h(r[0]) + '</span><span class="b"><i style="width:' + Math.max(8, (r[1] || 0) / hm * 100) + '%;background:' + (r[2] || RP_PAL[i % RP_PAL.length]) + '">' + h(F(r[1], b.f)) + '</i></span><span class="a">' + (i && b.rows[i - 1][1] ? '→ ' + h(F(r[1] / b.rows[i - 1][1], 'pct')) : '') + '</span></div>'; }).join('') + '</div>'; }
+    if (b.type === 'bars') return cap +
       barChart(b.labels, b.series.map(function (s2) { return s2.values; }), b.series.map(function (s2) { return s2.color; }), b.series.map(function (s2) { return s2.name; }),
         { fmt: b.f === 'tl' || b.f === 'tl0' ? kisaTL : null, full: true });
     if (b.type === 'hbars') {
@@ -3896,7 +3948,7 @@
       if (!b || b.html === false) return;
       if (b.type === 'h') {
         if (open) out += '</div>';
-        out += '<div class="card pad"><h2>' + h(b.text) + (b.sub ? ' <span class="small muted" style="font-weight:500">· ' + h(b.sub) + '</span>' : '') + '</h2>';
+        out += '<div class="card pad' + (b.yonetici ? ' rpyon' : '') + '"><h2>' + (b.no != null ? '<span class="rpno">' + b.no + '</span>' : '') + h(b.text) + (b.sub ? ' <span class="small muted" style="font-weight:500">· ' + h(b.sub) + '</span>' : '') + '</h2>';
         open = true; return;
       }
       if (b.type === 'note' && !open) { out += '<div class="note" style="margin:4px 6px 10px">' + h(b.text) + '</div>'; return; }
@@ -3931,6 +3983,11 @@
       html += '<label class="opt rpayr"><input type="checkbox" data-act-change="rpAyr"' + (rpAyrinti() ? ' checked' : '') + '><span>' + h(m.ayrinti.ad) + ' PDF’te de olsun<div class="s">' +
         num(m.ayrinti.n) + ' satır' + (m.ayrinti.n > 300 ? ' · uzun bir liste, PDF çok sayfa olur' : '') + '. Excel’de her zaman vardır.</div></span></label>';
     }
+    var RB = state.settings.rapor || {}, rbi = function (k, ph) { return '<input class="inp" data-act-change="rpBilgi" data-k="' + k + '" value="' + h(RB[k] || '') + '" placeholder="' + h(ph) + '">'; };
+    html += '<details class="card pad rpbilgi"' + (ui.rpBilgiAcik ? ' open' : '') + '><summary data-act="rpBilgiAc"><b>İmza alanı</b><span class="small muted rpbozet"> · ' + h(rpBilgiOzet(RB)) + '</span></summary>' +
+      '<label class="opt" style="margin:10px 0 6px"><input type="checkbox" data-act-change="rpImza"' + (RB.imza === false ? '' : ' checked') + '><span>PDF’in sonunda imza alanı olsun<div class="s">Hazırlayan ve Onaylayan: ad soyad, unvan, tarih, imza. Ad yazılmazsa boş çizgi olur.</div></span></label>' +
+      '<div class="grid2"><div class="field"><label>Hazırlayan</label>' + rbi('hazirlayan', 'Ad soyad') + '</div><div class="field"><label>Unvan</label>' + rbi('hUnvan', 'Unvan') + '</div>' +
+      '<div class="field" style="margin:0"><label>Onaylayan</label>' + rbi('onaylayan', 'Ad soyad') + '</div><div class="field" style="margin:0"><label>Unvan</label>' + rbi('oUnvan', 'Unvan') + '</div></div></details>';
     html += '<div class="btns rpgo"><button class="btn pri" data-act="rpUret" data-v="pdf"' + (m ? '' : ' disabled') + '>' + I.doc + 'PDF oluştur</button>' +
       '<button class="btn xls" data-act="rpUret" data-v="xlsx"' + (m ? '' : ' disabled') + '>' + I.down + 'Excel oluştur</button></div>';
     if (err) html += '<div class="card pad"><b>Rapor hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
@@ -4535,6 +4592,7 @@
     // son izlem görev işaretleri ve ayarları: gelen veride yoksa telefondakiler yeni kayıtlara bağlanır
     if ((!s.izlem || !Object.keys(s.izlem).length) && state.izlem && Object.keys(state.izlem).length) s.izlem = giRelink(state.izlem, state.donors, s.donors, true);
     if (state.settings && state.settings.izlem && !s.settings.izlem) s.settings.izlem = state.settings.izlem;
+    if (state.settings && state.settings.rapor && !s.settings.rapor) s.settings.rapor = state.settings.rapor;
     // şehir dışında aşı işareti Excel’de yoktur: gelen donörlerin hiçbirinde yoksa telefondakiler yeni kayıtlara taşınır
     var adEski = {};
     (state.donors || []).forEach(function (d) { if (d.asiDis) adEski[d.id] = d.asiDis; });
@@ -4590,6 +4648,7 @@
     adIsaretAc: function () { adIsaretSheet(); },
     izMark: function (el) { izMark(el.dataset.id, el.dataset.k); },
     izAyar: function () { izAyarSheet(); },
+    rpBilgiAc: function (el) { ui.rpBilgiAcik = !ui.rpBilgiAcik; var d = el.closest('details'); if (d) d.open = ui.rpBilgiAcik; },
     srAsama: function (el) { ui.srAsama = ui.srAsama === el.dataset.v ? '' : el.dataset.v; render(true); },
     srHz: function (el) { ui.srHz = el.dataset.v; var r = RP.hazir(ui.srHz, today); ui.srBas = r.from; ui.srBit = r.to; render(true); },
     srRapor: function (el) { rpUret(el.dataset.v, srModel); },
@@ -4795,6 +4854,11 @@
       esData.bas = +el.value; esDegisti(); render(true);
     } else if (el.dataset && el.dataset.actChange === 'rpAyr') {
       ui.rpAyr[ui.rpTur] = el.checked; render(true);
+    } else if (el.dataset && (el.dataset.actChange === 'rpBilgi' || el.dataset.actChange === 'rpImza')) {
+      var rb = state.settings.rapor = state.settings.rapor || {};
+      if (el.dataset.actChange === 'rpImza') rb.imza = el.checked; else rb[el.dataset.k] = el.value.trim();
+      ui.rpBilgiAcik = true; save();
+      var oz = $('.rpbozet'); if (oz) oz.textContent = ' · ' + rpBilgiOzet(rb);
     } else if (el.dataset && el.dataset.actChange === 'giAyr') {
       ui.rpAyr.gunici = el.checked; render(true);
     } else if (el.dataset && el.dataset.actChange === 'adAyr') {

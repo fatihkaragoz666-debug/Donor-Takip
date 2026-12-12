@@ -386,6 +386,30 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .btn.xls { background: #1d6f42; border-color: #1d6f42; color: #fff; }
 .rpkpis .kpi .n { font-size: 18px; overflow-wrap: anywhere; }
 .rpcap { font-size: 13px; font-weight: 650; margin: 12px 0 6px; color: var(--ink); }
+.rpkpis .kpi .fk { font-size: 11px; font-weight: 650; margin-top: 4px; }
+.rpkpis .kpi .fk span { color: var(--ink-3); font-weight: 500; }
+.rpno { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; margin-right: 8px; border-radius: 5px; background: #1F3A5F; color: #fff; font-size: 12px; vertical-align: 1px; }
+.rpyon { border-top: 3px solid #C8102E; }
+.rpbul { background: #f7f9fc; border: 1px solid var(--line, #d9dee3); border-left: 3px solid #1F3A5F; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.rpbul > b { color: #1F3A5F; font-size: 13.5px; }
+.rpbul ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.rpbul li { position: relative; padding: 3px 0 3px 16px; font-size: 13px; line-height: 1.35; }
+.rpbul li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: #1F3A5F; }
+.rpbul li.k-iyi::before { background: #15803d; } .rpbul li.k-kotu::before { background: #b91c1c; } .rpbul li.k-uyari::before { background: #c2410c; }
+.rpdonut { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.rpdonut svg { width: 118px; height: 118px; flex: none; }
+.rpdonut .lg { flex: 1; min-width: 0; font-size: 12.5px; }
+.rpdonut .lg > div { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: center; padding: 2px 0; }
+.rpdonut .lg i { width: 10px; height: 10px; border-radius: 2px; }
+.rpdonut .lg .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpdonut .lg .p { color: var(--ink-3); font-size: 11.5px; min-width: 40px; text-align: right; }
+.rporan > div, .rphuni > div { display: grid; grid-template-columns: minmax(80px, 40%) 1fr auto auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 4px 0; }
+.rporan .l, .rphuni .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rporan .b { height: 10px; background: #e8ecf1; border-radius: 3px; overflow: hidden; }
+.rporan .b i { display: block; height: 100%; border-radius: 3px; }
+.rporan .a, .rphuni .a { color: var(--ink-3); font-size: 11.5px; }
+.rphuni .b { display: flex; justify-content: center; }
+.rphuni .b i { display: block; color: #fff; font-style: normal; font-weight: 700; font-size: 11.5px; text-align: center; padding: 3px 0; border-radius: 3px; white-space: nowrap; overflow: hidden; }
 .rpt td.l, .rpt th.l { text-align: left; }
 .rpt td.l { white-space: normal; min-width: 70px; }
 .rpt tr.mut td { color: var(--ink-3); }

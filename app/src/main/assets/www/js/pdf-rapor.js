@@ -77,7 +77,17 @@
   PDFR.wrap = wrap;
 
   /* ---------------- renkler ---------------- */
-  var C = { ink: '#1d2733', ink2: '#4a5764', ink3: '#7b8794', line: '#d9dee3', soft: '#f4f6f9', head: '#1F3A5F', accent: '#C8102E', tot: '#e8edf3', kpi: '#f6f8fa' };
+  var C = { ink: '#1d2733', ink2: '#4a5764', ink3: '#7b8794', line: '#d9dee3', soft: '#f4f6f9', head: '#1F3A5F', accent: '#C8102E', tot: '#e8edf3', kpi: '#f6f8fa',
+    good: '#15803d', bad: '#b91c1c', warn: '#c2410c', track: '#e8ecf1', band: '#1F3A5F', bandText: '#dbe5f0', bandSoft: '#9fb4cc', box: '#f7f9fc' };
+  var PALET = ['#1F3A5F', '#2F6FB0', '#15803d', '#D99A2B', '#A3262A', '#5B3A8C', '#0E7C86', '#c2410c', '#8a8f98', '#9D174D'];
+  PDFR.PALET = PALET;
+  // rengi beyazla karıştırır (t: 0 aynı renk, 1 beyaz)
+  function tint(hex, t) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+    if (!m) return hex;
+    return '#' + [m[1], m[2], m[3]].map(function (x) { var v = Math.round(parseInt(x, 16) + (255 - parseInt(x, 16)) * t); return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+  PDFR.tint = tint;
   PDFR.COLORS = C;
   function rgb(hex) {
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex) || [0, '00', '00', '00'];
@@ -92,16 +102,19 @@
     this.ml = 36; this.mr = 36; this.mt = 34; this.mb = 40;
     this.cw = this.W - this.ml - this.mr;
     this.pages = []; this.page = null; this.y = 0;
+    this.secNo = 0; this.tocSayfa = {}; this.tocYer = {}; this.tocListe = [];
   }
   var P = Doc.prototype;
-  P.newPage = function () {
+  P.newPage = function (kapak) {
     this.page = []; this.pages.push(this.page);
     this.y = this.mt;
+    if (kapak) return;
     // üst bilgi: kurum ve rapor adı
     this.text('Türk Kızılay · OABKM Donör Takip', this.ml, this.y, 7, false, C.ink3);
     var r = this.m.title + (this.m.period ? '  ·  ' + this.m.period : '');
     this.text(r, this.W - this.mr - width(r, 7, false), this.y, 7, false, C.ink3);
     this.line(this.ml, this.y + 4, this.W - this.mr, this.y + 4, C.line, 0.6);
+    this.rect(this.ml, this.y + 3.4, 34, 1.3, C.accent);
     this.y += 16;
   };
   P.bottom = function () { return this.H - this.mb; };
@@ -124,26 +137,88 @@
     this.page.push(rgb(color || C.line) + ' RG ' + n2(lw || 0.5) + ' w ' + n2(x1) + ' ' + n2(this.H - y1) + ' m ' + n2(x2) + ' ' + n2(this.H - y2) + ' l S');
   };
 
-  /* ---------------- bloklar ---------------- */
-  P.cover = function () {
-    var m = this.m;
-    this.newPage();
-    this.text(m.title, this.ml, this.y + 14, 19, true, C.head);
-    this.y += 22;
-    if (m.period) { this.text('Dönem: ' + m.period, this.ml, this.y + 9, 10, true, C.ink2); this.y += 13; }
-    (m.info || []).forEach(function (l) { this.text(l, this.ml, this.y + 8, 8, false, C.ink3); this.y += 11; }, this);
-    this.rect(this.ml, this.y + 3, 54, 2.2, C.accent);
-    this.rect(this.ml + 54, this.y + 3.6, this.cw - 54, 0.8, C.line);
-    this.y += 16;
+  // yollar: koordinatlar sayfanın sol üstünden (y aşağı doğru)
+  P.pt = function (x, y) { return n2(x) + ' ' + n2(this.H - y); };
+  P.path = function (ops, fill, stroke, lw, dash) {
+    if (this.dry) return;
+    this.page.push('q ' + (fill ? rgb(fill) + ' rg ' : '') + (stroke ? rgb(stroke) + ' RG ' + n2(lw || 0.5) + ' w 1 j 1 J ' : '') + (dash ? '[' + dash + '] 0 d ' : '') +
+      ops.join(' ') + ' ' + (fill && stroke ? 'B' : fill ? 'f' : 'S') + ' Q');
   };
+  P.polyline = function (pts, color, lw, dash) { var s = this; this.path(pts.map(function (p, i) { return s.pt(p[0], p[1]) + (i ? ' l' : ' m'); }), null, color, lw, dash); };
+  P.polygon = function (pts, fill) { var s = this; this.path(pts.map(function (p, i) { return s.pt(p[0], p[1]) + (i ? ' l' : ' m'); }).concat(['h']), fill); };
+  P.circle = function (cx, cy, r, fill, stroke, lw) {
+    var k = 0.5523 * r, s = this;
+    this.path([s.pt(cx + r, cy) + ' m', s.pt(cx + r, cy - k) + ' ' + s.pt(cx + k, cy - r) + ' ' + s.pt(cx, cy - r) + ' c',
+      s.pt(cx - k, cy - r) + ' ' + s.pt(cx - r, cy - k) + ' ' + s.pt(cx - r, cy) + ' c', s.pt(cx - r, cy + k) + ' ' + s.pt(cx - k, cy + r) + ' ' + s.pt(cx, cy + r) + ' c',
+      s.pt(cx + k, cy + r) + ' ' + s.pt(cx + r, cy + k) + ' ' + s.pt(cx + r, cy) + ' c', 'h'], fill, stroke, lw);
+  };
+  // yay: açı saat 12'den saat yönünde; Bezier parçaları (en çok 90°)
+  function yay(cx, cy, R, a0, a1) {
+    var out = [], n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 2) - 1e-9)), d = (a1 - a0) / n, k = 4 / 3 * Math.tan(d / 4);
+    for (var i = 0; i < n; i++) {
+      var t1 = a0 + i * d, t2 = t1 + d, x0 = cx + R * Math.sin(t1), y0 = cy - R * Math.cos(t1), x3 = cx + R * Math.sin(t2), y3 = cy - R * Math.cos(t2);
+      out.push([x0 + k * R * Math.cos(t1), y0 + k * R * Math.sin(t1), x3 - k * R * Math.cos(t2), y3 - k * R * Math.sin(t2), x3, y3]);
+    }
+    return out;
+  }
+  P.sektor = function (cx, cy, R, r, a0, a1, fill) {
+    var s = this, o = [s.pt(cx + R * Math.sin(a0), cy - R * Math.cos(a0)) + ' m'];
+    yay(cx, cy, R, a0, a1).forEach(function (q) { o.push(s.pt(q[0], q[1]) + ' ' + s.pt(q[2], q[3]) + ' ' + s.pt(q[4], q[5]) + ' c'); });
+    o.push(s.pt(cx + r * Math.sin(a1), cy - r * Math.cos(a1)) + ' l');
+    yay(cx, cy, r, a1, a0).forEach(function (q) { o.push(s.pt(q[0], q[1]) + ' ' + s.pt(q[2], q[3]) + ' ' + s.pt(q[4], q[5]) + ' c'); });
+    o.push('h');
+    this.path(o, fill, '#ffffff', 1);
+  };
+  P.ucgen = function (cx, cy, sz, yukari, fill) {
+    var h = sz * 0.88;
+    this.polygon(yukari ? [[cx, cy - h / 2], [cx + sz / 2, cy + h / 2], [cx - sz / 2, cy + h / 2]] : [[cx, cy + h / 2], [cx + sz / 2, cy - h / 2], [cx - sz / 2, cy - h / 2]], fill);
+  };
+  P.dashed = function (x1, y1, x2, y2, color, lw) { this.polyline([[x1, y1], [x2, y2]], color, lw || 0.6, '0.7 2.2'); };
+
+  /* ---------------- bloklar ---------------- */
+  // kapak: lacivert bant (kurum, rapor adı, dönem, rapor tarihi), altında açıklama satırları
+  P.cover = function () {
+    var m = this.m, W = this.W, ml = this.ml, mr = this.mr, bh = m.landscape ? 82 : 92, k = bh / 92;
+    this.newPage(true);
+    this.rect(0, 0, W, bh, C.band);
+    this.rect(0, bh, W, 3, C.accent);
+    this.text('TÜRK KIZILAY  ·  OABKM  ·  DONÖR TAKİP', ml, 26 * k, 7.2, true, C.bandSoft);
+    var ts = 22; while (ts > 14 && width(m.title, ts, true) > this.cw * 0.66) ts -= 0.5;
+    this.text(m.title, ml, 54 * k, ts, true, '#ffffff');
+    var alt = [m.period ? 'Dönem: ' + m.period : '', m.aralik || ''].filter(Boolean).join('   ·   ');
+    if (alt) this.text(fit(alt, this.cw * 0.66, 9.5, false), ml, 74 * k, 9.5, false, C.bandText);
+    var sag = [['Rapor tarihi', m.raporTarihi || ''], ['Hazırlayan', m.hazirlayan || '']].filter(function (z) { return z[1]; });
+    var yy = 40 * k;
+    sag.forEach(function (z) {
+      this.text(z[0], W - mr - width(z[0], 6.8, false), yy, 6.8, false, C.bandSoft);
+      var v = fit(z[1], this.cw * 0.3, 9.5, true);
+      this.text(v, W - mr - width(v, 9.5, true), yy + 12, 9.5, true, '#ffffff');
+      yy += 26;
+    }, this);
+    this.y = bh + 3 + 12;
+    (m.notlar || []).forEach(function (l) {
+      wrap(l, this.cw, 7.8, false).forEach(function (q) { this.text(q, ml, this.y + 8, 7.8, false, C.ink2); this.y += 10.5; }, this);
+    }, this);
+    this.y += (m.notlar || []).length ? 6 : 0;
+  };
+  // bölüm başlığı: numaralı (lacivert kutu) ya da numarasız (kırmızı çizgi)
   P.heading = function (b, x, w) {
     var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
-    if (flow) this.space(16 + 100);
-    this.rect(x, this.y + 1.5, 3, 11, C.accent);
-    this.text(fit(b.text, w - 8, 11, true), x + 8, this.y + 11, 11, true, C.head);
-    if (b.sub) this.text(b.sub, x + 10 + width(b.text, 11, true) + 6, this.y + 11, 7.5, false, C.ink3);
-    this.y += 19;
-    return 19;
+    if (flow) this.space(24 + Math.max(b._sonraki || 0, 60));
+    if (!this.dry && b._toc != null) this.tocSayfa[b._toc] = this.pages.length;
+    var tx = x + 8;
+    if (b.no != null) {
+      var no = String(b.no), nw = Math.max(16, width(no, 8.5, true) + 9);
+      this.rect(x, this.y + 0.5, nw, 14, C.head);
+      this.text(no, x + (nw - width(no, 8.5, true)) / 2, this.y + 10.6, 8.5, true, '#ffffff');
+      tx = x + nw + 7;
+    } else this.rect(x, this.y + 1.5, 3, 11.5, C.accent);
+    var tt = fit(b.text, w - (tx - x), 11.5, true);
+    this.text(tt, tx, this.y + 11.4, 11.5, true, C.head);
+    if (b.sub) this.text(fit(b.sub, Math.max(0, w - (tx - x) - width(tt, 11.5, true) - 10), 7.5, false), tx + width(tt, 11.5, true) + 8, this.y + 11.2, 7.5, false, C.ink3);
+    this.line(x, this.y + 18, x + w, this.y + 18, C.line, 0.6);
+    this.y += 24;
+    return 24;
   };
   P.caption = function (t, x, w) {
     this.text(fit(t, w, 9, true), x, this.y + 9, 9, true, C.ink);
@@ -160,7 +235,8 @@
   P.kpis = function (b, x, w) {
     var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
     var items = b.items, n = items.length, per = b.per || (this.m.landscape ? Math.min(n, 6) : (n <= 4 ? n : n % 4 === 0 ? 4 : n <= 6 ? 3 : 4));
-    var gap = 7, bw = (w - gap * (per - 1)) / per, rows = Math.ceil(n / per), bh = 46, h = rows * bh + (rows - 1) * gap + 10;
+    var kars = items.some(function (it) { return it.p != null; });
+    var gap = 7, bw = (w - gap * (per - 1)) / per, rows = Math.ceil(n / per), bh = kars ? 54 : 46, h = rows * bh + (rows - 1) * gap + 10;
     if (flow) this.space(h);
     var y0 = this.y;
     items.forEach(function (it, i) {
@@ -171,9 +247,28 @@
       while (size > 9 && width(v, size, true) > bw - 12) size -= 0.5;
       this.text(v, bx + 7, by + 21, size, true, C.ink);
       wrap(it.l, bw - 12, 7.2, false, 2).forEach(function (l, k) { this.text(l, bx + 7, by + 32 + k * 8.6, 7.2, false, C.ink2); }, this);
+      if (it.p != null && it.v != null) {
+        var d = PDFR.fark(it, this.fmt), yb = by + bh - 6.6, xx = bx + 7;
+        this.line(bx + 6, by + bh - 14, bx + bw - 6, by + bh - 14, '#e3e7ec', 0.5);
+        if (d.yon) { this.ucgen(xx + 2.8, yb - 2.4, 5.4, d.yon > 0, d.renk); xx += 8.5; }
+        this.text(d.metin, xx, yb, 6.9, true, d.renk); xx += width(d.metin, 6.9, true) + 5;
+        var pt = fit('önceki: ' + this.fmt(it.p, it.f), bx + bw - 6 - xx, 6.5, false);
+        this.text(pt, xx, yb, 6.5, false, C.ink3);
+      }
     }, this);
     this.y = y0 + h;
     return h;
+  };
+  // önceki döneme göre değişim: yon 1 artış, -1 azalış · renk göstergenin iyi yönüne göre (it.y: 1 artış iyi, -1 azalış iyi)
+  PDFR.fark = function (it, fmt) {
+    var v = +it.v, p = +it.p, f = it.f, fk = v - p;
+    if (!isFinite(fk) || Math.abs(fk) < 1e-9) return { yon: 0, metin: 'değişmedi', renk: C.ink3 };
+    var yon = fk > 0 ? 1 : -1, metin;
+    if (f === 'pct') metin = (fk > 0 ? '+' : '−') + fmt(Math.abs(fk) * 100, 'dec1') + ' puan';
+    else if (p === 0) metin = 'yeni';
+    else metin = (fk > 0 ? '+' : '−') + fmt(Math.abs(fk / p), 'pct');
+    var iyi = it.y ? yon * it.y : 0;
+    return { yon: yon, metin: metin, renk: iyi > 0 ? C.good : iyi < 0 ? C.bad : C.ink2 };
   };
   // tablo sütun genişlikleri: sayılar içeriğine sığar (başlık kelime kelime kaydırılır), metin sütunları kalan alanı paylaşır
   P.colWidths = function (b, w, fs) {
@@ -316,6 +411,7 @@
     var y0 = this.y, self = this;
     if (b.title) this.caption(b.title, x, w);
     var max = 0; b.series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
+    if (b.stack) b.labels.forEach(function (l, i) { var t = 0; b.series.forEach(function (s) { t += s.values[i] > 0 ? s.values[i] : 0; }); if (t > max) max = t; });
     var stp = nice(max / 4 || 1), top = Math.max(stp, Math.ceil(max * 1.04 / stp) * stp), ticks = Math.round(top / stp), sf = b.short || function (v) { return self.fmt(v, b.f === 'tl' || b.f === 'tl0' ? 'kisa' : 'int'); };
     var axisW = Math.max(width(sf(top), 6.5, false), 10) + 6, px = x + axisW, pw = w - axisW;
     if (legH) {
@@ -329,12 +425,17 @@
       self.line(px, gy, px + pw, gy, f === 0 ? C.ink3 : '#e6eaee', f === 0 ? 0.6 : 0.4);
       var lab = sf(top * f); self.text(lab, px - 4 - width(lab, 6.5, false), gy + 2.3, 6.5, false, C.ink3);
     });
-    var n = b.labels.length, gw = pw / Math.max(n, 1), ns = b.series.length;
-    var bw = Math.min(26, Math.max(2, (gw * 0.78) / ns)), totalBars = n * ns;
+    var n = b.labels.length, gw = pw / Math.max(n, 1), ns = b.stack ? 1 : b.series.length;
+    var bw = Math.min(b.stack ? 34 : 26, Math.max(2, (gw * (b.stack ? 0.62 : 0.78)) / ns)), totalBars = n * ns;
     var step = n > 16 && width(b.labels.join(''), 6.5, false) > pw * 0.9 ? 2 : 1;
     b.labels.forEach(function (l, i) {
       var gx = px + i * gw + (gw - bw * ns) / 2;
-      b.series.forEach(function (s, k) {
+      if (b.stack) {
+        var acc = 0;
+        b.series.forEach(function (s) { var v = s.values[i] > 0 ? s.values[i] : 0, bh = top ? v / top * ch : 0; if (bh > 0) self.rect(gx + 0.4, base - acc - bh, bw - 0.8, bh, s.color); acc += bh; });
+        var tv = 0; b.series.forEach(function (s) { tv += s.values[i] > 0 ? s.values[i] : 0; });
+        if (tv && n <= 24 && bw >= 9) { var tt = sf(tv), ttw = width(tt, 5.8, false); if (ttw <= bw + 8) self.text(tt, gx + bw / 2 - ttw / 2, base - acc - 2, 5.8, false, C.ink2); }
+      } else b.series.forEach(function (s, k) {
         var v = s.values[i] || 0, bh = top ? v / top * ch : 0;
         if (bh > 0) self.rect(gx + k * bw + 0.4, base - bh, bw - 0.8, bh, s.color);
         if (v && totalBars <= 36 && bw >= 9) { var t = sf(v); var tw = width(t, 5.8, false); if (tw <= bw + 6) self.text(t, gx + k * bw + bw / 2 - tw / 2, base - bh - 2, 5.8, false, C.ink2); }
@@ -368,6 +469,202 @@
     if (!flow) this.y = y0 + h;
     return h;
   };
+  // ortak eksen (çizgi grafiği): ızgara ve sol etiketler; dönüş: { px, pw, base, top }
+  P.eksen = function (x, w, ch, max, f, short) {
+    var self = this, stp, top;
+    if (f === 'pct') { top = Math.max(0.25, Math.ceil(Math.min(1, max * 1.08) * 4) / 4); stp = top / 4; }
+    else { stp = nice(max / 4 || 1); top = Math.max(stp, Math.ceil(max * 1.06 / stp) * stp); }
+    var ticks = Math.round(top / stp), sf = short || function (v) { return self.fmt(v, f === 'tl' || f === 'tl0' ? 'kisa' : f === 'pct' ? 'pct' : f === 'dec1' ? 'dec1' : 'int'); };
+    var axisW = Math.max(width(sf(top), 6.5, false), 10) + 6, px = x + axisW, pw = w - axisW, base = this.y + ch;
+    for (var q = 0; q <= ticks; q++) {
+      var gy = base - q / ticks * ch;
+      this.line(px, gy, px + pw, gy, q === 0 ? C.ink3 : '#e6eaee', q === 0 ? 0.6 : 0.4);
+      var lab = sf(top * q / ticks); this.text(lab, px - 4 - width(lab, 6.5, false), gy + 2.3, 6.5, false, C.ink3);
+    }
+    return { px: px, pw: pw, base: base, top: top, sf: sf };
+  };
+  P.legend = function (series, x, w) {
+    var self = this, lx = x + w;
+    series.slice().reverse().forEach(function (s) { var tw = width(s.name, 7, false); lx -= tw + 16; self.rect(lx, self.y + 1.5, 7, 7, s.color); self.text(s.name, lx + 10, self.y + 8, 7, false, C.ink2); });
+    this.y += 12;
+  };
+  // çizgi grafiği: dönemlere göre eğilim (ilk seri altı tonlu alan)
+  P.grLine = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var ch = b.h || 110, capH = b.title ? 14 : 0, legH = b.series.length > 1 ? 12 : 0, h = capH + legH + ch + 16 + 8;
+    if (flow) this.space(h);
+    var y0 = this.y, self = this;
+    if (b.title) this.caption(b.title, x, w);
+    if (legH) this.legend(b.series, x, w);
+    var max = 0; b.series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
+    var A = this.eksen(x, w, ch, max, b.f, b.short), n = b.labels.length, pad = Math.min(14, A.pw / Math.max(n, 2) / 2);
+    var gx = function (i) { return n === 1 ? A.px + A.pw / 2 : A.px + pad + i * (A.pw - pad * 2) / (n - 1); };
+    var gy = function (v) { return A.base - (A.top ? Math.min(v, A.top) / A.top * ch : 0); };
+    b.series.forEach(function (s, k) {
+      var pts = []; s.values.forEach(function (v, i) { if (v != null && isFinite(v)) pts.push([gx(i), gy(v)]); });
+      if (!pts.length) return;
+      if (k === 0 && b.alan !== false && pts.length > 1) self.polygon(pts.concat([[pts[pts.length - 1][0], A.base], [pts[0][0], A.base]]), tint(s.color, 0.86));
+      if (pts.length > 1) self.polyline(pts, s.color, 1.7);
+      pts.forEach(function (p) { self.circle(p[0], p[1], 2, '#ffffff', s.color, 1.1); });
+    });
+    if (b.series.length === 1 && n <= 16) b.series[0].values.forEach(function (v, i) {
+      if (v == null || !isFinite(v)) return;
+      var t = A.sf(v), tw = width(t, 5.8, false); self.text(t, gx(i) - tw / 2, gy(v) - 4.5, 5.8, false, C.ink2);
+    });
+    var step = n > 14 && width(b.labels.join(''), 6.5, false) > A.pw * 0.85 ? Math.ceil(n / 12) : 1, gw = (A.pw - pad * 2) / Math.max(n - 1, 1);
+    b.labels.forEach(function (l, i) { if (i % step) return; var t2 = fit(l, Math.max(gw * step, 24) - 2, 6.5, false), tw2 = width(t2, 6.5, false); self.text(t2, gx(i) - tw2 / 2, A.base + 9, 6.5, false, C.ink2); });
+    this.y = y0 + h;
+    return h;
+  };
+  // halka grafiği: paylar, ortada toplam, sağda açıklama (değer ve pay)
+  P.grDonut = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var rows = b.rows.filter(function (r) { return r[1] > 0; }), tot = 0, self = this;
+    rows.forEach(function (r) { tot += r[1]; });
+    var capH = b.title ? 14 : 0, D = Math.min(b.d || 104, w * 0.4), lh = 12.6, legH = rows.length * lh, h = capH + Math.max(D, legH, 30) + 12;
+    if (flow) this.space(h);
+    var y0 = this.y;
+    if (b.title) this.caption(b.title, x, w);
+    if (!rows.length) { this.text(b.empty || 'Veri yok', x, this.y + 9, 7.5, false, C.ink3); this.y = y0 + h; return h; }
+    var cx = x + D / 2 + 1, cy = this.y + D / 2, R = D / 2, r = R * 0.6, a = 0;
+    rows.forEach(function (rr, i) { var da = rr[1] / tot * Math.PI * 2; self.sektor(cx, cy, R, r, a, a + da - (rows.length > 1 ? 0 : 1e-6), rr[2] || PALET[i % PALET.length]); a += da; });
+    var mv = b.merkez ? this.fmt(b.merkez.v, b.merkez.f || b.f) : this.fmt(tot, b.f), ms = 13;
+    while (ms > 7 && width(mv, ms, true) > r * 1.7) ms -= 0.5;
+    this.text(mv, cx - width(mv, ms, true) / 2, cy + (b.merkez && b.merkez.l ? 1.5 : ms * 0.35), ms, true, C.ink);
+    if (b.merkez && b.merkez.l) { var ml2 = fit(b.merkez.l, r * 1.6, 6.3, false); this.text(ml2, cx - width(ml2, 6.3, false) / 2, cy + 10, 6.3, false, C.ink3); }
+    var lx = x + D + 14, lw = Math.min(w - D - 14, 300), ly = this.y + Math.max(0, (D - legH) / 2);
+    rows.forEach(function (rr, i) {
+      var col = rr[2] || PALET[i % PALET.length], val = self.fmt(rr[1], b.f), pc = self.fmt(rr[1] / tot, 'pct');
+      var pw = width(pc, 7, false), vw = width(val, 7.2, true);
+      self.rect(lx, ly + 2.8, 7, 7, col);
+      self.text(fit(rr[0], lw - 11 - vw - pw - 14, 7.4, false), lx + 11, ly + 9.2, 7.4, false, C.ink);
+      self.text(pc, lx + lw - pw, ly + 9.2, 7, false, C.ink3);
+      self.text(val, lx + lw - pw - 8 - vw, ly + 9.2, 7.2, true, C.ink);
+      ly += lh;
+    });
+    this.y = y0 + h;
+    return h;
+  };
+  // oran çubukları: yüzde (0–1), isteğe bağlı hedef çizgisi ve alt yazı (34 / 40)
+  P.grOran = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var rows = b.rows, rh = 17, capH = b.title ? 14 : 0, h = capH + Math.max(rows.length, 1) * rh + 8, self = this;
+    if (flow) this.space(h);
+    var y0 = this.y;
+    if (b.title) this.caption(b.title, x, w);
+    var lw = Math.min(w * 0.42, Math.max.apply(null, rows.map(function (r) { return width(r.l, 7.4, false); }).concat([20])) + 8);
+    var aw = Math.max.apply(null, rows.map(function (r) { return width(r.alt || '', 6.6, false); }).concat([0]));
+    var vw = 34 + (aw ? aw + 6 : 0), tw = Math.max(30, w - lw - vw - 6);
+    rows.forEach(function (r) {
+      var yy = self.y, v = r.v == null || !isFinite(r.v) ? null : Math.max(0, Math.min(1, r.v));
+      self.text(fit(r.l, lw - 6, 7.4, false), x, yy + 10, 7.4, false, C.ink);
+      self.rect(x + lw, yy + 4.5, tw, 7, C.track);
+      if (v) self.rect(x + lw, yy + 4.5, Math.max(1, tw * v), 7, r.c || C.head);
+      if (r.hedef != null) self.rect(x + lw + tw * Math.min(1, r.hedef) - 0.6, yy + 2.5, 1.2, 11, C.ink2);
+      var vt = r.v == null ? '–' : self.fmt(r.v, 'pct');
+      self.text(vt, x + lw + tw + 6, yy + 10.2, 7.6, true, C.ink);
+      if (r.alt) self.text(r.alt, x + lw + tw + 6 + 34, yy + 10, 6.6, false, C.ink3);
+      self.y += rh;
+    });
+    this.y = y0 + h;
+    return h;
+  };
+  // huni: adım adım azalan sayılar, sağda bir önceki adıma göre oran
+  P.grHuni = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var rows = b.rows, rh = 18, gap = 3, capH = b.title ? 14 : 0, h = capH + rows.length * (rh + gap) + 8, self = this;
+    if (flow) this.space(h);
+    var y0 = this.y;
+    if (b.title) this.caption(b.title, x, w);
+    var max = Math.max.apply(null, rows.map(function (r) { return r[1] || 0; }).concat([1]));
+    var lw = Math.min(w * 0.34, Math.max.apply(null, rows.map(function (r) { return width(r[0], 7.4, false); })) + 8), cw2 = 46, bwMax = w - lw - cw2;
+    rows.forEach(function (r, i) {
+      var yy = self.y, bw = Math.max(bwMax * 0.1, bwMax * (r[1] || 0) / max), bx = x + lw + (bwMax - bw) / 2, col = r[2] || PALET[i % PALET.length];
+      self.text(fit(r[0], lw - 6, 7.4, false), x, yy + 12, 7.4, false, C.ink);
+      self.rect(bx, yy, bw, rh, col);
+      var vt = self.fmt(r[1], b.f || 'int'), vw = width(vt, 8, true);
+      if (vw + 8 <= bw) self.text(vt, bx + (bw - vw) / 2, yy + 12.3, 8, true, '#ffffff');
+      else self.text(vt, bx + bw + 4, yy + 12.3, 8, true, C.ink);
+      if (i > 0 && rows[i - 1][1]) { var ot = '→ ' + self.fmt(r[1] / rows[i - 1][1], 'pct'); self.text(ot, x + w - width(ot, 7, false), yy + 12, 7, false, C.ink2); }
+      self.y += rh + gap;
+    });
+    this.y = y0 + h;
+    return h;
+  };
+  // öne çıkanlar: renkli noktalı kısa cümleler
+  P.bulgular = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var pad = 10, fs = 8, lh = 10.8, tw = w - pad * 2 - 13, self = this, items = b.items || [];
+    var lines = items.map(function (it) { return wrap(it.t, tw, fs, false); });
+    var ih = lines.reduce(function (a, l) { return a + l.length * lh + 4.5; }, 0);
+    var h = pad + 16 + (items.length ? ih : 12) + pad - 4;
+    if (flow) this.space(h + 10);
+    var y0 = this.y;
+    this.rect(x, y0, w, h, C.box, C.line, 0.5);
+    this.rect(x, y0, 2.6, h, C.head);
+    this.text(b.title || 'Öne çıkanlar', x + pad + 2, y0 + pad + 8.5, 9.5, true, C.head);
+    var yy = y0 + pad + 17;
+    if (!items.length) this.text(b.empty || 'Bu dönemde öne çıkan bir bulgu yok.', x + pad + 2, yy + 7, fs, false, C.ink3);
+    items.forEach(function (it, i) {
+      var col = { iyi: C.good, kotu: C.bad, uyari: C.warn, bilgi: C.head }[it.k] || C.head;
+      self.circle(x + pad + 5, yy + 3.6, 2.4, col);
+      lines[i].forEach(function (l, k) { self.text(l, x + pad + 13, yy + 6.4 + k * lh, fs, false, C.ink); });
+      yy += lines[i].length * lh + 4.5;
+    });
+    this.y = y0 + h + 10;
+    return h + 10;
+  };
+  // içindekiler: sayfa numaraları yerleşimden sonra yazılır (tocYaz)
+  P.toc = function (b) {
+    var E = this.tocListe, x = this.ml, w = this.cw, lh = 13;
+    if (!E.length) return 0;
+    var h = 22 + E.length * lh + 8;
+    this.space(Math.min(h, 22 + lh * 3));
+    this.text('İçindekiler', x, this.y + 10, 10.5, true, C.head);
+    this.line(x, this.y + 15, x + w, this.y + 15, C.line, 0.6);
+    this.y += 22;
+    E.forEach(function (e) {
+      if (this.y + lh > this.bottom()) this.newPage();
+      var no = e.no + '.', tx = x + 20, t = fit(e.text + (e.sub ? '  ·  ' + e.sub : ''), w * 0.72, 8.6, false);
+      this.text(no, x + 2, this.y + 9, 8.6, true, C.head);
+      this.text(t, tx, this.y + 9, 8.6, false, C.ink);
+      this.dashed(tx + width(t, 8.6, false) + 5, this.y + 8.6, x + w - 22, this.y + 8.6, '#aab3bd', 0.7);
+      this.tocYer[e.i] = { page: this.pages.length - 1, x: x + w, y: this.y + 9 };
+      this.y += lh;
+    }, this);
+    this.y += 8;
+    return h;
+  };
+  P.tocYaz = function () {
+    var self = this, save = this.page;
+    this.tocListe.forEach(function (e) {
+      var yer = self.tocYer[e.i], sp = self.tocSayfa[e.i];
+      if (!yer || sp == null) return;
+      self.page = self.pages[yer.page];
+      var s2 = String(sp); self.text(s2, yer.x - width(s2, 8.6, true), yer.y, 8.6, true, C.ink2);
+    });
+    this.page = save;
+  };
+  // imza: hazırlayan / onaylayan
+  P.imza = function (b) {
+    var x = this.ml, w = this.cw, items = b.items || [], n = Math.max(items.length, 1), gap = 22, bw = (w - gap * (n - 1)) / n, h = 84, self = this;
+    this.space(h + 16);
+    var y0 = this.y + 8;
+    items.forEach(function (it, i) {
+      var bx = x + i * (bw + gap);
+      self.text(it.rol, bx, y0 + 9, 8.8, true, C.head);
+      self.line(bx, y0 + 14, bx + bw, y0 + 14, C.head, 0.8);
+      [['Ad soyad', it.ad], ['Unvan', it.unvan], ['Tarih', it.tarih], ['İmza', '']].forEach(function (z, k) {
+        var yy = y0 + 29 + k * 14, lab = z[0] + ':';
+        self.text(lab, bx, yy, 7.8, false, C.ink3);
+        var vx = bx + 46;
+        if (z[1]) self.text(fit(z[1], bw - 48, 8.2, true), vx, yy, 8.2, true, C.ink);
+        else self.dashed(vx, yy + 1, bx + bw, yy + 1, '#aab3bd', 0.7);
+      });
+    });
+    this.y = y0 + h;
+    return h;
+  };
   P.measure = function (b, w) {
     var saveY = this.y, savePage = this.page; this.dry = true; this.y = 0;
     var h = this.block(b, 0, w);
@@ -382,14 +679,26 @@
       case 'table': return this.table(b, x, w);
       case 'bars': return this.bars(b, x, w);
       case 'hbars': return this.hbars(b, x, w);
-      case 'break': if (x == null && this.y > this.mt + 40) this.newPage(); return 0;
+      case 'line': return this.grLine(b, x, w);
+      case 'donut': return this.grDonut(b, x, w);
+      case 'oran': return this.grOran(b, x, w);
+      case 'huni': return this.grHuni(b, x, w);
+      case 'bulgular': return this.bulgular(b, x, w);
+      case 'toc': return x == null ? this.toc(b) : 0;
+      case 'imza': return x == null ? this.imza(b) : 0;
+      case 'break': if (x == null && this.y > this.mt + 40 && (!b.ilk || this.pages.length === 1)) this.newPage(); return 0;
       case 'row': return this.row(b, x, w);
       default: return 0;
     }
   };
   P.row = function (b, x, w) {
     var items = b.items.filter(function (it) { return it && it.pdf !== false; });
-    if (x != null || !items.length) { items.forEach(function (it) { this.block(it, x, w); }, this); return 0; }
+    if (x != null && items.length) {   // ölçüm: yan yana yerleşimde en yüksek öğe
+      var gp = 16, iw0 = (w - gp * (items.length - 1)) / items.length, mx = 0;
+      items.forEach(function (it) { var y0 = this.y, h0 = this.block(it, x, iw0); this.y = y0; if (h0 > mx) mx = h0; }, this);
+      return mx;
+    }
+    if (!items.length) return 0;
     var gap = 16, iw = (this.cw - gap * (items.length - 1)) / items.length, self = this;
     var hs = items.map(function (it) { return self.measure(it, iw); }), h = Math.max.apply(null, hs);
     if (h > this.bottom() - this.mt - 30) { items.forEach(function (it) { this.block(it); }, this); return 0; }
@@ -457,8 +766,9 @@
       var yb = self.H - self.mb + 16;
       self.line(self.ml, yb - 9, self.W - self.mr, yb - 9, C.line, 0.6);
       self.text(self.m.footer || '', self.ml, yb, 7, false, C.ink3);
-      var pn = 'Sayfa ' + (i + 1) + ' / ' + N;
+      var pn = 'Sayfa ' + (i + 1) + ' / ' + N, gz = self.m.gizlilik === false ? '' : 'Kişisel veri içerir · yalnız kurum içi kullanım içindir';
       self.text(pn, self.W - self.mr - width(pn, 7, false), yb, 7, false, C.ink3);
+      if (gz) self.text(gz, (self.W - width(gz, 6.5, false)) / 2, yb, 6.5, false, C.ink3);
       var content = add('<<', bytesOf(ops.join('\n')));
       streams.push(content);
       pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + n2(self.W) + ' ' + n2(self.H) + '] /Resources << /Font << /F1 ' + fontIds.R + ' 0 R /F2 ' + fontIds.B +
@@ -497,8 +807,21 @@
   PDFR.build = function (model, fmt) {
     return new Promise(function (res) { res(); }).then(function () {
       var doc = new Doc(model, fmt);
+      model.blocks.forEach(function (b) {
+        if (b && b.type === 'h' && b.pdf !== false && b.no != null) { b._toc = doc.tocListe.length; doc.tocListe.push({ i: b._toc, no: b.no, text: b.text, sub: b.tocSub || '' }); }
+      });
       doc.cover();
-      model.blocks.forEach(function (b) { if (b && b.pdf !== false) doc.block(b); });
+      var B = model.blocks.filter(function (b) { return b && b.pdf !== false; });
+      B.forEach(function (b, i) {
+        // başlık bir sonraki bloğun başıyla aynı sayfada kalsın (tabloda başlık ve ilk satırlar)
+        if (b.type === 'h' && B[i + 1] && B[i + 1].type !== 'h') {
+          var nx = B[i + 1], nh = 0;
+          try { nh = doc.measure(nx, doc.cw); } catch (e) { nh = 100; }
+          b._sonraki = Math.min(nh, nx.type === 'table' ? 70 : nx.type === 'note' ? 30 : 280);
+        }
+        doc.block(b);
+      });
+      doc.tocYaz();
       model.sayfa = doc.pages.length;
       return doc.assemble();
     });
