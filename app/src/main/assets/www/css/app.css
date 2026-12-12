@@ -594,3 +594,57 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .giuy .r.s0 div { color: #1e40af; }
 .giuy.mavi { background: #eef4ff; border-color: #c9dafc; color: #1e3a8a; }
 .giuy.mavi .r { border-top-color: #c9dafc; }
+
+/* ---- donör süreci: eşleşmeden sona ---- */
+.a-es { --sc: #0E7C86; } .a-sk { --sc: var(--sk); } .a-hz { --sc: var(--asi); } .a-top { --sc: var(--top); } .a-si { --sc: var(--izl); } .a-ar { --sc: var(--tas); }
+.srakis { display: flex; align-items: stretch; gap: 1px; margin: 2px 0 10px; }
+.srakis .ok { align-self: center; color: var(--ink-3); font-size: 14px; flex: none; width: 7px; text-align: center; }
+.srkutu { flex: 1 1 0; min-width: 0; border: 1.5px solid var(--sc); border-radius: 12px; background: #fff; padding: 7px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--sc); }
+.srkutu b { font-size: 19px; line-height: 1.1; font-weight: 750; }
+.srkutu span { font-size: 10px; line-height: 1.15; font-weight: 600; text-align: center; color: var(--ink-2); }
+.srkutu.on { background: var(--sc); color: #fff; }
+.srkutu.on span { color: #fff; }
+.srchips { margin: 0 0 4px; }
+.srchips .chip { padding: 6px 11px; font-size: 12.5px; }
+.srrow { padding: 11px 14px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.srrow:last-child { border-bottom: 0; }
+.srrow:active { background: var(--grey-bg); }
+.srrow.uy2 { box-shadow: inset 3px 0 0 var(--red); }
+.srrow .t1 { display: flex; align-items: center; gap: 8px; }
+.srrow .name { font-weight: 650; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srrow .t2 { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.srrow .t3 { color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+.srbar { display: flex; gap: 3px; margin-top: 7px; }
+.srbar i { flex: 1; height: 6px; border-radius: 3px; background: #e6e9ee; }
+.srbar i:nth-child(1) { --sc: #0E7C86; } .srbar i:nth-child(2) { --sc: var(--sk); } .srbar i:nth-child(3) { --sc: var(--asi); }
+.srbar i:nth-child(4) { --sc: var(--top); } .srbar i:nth-child(5) { --sc: var(--izl); } .srbar i:nth-child(6) { --sc: var(--tas); }
+.srbar i.ok { background: var(--sc); opacity: .55; }
+.srbar i.now { background: var(--sc); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--sc); }
+.srbar i.dur { background: repeating-linear-gradient(45deg, #b9bec7 0 4px, #e6e9ee 4px 8px); }
+.srbar i.na { background: transparent; border: 1px dashed #cfd4db; height: 4px; }
+.srcard { padding: 12px 14px 10px; }
+.srcard > .srbar { margin: 0 0 10px; }
+.srasama { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13.5px; }
+.srasama:first-of-type { margin-top: 2px; }
+.srasama .no { width: 22px; height: 22px; border-radius: 11px; background: #e6e9ee; color: var(--ink-2); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.srasama b { flex: 1; }
+.srasama .du { font-size: 12px; color: var(--ink-3); }
+.srasama.ok .no { background: var(--top-bg); color: var(--top); }
+.srasama.now .no { background: var(--pri, #1F3A5F); color: #fff; }
+.srasama.now .du { color: var(--ink); font-weight: 650; }
+.srasama.dur .no { background: var(--grey-bg); color: var(--ink-3); }
+.srasama.na { opacity: .6; }
+.sradim { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0 5px 7px; margin-left: 10px; border-left: 2px solid #e6e9ee; font-size: 13.5px; }
+.sradim[data-act] { cursor: pointer; }
+.sradim .ik { width: 16px; flex: none; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-3); padding-top: 1px; }
+.sradim .tr { flex: none; width: 86px; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; padding-top: 1px; white-space: nowrap; }
+.sradim .ds { flex: 1; min-width: 0; }
+.sradim.d-tamam .ik { color: var(--top); }
+.sradim.d-bugun .ik, .sradim.d-suruyor .ik { color: var(--sk); }
+.sradim.d-bugun .ds > div:first-child, .sradim.d-suruyor .ds > div:first-child { font-weight: 650; }
+.sradim.d-gecikti .ik, .sradim.d-eksik .ik { color: var(--red); }
+.sradim.d-gecikti .ds > div:first-child { color: var(--red); }
+.sradim.d-ileri, .sradim.d-bekliyor { color: var(--ink-2); }
+.sradim.d-yok { color: var(--ink-3); }
+.srsure { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.srsure b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }

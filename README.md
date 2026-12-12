@@ -205,6 +205,28 @@ Görevler sağlık kontrolüne bakan personeldedir (`pers[1]`).
   (0–1, 2–3, 4–7, 8+ gün), takip eden personel, hastane, bekleyen görevler ve donör listesi (Excel’de ayrı sayfa).
   `tests/sonizlem.js` ve `tests/ui28.js` sınar.
 
+## Donör süreci (eşleşmeden sona)
+
+TAKİP › Donör Süreci her donörün hangi aşamada olduğunu gösterir: **Eşleşme → Sağlık kontrolü → Aşı (ya da hastane yatış) →
+Toplama → Son izlem → Paylaşım ve arşiv** (`DT.SUREC`, `DT.surec`, `DT.surecListe`).
+
+- Eşleşme bağı: donör numarasının (T + 14 rakam) ilk 12 rakamı eşleşme kaydının Bağışçı Unit No’su ile aynıdır (`ES.unitAnahtar`).
+  Bir bağışçının birden çok talebi varsa sağlık kontrolünden (yoksa toplamadan, o da yoksa bugünden) önceki 365 gün içindeki en son
+  talep alınır; yoksa sonraki ilk talep (`ES.donorKaydi`). Eşleşme tablosu yüklü değilse eşleşme adımı “yüklenmemiş” der.
+- Eşleşme aşamasında son 90 günde talebi olan, numunesi alınan ya da beklenen, sonucu girilmemiş ya da rezerve olup henüz Donör
+  Takip kaydı açılmamış eşleşmeler görünür (`ES.surecAdaylari`; devredilenler hariç). Dokununca eşleşme kaydı açılır.
+- Aşama sırası: ilk bitmemiş aşama. Sağlık kontrolü günü geçince ya da toplama gelince biter; aşı son aşı gününden sonra; toplama
+  ertesi gün; son izlem ertesi gün; paylaşım ve arşiv iki işaret de girilince (görev tutulmayan eski son izlemlerde son izlemden
+  sonra) biter. Süreci duran donörler ayrı listededir (son 60 gün); tamamlananlar son 30 gün gösterilir.
+- Sayfada aşama kutuları (dokununca yalnız o aşama), personel süzgeci (sağlık kontrolüne bakan), her donörde 6 parçalı çubuk ve
+  sıradaki iş; altta son 12 ayda toplananların süreleri (eşleşme talebi → numune → sağlık kontrolü → toplama, son izlem → arşiv;
+  ortalama ve ortanca, `DT.surecSureler`).
+- Donör sayfasındaki “Süreç · eşleşmeden sona” bölümü bütün adımları tarihleriyle gösterir (eşleşme talebi, devir, konfirmasyon
+  numunesi, sonuç, sağlık kontrolü, IDM, aşı / şehir dışı dozlar, toplama, ürün taşıma, son izlem görüşmesi, son izlem, paylaşım,
+  arşiv). Eşleşme kaydının sayfasında da bağışçının Donör Takip kaydına bağlantı vardır.
+- Rapor: Raporlar › Donör süreci raporu (`surecRaporu`): bugünkü durum, aşamalara göre sayılar, dönemde toplananların süreleri,
+  aylara ve toplama hastanesine göre; Excel’de Donörler ve Eşleşme aşaması sayfaları. `tests/surec.js` ve `tests/ui30.js` sınar.
+
 ## Gelen programı al (ikinci telefon)
 
 Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdiği Çalışma Programı bu telefona aktarılabilir
@@ -307,7 +329,8 @@ aşama ve donör elle değiştirilebilir. Tekrar yüklemede aynı satır iki kez
 ## Raporlar (PDF ve Excel)
 
 DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Dashboard özeti, Yemek kartı raporu,
-Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu, DLİ ödeme raporu.
+Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu, DLİ ödeme raporu,
+Donör süreci raporu.
 Tarih aralığı hazır seçeneklerle ya da başlangıç–bitiş tarihiyle seçilir; rapor sayfada önizlenir. PDF kütüphanesiz üretilir
 (`js/pdf-rapor.js`): A4, tablolar, grafikler, Türkçe karakterler için gömülü “DT Rapor” yazı tipi (Carlito’dan türetilmiş alt küme,
 SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Özet sayfası ve uzun listeler (donörler, harcama satırları,
@@ -368,7 +391,7 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/logic.js` — Excel formüllerinin karşılığı (aşı tarihi, görev havuzu, uyarılar, takip
     listeleri, Çalışma Programı metni, Dashboard)
   - `js/xlsx-io.js` — Excel dosyası okuma/yazma
-  - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma
+  - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma, donörle bağ
   - `js/mesai.js` — Personel mesai: kurallar, haftalık / aylık / dönem hesapları, Excel ve WhatsApp’tan alma, Excel’e aktarma
   - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel)
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme

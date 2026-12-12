@@ -558,6 +558,150 @@
     return out.sort(function (a, b) { return a.date - b.date || sira[a.tur] - sira[b.tur] || a.x.idx - b.x.idx; });
   };
 
+  /* ---------------- Donör süreci: eşleşmeden sona ----------------
+   * Aşamalar: eşleşme (talep, devir, konfirmasyon numunesi, sonuç) · sağlık kontrolü (ve IDM) · aşı ya da hastane yatış ·
+   * toplama (ve ürün taşıma) · son izlem (görüşme ve son izlem) · paylaşım ve arşiv.
+   * es: donörün eşleşme kaydı (ES.donorKaydi) ya da null; o.esYuklu: eşleşme tablosu yüklü mü.
+   * Adım durumu: tamam · bugun · ileri · suruyor · bekliyor · gecikti · eksik · yok (uygulanmaz) · bilgi
+   */
+  DT.SUREC = [{ k: 'es', ad: 'Eşleşme' }, { k: 'sk', ad: 'Sağlık kontrolü' }, { k: 'hz', ad: 'Aşı' }, { k: 'top', ad: 'Toplama' },
+    { k: 'si', ad: 'Son izlem' }, { k: 'ar', ad: 'Paylaşım ve arşiv' }];
+  DT.SUREC_AD = { es: 'Eşleşme', sk: 'Sağlık kontrolü', hz: 'Aşı', top: 'Toplama', si: 'Son izlem', ar: 'Paylaşım ve arşiv', bitti: 'Tamamlandı' };
+  var esUp = function (v) { return S(v).trim().toLocaleUpperCase('tr'); };
+  var esBos = function (v) { var s = S(v).trim(); return s === '' || esUp(s) === 'SEÇİNİZ'; };
+  DT.surec = function (state, x, today, es, o) {
+    o = o || {};
+    var d = x.d, t = today, A = [];
+    var adim = function (a, ad, tarih, durum, not, bit) { A.push({ a: a, ad: ad, tarih: tarih != null ? tarih : null, bit: bit != null ? bit : null, durum: durum, not: not || '' }); };
+    var dz = function (v) { return v == null ? 'bekliyor' : v < t ? 'tamam' : v === t ? 'bugun' : 'ileri'; };
+    var fs = DT.fmtShort;
+    // 1 · eşleşme
+    var esV = function (v) { return esBos(v) ? '' : S(v).trim(); };
+    if (es) {
+      if (es.talep != null) adim('es', 'Eşleşme talebi', es.talep, es.talep <= t ? 'tamam' : 'ileri', [esV(es.oran) ? esV(es.oran).replace('\\', '/') + ' eşleşme' : '', esV(es.tur), esV(es.yas)].filter(Boolean).join(' · '));
+      if (esUp(es.devir) === 'DEVREDEN GVM') adim('es', 'Devirle geldi', es.devirT, 'tamam', esV(es.devreden));
+      else if (esUp(es.devir) === 'DEVİR YAPILAN GVM') adim('es', 'Başka merkeze devredildi', es.devirT, 'bilgi', esV(es.devirYapilan));
+      var nd = esUp(es.nDurum);
+      adim('es', 'Konfirmasyon numunesi', es.numune, nd === 'ALINDI' ? 'tamam' : nd === 'BEKLEMEDE' ? 'bekliyor' : nd ? 'bilgi' : 'eksik',
+        nd === 'ALINDI' ? (es.numune != null && es.talep != null && es.numune >= es.talep ? 'talepten ' + (es.numune - es.talep) + ' gün sonra alındı' : 'alındı') : esV(es.nDurum) || 'durum girilmemiş');
+      adim('es', 'Eşleşme sonucu', null, 'bilgi', esV(es.durum) || 'sonuç girilmemiş');
+    } else adim('es', 'Eşleşme', null, 'yok', o.esYuklu ? 'Eşleşme tablosunda bu donör no yok' : 'Eşleşme tablosu yüklenmemiş');
+    // 2 · sağlık kontrolü
+    adim('sk', 'Sağlık kontrolü', d.sk, d.sk != null ? dz(d.sk) : (d.top != null && d.top <= t ? 'eksik' : 'bekliyor'),
+      d.sk == null ? 'tarih girilmedi' : x.skYapilmadi ? 'açıklamada: sağlık kontrolü yapılmadı' : S(d.hastane));
+    if (d.idmBas != null || d.idmBit != null) {
+      var ib = d.idmBas != null ? d.idmBas : d.idmBit, ie = d.idmBit != null ? d.idmBit : ib;
+      adim('sk', 'IDM', ib, ie < t ? 'tamam' : ib <= t ? 'suruyor' : 'ileri', '', ie !== ib ? ie : null);
+    }
+    // 3 · aşı ya da hastane yatış
+    var hzVar = false, hzSon = null;
+    var yatis = x.kem && d.top != null && eqi(d.hastane, 'BİLKENT PEDİATRİ');
+    if (x.kem) {
+      if (yatis) { hzVar = true; hzSon = d.top - 1; adim('hz', 'Hastane yatış', d.top - 1, dz(d.top - 1), 'kemik iliği'); }
+      else adim('hz', 'Aşı yok', null, 'yok', 'kemik iliği');
+    } else if (x.asiYok) adim('hz', 'Aşı yok', null, 'yok', 'formda “aşı yok” seçili');
+    else if (x.asi != null && x.asiGun > 0) {
+      hzVar = true; hzSon = x.asi + x.asiGun - 1;
+      adim('hz', 'Aşı', x.asi, t > hzSon ? 'tamam' : t >= x.asi ? 'suruyor' : 'ileri',
+        x.asiGun + ' gün' + (x.sabahAksam ? ', sabah ve akşam' : '') + (d.asiManual != null ? ' · elle girildi' : '') + (t >= x.asi && t <= hzSon ? ' · bugün ' + (t - x.asi + 1) + '. gün' : '') + (x.asiDisVar ? ' · şehir dışında: ' + DT.asiDisYazi(x) : ''),
+        x.asiGun > 1 ? hzSon : null);
+    } else if (d.top == null && !x.kem) { hzVar = true; adim('hz', 'Aşı', null, 'bekliyor', 'toplama tarihi girilince hesaplanır'); }
+    else adim('hz', 'Aşı', null, 'yok', 'toplamadan önce aşı günü yok');
+    // 4 · toplama ve ürün taşıma
+    adim('top', 'Toplama', d.top, d.top != null ? dz(d.top) : 'bekliyor', d.top == null ? 'tarih girilmedi' : (x.kem ? 'kemik iliği' : S(d.yontem)) + (S(d.hastane) ? ' · ' + S(d.hastane) : ''));
+    if (d.top != null && S(d.bolge) !== '') adim('top', 'Ürün taşıma', d.top, dz(d.top), (x.yd === 1 ? 'yurt dışı · ' + x.baslik : x.baslik) + (x.pers && x.pers[7] ? ' · ' + x.pers[7] : ''));
+    // 5 · son izlem ve 6 · paylaşım, arşiv (görevler takip başlangıcından sonraki son izlemlerde)
+    var takip = x.sonIzlem != null && DT.izlemTakipte(state, x), ir = takip ? DT.izlem(state, x, t) : null;
+    if (ir) {
+      adim('si', 'Son izlem görüşmesi', ir.g != null ? ir.g : ir.gPlan, ir.g != null ? 'tamam' : ir.gDurum === 'yapilmadi' ? 'eksik' : ir.gDurum === 'gecikti' ? 'gecikti' : ir.gDurum,
+        ir.g != null ? (ir.gDurum === 'gec' ? 'geç yapıldı' : 'yapıldı') + ' · son izlemden ' + (ir.son - ir.g) + ' gün önce' : ir.gDurum === 'yapilmadi' ? 'işaretlenmedi' : 'son izlemden ' + ir.once + ' gün önce');
+    }
+    adim('si', 'Son izlem', x.sonIzlem, x.sonIzlem != null ? dz(x.sonIzlem) : 'bekliyor', x.sonIzlem == null ? 'toplamadan 20 gün sonra' : d.sonIzlemManual != null ? 'elle girildi' : 'toplamadan 20 gün sonra');
+    if (ir) {
+      [['p', 'Sonuç hastane ile paylaşıldı'], ['a', 'Evrak arşivlendi']].forEach(function (z) {
+        var v = ir[z[0]], du = z[0] === 'p' ? ir.pDurum : ir.aDurum;
+        adim('ar', z[1], v, v != null ? 'tamam' : du === 'bekliyor' ? 'bekliyor' : du === 'hazir' ? 'bugun' : 'ileri',
+          v != null ? (v > ir.son ? 'son izlemden ' + (v - ir.son) + ' gün sonra' : 'son izlem günü') : du === 'bekliyor' ? 'son izlemden bu yana ' + (t - ir.son) + ' gün' : 'son izlemden sonra');
+      });
+    } else if (x.sonIzlem != null && !x.stopped) {
+      adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, x.sonIzlem < t ? 'bilgi' : 'ileri', 'görev takibi ' + DT.fmt(DT.izlemAyar(state).bas) + ' ve sonrasındaki son izlemlerde');
+    } else adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, 'bekliyor', 'son izlemden sonra');
+    // aşamalar: biten, uygulanmayan; şu anki aşama ilk bitmemiş olan
+    var bitti = {
+      es: true,
+      sk: (d.sk != null && d.sk < t) || (d.top != null && d.top <= t),
+      hz: !hzVar || (hzSon != null && t > hzSon) || (d.top != null && d.top <= t),
+      top: d.top != null && d.top < t,
+      si: x.sonIzlem != null && x.sonIzlem < t,
+      ar: ir ? (ir.p != null && ir.a != null) : (x.sonIzlem != null && x.sonIzlem < t)
+    };
+    var uygulanir = { es: true, sk: true, hz: hzVar, top: true, si: true, ar: true };
+    var asama = 'bitti';
+    for (var i = 0; i < DT.SUREC.length; i++) { var k = DT.SUREC[i].k; if (uygulanir[k] && !bitti[k]) { asama = k; break; } }
+    // sıradaki iş: şu anki aşamanın ilk bitmemiş adımı
+    var sonraki = null;
+    for (var j = 0; j < A.length && asama !== 'bitti'; j++) if (A[j].a === asama && ['tamam', 'yok', 'bilgi'].indexOf(A[j].durum) < 0) { sonraki = A[j]; break; }
+    // etiket
+    var metin, cls;
+    if (x.stopped) { metin = x.durum || 'Süreç durdu'; cls = 'p-grey'; }
+    else if (asama === 'bitti') { metin = 'Tamamlandı'; cls = 'p-top'; }
+    else if (asama === 'sk') { metin = d.sk == null ? 'Sağlık kontrolü tarihi yok' : d.sk === t ? 'BUGÜN SAĞLIK KONTROLÜ' : 'Sağlık kontrolü ' + fs(d.sk); cls = d.sk === t ? 'p-sk' : 'p-grey'; }
+    else if (asama === 'hz') {
+      if (yatis) { metin = hzSon === t ? 'BUGÜN HASTANE YATIŞ' : 'Hastane yatış ' + fs(hzSon); cls = 'p-yat'; }
+      else if (x.asi == null) { metin = 'Toplama tarihi bekleniyor'; cls = 'p-grey'; }
+      else if (t >= x.asi) { metin = 'Aşıda · ' + (t - x.asi + 1) + '. gün'; cls = 'p-asi'; }
+      else { metin = 'Aşı ' + fs(x.asi) + '’de başlıyor'; cls = 'p-grey'; }
+    } else if (asama === 'top') { metin = d.top == null ? 'Toplama tarihi yok' : d.top === t ? 'BUGÜN TOPLAMA' : 'Toplama ' + fs(d.top); cls = d.top === t ? 'p-top' : 'p-grey'; }
+    else if (asama === 'si') {
+      if (ir && (ir.gDurum === 'bugun' || ir.gDurum === 'gecikti')) { metin = ir.metin; cls = ir.cls; }
+      else { metin = x.sonIzlem === t ? 'BUGÜN SON İZLEM' : 'Son izlem ' + fs(x.sonIzlem); cls = x.sonIzlem === t ? 'p-izl' : 'p-grey'; }
+    } else { metin = ir ? ir.metin : 'Paylaşım ve arşiv'; cls = ir ? ir.cls : 'p-or'; }
+    // süreler (gün)
+    var Z = {}, tl = es && es.talep != null ? es.talep : null, nm = es && es.numune != null && esUp(es.nDurum) === 'ALINDI' ? es.numune : null;
+    var fark = function (a, b) { return a != null && b != null && b >= a ? b - a : null; };
+    Z.talepNumune = fark(tl, nm); Z.numuneSk = fark(nm, d.sk); Z.talepSk = fark(tl, d.sk); Z.skTop = fark(d.sk, d.top); Z.talepTop = fark(tl, d.top);
+    Z.sonArsiv = ir && ir.a != null ? fark(ir.son, ir.a) : null;
+    var basT = tl != null ? tl : d.sk != null ? d.sk : d.top;
+    var bitT = asama === 'bitti' ? (ir && ir.a != null ? Math.max(ir.a, ir.p != null ? ir.p : ir.a) : x.sonIzlem) : null;
+    Z.bas = basT; Z.bitis = bitT; Z.toplam = basT != null ? Math.max(0, (bitT != null ? bitT : t) - basT) : null; Z.suruyor = bitT == null && !x.stopped;
+    var sira = 0;
+    DT.SUREC.forEach(function (s, n) { if (s.k === asama) sira = n; });
+    return { x: x, es: es || null, adimlar: A, asama: asama, asamaAd: DT.SUREC_AD[asama], bitti: bitti, uygulanir: uygulanir, sira: asama === 'bitti' ? DT.SUREC.length : sira,
+      sonraki: sonraki, metin: metin, cls: cls, durdu: !!x.stopped, sure: Z, izlem: ir };
+  };
+  // Süreç listesi: Donör Takip kayıtları aşamalarına göre. Tamamlanan ve süreci duranlardan yalnız son günlerdekiler (tamam: 30, durdu: 60 gün).
+  // esBul(x): eşleşme kaydı ya da null · f: personel (sağlık kontrolüne bakan)
+  DT.surecListe = function (state, D, today, esBul, f, o) {
+    o = o || {};
+    var out = [], t = today;
+    D.forEach(function (x) {
+      if ((S(x.d.hk) + S(x.d.ad)).length === 0 || !pf(x.pers && x.pers[1], f)) return;
+      var r = DT.surec(state, x, t, esBul ? esBul(x) : null, o), d = x.d;
+      var son = Math.max(d.sk != null ? d.sk : -1e9, d.top != null ? d.top : -1e9, r.es && r.es.talep != null ? r.es.talep : -1e9);
+      if (r.durdu) { if (son < t - 60) return; r.grup = 'durdu'; r.key = -son; }
+      else if (r.asama === 'bitti') { if (r.sure.bitis == null || r.sure.bitis < t - 30) return; r.grup = 'tamam'; r.key = -r.sure.bitis; }
+      else {
+        r.grup = r.asama;
+        var sd = r.sonraki && r.sonraki.tarih != null ? r.sonraki.tarih : 9e9;
+        r.key = sd;
+      }
+      r.key = r.key * 1e4 + x.idx;
+      out.push(r);
+    });
+    return out.sort(function (a, b) { return a.key - b.key; });
+  };
+  // Ortalama süreler (gün): talep→numune, numune→sağlık kontrolü, sağlık kontrolü→toplama, talep→toplama, son izlem→arşiv
+  DT.SURE_AD = [['talepNumune', 'Eşleşme talebi → numune'], ['numuneSk', 'Numune → sağlık kontrolü'], ['skTop', 'Sağlık kontrolü → toplama'],
+    ['talepTop', 'Eşleşme talebi → toplama'], ['sonArsiv', 'Son izlem → evrak arşivi']];
+  DT.surecSureler = function (L) {
+    return DT.SURE_AD.map(function (z) {
+      var v = L.map(function (r) { return r.sure[z[0]]; }).filter(function (n) { return n != null; }).sort(function (a, b) { return a - b; });
+      var n = v.length, ort = n ? v.reduce(function (a, b) { return a + b; }, 0) / n : null;
+      var med = n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null;
+      return { k: z[0], ad: z[1], n: n, ort: ort, med: med, min: n ? v[0] : null, max: n ? v[n - 1] : null };
+    });
+  };
+
   DT.listIdm = function (D, today, f) {
     var r = [];
     D.forEach(function (x) {

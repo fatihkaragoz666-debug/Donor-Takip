@@ -13,8 +13,8 @@
     calY: null, calM: null, calSel: null, calP: '',
     progDate: null, giDate: null, giHz: 'buay', giBas: null, giBit: null, alBase: null, alP: '', tkP: '', utYil: '', dashYil: null, dashAy: '', ekPast: false,
     weekStart: null, hwP: '', ajDate: null, rpF: 'all', rpH: '', rpY: '', rpLimit: 80,
-    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true, dli: true }, adHz: 'buyil', adBas: null, adBit: null,
-    siHz: 'buay', siBas: null, siBit: null, dlHz: 'buyil', dlBas: null, dlBit: null,
+    rpTur: 'donor', rpHz: 'buay', rpBas: null, rpBit: null, rpDurum: 'all', rpHast: '', rpYon: '', rpOlcut: 'her', rpAyr: { donor: true, harcama: true, isyuku: false, yemek: true, mesai: true, gunici: false, asidis: true, sonizlem: true, dli: true, surec: false }, adHz: 'buyil', adBas: null, adBit: null,
+    siHz: 'buay', siBas: null, siBit: null, dlHz: 'buyil', dlBas: null, dlBit: null, srAsama: '',
     scroll: {}
   };
 
@@ -144,6 +144,7 @@
       ['/plan/haftalik', 'Haftalık Program', 'Haftanın görevleri: gün gün liste'], ['/plan/hplan', 'Haftalık Plan', 'Hafta defteri: görevler, personel, notlar'],
       ['/plan/ajanda', 'Ajanda', 'Saatli notlar, programa eklenecek işler'], ['/plan/uyarilar', 'Görev Listesi', 'Geri sayım uyarıları']] },
     takip: { ad: 'TAKİP', renk: '#1E6B3A', acik: '#E2F1E7', alt: 'Donörlerin süreç takibi', pages: [
+      ['/takip/surec', 'Donör Süreci', 'Eşleşmeden sona: her donör hangi aşamada'],
       ['/takip/saglik', 'Sağlık Kontrolü Takip', 'Sağlık kontrolü yaklaşan donörler'], ['/takip/asi', 'Aşı Takip', 'Aşıdaki ve aşıya başlayacak donörler'],
       ['/takip/toplama', 'Toplama Takip', 'Toplaması yaklaşan donörler'], ['/takip/tasima', 'Ürün Taşıma', 'Taşınacak ürünler ve taşıyan personel'],
       ['/takip/ekkons', 'Ek Konsültasyon', 'Ek konsültasyona gidecek donörler'], ['/takip/sonizlem', 'Son İzlem Takip', 'Görüşme, sonuç paylaşımı, evrak arşivi'],
@@ -787,24 +788,10 @@
       '<button class="btn block pdfbtn" data-act="durumNew" data-id="' + h(id) + '" style="margin-top:8px">İptal / red / erteleme ekle</button></div>';
     if (x.issues.length) html += '<div class="issues"><b>Kontrol</b>' + x.issues.map(h).join('<br>') + '</div>';
     if (x.dupAd) html += '<div class="issues"><b>Aynı ad soyad</b>Bu ad soyad başka bir kayıtta da var.</div>';
-    // Süreç
-    var tl = [];
-    if (d.sk != null) tl.push([d.sk, 'Sağlık kontrolü', 'sk']);
-    if (x.asiYok) tl.push([null, 'Aşı yok', 'asi']);
-    else if (x.asi != null) tl.push([x.asi, 'Aşı başlangıcı (' + (x.asiGun > 1 ? '1.–' + x.asiGun + '. gün: ' + DT.fmtShort(x.asi) + ' – ' + DT.fmtShort(x.asi + x.asiGun - 1) : x.asiGun === 1 ? '1 gün: ' + DT.fmtShort(x.asi) : 'toplamadan önce aşı günü yok') + ')' + (d.asiManual != null ? ' · elle' : '') +
-      (x.asiDisVar ? ' · şehir dışında: ' + asiDisYazi(x) : ''), 'asi']);
-    if (d.top != null && x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) tl.push([d.top - 1, 'Hastane yatış', 'yat']);
-    if (d.top != null) tl.push([d.top, 'Toplama' + (S(d.bolge) ? ' → ' + (x.yd === 1 ? 'yurt dışı' : x.baslik) : ''), 'top']);
-    var izT = DT.izlemTakipte(state, x), izR = izT ? DT.izlem(state, x, today) : null;
-    if (izR) tl.push([izR.gPlan, 'Son izlem görüşmesi (' + izR.once + ' gün önce)' + (izR.g != null ? ' · yapıldı ' + DT.fmtShort(izR.g) : ''), 'izl']);
-    if (x.sonIzlem != null) tl.push([x.sonIzlem, 'Son izlem' + (d.sonIzlemManual != null ? ' · elle' : ''), izR ? 'izl' : 'sk']);
-    if (d.idmBas != null || d.idmBit != null) tl.push([d.idmBas, 'IDM ' + DT.fmt(d.idmBas) + (d.idmBit != null ? ' – ' + DT.fmt(d.idmBit) : ''), 'yat']);
-    if (tl.length) {
-      html += '<div class="sec-title">Süreç</div><div class="card timeline">' + tl.map(function (e) {
-        return '<div class="tl' + (e[0] != null && e[0] < today ? ' past' : '') + '"><span class="pillx p-' + e[2] + '">' + (e[0] != null ? DT.fmt(e[0]) : '—') + '</span><div class="ds">' + h(e[1]) +
-          (e[0] != null ? '<div class="tiny muted">' + gunAd(e[0]) + (holMap[e[0]] ? ' · ' + h(holMap[e[0]]) : '') + (e[0] >= today ? ' · ' + (e[0] === today ? 'bugün' : (e[0] - today) + ' gün sonra') : '') + '</div>' : '') + '</div></div>';
-      }).join('') + '</div>';
-    }
+    // Süreç: eşleşmeden sona
+    var izR = DT.izlemTakipte(state, x) ? DT.izlem(state, x, today) : null;
+    var sr = DT.surec(state, x, today, esDonor(x), { esYuklu: esYuklu() });
+    html += '<div class="sec-title">Süreç · eşleşmeden sona</div><div class="card srcard">' + srCubuk(sr.sira, sr.uygulanir, sr.durdu, sr.asama === 'bitti') + srAdimlar(sr) + '</div>';
     if (izR) html += '<div class="sec-title">Son izlem görevleri</div><div class="card">' + izSatir(izR, true) + '</div>';
     // Görevler
     var mine = pool.filter(function (t) { return t.i === x.i && DT.gorunur(x, t); });
@@ -1410,6 +1397,7 @@
   function scrTakip(tab) {
     var seg = groupSeg('takip', '/takip/' + tab);
     if (tab === 'ekkons') return { title: 'Ek Konsültasyon', html: '<div class="page flush">' + seg + takipKons() + '</div>' };
+    if (tab === 'surec') return { title: 'Donör Süreci', html: '<div class="page flush">' + seg + '<div class="toolbar"><select class="inp" data-ui="tkP">' + persOptions(ui.tkP, 'Herkes') + '</select></div>' + surecSayfa(ui.tkP) + '</div>' };
     var TT = { saglik: 'Sağlık Kontrolü Takip', asi: 'Aşı Takip', toplama: 'Toplama Takip', tasima: 'Ürün Taşıma', sonizlem: 'Son İzlem Takip', idm: 'IDM' };
     var pLabel = tab === 'idm' ? 'Tüm ilgilenenler' : tab === 'tasima' ? 'Tüm taşıyanlar' : tab === 'sonizlem' ? 'Tüm takip edenler' : 'Herkes';
     var html = '<div class="page flush">' + seg + '<div class="toolbar"><select class="inp" data-ui="tkP">' + persOptions(ui.tkP, pLabel) + '</select></div>';
@@ -1593,6 +1581,115 @@
       if (b == null) { toast('Başlangıç tarihini seçin'); return; }
       state.settings.izlem = { once: n, bas: b }; closeSheet(); izKaydet('Kaydedildi');
     };
+  }
+  /* ---------------- Donör süreci: eşleşmeden sona ----------------
+   * Akış: eşleşme → sağlık kontrolü → aşı → toplama → son izlem → paylaşım ve arşiv. Eşleşme bilgisi, donör no’nun ilk 12 rakamı
+   * Bağışçı Unit No ile aynı olan eşleşme kaydından gelir. Eşleşme aşamasında: son 90 günde numunesi alınan ya da beklenen,
+   * sonucu girilmemiş ya da rezerve, henüz Donör Takip kaydı açılmamış eşleşmeler. */
+  var SR_KISA = { es: 'Eşleşme', sk: 'Sağlık kontrolü', hz: 'Aşı', top: 'Toplama', si: 'Son izlem', ar: 'Paylaşım arşiv' };
+  function surecSayfa(f) {
+    var t = today, esY = esYuklu(), sec = ui.srAsama || '';
+    var L = DT.surecListe(state, D, t, esDonor, f, { esYuklu: esY });
+    var bagli = {};
+    D.forEach(function (x) { var k = ES.unitAnahtar(x.d.dno); if (k) bagli[k] = 1; });
+    var E = esY && !f ? ES.surecAdaylari(esData, t, bagli).reverse() : [];   // en yeni talep üstte
+    var say = { es: E.length };
+    L.forEach(function (r) { say[r.grup] = (say[r.grup] || 0) + 1; });
+    var aktif = DT.SUREC.reduce(function (a, s) { return a + (say[s.k] || 0); }, 0);
+    var html = '<div class="summary">Bugün: ' + h(DT.fmt(t)) + ' (' + h(gunAd(t)) + ') · süreçte ' + aktif + ' donör' + (say.tamam ? ' · son 30 günde ' + say.tamam + ' tamamlandı' : '') + '</div>';
+    html += '<div class="srakis">' + DT.SUREC.map(function (s, i) {
+      return (i ? '<span class="ok" aria-hidden="true">›</span>' : '') + '<button class="srkutu a-' + s.k + (sec === s.k ? ' on' : '') + '" data-act="srAsama" data-v="' + s.k + '"><b>' + (say[s.k] || 0) + '</b><span>' + h(SR_KISA[s.k]) + '</span></button>';
+    }).join('') + '</div>';
+    html += '<div class="chips srchips"><button class="chip' + (!sec ? ' on' : '') + '" data-act="srAsama" data-v="">Süreçtekiler (' + aktif + ')</button>' +
+      '<button class="chip' + (sec === 'tamam' ? ' on' : '') + '" data-act="srAsama" data-v="tamam">Tamamlanan · 30 gün (' + (say.tamam || 0) + ')</button>' +
+      '<button class="chip' + (sec === 'durdu' ? ' on' : '') + '" data-act="srAsama" data-v="durdu">Süreci duran · 60 gün (' + (say.durdu || 0) + ')</button></div>';
+    var bolum = function (k, ad, items, bos) {
+      return '<div class="sec-title">' + h(ad) + '<span class="cnt">' + items.length + '</span></div><div class="card">' + (items.length ? items.join('') : emptyBox(bos || 'Bu aşamada donör yok')) + '</div>';
+    };
+    var grupL = function (k) { return L.filter(function (r) { return r.grup === k; }).map(srSatir); };
+    var esItems = E.map(srEsSatir);
+    if (!sec) {
+      DT.SUREC.forEach(function (s) {
+        var it = s.k === 'es' ? esItems.concat(grupL('es')) : grupL(s.k);
+        if (it.length || s.k === 'es') html += bolum(s.k, s.ad, it, s.k === 'es' ? (esY ? (f ? 'Eşleşme aşaması personele göre süzülmez' : 'Son 90 günde sonucu beklenen eşleşme yok') : 'Eşleşme tablosu yüklenmemiş') : '');
+      });
+    } else if (sec === 'tamam') html += bolum('tamam', 'Tamamlanan · son 30 gün', grupL('tamam'), 'Son 30 günde tamamlanan süreç yok');
+    else if (sec === 'durdu') html += bolum('durdu', 'Süreci duran · son 60 gün', grupL('durdu'), 'Son 60 günde süreci duran donör yok');
+    else html += bolum(sec, DT.SUREC_AD[sec], sec === 'es' ? esItems.concat(grupL('es')) : grupL(sec));
+    // süreler: son 12 ayda toplananlar
+    var H = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && x.d.top > t - 365 && (!f || eqi(x.pers[1], f)); })
+      .map(function (x) { return DT.surec(state, x, t, esDonor(x), { esYuklu: esY }); });
+    var Z = DT.surecSureler(H), g1 = function (v) { return v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('tr-TR'); };
+    html += '<div class="sec-title">Süreler · son 12 ayda toplanan ' + H.length + ' donör</div><div class="card pad">' +
+      tbl(['Aşama', 'Ortalama', 'Ortanca', 'Donör'], Z.map(function (z) { return [z.ad, z.n ? g1(z.ort) + ' gün' : '–', z.n ? g1(z.med) + ' gün' : '–', z.n]; })) +
+      '<div class="small muted" style="margin-top:8px">Ortanca: donörlerin yarısı bu süreden kısa, yarısı uzun. Eşleşme süreleri yalnız eşleşme kaydı bulunan donörlerde hesaplanır.</div></div>';
+    html += '<div class="note">Eşleşme bilgisi, donör numarasının ilk 12 rakamı Bağışçı Unit No ile aynı olan eşleşme kaydından gelir (sağlık kontrolünden önceki bir yıl içindeki en son talep). ' +
+      'Eşleşme aşamasında son 90 günde numunesi alınan ya da beklenen, sonucu girilmemiş ya da rezerve, henüz Donör Takip kaydı açılmamış eşleşmeler görünür; sonucu Eşleşme Kayıtları’nda girin. ' +
+      'Bir donöre dokununca baştan sona bütün adımlar açılır.' + (esY ? '' : ' <b>Eşleşme tablosu yüklenmediği için eşleşme adımları boş.</b>') + '</div>';
+    html += '<div class="btns rpgo" style="margin-top:10px"><button class="btn pri" data-act="srRapor" data-v="pdf">' + I.doc + 'PDF raporu</button>' +
+      '<button class="btn xls" data-act="srRapor" data-v="xlsx">' + I.down + 'Excel</button></div>' +
+      '<div class="small muted" style="margin:-4px 4px 12px">Rapor: bugünkü durum ve bu yıl toplananların süreleri; başka dönem için DASHBOARD › Raporlar › Donör süreci raporu.</div>';
+    return html;
+  }
+  function srModel() {
+    var r = RP.hazir('buyil', today);
+    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData }, { tur: 'surec', from: r.from, to: r.to, ayrinti: true, filtre: {} });
+  }
+  // altı aşamalık ilerleme çubuğu
+  function srCubuk(sira, uyg, durdu, bitti) {
+    return '<div class="srbar" aria-hidden="true">' + DT.SUREC.map(function (s, i) {
+      var c = uyg && !uyg[s.k] ? 'na' : bitti || i < sira ? 'ok' : i === sira ? (durdu ? 'dur' : 'now') : '';
+      return '<i class="' + c + '"></i>';
+    }).join('') + '</div>';
+  }
+  function srSatir(r) {
+    var x = r.x, d = x.d, sn = r.sonraki, z = r.sure;
+    var alt = [d.hk, d.hastane, r.es && r.es.talep != null ? 'eşleşme talebi ' + DT.fmtShort(r.es.talep) : ''].filter(function (v) { return S(v).trim(); });
+    var alt2 = sn ? 'Sıradaki: ' + sn.ad + (sn.tarih != null ? ' · ' + DT.fmtShort(sn.tarih) + ' ' + gunAd(sn.tarih).slice(0, 3) : '') : r.asama === 'bitti' ? 'Süreç tamamlandı' : '';
+    if (z.toplam != null) alt2 += (alt2 ? ' · ' : '') + (r.durdu ? 'süreç durdu' : z.suruyor ? 'sürecin ' + (z.toplam + 1) + '. günü' : z.toplam + ' günde tamamlandı');
+    return '<div class="srrow' + (r.cls === 'p-red' ? ' uy2' : '') + '" data-act="donor" data-id="' + h(d.id) + '"><div class="t1"><span class="name">' + h(S(d.ad) || S(d.hk) || '(adsız)') + '</span><span class="pillx ' + r.cls + '">' + h(r.metin) + '</span></div>' +
+      '<div class="t2 ellipsis">' + h(alt.join(' · ')) + '</div>' + srCubuk(r.sira, r.uygulanir, r.durdu, r.asama === 'bitti') + '<div class="t3">' + h(alt2) + '</div></div>';
+  }
+  function srEsSatir(r) {
+    var g = today - r.talep;
+    return '<div class="srrow" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
+      '<div class="t2 ellipsis">' + h([esV(r.unit), esV(r.tur), esV(r.yas), esV(r.oran).replace('\\', '/')].filter(Boolean).join(' · ')) + '</div>' + srCubuk(0, null, false, false) +
+      '<div class="t3">' + h('Talep ' + DT.fmtShort(r.talep) + ' · ' + (g === 0 ? 'bugün' : g + ' gün önce') + ' · numune ' + (esV(r.nDurum) || '?').toLocaleLowerCase('tr') + (r.numune != null ? ' ' + DT.fmtShort(r.numune) : '') + ' · Donör Takip kaydı yok') + '</div></div>';
+  }
+  // donör sayfasında baştan sona adımlar
+  var SR_IKON = { tamam: '✓', bugun: '●', suruyor: '●', ileri: '', bekliyor: '', gecikti: '!', eksik: '!', yok: '–', bilgi: 'i' };
+  function srAdimlar(r) {
+    var t = today, html = '';
+    DT.SUREC.forEach(function (s, i) {
+      var adim = r.adimlar.filter(function (a) { return a.a === s.k; });
+      var c = !r.uygulanir[s.k] ? 'na' : r.asama === 'bitti' || i < r.sira ? 'ok' : i === r.sira ? (r.durdu ? 'dur' : 'now') : '';
+      var durum = c === 'na' ? 'yok' : c === 'ok' ? 'tamamlandı' : c === 'now' ? 'şu an' : c === 'dur' ? 'süreç burada durdu' : 'sırada';
+      html += '<div class="srasama ' + c + '"><span class="no">' + (c === 'ok' ? '✓' : i + 1) + '</span><b>' + h(s.ad) + '</b><span class="du">' + h(durum) + '</span></div>';
+      html += adim.map(function (a) {
+        var tarih = a.tarih != null ? DT.fmtShort(a.tarih) + (a.bit != null ? '–' + DT.fmtShort(a.bit) : '') : '—';
+        var gun = a.tarih != null && (a.durum === 'ileri' || a.durum === 'bugun') ? (a.tarih === t ? 'bugün' : (a.tarih - t) + ' gün sonra') : '';
+        var es = s.k === 'es' && r.es;
+        return '<div class="sradim d-' + a.durum + '"' + (es ? ' data-act="goto" data-h="/es/kayit/' + h(r.es.id) + '"' : '') + '><span class="ik">' + (SR_IKON[a.durum] || '') + '</span>' +
+          '<span class="tr">' + h(tarih) + '</span><div class="ds"><div>' + h(a.ad) + (es ? ' ›' : '') + '</div>' +
+          ((a.not || gun) ? '<div class="tiny muted">' + h([a.tarih != null ? gunAd(a.tarih) : '', a.tarih != null ? holMap[a.tarih] : '', a.not, gun].filter(Boolean).join(' · ')) + '</div>' : '') + '</div></div>';
+      }).join('');
+    });
+    var z = r.sure, parca = [];
+    DT.SURE_AD.forEach(function (q) { if (z[q[0]] != null) parca.push(q[1] + ': ' + z[q[0]] + ' gün'); });
+    var top = z.toplam != null ? (r.durdu ? 'Süreç durdu' : z.suruyor ? 'Süreç ' + (z.toplam + 1) + '. gününde' : 'Süreç ' + z.toplam + ' günde tamamlandı') + ' (' + (r.es && r.es.talep != null ? 'eşleşme talebinden' : 'ilk tarihten') + ')' : '';
+    if (top || parca.length) html += '<div class="srsure">' + (top ? '<b>' + h(top) + '</b>' : '') + (parca.length ? '<div>' + parca.map(h).join('<br>') + '</div>' : '') + '</div>';
+    return html;
+  }
+  // eşleşme kaydı sayfasında: aynı bağışçının Donör Takip kayıtları
+  function esDonorBag(r) {
+    var k = ES.unitAnahtar(r.unit);
+    if (!k) return '';
+    var L = D.filter(function (x) { return ES.unitAnahtar(x.d.dno) === k; });
+    if (!L.length) return '<div class="note" style="margin:0 0 10px">Bu bağışçının Donör Takip kaydı yok (donör numarasının ilk 12 rakamı Unit No ile aynı olan kayıt).</div>';
+    return '<div class="sec-title">Donör Takip’teki kaydı</div><div class="card">' + L.map(function (x) {
+      return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '"><div class="h"><span class="name">' + h(x.d.ad || x.d.hk) + '</span><span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span></div>' +
+        '<div class="small muted">' + h([x.d.hk, x.d.top != null ? 'toplama ' + DT.fmt(x.d.top) : x.d.sk != null ? 'sağlık kontrolü ' + DT.fmt(x.d.sk) : ''].filter(Boolean).join(' · ')) + ' · süreci aç ›</div></div>';
+    }).join('') + '</div>';
   }
   // takvimde: görüşme, son izlem, ertesi gün sonuç paylaşımı ve evrak arşivi
   function izTakvimSatir(o) {
@@ -1959,6 +2056,12 @@
       'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir. ' +
       'İstatistik: DASHBOARD › Şehir Dışı Aşı (aşı başlangıcına göre dönem; il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; PDF ve Excel; Raporlar’da da var). ' +
       'Geçmiş donörleri oradaki “Şehir dışında aşılananları işaretle” listesinden tek dokunuşla işaretleyebilirsiniz.'],
+    ['Donör süreci (eşleşmeden sona)', 'TAKİP › Donör Süreci her donörün hangi aşamada olduğunu gösterir: eşleşme → sağlık kontrolü → aşı (kemik iliğinde hastane yatış) → toplama → son izlem → sonuç paylaşımı ve evrak arşivi. ' +
+      'Üstteki kutular aşamalardaki donör sayısıdır; kutuya dokununca o aşamadakiler listelenir. Her satırdaki çubuk altı aşamayı gösterir (dolu: bitti, çerçeveli: şu an, çizgili: süreç durdu, kesik çizgi: bu donörde yok). ' +
+      'Eşleşme aşamasında son 90 günde numunesi alınan ya da beklenen, sonucu girilmemiş ya da rezerve, henüz Donör Takip kaydı açılmamış eşleşmeler görünür. Tamamlanan (son 30 gün) ve süreci duranlar (son 60 gün) ayrı düğmelerde. ' +
+      'Bir donöre dokununca donör sayfasında baştan sona bütün adımlar tarihleriyle görünür: eşleşme talebi, devir, konfirmasyon numunesi, eşleşme sonucu, sağlık kontrolü, IDM, aşı günleri, toplama, ürün taşıma, son izlem görüşmesi, son izlem, sonuç paylaşımı, evrak arşivi; altta aşamalar arası süreler. ' +
+      'Eşleşme bilgisi, donör numarasının ilk 12 rakamı Bağışçı Unit No ile aynı olan eşleşme kaydından gelir (sağlık kontrolünden önceki bir yıl içindeki en son talep); eşleşme kaydının sayfasında da Donör Takip kaydına bağlantı vardır. ' +
+      'Sayfanın altında son 12 ayda toplananların ortalama ve ortanca süreleri, PDF ve Excel raporu var (Raporlar › Donör süreci raporu ile başka dönem).'],
     ['Son izlem görevleri', 'Son izlem toplamadan 20 gün sonradır (donör formunda elle tarih de girilir). Her donörde üç görev vardır: son izlemden 10 gün önce donör ile görüşme; son izlemden sonra sonucun hastane ile paylaşılması ve evrakın arşivlenmesi. ' +
       'Görevler sağlık kontrolüne bakan personeldedir. TAKİP › Son İzlem Takip’te donörler Yapılacak (görüşme günü gelen, bugün son izlemi olan, son izlemi geçip paylaşılmayan ya da arşivlenmeyen), Yaklaşan ve Tamamlanan (son 30 gün) olarak listelenir. ' +
       'Görüşme, Paylaşım, Arşiv düğmesine dokununca bugünün tarihi yazılır; işaretli düğmeye dokunarak tarihi düzeltebilir ya da işareti kaldırabilirsiniz. Son izlem geçtiyse görüşme günü sorulur. Paylaşım ve arşiv son izlemden önce işaretlenemez. ' +
@@ -2571,7 +2674,11 @@
   // Kayıtlar IndexedDB'de ("eslesme") tutulur; istatistikler ES modülünde Excel formülleriyle aynı hesaplanır
   var esData = null, esCache = {}, esSaveTimer = null;
   function esYukle() {
-    var bitti = function (d) { esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; var p = route(); if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme')) render(true); };
+    var bitti = function (d) {
+      esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {};
+      var p = route();
+      if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle')) render(true);
+    };
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
   }
   function esDegisti() {
@@ -2583,6 +2690,10 @@
   function esKontrol() { if (!esCache.kontrol) esCache.kontrol = ES.kontrol(esData, today); return esCache.kontrol; }
   function esKontrolSay() { return esKontrol().reduce(function (a, k) { return a + k.n; }, 0); }
   function esBul(id) { return (esData.kayitlar || []).filter(function (r) { return r.id === id; })[0] || null; }
+  // donörün eşleşme kaydı (donör no’nun ilk 12 rakamı = Bağışçı Unit No)
+  function esDizin() { if (!esData) return {}; if (!esCache.dizin) esCache.dizin = ES.unitDizin(esData); return esCache.dizin; }
+  function esDonor(x) { return esData && esData.kayitlar.length ? ES.donorKaydi(esDizin(), x.d, today) : null; }
+  function esYuklu() { return !!(esData && esData.kayitlar.length); }
   function esV(v) { return ES.bos(v) ? '' : S(v).trim(); }
   function esDurumCls(r) {
     var d = DT.fold(esV(r.durum));
@@ -2697,7 +2808,7 @@
       return '<div class="field"><label>' + label + '</label><input class="inp" type="date" name="' + name + '" value="' + (r[name] != null ? DT.iso(r[name]) : '') + '">' +
         (tx ? '<div class="hint" style="color:var(--red)">Excel’de tarih değil, metin olarak yazılmış: “' + h(tx) + '”. Doğru tarihi seçin.</div>' : '') + '</div>';
     };
-    var html = '<div class="page"><form id="esform" autocomplete="off"><div class="card pad">' +
+    var html = '<div class="page">' + (yeni ? '' : esDonorBag(r)) + '<form id="esform" autocomplete="off"><div class="card pad">' +
       '<div class="formsec">Bağışçı</div>' +
       txt('unit', 'Bağışçı Unit No', r.unit, ' autocapitalize="characters" placeholder="T00…"') + txt('ad', 'Bağışçının adı soyadı', r.ad) +
       '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', 'OABKM Bağlıları', ES.KBM, r.kbm) + '</div>' +
@@ -3698,7 +3809,7 @@
   function rpAyrinti() { return ui.rpTur !== 'ozet' && !!ui.rpAyr[ui.rpTur]; }
   function rpModel() {
     var r = rpDonem();
-    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today },
+    return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData },
       { tur: ui.rpTur, from: r.from, to: r.to, ayrinti: rpAyrinti(), filtre: { durum: ui.rpDurum, hastane: ui.rpHast, yontem: ui.rpYon, olcut: ui.rpOlcut } });
   }
   // önizleme: rapor modelinin bölümleri kartlar hâlinde
@@ -4429,6 +4540,8 @@
     adIsaretAc: function () { adIsaretSheet(); },
     izMark: function (el) { izMark(el.dataset.id, el.dataset.k); },
     izAyar: function () { izAyarSheet(); },
+    srAsama: function (el) { ui.srAsama = ui.srAsama === el.dataset.v ? '' : el.dataset.v; render(true); },
+    srRapor: function (el) { rpUret(el.dataset.v, srModel); },
     siHz: function (el) { ui.siHz = el.dataset.v; var r = RP.hazir(ui.siHz, today); ui.siBas = r.from; ui.siBit = r.to; render(true); },
     siRapor: function (el) { rpUret(el.dataset.v, siModel); },
     dlHz: function (el) { ui.dlHz = el.dataset.v; var r = RP.hazir(ui.dlHz, today); ui.dlBas = r.from; ui.dlBit = r.to; render(true); },

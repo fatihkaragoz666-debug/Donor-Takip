@@ -219,6 +219,41 @@
       return eqx(r.nDurum, 'Beklemede');
     });
   };
+  /* ---------------- Donör Takip kaydıyla bağ (donör süreci) ----------------
+   * Donör no (T + 14 rakam) ilk 12 rakamı, eşleşme kaydındaki Bağışçı Unit No’nun (T + 12 rakam) rakamlarıdır. */
+  ES.unitAnahtar = function (v) { var d = S(v).replace(/\D/g, ''); return d.length >= 12 ? d.slice(0, 12) : ''; };
+  ES.unitDizin = function (data) {
+    var m = {};
+    ((data && data.kayitlar) || []).forEach(function (r) { var k = ES.unitAnahtar(r.unit); if (k) (m[k] = m[k] || []).push(r); });
+    return m;
+  };
+  // Donörün eşleşme kaydı (d: donör kaydı): sağlık kontrolünden (yoksa toplamadan, o da yoksa bugünden) önceki bir yıl içindeki en son
+  // talep; yoksa sonraki ilk talep. Daha eski talepler başka bir hasta için yapılmış eşleşmedir, bağlanmaz.
+  ES.BAG_GUN = 365;
+  ES.donorKaydi = function (dizin, d, today) {
+    var k = ES.unitAnahtar(d.dno), L = k && dizin[k];
+    if (!L || !L.length) return null;
+    var ref = d.sk != null ? d.sk : d.top != null ? d.top : today;
+    var once = L.filter(function (r) { return isNum(r.talep) && r.talep <= ref && r.talep >= ref - ES.BAG_GUN; }).sort(function (a, b) { return b.talep - a.talep; });
+    if (once.length) return once[0];
+    var sonra = L.filter(function (r) { return isNum(r.talep) && r.talep > ref; }).sort(function (a, b) { return a.talep - b.talep; });
+    return sonra[0] || null;
+  };
+  ES.unitVar = function (dizin, d) { var k = ES.unitAnahtar(d.dno); return !!(k && dizin[k]); };
+  // Süreçte eşleşme aşamasındakiler: son 90 günde talep, numune alındı ya da bekleniyor, sonucu girilmemiş ya da rezerve,
+  // başka merkeze devredilmemiş ve henüz Donör Takip kaydı açılmamış (bagli: donör no anahtarları)
+  ES.SUREC_GUN = 90;
+  ES.surecAdaylari = function (data, today, bagli) {
+    return ((data && data.kayitlar) || []).filter(function (r) {
+      if (!isNum(r.talep) || r.talep < today - ES.SUREC_GUN || r.talep > today) return false;
+      if (eqx(r.devir, 'Devir Yapılan GVM')) return false;
+      if (!(eqx(r.nDurum, 'Alındı') || eqx(r.nDurum, 'Beklemede'))) return false;
+      if (!(ES.bos(r.durum) || eqx(r.durum, 'Rezerve'))) return false;
+      var k = ES.unitAnahtar(r.unit);
+      return !(k && bagli && bagli[k]);
+    }).sort(function (a, b) { return a.talep - b.talep; });
+  };
+
   // Veri kontrolü: istatistiklere girmeyen ya da düzeltilmesi gereken kayıtlar
   ES.KONTROLLER = [
     ['kbm', 'Talep tarihi olan ama KBM (OABKM Bağlıları) seçilmemiş / listede olmayan eşleşme', 'OABKM Bağlıları’ndan KBM seçin'],
