@@ -676,3 +676,13 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .srasama.ip .du { font-style: italic; }
 .srsure { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
 .srsure b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+
+/* diğer bölge personeli (ürün taşıma) */
+.bprow { gap: 8px; align-items: center; min-height: 36px; }
+.bpsec .bpb { border: 1px solid var(--line, #d9dee3); border-radius: 8px; margin: 6px 0; background: #fff; }
+.bpsec .bpb > summary { padding: 9px 12px; font-weight: 650; font-size: 14px; cursor: pointer; list-style: none; }
+.bpsec .bpb > summary::-webkit-details-marker { display: none; }
+.bpsec .bpb > summary::before { content: '▸'; display: inline-block; width: 14px; color: var(--ink-3); }
+.bpsec .bpb[open] > summary::before { content: '▾'; }
+.bpsec .bpb .popts { padding: 0 10px 10px; }
+.bpsec .bpn { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 650; }

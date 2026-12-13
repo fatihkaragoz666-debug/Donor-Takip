@@ -367,7 +367,15 @@
       }
       var k = kisiBasligi(t, c), bil = false;
       var tasI = c.tasima.length ? tasimaAyir(t, c) : null;
-      if (tasI) { tasima.push(tasI); kuyruk = true; return; }
+      if (tasI) {
+        // 1.0.55+: taşıyan personelin altında (bölümün içinde, öncesinde boş satır yok; elle yazılmışsa adın hemen altında boş satır
+        // olabilir); ardındaki ad(lar) diğer bölge personeli. Eski biçim (en altta, kişi parantez içinde) değişmeden okunur.
+        if (cur && cur.kim && !cur.notlar && !kuyruk && tasI.paren == null && (!s.bos || !(cur.satirlar.length || cur.tas))) {
+          tasI.kim = cur.kim; tasI.bilinmeyen = !!cur.bilinmeyen; tasI.bolgePers = tasI.rest; tasI.grupta = true; cur.tas = (cur.tas || 0) + 1;
+          tasima.push(tasI); return;
+        }
+        tasima.push(tasI); kuyruk = true; return;
+      }
       if (c.kargo.some(function (g) { return norm(t) === g; })) { kuyruk = true; return; }
       if (kuyruk) return;
       // bu telefonun personel listesinde olmayan kişi: grup başı (boş satırdan sonra ya da ilk satır), kısa büyük harfli ad
@@ -380,7 +388,8 @@
     if (serbest.length) bolumler.unshift({ kim: null, notlar: true, satirlar: serbest, serbest: true });
     return { tarih: tarih ? tarih.s : null, gunUyumsuz: !!(tarih && tarih.uyumsuz), bolumler: bolumler, tasima: tasima, baslik: bas >= 0, son: son >= 0 };
   };
-  // "ONKOLOJİ-AVRUPA ÜRÜN TAŞIMA (KEREM)" → { onEk, kim }
+  // "ONKOLOJİ-AVRUPA ÜRÜN TAŞIMA (KEREM)" → { onEk, kim } · "… ÜRÜN TAŞIMA ERGÜN DÖNMEZ" → { onEk, bolgePers }
+  // rest: ifadeden sonraki yazı (parantez dahil), paren: sondaki parantezin içi
   function tasimaAyir(t, c) {
     var n = norm(t), toks = n.split(' ');
     for (var i = 0; i < c.tasima.length; i++) {
@@ -389,15 +398,15 @@
         var ok = true;
         for (var q = 0; q < m && ok; q++) ok = kelimeEs(toks[a + q], ph[q]);
         if (!ok) continue;
-        var kalan = toks.slice(a + m);
-        var pm = /\(([^()]*)\)?\s*$/.exec(S(t)), kim = '';
-        var bil = false;
-        if (kalan.length && pm) { var kk = kisiBasligi(pm[1], c); kim = kk === null ? xt(pm[1]) : kk; bil = kk === null && !!kim; }
-        else if (kalan.length) { var k2 = kisiBasligi(kalan.join(' '), c); if (k2 === null) return null; kim = k2; }
         // ön ek: ifadeden önceki kısım, özgün yazımıyla
         var onEk = xt(S(t).slice(0, konum(t, toks.slice(0, a).join(' ').length)).replace(/\s*$/, ''));
         if (!/-/.test(onEk)) return null;
-        return { onEk: onEk, kim: kim, t: t, bilinmeyen: bil };
+        var rest = xt(S(t).slice(konum(t, toks.slice(0, a + m).join(' ').length)));
+        var pm = rest ? /\(([^()]*)\)?\s*$/.exec(rest) : null, paren = pm ? xt(pm[1]) : null, mid = pm ? xt(rest.slice(0, pm.index)) : rest;
+        var kim = '', bil = false, bp = '';
+        if (paren != null) { var kk = kisiBasligi(paren, c); kim = kk === null ? paren : kk; bil = kk === null && !!kim; bp = mid; }
+        else if (mid) { var k2 = kisiBasligi(mid, c); if (k2 !== null) kim = k2; else bp = mid; }
+        return { onEk: onEk, kim: kim, t: t, bilinmeyen: bil, bolgePers: bp, rest: mid, paren: paren };
       }
     }
     return null;
@@ -453,6 +462,7 @@
     var gunGorev = pool.filter(function (t) { return t.date === tarih; });
     var kullanildi = {}, atama = [], ekler = [], notlar = [], eslesmeyen = [], ayniSay = 0;
     var asiDis = [], takipSonra = [];   // şehir dışında aşı: bu telefonda işaretlenecek donörler; akşamı sonra bakılacak satırlar
+    var bolgePers = [];   // ürün taşımada diğer bölge personeli: bu telefondakinden farklıysa
     var sabahYeni = {};   // donör|gün → sabah aşısının yeni kişisi (akşam kendiliğinden ona uyar)
     var hkDonor = {};
     D.forEach(function (x) { var k = gevsek(x.d.hk); if (k && !(k in hkDonor)) hkDonor[k] = x; });
@@ -577,6 +587,11 @@
         if (best && bs >= 0.55) ekle(D[best.i], best, ts.kim, ts.t);
         else eslesmeyen.push({ satir: ts.t, kim: ts.kim, neden: 'Bu telefonda o gün bu ürün taşıma yok', id: 'u' + eslesmeyen.length });
       });
+      if (best && bs >= 0.55) {
+        // taşıyanın altındaki satır (1.0.55+) diğer bölge personelini her zaman taşır; eski biçimde yalnız yazılıysa
+        var xb = D[best.i], esk = DT.bolgePersYazi(xb.d.bolgePers), yen = DT.bolgePersYazi(ts.bolgePers || '');
+        if ((yen || ts.grupta) && DT.fold(esk) !== DT.fold(yen)) bolgePers.push({ id: 'bp' + xb.d.id, x: xb, ad: xb.d.ad, islem: 'Ürün taşıma · ' + best.islem, eski: esk, yeni: yen, satir: ts.t });
+      }
     });
     // AŞI TAKİP satırının akşam dozu: programda o donörün o gün ayrı akşam satırı yoksa aynı kişiye
     takipSonra.forEach(function (e) {
@@ -608,7 +623,7 @@
       .map(function (g) { var x = D[g.i]; return { ad: x.d.ad, islem: g.slot === 7 ? 'Ürün taşıma · ' + g.islem : slotAd(x, g), kim: S(x.pers[g.slot]) }; });
     var bilinmeyen = [];
     [atama, ekler, notlar, eslesmeyen].forEach(function (A) { A.forEach(function (r) { var k = r.yeni != null ? r.yeni : r.kim; if (r.bilinmeyen && k && bilinmeyen.indexOf(k) < 0) bilinmeyen.push(k); }); });
-    return { tarih: tarih, atama: atama, ekler: ekler, notlar: notlar, sil: sil, eslesmeyen: eslesmeyen, ayni: ayniSay, programdaYok: programdaYok, gorevSay: gunGorev.length, bilinmeyen: bilinmeyen, asiDis: asiDis };
+    return { tarih: tarih, atama: atama, ekler: ekler, notlar: notlar, sil: sil, eslesmeyen: eslesmeyen, ayni: ayniSay, programdaYok: programdaYok, gorevSay: gunGorev.length, bilinmeyen: bilinmeyen, asiDis: asiDis, bolgePers: bolgePers };
   };
   // önerideki satırın varsayılan seçimi
   PA.varsayilan = function (tur, r) {
@@ -616,7 +631,7 @@
     if (r.belirsiz) return false;
     if (tur === 'atama' || tur === 'ek') return !r.ayni;
     if (tur === 'not') return r.durum === 'yeni' || r.durum === 'kisi';
-    if (tur === 'sil' || tur === 'asiDis') return true;
+    if (tur === 'sil' || tur === 'asiDis' || tur === 'bolgePers') return true;
     return false;   // eşleşmeyen: isteğe bağlı not
   };
   PA.secili = function (sec, tur, r) { return Object.prototype.hasOwnProperty.call(sec, r.id) ? !!sec[r.id] : PA.varsayilan(tur, r); };
@@ -624,12 +639,18 @@
   PA.uygula = function (state, o, sec, metinler) {
     sec = sec || {}; metinler = metinler || {};
     var geri = JSON.parse(JSON.stringify({ overrides: state.overrides, planNotlar: state.planNotlar, ekGorevler: state.ekGorevler, ekKons: state.ekKons, ajanda: state.ajanda }));
-    var n = { atama: 0, ek: 0, not: 0, notKisi: 0, sil: 0, asiDis: 0 };
+    var n = { atama: 0, ek: 0, not: 0, notKisi: 0, sil: 0, asiDis: 0, bolgePers: 0 };
     geri.asiDis = [];
     (o.asiDis || []).forEach(function (r) {
       if (!PA.secili(sec, 'asiDis', r) || r.x.d.asiDis) return;
       geri.asiDis.push({ id: r.x.d.id, v: r.x.d.asiDis == null ? null : r.x.d.asiDis });
       r.x.d.asiDis = true; n.asiDis++;
+    });
+    geri.bolgePers = [];
+    (o.bolgePers || []).forEach(function (r) {
+      if (!PA.secili(sec, 'bolgePers', r)) return;
+      geri.bolgePers.push({ id: r.x.d.id, v: r.x.d.bolgePers == null ? null : r.x.d.bolgePers });
+      r.x.d.bolgePers = r.yeni; n.bolgePers++;
     });
     var ov = state.overrides = state.overrides || {};
     o.atama.forEach(function (a) {
@@ -664,10 +685,10 @@
   };
   PA.geriAl = function (state, geri) {
     Object.keys(geri).forEach(function (k) {
-      if (k !== 'asiDis') { state[k] = geri[k]; return; }
-      (geri.asiDis || []).forEach(function (e) {
+      if (k !== 'asiDis' && k !== 'bolgePers') { state[k] = geri[k]; return; }
+      (geri[k] || []).forEach(function (e) {
         var d = (state.donors || []).filter(function (z) { return z.id === e.id; })[0];
-        if (d) { if (e.v == null) delete d.asiDis; else d.asiDis = e.v; }
+        if (d) { if (e.v == null) delete d[k]; else d[k] = e.v; }
       });
     });
   };

@@ -321,7 +321,7 @@
   function taskCard(t, showDate, ek) {
     var x = D[t.i], d = x.d;
     var l2 = t.slot === 7 ? (S(d.hk) ? d.hk + ' · ' : '') + S(d.ad) + ' · ' + (x.sehir || '') : (S(d.hk) ? d.hk + ' · ' : '') + S(d.ad);
-    var l3 = t.slot === 7 ? S(d.bolge) : S(d.hastane) + (S(d.tel) ? ' · ' + d.tel : '');
+    var l3 = t.slot === 7 ? S(d.bolge) + (DT.xtrim(d.bolgePers) && !t.yd ? ' · ' + DT.bolgePersYazi(d.bolgePers) : '') : S(d.hastane) + (S(d.tel) ? ' · ' + d.tel : '');
     return '<div class="task"><div class="bar k-' + t.kind + '"></div><div class="b" data-act="donor" data-id="' + h(d.id) + '">' +
       '<div class="l1">' + (showDate ? '<span class="muted">' + h(DT.fmtShort(t.date)) + ' · </span>' : '') + h(taskTitle(x, t)) + (ek || '') + '</div>' +
       '<div class="l2">' + h(l2) + '</div><div class="l3">' + h(l3) + '</div></div>' + whoBtn(x, t) + '</div>';
@@ -801,7 +801,7 @@
     }
     var rows = [['Hasta kodu', d.hk], ['Donör numarası', d.dno], ['Ad soyad', d.ad], ['Telefon', d.tel], ['İkameti', d.ikamet + (x.ankara === 1 ? ' (Ankara içi)' : x.ankara === 0 ? ' (Ankara dışı)' : '')],
       ['Yöntemi', d.yontem], ['Hastane', d.hastane], ['Açıklama', d.aciklama], ['Nakil merkezi', S(d.bolge) + (x.sehir ? ' · ' + x.sehir : '')],
-      ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Ulaşım', d.ulasim], ['Konaklama', d.konaklama], ['IDM', d.idm ? '✓' : '']];
+      ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Diğer bölge personeli', DT.bolgePersYazi(d.bolgePers)], ['Ulaşım', d.ulasim], ['Konaklama', d.konaklama], ['IDM', d.idm ? '✓' : '']];
     html += '<div class="sec-title">Bilgiler</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + (r[1] ? h(r[1]) : '<span class="muted">—</span>') + '</div>'; }).join('') + '</div>' +
       hrDonorSection(x) +
       '<button class="btn danger block" data-act="delDonor" data-id="' + h(id) + '" style="margin-top:8px">Kaydı sil</button></div>';
@@ -850,6 +850,9 @@
       '<div class="formsec">Personel ve lojistik</div>' +
       '<div class="grid2">' + sel('personel', 'İlgilenen personel', persOptions(d.personel, '— yok —') + (S(d.personel) && !DT.inPersonel(L, d.personel) ? '<option selected>' + h(d.personel) + '</option>' : '')) +
       sel('tasiyan', 'Taşıyan personel', persOptions(d.tasiyan, '— ilgilenen —') + (S(d.tasiyan) && !DT.inPersonel(L, d.tasiyan) ? '<option selected>' + h(d.tasiyan) + '</option>' : '')) + '</div>' +
+      '<div class="field"><label>Diğer bölge personeli (ürün taşıma)</label><input type="hidden" name="bolgePers" value="' + h(DT.bolgePersYazi(d.bolgePers)) + '">' +
+      '<div class="row bprow"><span class="grow" id="bpGoster">' + (DT.xtrim(d.bolgePers) ? h(DT.bolgePersYazi(d.bolgePers)) : '<span class="muted">—</span>') + '</span><button type="button" class="btn sm" data-act="bpFormSec" data-id="' + h(d.id || '') + '">Seç</button></div>' +
+      '<div class="hint">Taşımada birlikte çalışılan bölge personeli: Çalışma Programı’nda taşıyan personelin altında “ÜRÜN TAŞIMA” yazısından sonra yazılır.</div></div>' +
       '<div class="grid2">' + sel('ulasim', 'Ulaşım türü', listOptions(L.ulasim, d.ulasim, '—')) + sel('konaklama', 'Konaklama', listOptions(L.konaklama, d.konaklama, '—')) + '</div>' +
       '<div class="formsec">IDM</div>' +
       '<label class="check"><input type="checkbox" name="idm"' + (d.idm ? ' checked' : '') + '> IDM ✓ (IDM sayfasında listelensin)</label>' +
@@ -1005,7 +1008,7 @@
     var v = function (n) { return S(form[n].value).trim(); };
     d.hk = upperTR(v('hk')); d.dno = upperTR(v('dno')); d.ad = upperTR(v('ad')); d.tel = v('tel'); d.ikamet = upperTR(v('ikamet'));
     d.sk = DT.fromIso(v('sk')); d.yontem = v('yontem'); d.hastane = v('hastane'); d.aciklama = S(form.aciklama.value).trim();
-    d.top = DT.fromIso(v('top')); d.bolge = v('bolge'); d.personel = v('personel'); d.tasiyan = v('tasiyan');
+    d.top = DT.fromIso(v('top')); d.bolge = v('bolge'); d.personel = v('personel'); d.tasiyan = v('tasiyan'); d.bolgePers = DT.bolgePersYazi(v('bolgePers'));
     d.ulasim = v('ulasim'); d.konaklama = v('konaklama'); d.idm = form.idm.checked; d.idmBas = DT.fromIso(v('idmBas')); d.idmBit = DT.fromIso(v('idmBit'));
     var am = form.querySelector('[name=asiMode]:checked').value;
     d.asiManual = am === 'yok' ? 'YOK' : am === 'manual' ? DT.fromIso(v('asiManual')) : null;
@@ -1044,6 +1047,47 @@
     if (id) history.back(); else go('/donor/' + d.id, true);
   }
 
+  /* ---------------- Diğer bölge personeli seçici ----------------
+     Bölgeler açılır başlık; taşımanın gittiği bölge (başlık) ve seçili adların bölgesi açık gelir. Listede olmayan ad yazılabilir. */
+  function bpSecHtml(x, cur) {
+    var L = state.lists, sec = DT.bolgePersDizi(cur), B = (L.bolgePersonel || []).slice(), hedef = x ? DT.fold(x.baslik || '') : '';
+    var secili = function (n) { return sec.some(function (z) { return DT.eqi(z, n); }); };
+    B.sort(function (a, b) { return (DT.fold(b.bolge) === hedef) - (DT.fold(a.bolge) === hedef); });
+    var listede = {}; B.forEach(function (b) { (b.ad || []).forEach(function (n) { listede[DT.fold(n)] = 1; }); });
+    var diger = sec.filter(function (n) { return !listede[DT.fold(n)]; });
+    return '<div class="bpsec"><div class="lbl" style="margin-top:14px">Diğer bölge personeli</div><div class="small muted" style="margin:2px 0 6px">Programda “ÜRÜN TAŞIMA” yazısından sonra yazılır. Birden çok kişi seçilebilir.</div>' +
+      B.map(function (b) {
+        var n = (b.ad || []).filter(secili).length, ac = n || (hedef && DT.fold(b.bolge) === hedef);
+        return '<details class="bpb"' + (ac ? ' open' : '') + '><summary>' + h(b.bolge) + (n ? ' <span class="bpn">' + n + ' seçili</span>' : '') + (hedef && DT.fold(b.bolge) === hedef ? ' <span class="small muted">· taşımanın gittiği bölge</span>' : '') + '</summary><div class="popts">' +
+          (b.ad || []).map(function (a) { var on = secili(a); return '<label class="popt' + (on ? ' on' : '') + '"><input type="checkbox" name="bp" value="' + h(a) + '"' + (on ? ' checked' : '') + '>' + h(a) + '</label>'; }).join('') + '</div></details>';
+      }).join('') +
+      '<div class="field" style="margin:10px 0 0"><label>Listede olmayan</label><input class="inp" name="bpDiger" value="' + h(diger.join(', ')) + '" autocapitalize="characters" placeholder="AD SOYAD, AD SOYAD"></div>' +
+      '<div class="small muted" style="margin-top:4px">Bölge listesi Ayarlar › Listeler’den değiştirilir.</div></div>';
+  }
+  function bpOku(form) {
+    var a = [].slice.call(form.querySelectorAll('input[name=bp]:checked')).map(function (i) { return i.value; });
+    DT.bolgePersDizi(upperTR(S(form.bpDiger && form.bpDiger.value))).forEach(function (n) { if (!a.some(function (z) { return DT.eqi(z, n); })) a.push(n); });
+    return DT.bolgePersYazi(a);
+  }
+  function bpFormSheet(id) {
+    var form = $('#dform') || document.querySelector('form'), inp = form && form.querySelector('[name=bolgePers]');
+    if (!inp) return;
+    // taşımanın gittiği bölge formdaki (değiştirilmiş olabilir) nakil merkezinden; yeni donörde de
+    var x = byId[id];
+    try { x = DT.derive({ lists: state.lists, donors: [readForm(form, x ? x.d : DT.emptyDonor())] }, today)[0]; } catch (e) { /* kayıttaki kalır */ }
+    openSheet('<h3>Diğer bölge personeli</h3><div class="sub">Ürün taşımada birlikte çalışılan bölge personeli</div><form id="bpform">' + bpSecHtml(x, inp.value) +
+      '<div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button type="button" class="btn" id="bpTemizle">Temizle</button><button class="btn pri">Tamam</button></div></form>');
+    var f = $('#bpform');
+    f.addEventListener('change', function () { f.querySelectorAll('.popt').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); }); });
+    $('#bpTemizle').onclick = function () { f.querySelectorAll('input[name=bp]').forEach(function (i) { i.checked = false; }); f.bpDiger.value = ''; f.dispatchEvent(new Event('change')); };
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = bpOku(f); inp.value = v;
+      var g = $('#bpGoster'); if (g) g.innerHTML = v ? h(v) : '<span class="muted">—</span>';
+      closeSheet();
+    });
+  }
+
   /* ---------------- Personel atama ---------------- */
   function pickPersonnel(id, slots) {
     var x = byId[id]; if (!x) return;
@@ -1067,10 +1111,10 @@
         opt('\u0000', 'Atanmamış', '', has && cur === '') +
         opt('\u0001', 'Varsayılan', defFor(s), !has, true) + '</div>';
     };
-    var two = slots.length === 2;
+    var two = slots.length === 2, tas = slots.length === 1 && slots[0] === 7 && x.yd !== 1;   // ürün taşıma: diğer bölge personeli de seçilir
     openSheet('<h3>Personel ata</h3><div class="sub">' + h(title) + '\n' + h((d.hk ? d.hk + ' · ' : '') + d.ad) + (t ? '\n' + h(dateLong(t.date)) : '') + '</div>' +
-      '<form id="pform">' + (two ? group(slots[0], 'Sabah') + group(slots[1], 'Akşam') : group(slots[0])) +
-      (two ? '<div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri">Kaydet</button></div>' : '') + '</form>');
+      '<form id="pform">' + (two ? group(slots[0], 'Sabah') + group(slots[1], 'Akşam') : group(slots[0], tas ? 'Taşıyan (bizim personel)' : '')) + (tas ? bpSecHtml(x, d.bolgePers) : '') +
+      (two || tas ? '<div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri">Kaydet</button></div>' : '') + '</form>');
     var form = $('#pform');
     form.addEventListener('change', function () { form.querySelectorAll('.popt').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); }); });
     var apply = function () {
@@ -1079,9 +1123,10 @@
         var key = d.id + '|' + s;
         if (r.value === '\u0001') delete ov[key]; else if (r.value === '\u0000') ov[key] = ''; else ov[key] = r.value;
       });
+      if (tas) d.bolgePers = bpOku(form);
       closeSheet(); commit(); toast('Personel kaydedildi');
     };
-    if (two) form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
+    if (two || tas) form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
     else form.addEventListener('change', apply);
   }
 
@@ -1187,6 +1232,7 @@
     o.sil.forEach(function (r) { if (on('sil', r)) n++; });
     o.eslesmeyen.forEach(function (r) { if (on('eslesmeyen', r)) n++; });
     (o.asiDis || []).forEach(function (r) { if (on('asiDis', r)) n++; });
+    (o.bolgePers || []).forEach(function (r) { if (on('bolgePers', r)) n++; });
     return n;
   }
   function paKisi(k) { return k ? h(k) : '<i>atanmamış</i>'; }
@@ -1227,6 +1273,12 @@
         return '<label class="item pa"><div class="t1"><span class="name">' + paCb(r.id, on('asiDis', r)) + h(r.ad) + '</span><span class="pillx p-or">işaretlenecek</span></div>' +
           '<div class="t2">Programda “AŞI TAKİP”: aşı yeri <span class="eski">Ankara’da</span> → <b>şehir dışında</b></div>' +
           '<div class="t2 muted">Bu telefonda da işaretlenir; şehir dışı dozlar varsayılan seçilir, donör formundan değiştirilebilir</div></label>';
+      }).join('') + '</div>';
+    }
+    if (o.bolgePers && o.bolgePers.length) {
+      html += '<div class="sec-title">Diğer bölge personeli (' + o.bolgePers.length + ')</div><div class="card list">' + o.bolgePers.map(function (r) {
+        return '<label class="item pa"><div class="t1"><span class="name">' + paCb(r.id, on('bolgePers', r)) + h(r.ad) + '</span><span class="pillx p-tas">' + (r.yeni ? 'değişir' : 'kaldırılır') + '</span></div>' +
+          '<div class="t2">' + h(r.islem) + ': <span class="eski">' + (r.eski ? h(r.eski) : '<i>yok</i>') + '</span> → <b>' + (r.yeni ? h(r.yeni) : '<i>yok</i>') + '</b></div></label>';
       }).join('') + '</div>';
     }
     if (ekD.length || ekA.length) {
@@ -1275,6 +1327,7 @@
     if (r.notKisi) p.push(r.notKisi + ' notun kişisi');
     if (r.sil) p.push(r.sil + ' eski not silindi');
     if (r.asiDis) p.push(r.asiDis + ' donörde aşı şehir dışında');
+    if (r.bolgePers) p.push(r.bolgePers + ' taşımada diğer bölge personeli');
     return p.join(' · ') || 'değişiklik yok';
   }
   function paDegisim(el) {
@@ -1450,7 +1503,7 @@
         var x = r.x;
         return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '">' + name(x) + '<span class="pillx ' + (r.durum === 2 ? 'p-tas' : 'p-grey') + '">' + h(r.text) + '</span></div><dl class="kv">' +
           '<dt>Tarih</dt><dd>' + h(dateLong(r.date)) + '</dd>' + tail(x) + '<dt>Eşleştirme</dt><dd>' + h(r.eslesme) + '</dd><dt>Şehir</dt><dd>' + h(x.sehir || '—') + '</dd>' +
-          '<dt>Taşıyan</dt><dd>' + h(r.pers || '—') + '</dd></dl></div>';
+          '<dt>Taşıyan</dt><dd>' + h(r.pers || '—') + '</dd>' + (r.bolgePers ? '<dt>Bölge personeli</dt><dd>' + h(r.bolgePers) + '</dd>' : '') + '</dl></div>';
       }).join('');
       if (!rows.length) body = emptyBox('Bugün ya da sonrasında taşıması olan ürün yok.');
       var years = yearsInData();
@@ -2119,8 +2172,11 @@
       'Son İzlem Takip’in altındaki ayarlardan görüşme gün sayısı ve görevlerin hangi tarihten sonraki son izlemler için tutulacağı (başlangıç 01.12.2026) değiştirilir; geçmiş donörleri işaretlemek için daha eski bir tarih seçin. ' +
       'İstatistik: DASHBOARD › Son İzlem (son izlem tarihine göre dönem; yapılma oranları, zamanında görüşme, son izlemden kaç gün sonra paylaşıldığı, takip eden personel, hastane, bekleyen görevler, donör listesi; PDF ve Excel; Raporlar’da da var). İşaretler bu telefonda saklanır, yedekle taşınır.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
+    ['Ürün taşımada diğer bölge personeli', 'Ürün taşıma görevinin personel düğmesinde (ya da donör formunda “Diğer bölge personeli” › Seç) taşıyan bizim personelimizin yanında diğer bölgelerin personeli de seçilir; birden çok kişi seçilebilir, listede olmayan ad yazılabilir. ' +
+      'Taşımanın gittiği bölge en üstte açık gelir. Çalışma Programı’nda taşıma satırı taşıyan personelin altına yazılır ve “ÜRÜN TAŞIMA” yazısından sonra bölge personeli gelir (ör. SUAT altında “BİLKENT ERİŞKİN-ANTALYA ÜRÜN TAŞIMA ERGÜN DÖNMEZ”); taşıyanı atanmamış taşıma en altta kalır. ' +
+      'Bölge listesi Ayarlar › Listeler › Diğer bölge personeli’nden değiştirilir. İkinci telefon Gelen programı al ile taşıyanı ve bölge personelini birlikte alır (iki telefon da 1.0.55 ve sonrası olmalı).'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış, pembe son izlem (görüşme, son izlem, sonuç paylaşımı · evrak arşivi); kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
-    ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri, NOTLAR, ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
+    ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri (ürün taşıma taşıyan personelin altında, ardından diğer bölge personeli), NOTLAR, taşıyanı atanmamış ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
     ['Gelen programı al (2. telefon)', 'Programı diğer telefon hazırlıyorsa: Çalışma Programı › “Gelen programı al”. WhatsApp’ta gelen program mesajının ekran görüntülerini seçin (mesaj uzunsa önce “Devamını oku”ya dokunun; başlıktan İYİ ÇALIŞMALAR’a kadar 2–3 görüntü, hepsini birlikte) ya da mesajı basılı tutup Kopyala’ya dokunun, sonra “Kopyalanan mesajı al”. Galeriden program görüntüsünü Paylaş › Donör Takip ile göndermek de olur. Personel atamaları, ek görev ve ek konsültasyonlar ve notlar bu telefondaki görevlerle eşleştirilir; neyin değişeceği gösterilir, yalnız işaretli satırlar yazılır. Bu telefonda olmayan donörler ve personel listesinde olmayan kişiler ayrıca gösterilir (işaretsiz gelir). Aynı programı yeniden alırsanız yalnız farklar gelir; önceki aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Uyguladıktan sonra “Geri al” ile önceki hâle dönülür. Ekran görüntüsü telefonda okunur, hiçbir yere gönderilmez.'],
     ['Haftalık Program', 'Haftanın 7 günü alt alta, her günün görevleri ve atanmış personel. Görevlere buradan da kişi atanabilir.'],
     ['Ajanda', 'Her gün 08:00–18:00 saatleri ve serbest satır. Programa girmesini istediğiniz notta DURUM: PROGRAMA EKLE seçin; personel seçerseniz onun altına, seçmezseniz NOTLAR başlığı altına yazılır.'],
@@ -4058,6 +4114,7 @@
       ta('tatiller', 'Resmi tatiller (GG.AA.YYYY | Ad)', L.tatiller.slice().sort(function (a, b) { return a.tarih - b.tarih; }).map(function (t) { return DT.fmt(t.tarih) + ' | ' + t.ad; }), 'Adında “arife” geçen günler yarım gün sayılır (sabit satırlar yazılır).') +
       ta('tasAnahtar', 'Nakil merkezi anahtar kelimesi | Şehir', L.tasAnahtar.map(function (e) { return e.kelime + ' | ' + e.sehir; }), 'Ürün taşıma uyarısı için şehir. Listede en altta eşleşen kelime geçerlidir.') +
       ta('basAnahtar', 'Başlık anahtar kelimesi | Başlık', L.basAnahtar.map(function (e) { return e.kelime + ' | ' + e.baslik; }), 'Takvim ve programdaki “HASTANE-BAŞLIK” satırı için (ör. AVRUPA). Başlığı ANKARA olan merkezler nakil merkezi adıyla yazar.') +
+      ta('bolgePersonel', 'Diğer bölge personeli (ürün taşıma)', DT.bolgePersSatirlari(L), 'Her satıra bir bölge: “Antalya: TARIK KAYOZ, REZAN HAN VE ERGÜN DÖNMEZ”. Ürün taşımada seçilir; programda “ÜRÜN TAŞIMA” yazısından sonra yazılır.') +
       '<div class="formsec">Programdaki yazılışlar</div>' +
       DT.PROG_KEYS.map(function (k) { return '<div class="field"><label>' + h(k[1]) + '</label><input class="inp" name="prog_' + k[0] + '" value="' + h(L.prog[k[0]] || '') + '"></div>'; }).join('') +
       '</div><button class="btn pri block">Kaydet</button></form></div>';
@@ -4077,6 +4134,7 @@
     L.tatiller = pairs('tatiller').map(function (p) { var t = DT.parseDateText(p[0]); if (t == null) bad.push(p[0]); return { tarih: t, ad: p[1] }; }).filter(function (t) { return t.tarih != null; });
     L.tasAnahtar = pairs('tasAnahtar').map(function (p) { return { kelime: p[0], sehir: p[1] }; });
     L.basAnahtar = pairs('basAnahtar').map(function (p) { return { kelime: p[0], baslik: p[1] }; });
+    L.bolgePersonel = DT.bolgePersOku(upperTR(f.bolgePersonel.value));
     DT.PROG_KEYS.forEach(function (k) { L.prog[k[0]] = f['prog_' + k[0]].value.trim(); });
     commit(false);
     toast(bad.length ? 'Kaydedildi · okunamayan tarih: ' + bad.slice(0, 3).join(', ') : 'Listeler kaydedildi');
@@ -4593,6 +4651,14 @@
     if ((!s.izlem || !Object.keys(s.izlem).length) && state.izlem && Object.keys(state.izlem).length) s.izlem = giRelink(state.izlem, state.donors, s.donors, true);
     if (state.settings && state.settings.izlem && !s.settings.izlem) s.settings.izlem = state.settings.izlem;
     if (state.settings && state.settings.rapor && !s.settings.rapor) s.settings.rapor = state.settings.rapor;
+    // diğer bölge personeli (ürün taşıma) Excel’de yoktur: listesi ve donörlerdeki seçim telefondakinden korunur
+    if (state.lists && state.lists.bolgePersonel && s.lists && !s.lists.bolgePersonel) s.lists.bolgePersonel = state.lists.bolgePersonel;
+    var bpEski = {};
+    (state.donors || []).forEach(function (d) { if (DT.xtrim(d.bolgePers)) bpEski[d.id] = d.bolgePers; });
+    if (Object.keys(bpEski).length && !(s.donors || []).some(function (d) { return DT.xtrim(d.bolgePers); })) {
+      var bpYeni = giRelink(bpEski, state.donors, s.donors, true);
+      (s.donors || []).forEach(function (d) { if (bpYeni[d.id]) d.bolgePers = bpYeni[d.id]; });
+    }
     // şehir dışında aşı işareti Excel’de yoktur: gelen donörlerin hiçbirinde yoksa telefondakiler yeni kayıtlara taşınır
     var adEski = {};
     (state.donors || []).forEach(function (d) { if (d.asiDis) adEski[d.id] = d.asiDis; });
@@ -4648,6 +4714,7 @@
     adIsaretAc: function () { adIsaretSheet(); },
     izMark: function (el) { izMark(el.dataset.id, el.dataset.k); },
     izAyar: function () { izAyarSheet(); },
+    bpFormSec: function (el) { bpFormSheet(el.dataset.id); },
     rpBilgiAc: function (el) { ui.rpBilgiAcik = !ui.rpBilgiAcik; var d = el.closest('details'); if (d) d.open = ui.rpBilgiAcik; },
     srAsama: function (el) { ui.srAsama = ui.srAsama === el.dataset.v ? '' : el.dataset.v; render(true); },
     srHz: function (el) { ui.srHz = el.dataset.v; var r = RP.hazir(ui.srHz, today); ui.srBas = r.from; ui.srBit = r.to; render(true); },

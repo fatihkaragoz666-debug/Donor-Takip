@@ -95,6 +95,36 @@
     }
     return S(h);
   };
+  /* ---------------- diğer bölge personeli (ürün taşıma) ----------------
+   * d.bolgePers: programdaki yazılışıyla ad(lar): "ERGÜN DÖNMEZ", "A VE B", "A, B VE C".
+   * Liste: L.bolgePersonel = [{ bolge: 'Antalya', ad: ['TARIK KAYOZ', …] }, …] */
+  DT.bolgePersDizi = function (v) {
+    return S(v).split(/\s*,\s*|\s+ve\s+/i).map(function (z) { return xtrim(z).replace(/^ve\s+/i, ''); }).filter(Boolean);
+  };
+  DT.bolgePersYazi = function (a) {
+    a = (Array.isArray(a) ? a : DT.bolgePersDizi(a)).map(xtrim).filter(Boolean);
+    return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' VE ' + a[a.length - 1];
+  };
+  DT.bolgeOf = function (L, ad) {
+    var r = '';
+    ((L && L.bolgePersonel) || []).some(function (b) { if ((b.ad || []).some(function (n) { return eqi(n, ad); })) { r = b.bolge; return true; } return false; });
+    return r;
+  };
+  // Listeler'deki yazılış: "Bölge: AD, AD VE AD" (her satıra bir bölge)
+  DT.bolgePersSatirlari = function (L) { return ((L && L.bolgePersonel) || []).map(function (b) { return b.bolge + ': ' + DT.bolgePersYazi(b.ad || []); }); };
+  DT.bolgePersOku = function (metin) {
+    var out = [];
+    S(metin).split('\n').forEach(function (l) {
+      l = xtrim(l); if (!l) return;
+      var k = l.indexOf(':'), b = k > 0 ? xtrim(l.slice(0, k)) : '', ad = DT.bolgePersDizi(k > 0 ? l.slice(k + 1) : l);
+      if (!ad.length) return;
+      var v = out.filter(function (z) { return eqi(z.bolge, b); })[0];
+      if (v) ad.forEach(function (n) { if (!v.ad.some(function (m) { return eqi(m, n); })) v.ad.push(n); });
+      else out.push({ bolge: b || 'Diğer', ad: ad });
+    });
+    return out;
+  };
+
   DT.inPersonel = function (L, name) {
     for (var i = 0; i < L.personel.length; i++) if (eqi(L.personel[i], name)) return L.personel[i];
     return null;
@@ -448,7 +478,7 @@
     D.forEach(function (x) {
       var d = x.d; if (x.stopped || d.top == null || x.yd === 1 || d.top < today || !pf(x.pers[7], f)) return;
       var diff = d.top - today, bolge = xtrim(d.bolge);
-      r.push({ x: x, date: d.top, durum: diff > 0 ? 1 : 2, key: Math.abs(diff) * 1e5 + x.idx, pers: x.pers[7],
+      r.push({ x: x, date: d.top, durum: diff > 0 ? 1 : 2, key: Math.abs(diff) * 1e5 + x.idx, pers: x.pers[7], bolgePers: DT.bolgePersYazi(d.bolgePers),
         bolge: bolge, eslesme: bolge === '' ? 'Nakil merkezi girilmemiş' : S(d.hastane) + '-' + bolge,
         text: diff === 0 ? 'BUGÜN TAŞIMA' : (diff === 1 ? 'Yarın taşıma' : diff + ' gün sonra taşıma') });
     });
@@ -609,7 +639,8 @@
     else adim('hz', 'Aşı', null, 'yok', 'toplamadan önce aşı günü yok');
     // 4 · toplama ve ürün taşıma
     adim('top', 'Toplama', d.top, d.top != null ? dz(d.top) : 'bekliyor', d.top == null ? 'tarih girilmedi' : (x.kem ? 'kemik iliği' : S(d.yontem)) + (S(d.hastane) ? ' · ' + S(d.hastane) : ''));
-    if (d.top != null && S(d.bolge) !== '') adim('top', 'Ürün taşıma', d.top, dz(d.top), (x.yd === 1 ? 'yurt dışı · ' + x.baslik : x.baslik) + (x.pers && x.pers[7] ? ' · ' + x.pers[7] : ''));
+    if (d.top != null && S(d.bolge) !== '') adim('top', 'Ürün taşıma', d.top, dz(d.top), (x.yd === 1 ? 'yurt dışı · ' + x.baslik : x.baslik) + (x.pers && x.pers[7] ? ' · ' + x.pers[7] : '') +
+      (xtrim(d.bolgePers) && x.yd !== 1 ? ' · ' + DT.bolgePersYazi(d.bolgePers) : ''));
     // 5 · son izlem ve 6 · paylaşım, arşiv (görevler takip başlangıcından sonraki son izlemlerde)
     var takip = x.sonIzlem != null && DT.izlemTakipte(state, x), ir = takip ? DT.izlem(state, x, t) : null;
     if (ir) {
@@ -808,8 +839,17 @@
     var sabahAsi = {}, asiSA = xtrim(P.AsiSabahAksam) || 'AŞI (SABAH-AKŞAM)';
     // şehir dışında aşılanan donör: o günün şehir dışı dozları aynı kişideyse tek satır “AŞI TAKİP”
     var takipAsi = {};
+    // ürün taşıma: “HASTANE-BAŞLIK ÜRÜN TAŞIMA” + diğer bölge personeli; taşıyan listedeki personelse onun altında
+    var tasMetin = function (t) { var bp = DT.bolgePersYazi(D[t.i].d.bolgePers); return t.islem + ' ' + S(P.Tasima) + (bp ? ' ' + bp : ''); };
+    var tasGrupta = function (t) { return t.slot === 7 && !t.yd && canon(t.pers) !== DT.UNASSIGNED; };
     dayTasks.forEach(function (t) {
-      if (t.slot === 7) return;
+      if (t.slot === 7) {
+        if (!tasGrupta(t)) return;
+        var gT = grp(canon(t.pers));
+        gT.items.push({ cd: t.cd, text: tasMetin(t), t: t, tasima: true });
+        gT.prio = Math.min(gT.prio, t.prio);
+        return;
+      }
       var x = D[t.i], who = canon(t.pers);
       if (t.dis) {
         var tk = takipAsi[t.i];
@@ -868,7 +908,8 @@
     });
     if (notlar.length) { lines.push('NOTLAR'); notlar.forEach(function (n) { lines.push(n); }); lines.push(''); }
     var tasLines = dayTasks.filter(function (t) { return t.slot === 7 && !t.yd; });
-    tasLines.forEach(function (t) { lines.push(t.islem + ' ' + S(P.Tasima) + (t.pers ? ' (' + t.pers + ')' : '')); });
+    // taşıyanı olmayan (ya da listede olmayan kişideki) ürün taşıma: eskisi gibi en altta, kişi parantez içinde
+    tasLines.filter(function (t) { return !tasGrupta(t); }).forEach(function (t) { lines.push(tasMetin(t) + (xtrim(t.pers) ? ' (' + xtrim(t.pers) + ')' : '')); });
     var wd = DT.weekday(date);
     if (kargo) {
       var k = (wd === 1 || wd === 3 || wd === 5) ? S(P.KargoTK) : (wd === 2 || wd === 4) ? S(P.KargoAse) : '';
@@ -1122,7 +1163,7 @@
   /* ---------------- Durum / yeni kayıt ---------------- */
   DT.emptyDonor = function () {
     return { id: DT.uid(), hk: '', dno: '', ad: '', tel: '', ikamet: '', sk: null, yontem: '', hastane: '', aciklama: '',
-      asiManual: null, top: null, bolge: '', personel: '', sonIzlemManual: null, ulasim: '', konaklama: '', tasiyan: '',
+      asiManual: null, top: null, bolge: '', personel: '', sonIzlemManual: null, ulasim: '', konaklama: '', tasiyan: '', bolgePers: '',
       idm: false, idmBas: null, idmBit: null };
   };
   DT.uid = function () { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };

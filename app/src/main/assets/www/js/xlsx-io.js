@@ -295,6 +295,7 @@
     }).then(function (s) {
       var dk = s[0], li = s[1], hp = s[2], pl = s[3], cp = s[4], db = s[5], ek = s[6], aj = s[7], gk = s[8], tk = s[9], kp = s[10], hl = s[11];
       var state = DT.newState(defaults);
+      delete state.lists.bolgePersonel;   // Excel’de yok: telefondaki diğer bölge personeli listesi korunur (replaceState)
       // Başlık satırı ve sütunlar
       var headRow = 5, cols = {};
       for (var r = 1; r <= 12; r++) {

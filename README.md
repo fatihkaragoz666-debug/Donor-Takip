@@ -139,8 +139,13 @@ Liste programdaki görevlerden gelir (`DT.gunIci`): Toplama, Ürün taşıma, A�
 
 ## Çalışma Programı metni
 
-WhatsApp’a giden program (`DT.program`): başlık, personel başlıkları ve altlarında görevleri, NOTLAR, ürün taşıma ve kargo
-satırları, hafta içi sabit satırlar (Listeler › Program metinleri: sabit satır 1 “OABKM”, sabit satır 2), İYİ ÇALIŞMALAR.
+WhatsApp’a giden program (`DT.program`): başlık, personel başlıkları ve altlarında görevleri, NOTLAR, taşıyanı atanmamış ürün
+taşıma ve kargo satırları, hafta içi sabit satırlar (Listeler › Program metinleri: sabit satır 1 “OABKM”, sabit satır 2),
+İYİ ÇALIŞMALAR.
+
+- **Ürün taşıma** (1.0.55): taşıyan personel listedeyse satır onun başlığının altındadır, “ÜRÜN TAŞIMA”dan sonra diğer bölge
+  personeli gelir: `SUAT` / `BİLKENT ERİŞKİN-ANTALYA ÜRÜN TAŞIMA ERGÜN DÖNMEZ` (iki kişi “A VE B”, üç ve fazlası “A, B VE C”).
+  Taşıyanı olmayan taşıma eskisi gibi en alttadır; taşıyan listede yoksa adı sonda parantez içindedir.
 
 - **Hafta içi** (Pazartesi–Cuma, tam gün tatil değil; arife hafta içi sayılır) **OABKM** (sabit satır 1) başlığının altında:
   1. OABKM’deki personel kendiliğinden (`DT.oabkmPersonel`): Personel listesindeki sırayla, o gün programda işi (görev, ek iş,
@@ -254,6 +259,23 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
   Eski sürümlerin “PERSONEL ATANMAMIŞ” başlıklı metni de okunur. “AŞI (SABAH-AKŞAM)” satırı sabah ve akşam aşısını aynı kişiye yazar.
 - Notlar o güne not olarak (`planNotlar`, `kaynak: 'wa'`) yazılır. Aynı program yeniden alınırsa yalnız farklar gelir; önceki
   aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Kullanıcının kendi notlarına dokunulmaz.
+- Ürün taşıma satırı personel başlığının altındaysa (1.0.55+; boş satırdan sonra değil, elle yazılmışsa adın hemen altında boş
+  satır olabilir) taşıyan o kişidir ve sonraki ad(lar) diğer bölge personelidir; okuma bölümün sonuna atlamaz. En alttaki eski
+  biçim (`… ÜRÜN TAŞIMA (KEREM)`) değişmeden okunur. Diğer bölge personeli farklıysa “Diğer bölge personeli” bölümünde önerilir
+  (bölümün içindeki adsız satır “kaldırılır”; en alttaki adsız satır bu telefondakine dokunmaz). İki telefon da 1.0.55+ olmalı.
+
+## Ürün taşımada diğer bölge personeli
+
+Ürün taşımada birlikte çalışılan diğer bölgelerin personeli (`d.bolgePers`, programdaki yazılışıyla: “A VE B”).
+
+- Seçim: taşıma görevinin personel düğmesi (Personel ata: üstte taşıyan bizim personel, altta bölgelere göre açılır listeler,
+  birden çok kişi, listede olmayan ad; Kaydet ile) ya da donör formunda **Diğer bölge personeli (ürün taşıma) › Seç**.
+  Taşımanın gittiği bölge (nakil merkezinin başlığı, Listeler › Başlık anahtar kelimesi) en üstte ve açık gelir.
+- Liste: Ayarlar › Listeler › **Diğer bölge personeli** (`lists.bolgePersonel = [{ bolge, ad: [] }]`), her satıra bir bölge:
+  `Antalya: TARIK KAYOZ, REZAN HAN VE ERGÜN DÖNMEZ` (`DT.bolgePersSatirlari` / `DT.bolgePersOku`). Varsayılan 15 bölge, 60 kişi.
+- Görünür: Çalışma Programı (yukarıda), görev kartı, donör bilgileri, TAKİP › Ürün Taşıma, donör sürecindeki ürün taşıma adımı.
+- Excel’de yoktur: Excel’den içe aktarmada liste ve donörlerdeki seçim telefondakinden korunur (yeni kayıtlara bağlanır);
+  yedekten yüklemede yedektekiler geçerlidir. `tests/bolgepers.js` ve `tests/ui33.js` sınar.
 
 ## Eşleşme
 
