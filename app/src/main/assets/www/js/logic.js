@@ -162,16 +162,18 @@
     });
   };
 
+  // Açıklamadaki süreç durumu: iptal, erteleme, red, vazgeçme, hasta ex (Excel’deki gibi; hasta ex iptal sayılır)
+  DT.durmaBayrak = function (ac) {
+    var r = { hastaEx: has(ac, 'hasta ex', 'hastası ex', 'hastasi ex', 'ex oldu', 'exitus') };
+    r.iptal = has(ac, 'iptal') || r.hastaEx; r.ertele = has(ac, 'ertele'); r.red = has(ac, 'red'); r.vazgec = has(ac, 'vazgeç', 'vazgec');
+    r.stopped = r.iptal || r.ertele || r.red || r.vazgec;
+    return r;
+  };
   function deriveOne(d, i, c) {
     var L = c.L, today = c.today;
     var x = { i: i, idx: i + 1, d: d };
-    var ac = S(d.aciklama);
-    x.hastaEx = has(ac, 'hasta ex', 'hastası ex', 'hastasi ex', 'ex oldu', 'exitus');
-    x.iptal = has(ac, 'iptal') || x.hastaEx;
-    x.ertele = has(ac, 'ertele');
-    x.red = has(ac, 'red');
-    x.vazgec = has(ac, 'vazgeç', 'vazgec');
-    x.stopped = x.iptal || x.ertele || x.red || x.vazgec;
+    var ac = S(d.aciklama), fb = DT.durmaBayrak(ac);
+    x.hastaEx = fb.hastaEx; x.iptal = fb.iptal; x.ertele = fb.ertele; x.red = fb.red; x.vazgec = fb.vazgec; x.stopped = fb.stopped;
     x.kem = has(d.yontem, 'kem');
     x.kg = DT.parseKg(ac);
     x.onk = has(d.hastane, 'ONKOLOJ');
@@ -657,9 +659,9 @@
     } else if (x.sonIzlem != null && !x.stopped) {
       adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, x.sonIzlem < t ? 'bilgi' : 'ileri', 'görev takibi ' + DT.fmt(DT.izlemAyar(state).bas) + ' ve sonrasındaki son izlemlerde');
     } else adim('ar', 'Sonuç paylaşımı ve evrak arşivi', null, 'bekliyor', 'son izlemden sonra');
-    // süreci durduysa (vazgeçme, iptal, erteleme, red, hasta ex): durduğu gün bilinmez; geçmiş sağlık kontrolü yapılmış,
-    // sonrası (aşı, toplama, son izlem, arşiv) yapılmamış sayılır
-    var skYapildi = d.sk != null && d.sk < t && !(x.stopped && x.skYapilmadi);
+    // süreci durduysa (vazgeçme, iptal, erteleme, red, hasta ex): geçmiş sağlık kontrolü yapılmış, sonrası (aşı, toplama, son izlem,
+    // arşiv) yapılmamış sayılır. Durma tarihi (1.0.56+, durum uygulamada girilince) biliniyorsa ondan sonraki sağlık kontrolü yapılmamıştır.
+    var skYapildi = d.sk != null && d.sk < t && !(x.stopped && x.skYapilmadi) && !(x.stopped && d.durTarih != null && d.sk > d.durTarih);
     if (x.stopped) A.forEach(function (a) {
       if (a.a === 'es' || a.durum === 'yok' || a.durum === 'bilgi' || (a.a === 'sk' && a.durum === 'tamam' && skYapildi)) return;
       a.durum = 'durdu'; a.not = (a.tarih != null ? 'planlanmıştı · ' : '') + 'süreç durdu';
@@ -709,6 +711,16 @@
     return { x: x, es: es || null, adimlar: A, asama: asama, asamaAd: DT.SUREC_AD[asama], bitti: bitti, uygulanir: uygulanir, sira: asama === 'bitti' ? DT.SUREC.length : sira,
       sonraki: sonraki, metin: metin, cls: cls, durdu: !!x.stopped, sure: Z, izlem: ir };
   };
+  // Süreç sonu: tamamlananda evrak arşivi (sure.bitis); süreci duranda durma tarihi (uygulamada girildiyse), yoksa yapılmış son iş
+  // (eşleşme talebi, sağlık kontrolü), hiçbiri yoksa planlanan ilk tarih
+  DT.surecKapanis = function (r, t) {
+    var d = r.x.d;
+    if (!r.durdu) return r.sure.bitis;
+    if (d.durTarih != null) return d.durTarih;
+    var gc = [r.es ? r.es.talep : null, r.bitti.sk ? d.sk : null].filter(function (v) { return v != null && v <= t; });
+    var pl = [d.sk, d.top].filter(function (v) { return v != null; });
+    return gc.length ? Math.max.apply(null, gc) : pl.length ? Math.min.apply(null, pl) : null;
+  };
   // Süreç listesi: Donör Takip kayıtları aşamalarına göre. Tamamlanan ve süreci duranlardan yalnız son günlerdekiler
   // (o.tamamGun: 30, o.durduGun: 60; null verilirse hepsi). r.kapanis: süreç sonu (tamam) ya da yapılmış son iş (durdu).
   // esBul(x): eşleşme kaydı ya da null · f: personel (sağlık kontrolüne bakan)
@@ -719,10 +731,8 @@
       if ((S(x.d.hk) + S(x.d.ad)).length === 0 || !pf(x.pers && x.pers[1], f)) return;
       var r = DT.surec(state, x, t, esBul ? esBul(x) : null, o), d = x.d;
       if (r.durdu || r.asama === 'bitti') {
-        // süreci duranda: yapılmış son iş (eşleşme talebi, sağlık kontrolü); hiçbiri yoksa planlanan ilk tarih
-        var g = r.durdu ? dg : tg, gc = [r.es ? r.es.talep : null, r.bitti.sk ? d.sk : null].filter(function (v) { return v != null && v <= t; });
-        var pl = [d.sk, d.top].filter(function (v) { return v != null; });
-        r.kapanis = !r.durdu ? r.sure.bitis : gc.length ? Math.max.apply(null, gc) : pl.length ? Math.min.apply(null, pl) : null;
+        var g = r.durdu ? dg : tg;
+        r.kapanis = DT.surecKapanis(r, t);
         if (g != null && (r.kapanis == null || r.kapanis < t - g)) return;
         r.grup = r.durdu ? 'durdu' : 'tamam'; r.key = r.kapanis != null ? -r.kapanis : 9e9;
       } else {
@@ -1164,7 +1174,7 @@
   DT.emptyDonor = function () {
     return { id: DT.uid(), hk: '', dno: '', ad: '', tel: '', ikamet: '', sk: null, yontem: '', hastane: '', aciklama: '',
       asiManual: null, top: null, bolge: '', personel: '', sonIzlemManual: null, ulasim: '', konaklama: '', tasiyan: '', bolgePers: '',
-      idm: false, idmBas: null, idmBit: null };
+      idm: false, idmBas: null, idmBit: null, durTarih: null };
   };
   DT.uid = function () { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
   DT.newState = function (lists) {
@@ -1367,6 +1377,53 @@
     var z = DT.DURUMLAR.filter(function (q) { return q[0] === durum; })[0];
     if (!z) return '';
     return z[2] + (xtrim(sebep) ? ': ' + xtrim(sebep) : '');
+  };
+
+  /* ---- Süreç durma istatistiği: durum, kaynak, süre, aşama (açıklamadan) ----
+   * Bir donörde tek durum sayılır: hasta ex > vazgeçme > red > erteleme > iptal (ör. “3 AY GEÇİCİ RED SÜREÇ İPTAL” → red).
+   * Kaynak: hasta, bağışçı, nakil merkezi, ülke; yazılmamışsa belirtilmemiş (red ve vazgeçme bağışçı kaynaklıdır). */
+  DT.DURMA = [['iptal', 'İptal', '#A3262A'], ['red', 'Red', '#9D174D'], ['ertele', 'Erteleme', '#c2410c'], ['vazgec', 'Vazgeçme', '#5B3A8C'], ['hastaex', 'Hasta ex', '#1F3A5F']];
+  DT.DURMA_AD = {}; DT.DURMA.forEach(function (z) { DT.DURMA_AD[z[0]] = z[1]; });
+  DT.DURMA_KAYNAK = [['hasta', 'Hasta kaynaklı', '#1F3A5F'], ['bagisci', 'Bağışçı kaynaklı', '#D99A2B'], ['merkez', 'Nakil merkezi kaynaklı', '#0E7C86'], ['ulke', 'Ülke kaynaklı', '#2F6FB0'], ['', 'Belirtilmemiş', '#b8c0c8']];
+  DT.durmaDurum = function (x) { return !x.stopped ? null : x.hastaEx ? 'hastaex' : x.vazgec ? 'vazgec' : x.red ? 'red' : x.ertele ? 'ertele' : 'iptal'; };
+  DT.durmaKaynak = function (x) {
+    var f = fold(x.d.aciklama);
+    if (x.hastaEx || /hasta(si|sinin|nin)?\s*(kaynak|nedeni|durumu|ex\b)|hastasi|ex oldu|exitus|vefat/.test(f)) return 'hasta';
+    if (/merkez/.test(f)) return 'merkez';
+    if (/ülke|ulke/.test(f)) return 'ulke';
+    if (x.vazgec || x.red || /bağişçi|bagisci|donör|donor|muayene|sağlik|saglik|yan etki|istemedi|kişisel|kisisel|uygunsuz|yasakli|tibbi|gebe/.test(f)) return 'bagisci';
+    return '';
+  };
+  // red ve erteleme süresi: “3 AY”, “6 HAFTA”, “2 YIL”; kalıcı / süresiz red
+  DT.durmaSure = function (x) {
+    var f = fold(x.d.aciklama), m = f.match(/(\d+(?:[.,]\d+)?)\s*(ay|hafta|yil|gün|gun)(lik|lük|luk)?(?![a-zçğöşü])/), kalici = /kalici|süresiz|suresiz/.test(f);
+    if (!m) return { ay: null, kalici: kalici };
+    var n = parseFloat(m[1].replace(',', '.')), b = m[2] === 'gun' ? 'gün' : m[2];
+    return { ay: Math.round((b === 'ay' ? n : b === 'hafta' ? n * 7 / 30 : b === 'yil' ? n * 12 : n / 30) * 10) / 10, kalici: kalici };
+  };
+  DT.DURMA_SURE = [['1', '1 aya kadar', 1], ['3', '2–3 ay', 3], ['6', '4–6 ay', 6], ['12', '7–12 ay', 12], ['12+', '1 yıldan uzun', 1e9], ['kalici', 'Kalıcı / süresiz'], ['yok', 'Süre yazılmamış']];
+  DT.durmaKova = function (sr) {
+    if (sr.kalici) return 'kalici';
+    if (sr.ay == null) return 'yok';
+    for (var i = 0; i < 5; i++) if (sr.ay <= DT.DURMA_SURE[i][2]) return DT.DURMA_SURE[i][0];
+    return '12+';
+  };
+  // durduğu aşama: durma tarihi biliniyorsa aşı ve toplama günüyle karşılaştırılır; bilinmiyorsa sağlık kontrolünden önce / sonra
+  DT.DURMA_ASAMA = [['es', 'Eşleşme aşamasında'], ['skOnce', 'Sağlık kontrolünden önce'], ['skSonra', 'Sağlık kontrolünden sonra'], ['asi', 'Aşı sürecinde'], ['top', 'Toplama günü']];
+  DT.durmaAsama = function (r) {
+    var x = r.x, d = x.d, dt = d.durTarih;
+    if (!r.bitti.sk) return 'skOnce';
+    if (dt != null && d.top != null && dt >= d.top) return 'top';
+    if (dt != null && x.asi != null && !x.kem && dt >= x.asi) return 'asi';
+    return 'skSonra';
+  };
+  // Durma tarihi: durum (iptal, red, erteleme, vazgeçme, hasta ex) uygulamada açıklamaya yazılınca o gün (ya da seçilen gün) saklanır;
+  // durum kalkınca silinir. Daha önce durmuş kayıtta (tarihi bilinmeyen) yeni durum eklenince tarih yazılmaz.
+  DT.durTarihAyarla = function (d, onceDurdu, tarih, today) {
+    var simdi = DT.durmaBayrak(S(d.aciklama)).stopped;
+    if (!simdi) { d.durTarih = null; return; }
+    if (tarih != null) d.durTarih = tarih;
+    else if (!onceDurdu && d.durTarih == null) d.durTarih = today;
   };
 
 

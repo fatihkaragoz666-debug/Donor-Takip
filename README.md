@@ -239,6 +239,30 @@ Toplama → Son izlem → Paylaşım ve arşiv** (`DT.SUREC`, `DT.surec`, `DT.su
   aylara ve toplama hastanesine göre, dönemde süreci biten donörler (aylara göre, süreler); Excel’de Donörler, Süreci bitenler ve
   Eşleşme aşaması sayfaları. `tests/surec.js`, `tests/ui30.js` ve `tests/ui31.js` sınar.
 
+## İptal · red · erteleme (süreç durma) istatistiği
+
+DASHBOARD › **İptal · Red · Erteleme** (`/dash/durma`; TAKİP › Donör Süreci › Süreci duran’dan ve Dashboard’dan da açılır) ve
+Raporlar › İptal · red · erteleme raporu (`durmaRaporu`, PDF ve Excel). Süreci duran: açıklamasında iptal, red, ertele, vazgeç ya
+da hasta ex geçen donörler (`DT.durmaBayrak`).
+
+- Bir donörde tek durum sayılır (`DT.durmaDurum`): hasta ex > vazgeçme > red > erteleme > iptal (“3 AY GEÇİCİ RED · SÜREÇ İPTAL” → red).
+  Kaynak (`DT.durmaKaynak`): hasta, bağışçı (red ve vazgeçme), nakil merkezi, ülke, belirtilmemiş. Red ve erteleme süresi
+  (`DT.durmaSure`, `DT.DURMA_SURE`): “3 AY”, “6 HAFTA”, “2 YIL”, “KALICI / SÜRESİZ”.
+- **Durma tarihi** (`d.durTarih`, 1.0.56+): durum Süreç durumu ekle / Mailden durum ekle ya da donör formunda açıklamaya yazılınca o
+  gün (ya da seçilen “Durma tarihi”) saklanır, durum silinince silinir (`DT.durTarihAyarla`). Daha önce durmuş kayıtlarda tarih yoktur;
+  yapılmış son iş (çoğunlukla sağlık kontrolü) kullanılır (`DT.surecKapanis`, Donör Süreci › Süreci duran ile aynı). Excel’de yoktur:
+  Excel’den içe aktarmada yeni kayıtlara bağlanır. Durma tarihinden sonraki sağlık kontrolü yapılmamış sayılır.
+- Göstergeler: süreci duran, durma oranı (duran / duran + toplama gerçekleşen), toplama gerçekleşen, eşleşme aşamasında duran, sonra
+  yeniden sürece giren (aynı donör numarasıyla sonra açılan kayıt), iptal, red, erteleme, vazgeçme, hasta ex; önceki dönemle karşılaştırma
+  (önceki dönem ilk donör kaydından önceyse donör göstergeleri karşılaştırılmaz).
+- Bölümler: durum ve kaynak (çapraz tablo), red ve erteleme süreleri, yeniden sürece girenler, dönemlere göre (yığılmış sütun), durduğu aşama
+  (`DT.durmaAsama`: sağlık kontrolünden önce / sonra, aşı sürecinde, toplama günü; son ikisi yalnız tarihi kayıtlılarda), toplama hastanesi,
+  nakil merkezinin şehri ve en az 2 donörü duran nakil merkezleri, yöntem, ikamet; listeler (Excel’de “Süreci duran donörler” ve “Eşleşme
+  aşamasında duran” sayfaları; PDF’te isteğe bağlı yalnız donörler).
+- Eşleşme aşamasında duran (eşleşme tablosu yüklüyse): Donör Takip kaydı açılmamış bağışçıların eşleşme kaydında Durum = Bağışçı Vazgeçti,
+  Sistem İnaktivasyonu, Bağışçı Kaynaklı İnaktivasyon / İptal, Nakil Merkezi Red, Hasta Ex (talep tarihine göre, büyük / küçük harf
+  duyarsız; devrettiklerimiz hariç), nedenleriyle. Genel dashboard raporunda da özeti vardır. `tests/durma.js` ve `tests/ui34.js` sınar.
+
 ## Gelen programı al (ikinci telefon)
 
 Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdiği Çalışma Programı bu telefona aktarılabilir
