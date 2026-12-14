@@ -67,9 +67,12 @@ kendini denetir (`--oztest`) ve hep aynı sayfaya yayımlar: **Releases › `mas
 - `DonorTakip-Tasinabilir-1.0.N.exe`: kurulumsuz çalışır; kendini güncelleyemez, yeni sürüm çıkınca haber verir.
 - `latest.yml` ve `.blockmap`: otomatik güncelleme için.
 
-**Otomatik güncelleme:** kurulu program açılışta ve 4 saatte bir `masaustu-guncel/latest.yml`'e bakar (electron-updater),
-yeni sürümü arka planda indirir, “Şimdi yeniden başlat” diye sorar ya da program kapanırken sessizce kurar
-(kullanıcı klasörüne kurulum olduğu için yönetici izni gerekmez). Menü: Yardım › Güncellemeleri denetle.
+**Otomatik güncelleme:** kurulu program açılışta (5 sn sonra), pencere açılınca ya da öne gelince (son denetimden 10 dakika
+geçtiyse) ve 2 saatte bir `masaustu-guncel/latest.yml`'e bakar (electron-updater), yeni sürümü arka planda indirir,
+“Şimdi yeniden başlat” diye sorar; “Sonra” denirse pencere kapanınca sessizce kurar (hatırlatmalar için arka planda çalışıyorsa
+saatin yanında yeniden açılır ve “güncellendi” bildirimi verir; `ayar.gizliAc`). Kullanıcı klasörüne kurulum olduğu için yönetici
+izni gerekmez. Elle: Ayarlar › Güncellemeleri denetle, saatin yanındaki simge ya da Alt › Yardım › Güncellemeleri denetle.
+1.0.21 ve öncesinde pencere kapatılınca program arka planda kaldığından güncelleme yalnız açılışta, 4 saatte bir ya da Çıkış’ta geliyordu.
 Böylece telefon uygulamasına yapılan her güncelleme bilgisayarlara da kendiliğinden gelir.
 
 **Bilgisayar arayüzü:** program telefon sayfalarına yalnız bilgisayarda `masaustu/arayuz/` (masaustu.css, arayuz.js) ekler:

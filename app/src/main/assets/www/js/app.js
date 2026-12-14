@@ -4183,6 +4183,8 @@
       'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve BİLKENT PEDİATRİ kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
       'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
       '<div class="sec-title">Tehlikeli bölge</div><div class="card pad"><button class="btn danger block" data-act="wipe">Tüm verileri sil</button></div>' +
+      (window.DTMasaustu && NB && NB.guncellemeDenetle ? '<div class="sec-title">Güncelleme</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Program açılınca ve pencere öne gelince yeni sürüme kendiliğinden bakar; indirilen güncelleme pencere kapanınca kurulur. Hemen bakmak için:</div>' +
+        '<button class="btn block" data-act="guncelDenetle">' + I.down + 'Güncellemeleri denetle</button></div>' : '') +
       '<div class="note right" style="margin:8px 6px">Donör Takip ' + h(NB && NB.appVersion ? NB.appVersion() : 'web') + '</div></div>';
     return { title: 'Ayarlar', back: true, html: html, tab: 'home' };
   }
@@ -4811,6 +4813,7 @@
     srAsama: function (el) { ui.srAsama = ui.srAsama === el.dataset.v ? '' : el.dataset.v; render(true); },
     srHz: function (el) { ui.srHz = el.dataset.v; var r = RP.hazir(ui.srHz, today); ui.srBas = r.from; ui.srBit = r.to; render(true); },
     srRapor: function (el) { rpUret(el.dataset.v, srModel); },
+    guncelDenetle: function () { try { NB.guncellemeDenetle(); toast('Güncelleme denetleniyor…'); } catch (e) { toast('Güncelleme denetlenemedi'); } },
     drHz: function (el) { ui.drHz = el.dataset.v; var r = RP.hazir(ui.drHz, today); ui.drBas = r.from; ui.drBit = r.to; render(true); },
     drRapor: function (el) { rpUret(el.dataset.v, drModel); },
     drSurec: function () { ui.srAsama = 'durdu'; ui.srHz = ui.drHz; ui.srBas = ui.drBas; ui.srBit = ui.drBit; go('/takip/surec'); },

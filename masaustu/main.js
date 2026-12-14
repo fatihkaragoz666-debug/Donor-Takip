@@ -81,7 +81,7 @@ const mbYazi = (n) => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 const iki = (n) => (n < 10 ? '0' : '') + n;
 
 /* ---------------- pencere ---------------- */
-let win = null, tray = null, cikiliyor = false, sayfaHazir = false;
+let win = null, tray = null, cikiliyor = false, sayfaHazir = false, gizliBasla = false;
 /** öz testte: sayfa iletileri, adres istekleri, yükleme hataları */
 const testKaydi = { konsol: [], istek: [], yukleme: [], ana: [], ag: [] };
 if (TEST) {
@@ -133,7 +133,7 @@ function pencere(hemenGoster) {
     }
   }));
   if (ayar.pencere && ayar.pencere.max && !TEST) win.maximize();
-  win.once('ready-to-show', () => { if (!ARKA || hemenGoster || TEST) win.show(); });
+  win.once('ready-to-show', () => { if (!(ARKA || gizliBasla) || hemenGoster || TEST) win.show(); });
 
   const wc = win.webContents;
   if (wc.getUserAgent()) wc.setUserAgent(asciiKimlik(wc.getUserAgent()));
@@ -173,9 +173,20 @@ function pencere(hemenGoster) {
   });
   wc.on('zoom-changed', (e, yon) => yakinlik(yon === 'in' ? 0.1 : -0.1));
   win.on('app-command', (e, cmd) => { if (cmd === 'browser-backward') geri(); });
-  win.on('focus', () => { win.flashFrame(false); calistir('window.onNativeResume && window.onNativeResume()'); });
+  win.on('focus', () => { win.flashFrame(false); calistir('window.onNativeResume && window.onNativeResume()'); otoDenetle(false); });
+  win.on('show', () => otoDenetle(false));
   win.on('close', (e) => {
     try { ayar.pencere = Object.assign(win.getNormalBounds(), { max: win.isMaximized() }); ayarYaz(); } catch (x) { /* geç */ }
+    if (!cikiliyor && !TEST && hazirSurum && guncelleyici && !tasinabilir()) {
+      // indirilmiş güncelleme pencere kapanınca kurulur; hatırlatmalar için arka planda çalışıyorsa sessizce yeniden açılır
+      e.preventDefault();
+      const arka = arkaPlanGerekli();
+      if (arka) { ayar.gizliAc = true; ayarYaz(); }
+      win.hide();
+      cikiliyor = true;
+      try { guncelleyici.quitAndInstall(true, arka); } catch (x) { hataKaydi(x); cikiliyor = false; if (!arka) app.quit(); }
+      return;
+    }
     if (!cikiliyor && !TEST && arkaPlanGerekli()) { e.preventDefault(); win.hide(); arkaPlanBilgisi(); }
   });
   win.on('closed', () => { win = null; sayfaHazir = false; });
@@ -498,7 +509,7 @@ function arkaPlanBilgisi() {
  * (ya da program kapanınca kendiliğinden kurulur). Kurulum kullanıcı klasörüne olduğu için yönetici izni gerekmez.
  * Taşınabilir sürüm kendini güncelleyemez: yeni sürüm çıkınca bildirir, indirme sayfasını açar.
  */
-let guncelleyici = null, hazirSurum = null, elleIstendi = false, soruAcik = false;
+let guncelleyici = null, hazirSurum = null, elleIstendi = false, soruAcik = false, sonDenetim = 0;
 const tasinabilir = () => !!process.env.PORTABLE_EXECUTABLE_FILE;
 function surumBuyuk(a, b) {
   const x = String(a || '').split('.').map((n) => parseInt(n, 10) || 0), y = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
@@ -521,7 +532,7 @@ function guncellemeHazir(surum) {
     dialog.showMessageBox(win, {
       type: 'info', title: 'Güncelleme hazır', noLink: true, defaultId: 0, cancelId: 1,
       message: 'Donör Takip ' + surum + ' indirildi.',
-      detail: 'Telefon uygulamasındaki son güncellemeler bilgisayar sürümüne de geldi. Şimdi yeniden başlatırsanız birkaç saniye içinde yeni sürümle açılır; verileriniz korunur.\n\n"Sonra" derseniz program kapanırken kendiliğinden kurulur.',
+      detail: 'Telefon uygulamasındaki son güncellemeler bilgisayar sürümüne de geldi. Şimdi yeniden başlatırsanız birkaç saniye içinde yeni sürümle açılır; verileriniz korunur.\n\n"Sonra" derseniz pencereyi kapattığınızda kendiliğinden kurulur.',
       buttons: ['Şimdi yeniden başlat', 'Sonra']
     }).then((r) => { soruAcik = false; if (r.response === 0) guncellemeyiKur(); }, () => { soruAcik = false; });
   } else {
@@ -550,6 +561,13 @@ async function tasinabilirDenetle(elle) {
     if (elle) bilgiKutusu('Güncelleme denetlenemedi.', 'İnternet bağlantısı yok ya da kurum ağı GitHub’a erişimi engelliyor olabilir.\n(' + hataYazi(e) + ')', 'warning');
   }
 }
+/** Açılışta, pencere açılınca ya da öne gelince (son denetimden 10 dakika geçtiyse) ve 2 saatte bir bakılır */
+function otoDenetle(zorla) {
+  if (!guncelleyici || hazirSurum || tasinabilir()) return;
+  if (!zorla && Date.now() - sonDenetim < 10 * 60e3) return;
+  sonDenetim = Date.now();
+  guncelleyici.checkForUpdates().catch((e) => hataKaydi(e));
+}
 function guncellemeBaslat() {
   if (TEST || !app.isPackaged || process.platform !== 'win32') return;
   if (tasinabilir()) {
@@ -562,22 +580,25 @@ function guncellemeBaslat() {
   au.autoDownload = true;
   au.autoInstallOnAppQuit = true;
   au.logger = { info() {}, debug() {}, warn(m) { hataKaydi(new Error('güncelleme: ' + m)); }, error(m) { hataKaydi(new Error('güncelleme: ' + ((m && m.stack) || m))); } };
-  au.on('update-available', (i) => { if (elleIstendi) { elleIstendi = false; sayfaToast('Yeni sürüm (' + i.version + ') indiriliyor; hazır olunca sorulacak', 6000); } });
+  au.on('update-available', (i) => {
+    elleIstendi = false;
+    if (win && !win.isDestroyed() && win.isVisible()) sayfaToast('Yeni sürüm (' + i.version + ') indiriliyor; hazır olunca sorulacak', 6000);
+  });
   au.on('update-not-available', () => { if (elleIstendi) { elleIstendi = false; bilgiKutusu('En son sürümü kullanıyorsunuz.', 'Donör Takip ' + app.getVersion()); } });
   au.on('update-downloaded', (i) => guncellemeHazir(i.version));
   au.on('error', (e) => {
     hataKaydi(e);
     if (elleIstendi) { elleIstendi = false; bilgiKutusu('Güncelleme denetlenemedi.', 'İnternet bağlantısı yok ya da kurum ağı GitHub’a erişimi engelliyor olabilir.', 'warning'); }
   });
-  const denetle = () => { if (!hazirSurum) au.checkForUpdates().catch((e) => hataKaydi(e)); };
-  setTimeout(denetle, 20000);
-  setInterval(denetle, 4 * 3600e3);
+  setTimeout(() => otoDenetle(true), 5000);
+  setInterval(() => otoDenetle(true), 2 * 3600e3);
 }
 function elleDenetle() {
   if (!app.isPackaged) { bilgiKutusu('Bu kopya geliştirme kopyası; güncelleme denetlenmez.'); return; }
   if (tasinabilir() || !guncelleyici) { tasinabilirDenetle(true); return; }
   if (hazirSurum) { guncellemeHazir(hazirSurum); return; }
   elleIstendi = true;
+  sonDenetim = Date.now();
   guncelleyici.checkForUpdates().catch((e) => { hataKaydi(e); });
 }
 /** Güncellemeden sonraki ilk açılışta kısa bilgi */
@@ -586,7 +607,10 @@ function surumNotu() {
   if (once !== app.getVersion()) {
     ayar.sonSurum = app.getVersion();
     ayarYaz();
-    if (once && surumBuyuk(app.getVersion(), once) && !TEST) setTimeout(() => sayfaToast('Donör Takip ' + app.getVersion() + ' sürümüne güncellendi', 6000), 1500);
+    if (once && surumBuyuk(app.getVersion(), once) && !TEST) {
+      if (gizliBasla) bildir('Donör Takip güncellendi', app.getVersion() + ' sürümü kuruldu. Açmak için tıklayın.', null, goster);
+      else setTimeout(() => sayfaToast('Donör Takip ' + app.getVersion() + ' sürümüne güncellendi', 6000), 1500);
+    }
   }
 }
 
@@ -793,6 +817,7 @@ const NB = {
   },
   toast(m) { sayfaToast(S(m)); },
   appVersion() { return app.getVersion() + ' · bilgisayar'; },
+  guncellemeDenetle() { setImmediate(elleDenetle); return true; },
   ocrSec() { setImmediate(() => ocrSec().catch((e) => { hataKaydi(e); sayfaToast('Görsel seçilemedi'); })); return true; }
 };
 
@@ -855,6 +880,8 @@ function basla() {
       session.defaultSession.webRequest.onErrorOccurred((d) => testKaydi.ag.push(d.resourceType + ' ' + d.url + ' ' + d.error));
     }
     ayarOku();
+    // pencere kapanınca kurulan güncellemeden sonra arka planda (saatin yanında) açılır
+    if (ayar.gizliAc) { gizliBasla = true; delete ayar.gizliAc; ayarYaz(); }
     session.defaultSession.setPermissionRequestHandler((wc, izin, cb) => cb(izin === 'clipboard-sanitized-write'));
     protokol();
     menu();

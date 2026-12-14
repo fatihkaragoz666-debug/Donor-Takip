@@ -9,7 +9,7 @@ const ISLER = [
   'shareText', 'shareWhatsApp', 'shareEmail', 'shareFile', 'hasOutlook',
   'fileBegin', 'fileAppend', 'sonHata', 'sonDosyayiPaylas', 'whatsappUygulamalari', 'cihazBilgisi', 'fileFinish',
   'hatirlatmaKur', 'hatirlatmaDurum', 'hatirlatmaDene', 'giBildirimKur', 'giBildirimDurum', 'bildirimIzniIste', 'ayarAc',
-  'copyText', 'panoOku', 'saveFile', 'toast', 'appVersion', 'ocrSec'
+  'copyText', 'panoOku', 'saveFile', 'toast', 'appVersion', 'ocrSec', 'guncellemeDenetle'
 ];
 const kopru = {};
 ISLER.forEach((ad) => {
