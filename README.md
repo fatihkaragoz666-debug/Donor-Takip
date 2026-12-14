@@ -379,11 +379,17 @@ MALİ İŞLER › Yemek Kartı: MetropolCard “Yükleme Detay Raporu” Excel�
 (bulunamazsa telefondan) donöre bağlanır, tarihine göre Sağlık kontrolü · Aşı + toplama · Toplama süreci · Diğer olarak ayrılır;
 aşama ve donör elle değiştirilebilir. Tekrar yüklemede aynı satır iki kez girmez. TCKN ve kart numarası saklanmaz (son 4 hane hariç).
 
+- **Toplama süreci ikamete göre** (1.0.57): Özet’te Toplama süreci Ankara içi ve Ankara dışı olarak yazılır (donör, yükleme, tutar;
+  Ankara dışında kemik iliği ve aşı kendi ilinde sayısı), altındaki donör listesi de bu iki başlıkla ayrılır (Ankara dışında il).
+  Yemek kartı raporunda aşama tablosunda gri alt satırlar, aşama tablolarında ve Donör bazında sayfasında İkamet sütunu, öne
+  çıkanlarda ve özette Toplama süreci ayrıntısı (`YK.ikamet`, `YK.ikametDagilim`; ikameti Ankara geçen donör Ankara içi).
+  `tests/ui35.js` sınar.
+
 ## Raporlar (PDF ve Excel)
 
 DASHBOARD › Raporlar: Donör raporu, Harcama raporu, İş yükü ve taşıma raporu, Genel dashboard, Yemek kartı raporu,
 Personel mesai raporu, Gün içi takip raporu, Şehir dışı aşı raporu, Son izlem raporu, DLİ ödeme raporu,
-Donör süreci raporu, Eşleşme raporu.
+Donör süreci raporu, Eşleşme raporu, İptal · red · erteleme raporu.
 Tarih aralığı hazır seçeneklerle ya da başlangıç–bitiş tarihiyle seçilir; rapor sayfada önizlenir. PDF kütüphanesiz üretilir
 (`js/pdf-rapor.js`): A4, tablolar, grafikler, Türkçe karakterler için gömülü “DT Rapor” yazı tipi (Carlito’dan türetilmiş alt küme,
 SIL OFL; `tools/pdf-font.py`, lisans `fonts/OFL.txt`). Excel’de Dashboard sayfası ve uzun listeler (donörler, harcama satırları,

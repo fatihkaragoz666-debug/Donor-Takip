@@ -186,6 +186,35 @@
     return rows;
   };
 
+  /* ---------------- ikamet: Ankara içi / Ankara dışı ----------------
+   * Toplama sürecinde (yalnız toplama günlerinde yükleme) Ankara içi donörler ve aşıyı Ankara’da yapmayan Ankara dışı donörler
+   * (kemik iliği, aşı kendi ilinde) bulunur; özet ve raporda ikamete göre ayrılır. */
+  YK.IKAMET = [['ank', 'Ankara içi'], ['dis', 'Ankara dışı'], ['', 'İkamet yazılmamış']];
+  YK.ikamet = function (x) { return !x ? '' : x.ankara === 1 ? 'ank' : x.ankara === 0 ? 'dis' : ''; };
+  YK.ikametAd = function (x) { var k = YK.ikamet(x); return YK.IKAMET.filter(function (z) { return z[0] === k; })[0][1]; };
+  // Ankara dışı donörün yanına: il ve aşıyı neden Ankara’da yapmadığı (kemik iliği, aşı kendi ilinde)
+  YK.ikametNot = function (x, kemsiz) {
+    if (!x) return '';
+    var k = YK.ikamet(x), p = [];
+    if (k === 'dis' && x.il) p.push(x.il);
+    if (x.kem) { if (!kemsiz) p.push('kemik iliği'); } else if (k === 'dis' && x.d.asiDis) p.push('aşı kendi ilinde');
+    return p.join(' · ');
+  };
+  YK.ikametDagilim = function (rows) {
+    var g = {};
+    YK.IKAMET.forEach(function (z) { g[z[0]] = { k: z[0], ad: z[1], n: 0, t: 0, dm: {}, kem: {}, asiDis: {} }; });
+    rows.forEach(function (o) {
+      var q = g[YK.ikamet(o.x)], id = o.x ? o.x.d.id : 'e:' + o.r.ad;
+      q.n++; q.t += o.tutar; q.dm[id] = 1;
+      if (o.x && o.x.kem) q.kem[id] = 1; else if (o.x && o.x.ankara === 0 && o.x.d.asiDis) q.asiDis[id] = 1;
+    });
+    return YK.IKAMET.map(function (z) {
+      var q = g[z[0]];
+      return { k: q.k, ad: q.ad, n: q.n, t: Math.round(q.t * 100) / 100, d: Object.keys(q.dm).length, kem: Object.keys(q.kem).length, asiDis: Object.keys(q.asiDis).length };
+    }).filter(function (q) { return q.n; });
+  };
+  YK.ikametAyrinti = function (q) { return [q.kem ? 'kemik iliği ' + q.kem : '', q.asiDis ? 'aşı kendi ilinde ' + q.asiDis : ''].filter(Boolean).join(', '); };
+
   root.YK = YK;
   if (typeof module !== 'undefined' && module.exports) module.exports = YK;
 })(typeof window !== 'undefined' ? window : globalThis);

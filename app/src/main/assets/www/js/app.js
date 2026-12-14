@@ -2258,7 +2258,7 @@
       'PDF ve Excel oluşturulur (Raporlar › İptal · red · erteleme raporu ile aynı); Genel dashboard raporunda da özeti vardır.'],
     ['KONTROL', 'Donör kaydındaki eksik ya da uyumsuz bilgiler (yöntem, hastane, nakil merkezi yok; personel listede yok; sağlık kontrolü aşıdan ya da toplamadan sonra; aşı toplamadan sonra; son izlem toplamadan önce) kaydın üstünde turuncu kutuda yazar.'],
     ['Donör Raporu', 'Yöneticiye göndermek için temiz kopya: DURUM sütunuyla birlikte. Süzüp “Excel’e aktar” ile .xlsx olarak kaydedebilirsiniz.'],
-    ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
+    ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür; Toplama süreci Ankara içi ve Ankara dışı (kemik iliği, aşı kendi ilinde) olarak ayrıca yazılır. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
     ['Personel Mesai', 'Ana Sayfa › PERSONEL MESAİ. Personel_Mesai_Takip.xlsx’in uygulamadaki hâli. Günlük giriş: her personelin giriş–çıkış saatleri (günde 4 aralığa kadar; “0830” ya da “8.30” yazılabilir), izin (tam gün ya da saatlik) ve not; saat yazıldıkça kaydedilir. ' +
       'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
       'Haftalık, Aylık fazla mesai ve Dönem özeti sayfaları vardır. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
@@ -2688,6 +2688,12 @@
       '<span class="pillx yk" style="background:' + YK.RENK[o.asama] + '">' + h(o.asama) + '</span>' +
       '<span class="small muted"><br>' + h(o.sebep) + (r.tutar < 0 ? ' · iade' : '') + '</span></span><b class="amt' + (r.tutar < 0 ? ' neg' : '') + '">' + tl(r.tutar, true) + '</b></button>';
   }
+  // Toplama süreci ayrıntısı: Ankara içi / Ankara dışı (kemik iliği, aşı kendi ilinde)
+  function ykIkametHtml(b) {
+    return '<div class="ykik">' + YK.ikametDagilim(b).map(function (g) {
+      return '<div><span class="l">' + h(g.ad) + '</span><span class="small muted">' + g.d + ' donör · ' + g.n + ' yükleme' + (YK.ikametAyrinti(g) ? ' · ' + h(YK.ikametAyrinti(g)) : '') + '</span><b>' + tl(g.t, true) + '</b></div>';
+    }).join('') + '</div>';
+  }
   function ykDonem() {
     var k = ui.ykAy || '';
     if (!k) return { from: null, to: null, ad: 'Tüm yüklemeler' };
@@ -2737,7 +2743,8 @@
       var nd2 = Object.keys(asamaD[a]).length;
       return '<div><div class="t"><span class="dot" style="background:' + YK.RENK[a] + '"></span><b>' + h(a) + '</b><span class="grow"></span><b>' + tl(asamaTop[a], true) + '</b></div>' +
         '<div class="b"><i style="width:' + Math.max(0, asamaTop[a] / mx * 100).toFixed(1) + '%;background:' + YK.RENK[a] + '"></i></div>' +
-        '<div class="small muted">' + asamaN[a] + ' yükleme · ' + nd2 + ' donör' + (nd2 ? ' · donör başı ' + tl(asamaTop[a] / nd2) : '') + ' · ' + pct(toplam ? asamaTop[a] / toplam : null) + '</div></div>';
+        '<div class="small muted">' + asamaN[a] + ' yükleme · ' + nd2 + ' donör' + (nd2 ? ' · donör başı ' + tl(asamaTop[a] / nd2) : '') + ' · ' + pct(toplam ? asamaTop[a] / toplam : null) + '</div>' +
+        (a === 'Toplama süreci' && asamaN[a] ? ykIkametHtml(rows.filter(function (o) { return o.asama === a; })) : '') + '</div>';
     }).join('') + '</div><div class="note">Aşama, yükleme tarihinin donörün sağlık kontrolü, aşı ve toplama tarihlerine göre bulunur. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerinde ise “Toplama süreci” sayılır. Yanlışsa Yüklemeler’den değiştirin.</div></div>';
     // her aşamanın alt başlığı: donörler
     YK.ASAMA.forEach(function (a) {
@@ -2746,12 +2753,19 @@
       var m = {}, dl = [];
       b.forEach(function (o) { var k = o.x ? o.x.d.id : 'e:' + o.r.ad, d = m[k]; if (!d) { d = m[k] = { o: o, t: 0, n: 0, g: [] }; dl.push(d); } d.t += o.tutar; d.n++; var g = DT.fmtShort(o.r.tarih); if (d.g.indexOf(g) < 0) d.g.push(g); });
       dl.sort(function (p, q2) { return q2.t - p.t; });
-      html += '<div class="sec-title" style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + YK.RENK[a] + '"></span>' + h(a) + ' · ' + tl(asamaTop[a]) + '</div><div class="card">' + dl.map(function (d) {
-        var o = d.o, x = o.x;
+      var tsur = a === 'Toplama süreci';
+      var satir = function (d) {
+        var o = d.o, x = o.x, ikn = tsur ? YK.ikametNot(x, /^Kemik iliği/.test(o.sebep)) : '';
         return '<button class="hrrow" ' + (x ? 'data-act="donor" data-id="' + h(x.d.id) + '"' : 'data-act="ykEdit" data-id="' + h(o.r.id) + '"') + '><span class="grow"><b>' + h(x ? x.d.ad : o.r.ad) + '</b>' +
           (x ? '<span class="small muted"> · ' + h(x.d.hk || '') + '</span>' : ' <span class="pillx p-red">donör bulunamadı</span>') +
-          '<span class="small muted"><br>' + h(o.oto ? o.sebep : 'Elle seçildi') + '</span><span class="small"><br>' + d.n + ' yükleme · ' + h(d.g.join(', ')) + '</span></span><b class="amt">' + tl(d.t) + '</b></button>';
-      }).join('') + '</div>';
+          '<span class="small muted"><br>' + h(o.oto ? o.sebep : 'Elle seçildi') + (ikn ? ' · ' + h(ikn) : '') + '</span><span class="small"><br>' + d.n + ' yükleme · ' + h(d.g.join(', ')) + '</span></span><b class="amt">' + tl(d.t) + '</b></button>';
+      };
+      // toplama süreci: Ankara içi ve Ankara dışı ayrı
+      var icerik = !tsur ? dl.map(satir).join('') : YK.ikametDagilim(b).map(function (g) {
+        return '<div class="ykikbas"><div class="r1"><b>' + h(g.ad) + '</b><b>' + tl(g.t) + '</b></div><div class="small muted">' + g.d + ' donör · ' + g.n + ' yükleme' + (YK.ikametAyrinti(g) ? ' · ' + h(YK.ikametAyrinti(g)) : '') + '</div></div>' +
+          dl.filter(function (d) { return YK.ikamet(d.o.x) === g.k; }).map(satir).join('');
+      }).join('');
+      html += '<div class="sec-title" style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + YK.RENK[a] + '"></span>' + h(a) + ' · ' + tl(asamaTop[a]) + '</div><div class="card">' + icerik + '</div>';
     });
     if (ayList.length > 1 && !ui.ykAy) {
       html += '<div class="card pad" style="margin-top:12px"><h2>Aylara göre</h2>' + tbl(['Ay'].concat(YK.ASAMA, ['Toplam']), ayList.slice().reverse().map(function (k) {

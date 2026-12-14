@@ -470,8 +470,19 @@
   }
   function ykAsamaTablosu(rows, top) {
     var YK = root.YK, dn = function (a) { var m = {}; a.forEach(function (q) { m[q.x ? q.x.d.id : 'e:' + q.r.ad] = 1; }); return Object.keys(m).length; };
-    var r = YK.ASAMA.map(function (a) { var b = rows.filter(function (q) { return q.asama === a; }), t = sum(b, function (q) { return q.tutar; }), n = dn(b); return [a, b.length, n, t, div(t, n), div(t, top)]; });
+    var r = [], notlar = [];
+    YK.ASAMA.forEach(function (a) {
+      var b = rows.filter(function (q) { return q.asama === a; }), t = sum(b, function (q) { return q.tutar; }), n = dn(b);
+      r.push([a, b.length, n, t, div(t, n), div(t, top)]);
+      // toplama süreci: Ankara içi / Ankara dışı (gri alt satırlar)
+      if (a === 'Toplama süreci' && b.length) YK.ikametDagilim(b).forEach(function (g) {
+        var ay = YK.ikametAyrinti(g);
+        r.push({ v: ['· ' + g.ad, g.n, g.d, g.t, div(g.t, g.d), div(g.t, top)], muted: true });
+        if (ay) notlar.push(g.ad + ': ' + ay);
+      });
+    });
     return T({ cols: [col('Aşama'), col('Yükleme', 'int'), col('Donör', 'int'), col('Tutar', 'tl'), col('Donör başı', 'tl'), col('Pay', 'pct')], rows: r,
+      note: 'Gri satırlar: Toplama süreci ikamete göre' + (notlar.length ? ' (' + notlar.join('; ') + ')' : '') + '.',
       tot: ['Toplam', rows.length, dn(rows), top, div(top, dn(rows)), top ? 1 : null] });
   }
   function ykDonorler(rows) {
@@ -517,17 +528,22 @@
     YK.ASAMA.forEach(function (a) {
       var b = rows.filter(function (q) { return q.asama === a; });
       if (!b.length) return;
-      var dd = ykDonorler(b).sort(function (p, q) { return q.t - p.t; }), t = sum(b, function (q) { return q.tutar; });
-      B.push(H(a, fmt(t, 'tl') + ' · ' + dd.length + ' donör · ' + b.length + ' yükleme'));
-      B.push(T({ cols: [col('Ad soyad'), col('Hasta kodu'), col('Süreç'), col('Yükleme günleri', 'txt', { wrap: 2 }), col('Yükleme', 'int'), col('Tutar', 'tl')],
-        rows: dd.map(function (d) { var q0 = b.filter(function (q) { return (q.x ? q.x.d.id : 'e:' + q.r.ad) === (d.x ? d.x.d.id : 'e:' + d.ad); })[0]; return { v: [d.ad, d.x ? d.x.d.hk : 'bulunamadı', q0 ? q0.sebep : '', d.tarih.join(', '), d.n, d.t], muted: !d.x }; }),
-        tot: ['Toplam', '', '', '', b.length, t] }));
+      var ikS = { ank: 0, dis: 1, '': 2 }, tsur = a === 'Toplama süreci';
+      var dd = ykDonorler(b).sort(function (p, q) { return (tsur ? ikS[YK.ikamet(p.x)] - ikS[YK.ikamet(q.x)] : 0) || q.t - p.t; }), t = sum(b, function (q) { return q.tutar; });
+      var ikD = tsur ? YK.ikametDagilim(b) : [];
+      B.push(H(a, fmt(t, 'tl') + ' · ' + dd.length + ' donör · ' + b.length + ' yükleme' + (ikD.length ? ' · ' + ikD.map(function (g) { return g.ad + ' ' + g.d + ' donör ' + fmt(g.t, 'tl0'); }).join(', ') : '')));
+      B.push(T({ cols: [col('Ad soyad'), col('Hasta kodu'), col('İkamet'), col('Süreç'), col('Yükleme günleri', 'txt', { wrap: 2 }), col('Yükleme', 'int'), col('Tutar', 'tl')],
+        rows: dd.map(function (d) {
+          var q0 = b.filter(function (q) { return (q.x ? q.x.d.id : 'e:' + q.r.ad) === (d.x ? d.x.d.id : 'e:' + d.ad); })[0], ikn = YK.ikametNot(d.x, !!(q0 && /^Kemik iliği/.test(q0.sebep)));
+          return { v: [d.ad, d.x ? d.x.d.hk : 'bulunamadı', d.x ? YK.ikametAd(d.x) + (ikn ? ' · ' + ikn : '') : '', q0 ? q0.sebep : '', d.tarih.join(', '), d.n, d.t], muted: !d.x };
+        }),
+        tot: ['Toplam', '', '', '', '', b.length, t] }));
     });
     // donör bazında (Excel) ve yüklemeler
-    B.push(T({ sheet: 'Donör bazında', cols: [col('Ad soyad'), col('Hasta kodu'), col('Donör no'), col('Hastane'), col('Yöntem'), col('Sağlık kontrolü', 'date'), col('Toplama', 'date')]
-      .concat(YK.ASAMA.map(function (a) { return col(a, 'tl'); }), [col('Toplam', 'tl'), col('Yükleme', 'int')]), xw: [24, 12, 18, 18, 12, 12, 12, 14, 14, 14, 12, 14, 9],
-      rows: dl.sort(function (p, q) { return q.t - p.t; }).map(function (d) { var x = d.x, dd = x ? x.d : {}; return [d.ad, x ? dd.hk : 'BULUNAMADI', dd.dno, dd.hastane, dd.yontem, dd.sk, dd.top].concat(YK.ASAMA.map(function (a) { return d.asama[a] || 0; }), [d.t, d.n]); }),
-      tot: ['Toplam', '', '', '', '', '', ''].concat(YK.ASAMA.map(function (a) { return sum(rows, function (q) { return q.asama === a ? q.tutar : 0; }); }), [top, rows.length]), pdf: false, html: false }));
+    B.push(T({ sheet: 'Donör bazında', cols: [col('Ad soyad'), col('Hasta kodu'), col('Donör no'), col('Hastane'), col('Yöntem'), col('İkamet'), col('Sağlık kontrolü', 'date'), col('Toplama', 'date')]
+      .concat(YK.ASAMA.map(function (a) { return col(a, 'tl'); }), [col('Toplam', 'tl'), col('Yükleme', 'int')]), xw: [24, 12, 18, 18, 12, 22, 12, 12, 14, 14, 14, 12, 14, 9],
+      rows: dl.sort(function (p, q) { return q.t - p.t; }).map(function (d) { var x = d.x, dd = x ? x.d : {}, ikn = YK.ikametNot(x); return [d.ad, x ? dd.hk : 'BULUNAMADI', dd.dno, dd.hastane, dd.yontem, x ? YK.ikametAd(x) + (ikn ? ' · ' + ikn : '') : '', dd.sk, dd.top].concat(YK.ASAMA.map(function (a) { return d.asama[a] || 0; }), [d.t, d.n]); }),
+      tot: ['Toplam', '', '', '', '', '', '', ''].concat(YK.ASAMA.map(function (a) { return sum(rows, function (q) { return q.asama === a ? q.tutar : 0; }); }), [top, rows.length]), pdf: false, html: false }));
     B.push(Object.assign(H('Yüklemeler', rows.length + ' yükleme · tarihe göre'), { pdf: o.ayrinti, xlsx: false }));
     B.push(T({ sheet: 'Yüklemeler', cols: [col('Tarih', 'date', { a: 'c' }), col('Saat', 'txt', { a: 'c' }), col('Ad soyad'), col('Hasta kodu'), col('Aşama'), col('Açıklama', 'txt', { wrap: 2 }), col('Tutar', 'tl')],
       xw: [11, 7, 24, 12, 16, 70, 12],
@@ -542,12 +558,18 @@
       bul.push(BUL('Toplam ' + fmt(top, 'tl') + ': ' + rows.length + ' yükleme, ' + dl.length + ' donör; donör başına ' + fmt(div(top, dl.length), 'tl') + '.'));
       var aT = enCok(asT);
       if (aT) bul.push(BUL('En büyük aşama: ' + aT[0] + ' (' + fmt(aT[1], 'tl0') + ', ' + yz(aT[1], top) + ').'));
+      var tsD = YK.ikametDagilim(rows.filter(function (q) { return q.asama === 'Toplama süreci'; }));
+      if (tsD.length) bul.push(BUL('Toplama süreci: ' + tsD.map(function (g) { var ay = YK.ikametAyrinti(g); return g.ad + ' ' + g.d + ' donör ' + fmt(g.t, 'tl0') + (ay ? ' (' + ay + ')' : ''); }).join('; ') + '.'));
       if (iade.length) bul.push(BUL(iade.length + ' iade / geri çekim: ' + fmt(sum(iade, function (q) { return q.tutar; }), 'tl') + '.', 'uyari'));
       if (es.length) bul.push(BUL(es.length + ' yüklemenin donörü bulunamadı; aşaması belirlenemedi.', 'uyari'));
     }
     return { landscape: false, info: [], blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Yüklemeler', n: rows.length },
-      ozet: 'Toplam ' + fmt(top, 'tl') + ' · ' + rows.length + ' yükleme · ' + dl.length + ' donör · ' + YK.ASAMA.map(function (a) { return a + ' ' + fmt(sum(rows, function (q) { return q.asama === a ? q.tutar : 0; }), 'tl0'); }).join(' · '),
-      not: 'Aşama, yükleme tarihinin donörün tarihlerine göre bulunur: sağlık kontrolünden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde yükleme varsa “Aşı + toplama”, yalnızca toplama günlerinde ise “Toplama süreci”. Uymayanlar “Diğer”dir; aşama yükleme listesinden elle değiştirilebilir.' };
+      ozet: 'Toplam ' + fmt(top, 'tl') + ' · ' + rows.length + ' yükleme · ' + dl.length + ' donör · ' + YK.ASAMA.map(function (a) {
+        var ta = sum(rows, function (q) { return q.asama === a ? q.tutar : 0; }), ank = a === 'Toplama süreci' ? YK.ikametDagilim(rows.filter(function (q) { return q.asama === a; })).filter(function (g) { return g.k === 'ank'; })[0] : null;
+        return a + ' ' + fmt(ta, 'tl0') + (ank ? ' (Ankara içi ' + fmt(ank.t, 'tl0') + ')' : '');
+      }).join(' · '),
+      not: 'Aşama, yükleme tarihinin donörün tarihlerine göre bulunur: sağlık kontrolünden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde yükleme varsa “Aşı + toplama”, yalnızca toplama günlerinde ise “Toplama süreci”. Uymayanlar “Diğer”dir; aşama yükleme listesinden elle değiştirilebilir. ' +
+        'Toplama süreci ikamete göre ayrılır: Ankara içi ve Ankara dışı (aşıyı Ankara’da yapmayan: kemik iliği, aşı kendi ilinde); ikameti Ankara geçen donör Ankara içi sayılır.' };
   }
 
   /* ================= 4 · DASHBOARD ÖZETİ ================= */
