@@ -184,9 +184,12 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
     -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
   .hometitle.k .ht { font-size: 28px; letter-spacing: .4px; color: #13233A; }
   .hometitle.k .hs { font-size: 15px; margin-top: 6px; color: #4A5764; }
-  .anabtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+  /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard */
+  .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
   .anabtn { flex-direction: column; align-items: flex-start; gap: 14px; min-height: 172px; padding: 20px 22px; border-radius: 16px; position: relative; transition: transform .16s, box-shadow .16s; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
-  .anabtn:first-child { grid-column: span 2; }
+  .anabtn { grid-column: span 2; }
+  .anabtn[data-h="/g/eslesme"] { order: -2; grid-column: span 3; }
+  .anabtn[data-h="/mihmandarlik"] { order: -1; grid-column: span 3; }
   .anabtn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0, 0, 0, .2); }
   .anabtn .ai { width: 48px; height: 48px; border-radius: 14px; }
   .anabtn .ai svg { width: 26px; height: 26px; }
@@ -320,6 +323,8 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .tb { padding-left: 16px; padding-right: 18px; }
   #dt-tarih { display: none; }
   .anabtns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anabtn, .anabtn[data-h="/g/eslesme"], .anabtn[data-h="/mihmandarlik"] { grid-column: span 1; }
+  .anabtn[data-h="/g/dashboard"] { grid-column: span 2; }
   .hometitle.k::after { width: 250px; right: 12px; }
   #dlist > .card.list > a.item, .dt-liste-bas { grid-template-columns: minmax(140px, 1fr) minmax(0, 1.7fr) 150px; }
   #dlist > .card.list > a.item > .t3 { grid-row: 2; grid-column: 2; }
