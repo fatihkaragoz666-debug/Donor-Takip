@@ -116,8 +116,10 @@
   }
   var saveTimer;
   function save() {
+    var ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { toast('Kayıt yapılamadı: depolama dolu olabilir.'); }
+    catch (e) { ok = false; toast('Kayıt yapılamadı: depolama dolu olabilir.'); }
+    if (ok) dkKaydet();   // değişiklik kaydı: yalnız saklanan değişiklik yazılır
     giBildirimGuncelle();
   }
   var hrows = [], yrows = [];
@@ -129,7 +131,7 @@
     holMap = DT.holidayMap(state.lists);
     hrows = HR.derive(state, D);
     yrows = YK.derive(state, D);
-    esCache = {};
+    esCache = {}; dnOnbellek = null;
   }
   function commit(keepScroll) { save(); recompute(); render(keepScroll !== false); }
 
@@ -154,6 +156,8 @@
       ['/donorler', 'Donör Kayıt', 'Donör bilgileri: ana tablo'], ['/arsiv/rapor', 'Donör Raporu', 'Yöneticiye gönderilecek temiz kopya'],
       ['/arsiv/kapanis', 'Haftalık Kapanış', 'Haftayı kapatıp görevleri arşive aktarma'], ['/arsiv/gorev', 'Görev Kayıtları', 'Personel görev arşivi'],
       ['/arsiv/tasima', 'Taşıma Kayıtları', 'Ürün taşıma arşivi'], ['/arsiv/kilavuz', 'Kılavuz', 'Sayfaların kullanım açıklamaları'],
+      ['/arsiv/denetim', 'Veri Denetimi', 'Eksik, çelişkili ve şüpheli kayıtlar; PDF ve Excel'], ['/arsiv/degisiklik', 'Değişiklik Kaydı', 'Kim, ne zaman, neyi değiştirdi'],
+      ['/arsiv/oztest', 'Hesap Doğrulama', 'Hesapların bu cihazda doğru çalıştığını sınayan öz-test'],
       ['/ayarlar/listeler', 'Listeler', 'Personel, hastane ve açılır listeler']] },
     dashboard: { ad: 'DASHBOARD', renk: '#5B3A8C', acik: '#ECE5F5', alt: 'İstatistikler ve grafikler', pages: [
       ['/dashboard', 'Dashboard', 'Donör ve görev istatistikleri, grafikler'],
@@ -226,6 +230,9 @@
       else if (p[0] === 'arsiv' && p[1] === 'kapanis') out = scrKapanis();
       else if (p[0] === 'arsiv' && p[1] === 'gorev') out = scrGorev();
       else if (p[0] === 'arsiv' && p[1] === 'tasima') out = scrTasimaKayit();
+      else if (p[0] === 'arsiv' && p[1] === 'denetim') out = scrDenetim();
+      else if (p[0] === 'arsiv' && p[1] === 'degisiklik') out = scrDegisiklik(p[2] || null);
+      else if (p[0] === 'arsiv' && p[1] === 'oztest') out = scrOzTest();
       else if (p[0] === 'dash' && p[1] === 'isyuku') out = scrIsYuku();
       else if (p[0] === 'dash' && p[1] === 'tasima') out = scrTasimaIst();
       else if (p[0] === 'dash' && p[1] === 'asidis') out = scrAsiDis();
@@ -254,7 +261,7 @@
     var gk = groupOf('/' + p.join('/')), G = gk === 'mihmandarlik' ? MIH : gk ? GROUPS[gk] : null;
     document.documentElement.style.setProperty('--g', G ? G.renk : NAVY);
     document.documentElement.style.setProperty('--g-soft', G ? G.acik : '#E4E9F0');
-    $('#title').textContent = out.title;
+    $('#title').textContent = out.title; sonBaslik = out.title;
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
     var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0);
     $('#btnBack').hidden = !(out.back || !kok);
@@ -806,7 +813,7 @@
       ['Yöntemi', d.yontem], ['Hastane', d.hastane], ['Açıklama', d.aciklama]].concat(x.stopped ? [['Süreç durma tarihi', d.durTarih != null ? DT.fmt(d.durTarih) : 'kayıtlı değil']] : []).concat([['Nakil merkezi', S(d.bolge) + (x.sehir ? ' · ' + x.sehir : '')],
       ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Diğer bölge personeli', DT.bolgePersYazi(d.bolgePers)], ['Ulaşım', d.ulasim], ['Konaklama', d.konaklama], ['IDM', d.idm ? '✓' : '']]);
     html += '<div class="sec-title">Bilgiler</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + (r[1] ? h(r[1]) : '<span class="muted">—</span>') + '</div>'; }).join('') + '</div>' +
-      hrDonorSection(x) +
+      hrDonorSection(x) + dkDonorKart(id) +
       '<button class="btn danger block" data-act="delDonor" data-id="' + h(id) + '" style="margin-top:8px">Kaydı sil</button></div>';
     return { title: d.ad || 'Donör', back: true, html: html, tab: 'donorler' };
   }
@@ -1059,6 +1066,21 @@
     var onceDurdu = !!(id && byId[id] && byId[id].stopped), dtv = form.durTarih ? DT.fromIso(form.durTarih.value) : null;
     if (onceDurdu) d.durTarih = dtv;
     DT.durTarihAyarla(d, onceDurdu, dtv, today);
+    // kaydetmeden önce denetim: olağan dışı tarih kaydı engeller; yeni çıkan tarih sırası hatası, hatalı telefon ve mükerrer kayıt sorulur
+    if (window.VD) {
+      var V = VD.formDenetle(d, DT.derive({ lists: state.lists, donors: [d], settings: state.settings }, today)[0], D, today, id ? byId[id] : null);
+      if (V.hata.length) {
+        openSheet('<h3>Kaydedilemedi</h3><div class="sub">Şunları düzeltin:</div><div class="issues">' + V.hata.map(h).join('<br>') + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Düzelt</button></div>');
+        return;
+      }
+      if (V.uyari.length && form.dataset.onay !== '1') {
+        openSheet('<h3>Kaydetmeden önce bakın</h3><div class="issues">' + V.uyari.map(h).join('<br><br>') + '</div>' +
+          '<div class="btns"><button class="btn" data-act="closeSheet">Düzelt</button><button class="btn pri" id="dfOnay">Yine de kaydet</button></div>');
+        $('#dfOnay').onclick = function () { closeSheet(); form.dataset.onay = '1'; saveDonorForm(form); };
+        return;
+      }
+    }
+    dkKaynak = pdfPrefill ? 'Donör formu · PDF’ten' : 'Donör formu';
     if (id) { var k = state.donors.indexOf(base); state.donors[k] = d; }
     else state.donors.push(d);
     save(); recompute();
@@ -2274,7 +2296,10 @@
     ['Taşıma Kayıtları', 'Ürün Taşıma Tablosu’ndan gelen belge kayıtları. Yeni taşımalar programdan sayılır ve haftalık kapanışla Görev Kayıtları’na geçer.'],
     ['İş Yükü', 'Personel başına görev sayıları (görev türüne göre), görevli gün, hafta sonu görevli gün ve izin günü; ana gruplar ve aylık tablo. Sayılar Görev Kayıtları’ndan ve henüz kapatılmamış haftalar için programdan canlı gelir.'],
     ['Taşıma İstatistiği', 'Personel başına şehir içi / şehir dışı ürün taşıma, şehir dışı yöntemi (bizzat gitti, kurye karşılama / teslim), karşı şehir ve aylık dağılım. Yurt dışı ürünleri sayılmaz.'],
-    ['Veriler ve yedek', 'Veriler yalnızca bu telefonda saklanır. Ayarlar’dan düzenli yedek alın; Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.']
+    ['Veriler ve yedek', 'Veriler yalnızca bu telefonda saklanır. Ayarlar’dan düzenli yedek alın; Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.'],
+    ['Veri Denetimi', 'DONÖR KAYIT VE ARŞİV › Veri Denetimi bütün kayıtları kurallarla tarar: hata (büyük olasılıkla yanlış: tarih sırası ters, olağan dışı tarih, sıfır tutar, çakışan mesai), uyarı (eksik ya da şüpheli: yöntem, hastane, nakil merkezi, hatalı telefon, aynı donör iki açık süreçte, ilerlemeyen süreç, geciken son izlem işi, donöre bağlanmamış harcama) ve bilgi (aynı ad soyad, yarım kalan gün içi işaret). İlk on bir kural Excel’deki KONTROL sütunudur. Her kuralın neden önemli olduğu yazar; kayda dokununca düzeltileceği sayfa açılır. Kurallar kayıtları değiştirmez. PDF ve Excel rapor alınabilir. Donör formunda olağan dışı tarih kaydı engeller; yeni çıkan tarih sırası hatası, hatalı telefon ve mükerrer kayıt kaydetmeden önce sorulur.'],
+    ['Değişiklik Kaydı', 'Her kaydetmede eklenen, silinen ve değişen kayıtlar (donör, son izlem ve gün içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler, eşleşme) alan alan; zaman, sayfa, cihaz ve kullanıcı adıyla tutulur. Kullanıcı adını Ayarlar’dan ya da Değişiklik Kaydı sayfasından yazın. Satırlar zincirlenir (her satır öncekinin SHA-256 özetini taşır): biri sonradan silinir ya da değiştirilirse sayfada “bütünlük bozulmuş” görünür. Toplu işlemler (Excel’den içe aktarma, yedekten yükleme) tek satırda özetlenir. Donör sayfasının altında o donörün geçmişi görünür. Kayıt bu cihazdadır; yedekle taşınır, Excel’e aktarılabilir.'],
+    ['Hesap Doğrulama', 'Öz-test: uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları (aşı ve son izlem tarihleri, donör durumu, iptal·red·erteleme, kontrol notları, harcama toplamları, mesai süreleri, tarih ve biçimler, bütünlük özeti) bu cihazda çalıştırılır; sonuçlar yazılı kurallardan elle çıkarılmış beklenen değerlerle karşılaştırılır. Kayıtlı veriler kullanılmaz. PDF tutanak imza alanlarıyla alınabilir (kurulum doğrulaması).']
   ];
   function scrKilavuz() {
     return { title: 'Kılavuz', html: '<div class="page flush">' + groupSeg('arsiv', '/arsiv/kilavuz') + '<div class="card">' + KILAVUZ.map(function (k) {
@@ -2868,13 +2893,15 @@
   var esData = null, esCache = {}, esSaveTimer = null;
   function esYukle() {
     var bitti = function (d) {
-      esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {};
+      esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null;
+      if (dkOnce && window.VD) dkOnce.eslesme = VD.anlikEs(esData);
       var p = route();
       if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle')) render(true);
     };
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
   }
   function esDegisti() {
+    dkEsKaydet(); dnOnbellek = null;
     esCache = {};
     clearTimeout(esSaveTimer);
     esSaveTimer = setTimeout(function () { IDB.put('eslesme', esData).catch(function () { toast('Eşleşme kayıtları saklanamadı'); }); }, 250);
@@ -4161,6 +4188,238 @@
       '<button class="btn block" data-act="rpSend" data-v="share">' + I.share + 'Başka uygulamayla paylaş</button>');
   }
 
+  /* ================= KALİTE VE DOĞRULAMA: veri denetimi · değişiklik kaydı · hesap doğrulama =================
+   * Veri denetimi (VD.denetle) kayıtları değiştirmez, yalnız gösterir. Değişiklik kaydı her kaydetmede (save) eklenen, silinen ve
+   * değişen kayıtları alan alan tutar (IndexedDB, 'dk:<cihaz>:<sıra>'); satırlar SHA-256 ile zincirlenir. Öz-test (VD.ozTest)
+   * uydurma verilerle hesapları bu cihazda sınar. */
+  var dnOnbellek = null;
+  function dnBaglam() { return { state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esYuklu() ? esData : null }; }
+  function dnSonuc() { if (!dnOnbellek) dnOnbellek = VD.denetle(dnBaglam()); return dnOnbellek; }
+  function dnModel() { return RP.build(dnBaglam(), { tur: 'denetim', from: null, to: null, ayrinti: true, filtre: {} }); }
+  function scrDenetim() {
+    var R = null, err = null;
+    try { R = dnSonuc(); } catch (e) { console.error(e); err = e; }
+    var html = '<div class="page flush">' + groupSeg('arsiv', '/arsiv/denetim');
+    if (!R) return { title: 'Veri Denetimi', html: html + '<div class="card pad"><b>Denetim yapılamadı.</b><div class="small muted">' + h(err ? err.message : '') + '</div></div></div>' };
+    var SEV = {}, sec = ui.dnSev || 'hepsi', K = R.kurallar, KN = R.kontrol;
+    VD.SEVIYE.forEach(function (z) { SEV[z[0]] = z; });
+    var tile = function (k, n, l, s2, cls) { return '<button class="tile' + (cls ? ' ' + cls : '') + (sec === k ? ' on' : '') + '" data-act="dnSev" data-v="' + k + '"><div class="n">' + n + '</div><div class="l">' + l + '</div><div class="s">' + s2 + '</div></button>'; };
+    html += '<div class="tiles">' + tile('hata', R.say.hata, 'Hata', 'Büyük olasılıkla yanlış: düzeltin', R.say.hata ? 'warn' : 'ok') +
+      tile('uyari', R.say.uyari, 'Uyarı', 'Eksik ya da şüpheli: bakın', R.say.uyari ? 'warn' : 'ok') + tile('bilgi', R.say.bilgi, 'Bilgi', 'Olağan olabilir: gözden geçirin') +
+      tile('hepsi', R.temizOran == null ? '–' : RP.fmt(R.temizOran, 'pct'), 'Temiz donör kaydı', num(R.temiz) + ' / ' + num(R.donor) + ' hatasız ve uyarısız', 'ok') + '</div>' +
+      '<div class="note" style="margin:0 6px 10px">Denetlenen: ' + num(KN.donor) + ' donör · ' + num(KN.harcama) + ' harcama · ' + num(KN.yemek) + ' yemek kartı · ' + num(KN.mesai) + ' mesai günü · ' +
+      (esYuklu() ? num(KN.eslesme) + ' eşleşme kaydı' : 'eşleşme tablosu yüklü değil') + ' · ' + K.length + ' kural. Kurallar kayıtları değiştirmez; bir kayda dokununca düzeltileceği sayfa açılır.</div>' +
+      '<div class="btns rpgo"><button class="btn pri" data-act="dnRapor" data-v="pdf">' + I.doc + 'PDF oluştur</button><button class="btn xls" data-act="dnRapor" data-v="xlsx">' + I.down + 'Excel oluştur</button></div>';
+    if (sec !== 'hepsi') html += '<div class="note" style="margin:0 6px 8px">Yalnız <b>' + h(SEV[sec][1].toLocaleLowerCase('tr')) + '</b> düzeyi gösteriliyor · <a href="#" data-act="dnSev" data-v="hepsi">tümünü göster</a></div>';
+    var bos = true;
+    VD.ALAN.forEach(function (a) {
+      var SIRA = { hata: 0, uyari: 1, bilgi: 2 };
+      var L = K.filter(function (k) { return k.alan === a[0] && k.kayitlar.length && (sec === 'hepsi' || k.sev === sec); })
+        .sort(function (x, y) { return SIRA[x.sev] - SIRA[y.sev] || y.kayitlar.length - x.kayitlar.length; });
+      if (!L.length) return;
+      bos = false;
+      html += '<div class="sec-title">' + h(a[1]) + '</div><div class="card">' + L.map(function (k) {
+        var z = SEV[k.sev], lim = 100;
+        return '<details class="dnk"' + (k.sev === 'hata' ? ' open' : '') + '><summary><span class="dnsev" style="background:' + z[2] + '">' + h(z[1]) + '</span><span class="dnad">' + h(k.ad) + '</span><span class="dnn">' + num(k.kayitlar.length) + '</span></summary>' +
+          '<div class="dnneden">' + h(k.neden) + (k.excel ? ' <span class="muted">· Excel KONTROL sütunu</span>' : '') + '</div>' +
+          k.kayitlar.slice(0, lim).map(function (r) { return '<button class="dnr"' + (r.git ? ' data-act="goto" data-h="' + h(r.git) + '"' : '') + '><b>' + h(r.etiket) + '</b>' + (r.detay ? '<span>' + h(r.detay) + '</span>' : '') + '</button>'; }).join('') +
+          (k.kayitlar.length > lim ? '<div class="small muted" style="padding:8px 12px">+' + num(k.kayitlar.length - lim) + ' kayıt daha · tamamı PDF ve Excel’de</div>' : '') + '</details>';
+      }).join('') + '</div>';
+    });
+    if (bos) html += '<div class="card">' + emptyBox(sec === 'hepsi' ? 'Bulgu yok' : 'Bu düzeyde bulgu yok', 'Bütün kurallardan temiz geçti.') + '</div>';
+    var tem = K.filter(function (k) { return !k.kayitlar.length; });
+    if (tem.length && sec === 'hepsi') html += '<div class="sec-title">Bulgu çıkmayan kurallar (' + tem.length + ')</div><div class="card pad small dntemiz">' + tem.map(function (k) { return '<div>✓ ' + h(k.ad) + '</div>'; }).join('') + '</div>';
+    return { title: 'Veri Denetimi', html: html + '</div>' };
+  }
+
+  // ---- değişiklik kaydı ----
+  var DK_CIHAZ = 'donorTakip.cihaz', DK_KULLANICI = 'donorTakip.kullanici';
+  var dkOnce = null, dkKaynak = '', dkCache = null, dkKuyruk = Promise.resolve(), sonBaslik = '';
+  function dkCihaz() {
+    try { var c = localStorage.getItem(DK_CIHAZ); if (!c) { c = (window.DTMasaustu ? 'PC-' : 'TEL-') + Math.random().toString(36).slice(2, 7).toUpperCase(); localStorage.setItem(DK_CIHAZ, c); } return c; }
+    catch (e) { return 'CIHAZ'; }
+  }
+  function dkKullanici() { try { return localStorage.getItem(DK_KULLANICI) || ''; } catch (e) { return ''; } }
+  function dkAnahtar(c, n) { return 'dk:' + c + ':' + ('0000000000' + n).slice(-10); }
+  function dkBaslat() { try { dkOnce = window.VD ? VD.anlik(state, null) : null; } catch (e) { console.error(e); dkOnce = null; } }
+  function dkDonorEt(id) {
+    var x = byId[id], d = x ? x.d : (state.donors || []).filter(function (q) { return q.id === id; })[0];
+    return d ? [S(d.hk), S(d.ad)].filter(Boolean).join(' · ') || '(adsız kayıt)' : '(silinmiş kayıt)';
+  }
+  var DK_LISTE = { personel: 'Personel', hastane: 'Hastaneler', yontem: 'Yöntem', ulasim: 'Ulaşım türü', konaklama: 'Konaklama', asiCift: 'Sabah-akşam aşı hastaneleri',
+    tatiller: 'Resmi tatiller', tasAnahtar: 'Nakil merkezi anahtar kelimeleri', basAnahtar: 'Başlık anahtar kelimeleri', bolgePersonel: 'Diğer bölge personeli', prog: 'Programdaki yazılışlar' };
+  function dkEtiket(tur, id, A, B) {
+    var o = B || A || {}, p = String(id).split('|');
+    if (tur === 'donor') return [S(o.hk), S(o.ad)].filter(Boolean).join(' · ') || '(adsız kayıt)';
+    if (tur === 'izlem') return dkDonorEt(id);
+    if (tur === 'atama' || tur === 'gunici') { var k = DT.taskKind(+p[1]); return dkDonorEt(p[0]) + (k ? ' · ' + (kindName(k) || k) : '') + (p[2] ? ' · ' + DT.fmt(+p[2]) : ''); }
+    if (tur === 'harcama') return [o.tarih != null ? DT.fmt(o.tarih) : '', S(o.detay), RP.fmt(+o.tutar || 0, 'tl'), o.donorId ? dkDonorEt(o.donorId) : S(o.ad)].filter(Boolean).join(' · ');
+    if (tur === 'ekkons') return [S(o.hastaKodu), o.tarih != null ? DT.fmt(o.tarih) : '', S(o.bolum)].filter(Boolean).join(' · ') || 'ek konsültasyon';
+    if (tur === 'mesai') return p[1] + ' · ' + DT.fmt(+p[0]);
+    if (tur === 'liste') return DK_LISTE[id] || id;
+    if (tur === 'eslesme') return [S(o.unit), S(o.ad)].filter(Boolean).join(' · ') || 'eşleşme kaydı';
+    return S(id);
+  }
+  function dkSecenek() { return { t: Date.now(), k: dkKullanici(), c: dkCihaz(), kay: dkKaynak || sonBaslik || 'Uygulama', etiket: dkEtiket }; }
+  function dkKaydet() {
+    if (!window.VD || !dkOnce) return;
+    try {
+      var yeni = VD.anlik(state, null);
+      if (dkOnce.eslesme) yeni.eslesme = dkOnce.eslesme;   // eşleşme ayrı izlenir (esDegisti)
+      var satir = VD.farklar(dkOnce, yeni, dkSecenek());
+      dkOnce = yeni; dkKaynak = '';
+      if (satir.length) dkYaz(satir);
+    } catch (e) { console.error(e); }
+  }
+  function dkEsKaydet() {
+    if (!window.VD || !dkOnce || !esData) return;
+    try {
+      var y = VD.anlikEs(esData);
+      if (dkOnce.eslesme) { var satir = VD.farklar({ eslesme: dkOnce.eslesme }, { eslesme: y }, dkSecenek()); if (satir.length) dkYaz(satir); }
+      dkOnce.eslesme = y;
+    } catch (e) { console.error(e); }
+  }
+  function dkOlay(metin, ayrinti) {
+    if (!window.VD) return;
+    var o = dkSecenek();
+    dkYaz([{ t: o.t, k: o.k, c: o.c, kay: metin, tur: 'olay', id: '', et: metin, is: 'olay', f: ayrinti ? [['', null, ayrinti]] : [] }]);
+  }
+  // satırlar tek işlemde yazılır: sıra numarası ve önceki satırın özeti (ph) depodan okunur, satırın özeti (h) hesaplanır
+  function dkYaz(satir) {
+    var c = dkCihaz();
+    dkKuyruk = dkKuyruk.then(function () {
+      return IDB.open().then(function (db) {
+        return new Promise(function (res) {
+          var tx = db.transaction('dosya', 'readwrite'), st = tx.objectStore('dosya'), q = st.get('dk_meta:' + c);
+          q.onsuccess = function () {
+            var m = q.result || { son: 0, h: '' };
+            satir.forEach(function (e) { e.n = ++m.son; e.ph = m.h; e.h = VD.ozet(e); m.h = e.h; st.put(e, dkAnahtar(c, e.n)); });
+            st.put(m, 'dk_meta:' + c);
+          };
+          tx.oncomplete = function () { if (dkCache) dkCache = dkCache.concat(satir); res(); };
+          tx.onerror = tx.onabort = function () { res(); };
+        });
+      });
+    }).catch(function () { /* dosya deposu yok: kayıt tutulamaz */ });
+    return dkKuyruk;
+  }
+  function dkOku() {
+    if (dkCache) return Promise.resolve(dkCache);
+    return dkKuyruk.then(function () {
+      return IDB.open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var st = db.transaction('dosya', 'readonly').objectStore('dosya'), r = IDBKeyRange.bound('dk:', 'dk:￿');
+          if (st.getAll) { var q = st.getAll(r); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { rej(q.error); }; return; }
+          var out = [], cq = st.openCursor(r);
+          cq.onsuccess = function () { var cur = cq.result; if (cur) { out.push(cur.value); cur.continue(); } else res(out); };
+          cq.onerror = function () { rej(cq.error); };
+        });
+      });
+    }).then(function (a) { dkCache = a; return a; });
+  }
+  // yedekteki kayıtlar: bu cihazda olmayanlar eklenir; bu cihazın kendi zinciri yedekten uzunsa sıra numarası ilerletilir
+  function dkIceAl(L) {
+    var c = dkCihaz();
+    dkKuyruk = dkKuyruk.then(function () {
+      return IDB.open().then(function (db) {
+        return new Promise(function (res) {
+          var tx = db.transaction('dosya', 'readwrite'), st = tx.objectStore('dosya'), enSon = null;
+          L.forEach(function (e) {
+            if (!e || !e.c || !e.n || !e.h) return;
+            if (e.c === c && (!enSon || e.n > enSon.n)) enSon = e;
+            var k = dkAnahtar(e.c, e.n), q = st.get(k);
+            q.onsuccess = function () { if (!q.result) st.put(e, k); };
+          });
+          if (enSon) { var mq = st.get('dk_meta:' + c); mq.onsuccess = function () { var m = mq.result; if (!m || m.son < enSon.n) st.put({ son: enSon.n, h: enSon.h }, 'dk_meta:' + c); }; }
+          tx.oncomplete = function () { dkCache = null; res(); };
+          tx.onerror = tx.onabort = function () { res(); };
+        });
+      });
+    }).catch(function () { /* yok */ });
+  }
+  function dkZincir(a) {
+    var by = {}, out = { tamam: true, n: 0, cihaz: 0, bozuk: 0, eksik: 0 };
+    a.forEach(function (e) { (by[e.c] = by[e.c] || []).push(e); });
+    Object.keys(by).forEach(function (c) {
+      var r = VD.zincirDenetle(by[c].slice().sort(function (x, y) { return x.n - y.n; }));
+      out.cihaz++; out.n += r.n; out.bozuk += r.bozuk.length; out.eksik += r.eksik.length; if (!r.tamam) out.tamam = false;
+    });
+    return out;
+  }
+  function dkZaman(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function dkIlgili(e, id) { return e.id === id || (e.tur !== 'donor' && String(e.id).indexOf(id + '|') === 0); }
+  function dkSatirHtml(e) {
+    var F = e.f || [], f = F.slice(0, 12).map(function (z) {
+      var ad = VD.alanAd(e.tur, z[0]);
+      return '<div class="dkf">' + (ad ? '<span class="dka">' + h(ad) + '</span> ' : '') + (e.is === 'degis' ? '<s>' + h(VD.degerYaz(z[0], z[1])) + '</s> → ' : '') + '<b>' + h(VD.degerYaz(z[0], z[2])) + '</b></div>';
+    }).join('') + (F.length > 12 ? '<div class="dkf muted">+' + (F.length - 12) + ' alan</div>' : '');
+    var git = e.tur === 'donor' && e.is !== 'sil' && byId[e.id] ? ' data-act="goto" data-h="/donor/' + h(e.id) + '"' : '';
+    var pill = e.is === 'sil' ? 'p-red' : e.is === 'ekle' ? 'p-top' : e.is === 'degis' ? 'p-or' : 'p-grey';
+    return '<div class="dkr"' + git + '><div class="dkt"><span class="pillx ' + pill + '">' + h(VD.IS[e.is] || e.is) + '</span> <b>' + h(VD.TUR[e.tur] || e.tur) + '</b> · ' + h(e.et) + '</div>' +
+      '<div class="dkm">' + h(dkZaman(e.t)) + ' · ' + h(e.k || 'kullanıcı adı yok') + ' · ' + h(e.kay) + ' · ' + h(e.c) + ' #' + e.n + '</div>' + f + '</div>';
+  }
+  function dkDonorKart(id) {
+    if (!window.VD) return '';
+    if (!dkCache) { dkOku().then(function () { var p = route(); if (p[0] === 'donor' && p[1] === id) render(true); }, function () { /* yok */ }); return ''; }
+    var L = dkCache.filter(function (e) { return dkIlgili(e, id); }).sort(function (a, b) { return b.t - a.t; });
+    return '<div class="sec-title">Değişiklik geçmişi</div><div class="card">' +
+      (L.length ? L.slice(0, 5).map(dkSatirHtml).join('') : '<div class="pad small muted">Bu kayıtta henüz değişiklik yok. Değişiklik kaydı 1.0.59 sürümüyle başladı.</div>') +
+      '<button class="btn ghost block" data-act="goto" data-h="/arsiv/degisiklik/' + h(id) + '">Tüm geçmiş' + (L.length > 5 ? ' (' + L.length + ')' : '') + '</button></div>';
+  }
+  function scrDegisiklik(id) {
+    var html = '<div class="page flush">' + groupSeg('arsiv', '/arsiv/degisiklik');
+    if (!dkCache) {
+      dkOku().then(function () { render(true); }, function () { dkCache = []; render(true); });
+      return { title: 'Değişiklik Kaydı', html: html + '<div class="card">' + emptyBox('Değişiklik kaydı yükleniyor…') + '</div></div>' };
+    }
+    var ku = dkKullanici(), Z = dkZincir(dkCache), tur = ui.dkTur || '', ara = DT.fold(DT.xtrim(ui.dkAra || ''));
+    var L = dkCache.filter(function (e) {
+      if (id && !dkIlgili(e, id)) return false;
+      if (tur && e.tur !== tur) return false;
+      return !ara || DT.fold([e.et, e.kay, e.k].join(' ')).indexOf(ara) >= 0;
+    }).sort(function (a, b) { return b.t - a.t || (a.c < b.c ? -1 : a.c > b.c ? 1 : b.n - a.n); });
+    html += '<div class="card pad"><div class="dkbas"><div><b>' + num(dkCache.length) + '</b> kayıt · ' + Z.cihaz + ' cihaz</div><div class="' + (Z.tamam ? 'dkok' : 'dkbad') + '">' +
+      (Z.tamam ? '✓ Bütünlük zinciri sağlam' : '⚠ ' + (Z.bozuk + Z.eksik) + ' kayıtta bütünlük bozulmuş') + '</div></div>' +
+      '<div class="field" style="margin:10px 0 0"><label>Kayıtları tutan (bu cihaz · ' + h(dkCihaz()) + ')</label><input class="inp" data-act-change="dkKullanici" value="' + h(ku) + '" placeholder="Ad soyad" autocapitalize="characters"></div>' +
+      '<div class="small dkuyari" style="color:var(--red);margin-top:4px"' + (ku ? ' hidden' : '') + '>Adınızı yazın: değişikliklerin kime ait olduğu kayda geçsin.</div>' +
+      '<div class="small muted" style="margin-top:8px;line-height:1.5">Her kaydetmede eklenen, silinen ve değişen kayıtlar alan alan; zaman, sayfa ve kullanıcıyla tutulur. Satırlar zincirlenir: biri sonradan silinir ya da değiştirilirse burada görünür. Kayıt bu cihazdadır; yedekle taşınır.</div></div>' +
+      '<div class="btns" style="margin:0 0 10px"><button class="btn xls" data-act="dkExcel">' + I.down + 'Excel’e aktar</button></div>';
+    if (id) html += '<div class="note" style="margin:0 6px 8px">Yalnız bu donör: <b>' + h(dkDonorEt(id)) + '</b> · <a href="#/arsiv/degisiklik">tümünü göster</a></div>';
+    html += '<div class="toolbar"><select class="inp" data-ui="dkTur" style="flex:0 0 auto;width:auto;max-width:46%"><option value="">Tüm türler</option>' + Object.keys(VD.TUR).map(function (k) { return '<option value="' + k + '"' + (tur === k ? ' selected' : '') + '>' + h(VD.TUR[k]) + '</option>'; }).join('') + '</select>' +
+      '<input class="inp" data-ui="dkAra" value="' + h(ui.dkAra || '') + '" placeholder="Ara: donör, sayfa, kişi"></div>';
+    var lim = ui.dkN || 100;
+    if (!L.length) html += '<div class="card">' + emptyBox(dkCache.length ? 'Bu süzgeçte kayıt yok' : 'Henüz değişiklik yok', 'Kayıt 1.0.59 ile başladı; bundan sonraki her değişiklik burada görünür.') + '</div>';
+    else html += '<div class="card">' + L.slice(0, lim).map(dkSatirHtml).join('') + '</div>' + (L.length > lim ? '<button class="btn block" data-act="dkDaha">' + num(L.length - lim) + ' kayıt daha</button>' : '');
+    return { title: 'Değişiklik Kaydı', html: html + '</div>' };
+  }
+
+  // ---- hesap doğrulama (öz-test) ----
+  var ozSonuc = null;
+  function ozCihaz() { return window.DTMasaustu ? 'Windows' : window.AndroidBridge || /Android/i.test(navigator.userAgent) ? 'Android' : 'Tarayıcı'; }
+  function ozSurum() { return 'Donör Takip ' + (NB && NB.appVersion ? NB.appVersion() : 'web'); }
+  function ozModel() {
+    var m = RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: null, oz: ozSonuc, cihaz: ozCihaz(), surum: ozSurum() }, { tur: 'oztest', from: null, to: null, ayrinti: true, filtre: {} });
+    m.period = 'Öz-test · ' + ozCihaz();
+    return m;
+  }
+  function scrOzTest() {
+    if (!ozSonuc) { try { ozSonuc = VD.ozTest(); } catch (e) { ozSonuc = { sonuc: [{ grup: 'Çalıştırma', ad: 'Öz-test', ok: false, bulunan: e.message, beklenen: 'hatasız' }], n: 1, basarili: 0, tamam: false, bugun: today }; } ozSonuc.zaman = Date.now(); }
+    var r = ozSonuc, G = [], html = '<div class="page flush">' + groupSeg('arsiv', '/arsiv/oztest');
+    html += '<div class="card pad"><div class="ozbas ' + (r.tamam ? 'dkok' : 'dkbad') + '">' + (r.tamam ? '✓ ' + r.n + ' testin tamamı geçti' : '⚠ ' + (r.n - r.basarili) + ' / ' + r.n + ' test başarısız') + '</div>' +
+      '<div class="small muted" style="margin-top:6px">' + h(ozSurum()) + ' · ' + h(ozCihaz()) + ' · ' + h(dkZaman(r.zaman)) + '</div>' +
+      '<div class="small" style="margin-top:8px;line-height:1.5">Uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları bu cihazda çalıştırılır; sonuçlar, uygulamanın yazılı kurallarından elle çıkarılmış beklenen değerlerle karşılaştırılır. Kayıtlı verileriniz kullanılmaz ve değişmez.</div>' +
+      '<div class="btns" style="margin-top:10px"><button class="btn" data-act="ozTekrar">Yeniden çalıştır</button><button class="btn pri" data-act="ozRapor">' + I.doc + 'PDF tutanak</button></div></div>';
+    r.sonuc.forEach(function (s) { if (G.indexOf(s.grup) < 0) G.push(s.grup); });
+    G.forEach(function (g) {
+      var L = r.sonuc.filter(function (s) { return s.grup === g; }), ok = L.filter(function (s) { return s.ok; }).length;
+      html += '<div class="sec-title">' + h(g) + ' · ' + ok + '/' + L.length + '</div><div class="card">' + L.map(function (s) {
+        return '<div class="ozr"><span class="' + (s.ok ? 'dkok' : 'dkbad') + '">' + (s.ok ? '✓' : '✗') + '</span> ' + h(s.ad) +
+          (s.ok ? '' : '<div class="small">Beklenen: ' + h(JSON.stringify(s.beklenen)) + ' · Bulunan: ' + h(JSON.stringify(s.bulunan)) + '</div>') + '</div>';
+      }).join('') + '</div>';
+    });
+    return { title: 'Hesap Doğrulama', html: html + '</div>' };
+  }
+
   /* ---------------- Ayarlar ---------------- */
   function scrSettings() {
     var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
@@ -4178,6 +4437,10 @@
       (prev ? '<button class="btn ghost block" data-act="restorePrev">İçe aktarmadan önceki veriye dön</button>' : '') +
       '</div>' + tabloCard() + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
       '<button class="btn block" data-act="goto" data-h="/ayarlar/listeler">Listeleri düzenle</button></div>' +
+      '<div class="sec-title">Kalite ve doğrulama</div><div class="card pad">' +
+      '<div class="field"><label>Kullanıcı adı (değişiklik kaydı için)</label><input class="inp" data-act-change="dkKullanici" value="' + h(dkKullanici()) + '" placeholder="Ad soyad" autocapitalize="characters"></div>' +
+      '<div class="btns" style="margin-bottom:8px"><button class="btn" data-act="goto" data-h="/arsiv/denetim">Veri denetimi</button><button class="btn" data-act="goto" data-h="/arsiv/degisiklik">Değişiklik kaydı</button></div>' +
+      '<button class="btn block" data-act="goto" data-h="/arsiv/oztest">Hesap doğrulama (öz-test)</button></div>' +
       '<div class="sec-title">Nasıl çalışır?</div><div class="card pad small" style="line-height:1.55">' +
       'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
       'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve BİLKENT PEDİATRİ kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
@@ -4276,11 +4539,14 @@
         busy(false);
         try {
           var s = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf))), esd = s.eslesme && s.eslesme.kayitlar ? s.eslesme : null;
-          delete s.eslesme; s = migrate(s);
+          var dkY = Array.isArray(s.degisiklikKaydi) ? s.degisiklikKaydi : null;
+          delete s.eslesme; delete s.degisiklikKaydi; s = migrate(s);
           if (!Array.isArray(s.donors)) throw new Error('Yedek dosyası tanınmadı');
           confirmSheet('Yedekten yükle', s.donors.length + ' donör ve ' + Object.keys(s.overrides).length + ' personel ataması' + (esd ? ', ' + esd.kayitlar.length + ' eşleşme kaydı' : '') + ' yüklenecek. Telefondaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek.', 'Yükle', false, function () {
+            dkKaynak = 'Yedekten yükleme';
             if (esd) { esData = esd; esDegisti(); }
             replaceState(s, 'Yedek yüklendi');
+            if (dkY) dkIceAl(dkY);
           });
         } catch (e) { toast('Yedek okunamadı: ' + e.message); }
         return;
@@ -4312,7 +4578,7 @@
           busy(false);
           var r = res.report;
           confirmSheet('Excel’den içe aktar', file.name + '\n\n' + r.donors + ' donör · ' + r.overrides + ' personel ataması · ' + r.ekGorevler + ' ek görev · ' + (r.ekKons || 0) + ' ek konsültasyon · ' + (r.ajanda || 0) + ' ajanda notu · ' + (r.gorevKayit || 0) + ' görev kaydı · ' + (r.tasimaKayit || 0) + ' taşıma kaydı' + (r.lists ? ' · listeler' : '') +
-            '\n\nTelefondaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek. Önceki veri saklanır; Ayarlar’dan geri dönebilirsiniz.', 'İçe aktar', false, function () { replaceState(res.state, r.donors + ' donör aktarıldı'); saveTemplate(buf, file.name).then(function () { render(true); }, function () { /* şablon saklanamadı */ }); });
+            '\n\nTelefondaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek. Önceki veri saklanır; Ayarlar’dan geri dönebilirsiniz.', 'İçe aktar', false, function () { dkKaynak = 'Excel’den içe aktarma'; replaceState(res.state, r.donors + ' donör aktarıldı'); saveTemplate(buf, file.name).then(function () { render(true); }, function () { /* şablon saklanamadı */ }); });
         }).catch(function (e) { busy(false); console.error(e); toast('İçe aktarılamadı: ' + e.message); });
       }, 30);
     })();
@@ -4958,23 +5224,55 @@
     gonKaydet: function () { closeSheet(); window.onNativeFileSaved = function (ok) { toast(ok ? 'Tablo kaydedildi' : 'Tablo kaydedilmedi'); }; NB.sonDosyayiPaylas('save'); },
     mailDurum: function () { mailPasteSheet(); },
     durumNew: function (el) { durumSheet({ id: el.dataset.id }); },
+    dnSev: function (el) { ui.dnSev = el.dataset.v === ui.dnSev ? 'hepsi' : el.dataset.v; render(true); },
+    dnRapor: function (el) { rpUret(el.dataset.v, dnModel); },
+    dkDaha: function () { ui.dkN = (ui.dkN || 100) + 200; render(true); },
+    dkExcel: function () {
+      busy(true, 'Excel hazırlanıyor…');
+      dkOku().then(function (a) {
+        var L = a.slice().sort(function (x, y) { return x.t - y.t || (x.c < y.c ? -1 : x.c > y.c ? 1 : x.n - y.n); }), Z = dkZincir(a);
+        var hd = function (r) { return r.map(function (v) { return { v: v, s: 2 }; }); };
+        var rows = [[{ v: 'Donör Takip · Değişiklik kaydı', s: 3 }], ['Dışa aktarma ' + dkZaman(Date.now()) + ' · ' + a.length + ' kayıt · ' + ozSurum() + ' · bütünlük zinciri ' + (Z.tamam ? 'sağlam' : 'BOZUK (' + (Z.bozuk + Z.eksik) + ' kayıt)')], [],
+          hd(['Cihaz', 'Sıra', 'Zaman', 'Kullanıcı', 'Kaynak (sayfa)', 'Kayıt türü', 'Kayıt', 'İşlem', 'Alan', 'Eski değer', 'Yeni değer', 'Özet (SHA-256)', 'Önceki özet'])];
+        L.forEach(function (e) {
+          var F = e.f && e.f.length ? e.f : [['', null, null]];
+          F.forEach(function (z, i) {
+            rows.push([e.c, e.n, dkZaman(e.t), e.k || '', e.kay || '', VD.TUR[e.tur] || e.tur, e.et || '', VD.IS[e.is] || e.is, VD.alanAd(e.tur, z[0]),
+              z[1] == null ? '' : VD.degerYaz(z[0], z[1]), z[2] == null ? '' : VD.degerYaz(z[0], z[2]), i === 0 ? e.h : '', i === 0 ? e.ph || '' : '']);
+          });
+        });
+        return XLSXIO.buildXlsxZ([{ name: 'Değişiklik kaydı', cols: [10, 7, 17, 16, 22, 16, 34, 12, 18, 28, 28, 66, 66], rows: rows, freezeRow: 4, filterRow: 4 }]);
+      }).then(function (bytes) { busy(false); saveFile(bytes, 'DonorTakip_degisiklik_kaydi_' + stamp() + '.xlsx', XLSX_MIME); },
+        function (e) { busy(false); toast('Aktarılamadı: ' + (e && e.message)); });
+    },
+    ozTekrar: function () { ozSonuc = null; render(true); toast('Testler yeniden çalıştırıldı'); },
+    ozRapor: function () { rpUret('pdf', ozModel); },
     importJson: function () { pickFile('json'); },
     exportXlsx: function () {
       busy(true, 'Excel hazırlanıyor…');
       setTimeout(function () { try { saveFile(XLSXIO.exportDonors(state, D, today), 'Donor_Kayit_' + stamp() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast('Hata: ' + e.message); } busy(false); }, 30);
     },
-    backup: function () { saveFile(new TextEncoder().encode(JSON.stringify(esData && esData.kayitlar.length ? Object.assign({}, state, { eslesme: esData }) : state)), 'DonorTakip_yedek_' + stamp() + '.json', 'application/json'); },
+    backup: function () {
+      var yaz = function (dk) {
+        var o = Object.assign({}, state);
+        if (esData && esData.kayitlar.length) o.eslesme = esData;
+        if (dk && dk.length) o.degisiklikKaydi = dk;
+        saveFile(new TextEncoder().encode(JSON.stringify(o)), 'DonorTakip_yedek_' + stamp() + '.json', 'application/json');
+        dkOlay('Yedek alındı', state.donors.length + ' donör' + (dk && dk.length ? ' · ' + dk.length + ' değişiklik kaydı' : ''));
+      };
+      dkOku().then(yaz, function () { yaz(null); });
+    },
     restorePrev: function () {
       var p; try { p = JSON.parse(localStorage.getItem(PREV)); } catch (e) { p = null; }
       if (!p) { toast('Önceki veri yok'); return; }
       confirmSheet('Önceki veriye dön', 'Son içe aktarmadan önceki ' + (p.donors || []).length + ' donörlük veri geri yüklenecek.', 'Geri yükle', false, function () {
-        var cur = state; state = migrate(p); try { localStorage.setItem(PREV, JSON.stringify(cur)); } catch (e) { /* geç */ } save(); recompute(); go('/', true); render(); toast('Önceki veri yüklendi');
+        var cur = state; state = migrate(p); try { localStorage.setItem(PREV, JSON.stringify(cur)); } catch (e) { /* geç */ } dkKaynak = 'İçe aktarmadan önceki veriye dönüş'; save(); recompute(); go('/', true); render(); toast('Önceki veri yüklendi');
       });
     },
     wipe: function () {
       confirmSheet('Tüm verileri sil', 'Bu telefondaki tüm donör kayıtları, atamalar ve listeler silinecek. Önce yedek almanızı öneririz.', 'Hepsini sil', true, function () {
         try { localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* geç */ }
-        state = DT.newState(window.DT_DEFAULT_LISTS); save(); recompute(); go('/', true); render(); toast('Veriler silindi');
+        state = DT.newState(window.DT_DEFAULT_LISTS); dkKaynak = 'Tüm verileri silme'; save(); recompute(); go('/', true); render(); toast('Veriler silindi');
       });
     }
   };
@@ -5003,6 +5301,12 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.ms) { msAlanDegisti(el, 'change'); return; }
+    if (el.dataset && el.dataset.actChange === 'dkKullanici') {
+      try { localStorage.setItem(DK_KULLANICI, upperTR(el.value.trim())); } catch (x) { /* yok */ }
+      el.value = dkKullanici();
+      var uy = el.closest('.field') && el.closest('.field').nextElementSibling; if (uy && uy.classList.contains('dkuyari')) uy.hidden = !!el.value;
+      toast(el.value ? 'Kullanıcı adı kaydedildi' : 'Kullanıcı adı silindi'); return;
+    }
     if (el.dataset && el.dataset.actChange && paDegisim(el)) return;
     if (el.dataset && el.dataset.actChange && msDegisim(el)) return;
     if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra') {
@@ -5086,10 +5390,11 @@
   };
   window.handleBack = function () { return closeSheet(); };
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
+    degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
     nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I } };
 
-  load(); recompute(); render();
+  load(); recompute(); dkBaslat(); render();
   giBildirimGuncelle(true);
   // uygulama yeniden kurulup yedek yüklendiyse Excel şablonu bellekte yoktur: ayarlarda “seçili” görünmesin
   setTimeout(function () {

@@ -415,6 +415,35 @@ Rapor düzeni (`RP.build`): her rapor fonksiyonu `blocks` (ilk blok KPI'lar), `d
 - Excel: Dashboard sayfasında göstergeler önceki dönem ve değişimle, öne çıkanlar ve grafiklerin verileri.
 `tests/ui32.js` (önizleme, karşılaştırma, imza, Eşleşme ve Genel dashboard), rapor testleri (`surec`, `dli`, `sonizlem`, `gunici`).
 
+## Kalite ve doğrulama (1.0.59)
+
+DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama’dan da açılır. Kod: `js/denetim.js` (`VD`).
+
+- **Veri Denetimi** (`VD.denetle`): kayıtlar kurallarla taranır; her kural *hata* (büyük olasılıkla yanlış), *uyarı* (eksik ya da
+  şüpheli) ya da *bilgi* (olağan olabilir) düzeyindedir, neden önemli olduğunu söyler ve etkilenen kayıtları verir (dokununca
+  düzeltileceği sayfa açılır). Kurallar kayıtları değiştirmez. Donör kaydının ilk on bir kuralı Excel’deki KONTROL sütunudur (`x.issues`,
+  Excel’le birebir sınanmış); eklenenler: olağan dışı tarih (2015 öncesi ya da 400 günden ileri), hasta kodu / ad soyad eksik, aynı
+  donör numarası iki açık süreçte (DLİ hariç), hatalı telefon (Türkiye biçimi, alanda birden çok numara olabilir), aynı ad soyad (bilgi);
+  süreç takibi: toplama yapılmış ama sağlık kontrolü yok, 60 günden uzun ilerlemeyen süreç, geciken son izlem işi, gün içi takipte yarım
+  kalan iş (son 30 gün); mali işler: donöre bağlanmamış harcama, sıfır ya da eksi tutar, tarihsiz / olağan dışı tarihli harcama,
+  eşleşmeyen yemek kartı yüklemesi; mesai: çakışan aralık, eksik giriş/çıkış, 16 saati aşan gün; eşleşme: Eşleşme › Veri Kontrolü’nün
+  altı kuralı. Göstergeler: hata, uyarı, bilgi sayısı ve “temiz donör kaydı” oranı. PDF ve Excel: Veri Denetimi Raporu (`tur: 'denetim'`).
+- **Kaydetmeden önce denetim** (`VD.formDenetle`, donör formu): olağan dışı tarih kaydı engeller; kayıtta olmayan yeni bir tarih sırası
+  hatası (sağlık kontrolü toplamadan / aşıdan sonra, aşı toplamadan sonra, son izlem toplamadan önce, IDM ters), hatalı telefon ve
+  aynı hasta kodu / donör numarasıyla açık başka kayıt kaydetmeden önce gösterilir; “Yine de kaydet” ile geçilir.
+- **Değişiklik Kaydı**: her `save()` sonrasında önceki ve yeni veri karşılaştırılır (`VD.anlik`, `VD.farklar`): donör, son izlem ve gün
+  içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler ve eşleşme (`esDegisti`). Satır: zaman, kullanıcı adı
+  (Ayarlar; cihaza özgü, `donorTakip.kullanici`), cihaz kimliği (`donorTakip.cihaz`), kaynak (sayfa başlığı ya da işlem: donör formu,
+  Excel’den içe aktarma, yedekten yükleme…), kayıt, işlem ve alan alan eski → yeni. Bir kaydetmede 60’tan çok satır çıkarsa (ör. Excel’den
+  içe aktarma) yerine tür ve işlem sayılarını veren tek “toplu değişiklik” satırı yazılır. IndexedDB’de `dk:<cihaz>:<sıra>` anahtarıyla; her satır bir öncekinin SHA-256 özetini (`ph`) ve kendi
+  özetini (`h`) taşır (`VD.ozet`, `VD.zincirDenetle`): sonradan değiştirilen ya da silinen satır “bütünlük bozulmuş” olarak görünür.
+  Yedeğe `degisiklikKaydi` olarak girer; yedekten yüklemede bu cihazda olmayan satırlar eklenir. Excel’e aktarılır. Donör sayfasında
+  o donörün geçmişi.
+- **Hesap Doğrulama** (`VD.ozTest`): uydurma verilerle (sabit test günü 15.06.2026) aşı ve son izlem tarihleri, donör durumu, iptal·red·
+  erteleme ve süreleri, kontrol notları, harcama toplamları, mesai süreleri, tarih / biçim ve SHA-256 hesapları çalıştırılır; beklenen
+  değerler yazılı kurallardan elle çıkarılmıştır. PDF tutanak (imza alanlı, `tur: 'oztest'`). Bilgisayar sürümünün derleme öz-testi
+  (`masaustu/oztest.js`) bu testi de çalıştırır: biri tutmazsa sürüm yayımlanmaz.
+
 ## WhatsApp’ta güncel tablo
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen
@@ -473,6 +502,7 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma, donörle bağ
   - `js/mesai.js` — Personel mesai: kurallar, haftalık / aylık / dönem hesapları, Excel ve WhatsApp’tan alma, Excel’e aktarma
   - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel; yönetici özeti ve karşılaştırma)
+  - `js/denetim.js` — Veri denetimi kuralları, kaydetmeden önce denetim, değişiklik kaydı (fark, SHA-256 zinciri) ve hesap öz-testi
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/app.js` — ekranlar

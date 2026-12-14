@@ -25,8 +25,8 @@
     ['durma', 'İptal · red · erteleme raporu', 'Süreci duran donörler: iptal, red, erteleme, vazgeçme, hasta ex; kaynak, süre, aşama, hastane, nakil merkezi, eşleşme aşamasında duranlar']
   ];
   RP.ad = function (tur) { for (var i = 0; i < RP.TURLER.length; i++) if (RP.TURLER[i][0] === tur) return RP.TURLER[i][1]; return 'Rapor'; };
-  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Genel Dashboard Raporu', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu', dli: 'DLİ Ödeme Raporu', surec: 'Donör Süreci Raporu', eslesme: 'Eşleşme Raporu', durma: 'İptal · Red · Erteleme Raporu' };
-  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Genel_Dashboard', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu', dli: 'DLI_Odeme_Raporu', surec: 'Donor_Sureci_Raporu', eslesme: 'Eslesme_Raporu', durma: 'Iptal_Red_Erteleme_Raporu' };
+  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Genel Dashboard Raporu', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu', dli: 'DLİ Ödeme Raporu', surec: 'Donör Süreci Raporu', eslesme: 'Eşleşme Raporu', durma: 'İptal · Red · Erteleme Raporu', denetim: 'Veri Denetimi Raporu', oztest: 'Hesap Doğrulama (Öz-test) Raporu' };
+  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Genel_Dashboard', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu', dli: 'DLI_Odeme_Raporu', surec: 'Donor_Sureci_Raporu', eslesme: 'Eslesme_Raporu', durma: 'Iptal_Red_Erteleme_Raporu', denetim: 'Veri_Denetimi_Raporu', oztest: 'Hesap_Dogrulama_Raporu' };
 
   /* ---------------- biçimler ---------------- */
   var nf = function (v, d) { return (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -1656,7 +1656,61 @@
       ayrinti: { ad: 'Süreci duran donörler listesi', n: n },
       ozet: n + ' süreç durdu (' + DUR.map(function (z, i) { return durS[i] ? z[1].toLocaleLowerCase('tr') + ' ' + durS[i] : ''; }).filter(Boolean).join(', ') + ') · durma oranı ' + fmt(oran, 'pct') + (esV ? ' · eşleşme aşamasında ' + E.length : ''), not: not };
   }
-  var FN = function () { return { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu, dli: dliRaporu, surec: surecRaporu, eslesme: eslesmeRaporu, durma: durmaRaporu }; };
+  /* ---------------- Veri denetimi (VD.denetle): dönemden bağımsız, uygulamadaki bütün kayıtlar ---------------- */
+  function denetimRaporu(c, o) {
+    var VD = root.VD, es = c.es && c.es.kayitlar && c.es.kayitlar.length ? c.es : null;
+    var R = VD.denetle({ state: c.state, D: c.D, today: c.today, pool: c.pool, hrows: c.hrows, yrows: c.yrows, es: es });
+    var SEV = {}, ALAN = {};
+    VD.SEVIYE.forEach(function (z) { SEV[z[0]] = z; }); VD.ALAN.forEach(function (z) { ALAN[z[0]] = z[1]; });
+    var K = R.kurallar, bulgulu = K.filter(function (k) { return k.kayitlar.length; }), top = R.say.hata + R.say.uyari + R.say.bilgi;
+    var B = [];
+    B.push({ type: 'kpis', per: 5, items: [
+      { v: R.say.hata, f: 'int', l: 'Hata', c: SEV.hata[2], kars: false }, { v: R.say.uyari, f: 'int', l: 'Uyarı', c: SEV.uyari[2], kars: false },
+      { v: R.say.bilgi, f: 'int', l: 'Bilgi', c: SEV.bilgi[2], kars: false }, { v: R.temizOran, f: 'pct', l: 'Hatasız ve uyarısız donör kaydı', c: '#15803d', kars: false },
+      { v: K.length, f: 'int', l: 'Denetlenen kural', c: '#1F3A5F', kars: false }] });
+    B.push(H('Kurallar', K.length + ' kural · ' + bulgulu.length + ' kuralda bulgu'));
+    B.push(T({ title: 'Kural özeti', cols: [col('Alan'), col('Kural', 'txt', { wrap: 2 }), col('Düzey'), col('Kayıt', 'int'), col('Neden önemli', 'txt', { wrap: 3 })],
+      rows: K.map(function (k) { return [ALAN[k.alan] || k.alan, k.ad + (k.excel ? ' (Excel KONTROL)' : ''), SEV[k.sev][1], k.kayitlar.length, k.neden]; }),
+      tot: ['Toplam', '', '', top, ''],
+      note: 'Hata: kayıt büyük olasılıkla yanlış, düzeltilmeli. Uyarı: eksik ya da şüpheli, bakılmalı. Bilgi: olağan olabilir, gözden geçirilmeli. “Excel KONTROL” kuralları Donör Takip Excel’indeki KONTROL sütunuyla aynıdır.' }));
+    var satir = [];
+    bulgulu.forEach(function (k) { k.kayitlar.forEach(function (r) { satir.push([SEV[k.sev][1], k.ad, r.etiket, r.detay]); }); });
+    if (satir.length) {
+      B.push(H('Bulunan kayıtlar', satir.length + ' bulgu'));
+      B.push(T({ title: 'Düzeltilecek ya da bakılacak kayıtlar', cols: [col('Düzey'), col('Kural', 'txt', { wrap: 2 }), col('Kayıt', 'txt', { wrap: 2 }), col('Ayrıntı', 'txt', { wrap: 2 })], rows: satir }));
+    }
+    var KN = R.kontrol;
+    B.push(H('Denetim kapsamı', 'denetim tarihi ' + DT.fmt(c.today)));
+    B.push(T({ title: 'Denetlenen kayıtlar', cols: [col('Kayıt türü'), col('Sayı', 'int')],
+      rows: [['Donör kaydı', KN.donor], ['Harcama satırı', KN.harcama], ['Yemek kartı yüklemesi', KN.yemek], ['Mesai günü (personel × gün)', KN.mesai], ['Eşleşme kaydı', KN.eslesme]] }));
+    var bul = [];
+    if (R.temizOran != null) bul.push(BUL('Hatasız ve uyarısız donör kaydı: ' + R.temiz + ' / ' + R.donor + ' (' + fmt(R.temizOran, 'pct') + ').', R.temizOran >= 0.95 ? 'iyi' : 'uyari'));
+    bul.push(BUL(R.say.hata ? R.say.hata + ' kayıtta hata: ' + K.filter(function (k) { return k.sev === 'hata' && k.kayitlar.length; }).map(function (k) { return k.ad.toLocaleLowerCase('tr') + ' (' + k.kayitlar.length + ')'; }).join(', ') + '.' : 'Hata düzeyinde bulgu yok.', R.say.hata ? 'kotu' : 'iyi'));
+    var en = bulgulu.filter(function (k) { return k.sev !== 'bilgi'; }).sort(function (a, b) { return b.kayitlar.length - a.kayitlar.length; })[0];
+    if (en) bul.push(BUL('En çok uyarı: ' + en.ad.toLocaleLowerCase('tr') + ' (' + en.kayitlar.length + ').', 'uyari'));
+    return { info: ['Denetim, uygulamadaki bütün kayıtları bugünkü hâliyle tarar; dönem seçimi uygulanmaz.'], blocks: B, bulgular: bul,
+      ozet: R.say.hata + ' hata · ' + R.say.uyari + ' uyarı · ' + R.say.bilgi + ' bilgi · temiz donör kaydı ' + fmt(R.temizOran, 'pct'),
+      not: 'Kurallar kayıtları değiştirmez; yalnız gösterir. Bir kayda dokununca uygulamada düzeltileceği sayfa açılır (Veri Denetimi sayfası). Değişiklikler Değişiklik Kaydı’nda kullanıcı, zaman ve kaynakla tutulur.' };
+  }
+  /* ---------------- Hesap doğrulama (VD.ozTest): bu cihazda, uydurma verilerle ---------------- */
+  function ozTestRaporu(c, o) {
+    var r = c.oz || root.VD.ozTest(), G = [];
+    r.sonuc.forEach(function (s) { if (G.indexOf(s.grup) < 0) G.push(s.grup); });
+    var B = [{ type: 'kpis', per: 4, items: [{ v: r.n, f: 'int', l: 'Test', c: '#1F3A5F', kars: false }, { v: r.basarili, f: 'int', l: 'Geçti', c: '#15803d', kars: false },
+      { v: r.n - r.basarili, f: 'int', l: 'Başarısız', c: '#A3262A', kars: false }, { v: r.n ? r.basarili / r.n : null, f: 'pct', l: 'Başarı oranı', c: '#15803d', kars: false }] }];
+    var yaz = function (v) { return v == null ? '—' : typeof v === 'string' ? v : JSON.stringify(v); };
+    G.forEach(function (g) {
+      var L = r.sonuc.filter(function (s) { return s.grup === g; });
+      B.push(H(g, L.filter(function (s) { return s.ok; }).length + ' / ' + L.length + ' geçti'));
+      B.push(T({ title: g, cols: [col('Test', 'txt', { wrap: 2 }), col('Beklenen', 'txt', { wrap: 2 }), col('Bulunan', 'txt', { wrap: 2 }), col('Sonuç')],
+        rows: L.map(function (s) { return [s.ad, yaz(s.beklenen), yaz(s.bulunan), s.ok ? 'Geçti' : 'BAŞARISIZ']; }) }));
+    });
+    return { info: ['Test ortamı: ' + [c.cihaz, c.surum].filter(Boolean).join(' · ') + ' · sabit test günü ' + DT.fmt(r.bugun)], blocks: B,
+      bulgular: [BUL(r.tamam ? 'Testlerin tamamı geçti (' + r.n + ' / ' + r.n + ').' : (r.n - r.basarili) + ' test başarısız; ayrıntı tablolarda.', r.tamam ? 'iyi' : 'kotu')],
+      ozet: r.basarili + ' / ' + r.n + ' test geçti',
+      not: 'Uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları bu cihazda çalıştırıldı; sonuçlar, uygulamanın yazılı kurallarından elle çıkarılmış beklenen değerlerle karşılaştırıldı. Kayıtlı veriler kullanılmadı ve değişmedi.' };
+  }
+  var FN = function () { return { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu, dli: dliRaporu, surec: surecRaporu, eslesme: eslesmeRaporu, durma: durmaRaporu, denetim: denetimRaporu, oztest: ozTestRaporu }; };
   // önceki dönemin KPI değerleri (aynı rapor, önceki dönem): kars:false ve değeri olmayanlar hariç
   function karsilastir(c, o, fn, m) {
     var kp = m.blocks[0];
@@ -1701,7 +1755,7 @@
     m.tur = o.tur; m.title = BASLIK[o.tur] || 'Rapor'; m.period = period;
     var pd = o.tumu || o.kars === false ? null : karsilastir(c, o, fn, m);
     m.info = (o.tumu ? [] : [DT.fmt(o.from) + ' – ' + DT.fmt(o.to)]).concat(m.info || []);
-    if (o.tumu) m.info.unshift('Uygulamadaki bütün kayıtlar');
+    if (o.tumu) m.info.unshift(o.tur === 'oztest' ? 'Kurulum doğrulaması: uydurma verilerle' : 'Uygulamadaki bütün kayıtlar');
     m.notlar = m.info.slice(1);
     m.aralik = m.info[0];
     m.raporTarihi = DT.fmt(c.today);

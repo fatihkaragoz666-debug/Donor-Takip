@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'ayarlar'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook']);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,6 +91,12 @@ module.exports = async function oztest(ctx) {
     ctx.paylasilanAyarla({ yol: pf, mime: 'application/json' });
     adim('bırakılan dosyayı okuma', (await js('fetch("/paylasilan/x").then(function(r){return r.json()}).then(function(o){return o.deneme})')) === 'çalışıyor');
 
+    // hesapların öz-testi (uydurma verilerle, yazılı kurallardan çıkarılmış beklenen değerler): biri bile tutmazsa sürüm yayımlanmaz
+    const oz = JSON.parse(await js('JSON.stringify((function(){ var r = VD.ozTest(); return { n: r.n, b: r.basarili, hata: r.sonuc.filter(function (s) { return !s.ok; }).map(function (s) { return s.grup + ": " + s.ad + " (beklenen " + JSON.stringify(s.beklenen) + ", bulunan " + JSON.stringify(s.bulunan) + ")"; }) }; })())'));
+    adim('hesap öz-testi', oz.n >= 40 && oz.b === oz.n, oz.b + '/' + oz.n + (oz.hata.length ? ' · ' + oz.hata.join(' · ') : ''));
+    // değişiklik kaydı: deneme verisinin yüklenmesi kayda geçti mi, zincir sağlam mı
+    const dk = JSON.parse(await js('DTApp.degisiklik().then(function (a) { return JSON.stringify({ n: a.length, zincir: VD.zincirDenetle(a.slice().sort(function (x, y) { return x.n - y.n; })).tamam }); })'));
+    adim('değişiklik kaydı', dk.n >= 1 && dk.zincir, dk.n + ' satır · zincir ' + (dk.zincir ? 'sağlam' : 'BOZUK'));
     // sayfalar
     for (const r of ROTALAR) {
       await js('location.hash = "#/' + r + '"');
