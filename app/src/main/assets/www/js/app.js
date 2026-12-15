@@ -2355,22 +2355,34 @@
     var pad = Math.ceil(Math.max(12, Math.max.apply(null, tikYazi.map(function (t) { return yaziGen(t, FS); }))) + 9);
     var sag = W - 2, gw = (sag - pad) / n, y0 = UST + PH;
     var yY = function (v) { return y0 - v / O.ust * PH; };
-    // x etiketleri: sığmayan ad iki satıra bölünür, yine sığmazsa kısaltılır; sayılar (yıllar) sığmazsa seyreltilir
-    var satir = 1, sey = 1;
-    var xet = labels.map(function (l) {
-      l = S(l); if (!opt.full) l = l.slice(0, 3);
-      var yer = gw - 4;
-      if (yaziGen(l, FS) <= yer) return [l];
-      if (/^[\d\s.\/–-]+$/.test(l)) { sey = Math.max(sey, Math.ceil((yaziGen(l, FS) + 8) / gw)); return [l]; }
+    // x etiketleri: komşusu kısaysa onun boşluğunu da kullanır; sığmayan ad bir punto küçültülür, yine sığmazsa
+    // iki satıra bölünür, o da olmazsa kısaltılır; sayılar (yıllar) sığmazsa seyreltilir
+    var satir = 1, sey = 1, FX = FS;
+    var xs = labels.map(function (l) { l = S(l); return opt.full ? l : l.slice(0, 3); });
+    var sayiMi = function (l) { return /^[\d\s.\/–-]+$/.test(l); };
+    var izinler = function (fx) {
+      var w = xs.map(function (l) { return yaziGen(l, fx); });
+      return w.map(function (wi, q) {
+        var kom = Math.max(q > 0 ? w[q - 1] : 0, q < w.length - 1 ? w[q + 1] : 0), iz = Math.max(gw - 4, 2 * gw - 12 - kom);
+        return [wi, q === w.length - 1 ? Math.min(iz, gw + 2) : iz];
+      });
+    };
+    var sigmaz = function (Z) { return Z.some(function (a, q) { return !sayiMi(xs[q]) && a[0] > a[1]; }); };
+    var IZ = izinler(FS);
+    if (opt.full && sigmaz(IZ)) { var IZ2 = izinler(FS - 1); if (!sigmaz(IZ2)) { FX = FS - 1; IZ = IZ2; } }
+    var xet = xs.map(function (l, q) {
+      var yer = IZ[q][1];
+      if (IZ[q][0] <= yer) return [l];
+      if (sayiMi(l)) { sey = Math.max(sey, Math.ceil((IZ[q][0] + 8) / gw)); return [l]; }
       var p = l.split(' '), en = null;
-      for (var q = 1; q < p.length; q++) {
-        var a = p.slice(0, q).join(' '), b = p.slice(q).join(' '), m = Math.max(yaziGen(a, FS), yaziGen(b, FS));
+      for (var z = 1; z < p.length; z++) {
+        var a = p.slice(0, z).join(' '), b = p.slice(z).join(' '), m = Math.max(yaziGen(a, FX), yaziGen(b, FX));
         if (!en || m < en[2]) en = [a, b, m];
       }
-      if (en) { satir = 2; return [yaziKisalt(en[0], yer, FS), yaziKisalt(en[1], yer, FS)]; }
-      return [yaziKisalt(l, yer, FS)];
+      if (en) { satir = 2; return [yaziKisalt(en[0], yer, FX), yaziKisalt(en[1], yer, FX)]; }
+      return [yaziKisalt(l, yer, FX)];
     });
-    var xAlt = y0 + 7 + satir * (FS + 3);
+    var xAlt = y0 + 7 + satir * (FX + 3);
     // açıklama: iki ve daha çok seri olduğunda, satıra sığdığı kadar yan yana
     var leg = [], lx = pad, ly = 0;
     if (names.length > 1) names.forEach(function (nm) {
@@ -2406,8 +2418,8 @@
       }
       if ((labels.length - 1 - i) % sey) return;
       var cx = (pad + i * gw + gw / 2).toFixed(1);
-      svg += '<text x="' + cx + '" y="' + (y0 + 6 + FS) + '" font-size="' + FS + '" text-anchor="middle" fill="#47535F">' +
-        xet[i].map(function (t, q) { return '<tspan x="' + cx + '"' + (q ? ' dy="' + (FS + 3) + '"' : '') + '>' + h(t) + '</tspan>'; }).join('') + '</text>';
+      svg += '<text x="' + cx + '" y="' + (y0 + 6 + FX) + '" font-size="' + FX + '" text-anchor="middle" fill="#47535F">' +
+        xet[i].map(function (t, q) { return '<tspan x="' + cx + '"' + (q ? ' dy="' + (FX + 3) + '"' : '') + '>' + h(t) + '</tspan>'; }).join('') + '</text>';
     });
     svg += '</g>';
     leg.forEach(function (p, kk) {
