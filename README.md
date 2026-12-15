@@ -444,6 +444,25 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   değerler yazılı kurallardan elle çıkarılmıştır. PDF tutanak (imza alanlı, `tur: 'oztest'`). Bilgisayar sürümünün derleme öz-testi
   (`masaustu/oztest.js`) bu testi de çalıştırır: biri tutmazsa sürüm yayımlanmaz.
 
+### Aynı kişi: aynı ad soyad kararı (1.0.60)
+
+- **Veri**: `d.kisi` kişi kodu (`K` + 6 harf/rakam, `DT.yeniKisiKod`). Aynı kodu taşıyan kayıtlar aynı kişinin süreçleridir (yeniden sürece
+  giriş, DLİ, başka hastaya bağış, başka yöntemle ikinci toplama); aynı ad soyadlı kayıtlara farklı kod verilirse farklı kişilerdir. Kayıtlar
+  birleştirilmez, silinmez. Kod Excel’de yoktur; Excel’den içe aktarmada ad soyad, hasta kodu, donör no ve tarihlerle yeni kayıtlara taşınır
+  (`kisiRelink`, önce iki tarihi tutan, sonra tek aday; belirsizde taşınmaz). Yedekte donörle birlikte gider.
+- **Türetme** (`DT.derive`): `x.dupAd` artık yalnız ad soyad grubunda kararı verilmemiş kayıt varken doğrudur (aynı adla yeni kayıt eklenince
+  yeniden sorulur); `x.adN` grup büyüklüğü; `x.kisiN`, `x.kisiSira` aynı kişinin süreç sayısı ve sırası (sağlık kontrolü, yoksa toplama
+  tarihine göre; `DT.kisiSirala`).
+- **Ekran**: donör sayfasında uyarı ve “Aynı kişi mi? Seç” (her kayda kişi harfi; öneri `DT.kisiOner`: verilmiş karar korunur, kodsuz kayıt aynı
+  donör numaralı kayıtla aynı kişi; kayıt `DT.kisiAta`: eski kod onu taşıyan ilk kaydın kişisinde kalır), “Aynı donörün süreçleri”; Donör Kayıt
+  ve Donör Süreci satırlarında “2. süreç”.
+- **Düzeltme dosyası** (Veri Denetimi › Düzeltme dosyası yükle; yedekten yükleme de tanır): `{ tur: 'donortakip-duzeltme', surum: 1, ad, not,
+  gruplar: [{ ad, karar: 'ayni' | 'farkli', not, kayitlar: [{ hk, dno, sk, top, degistir: { alan: { eski, yeni } } }] }] }`. `DT.duzeltmePlan`
+  kayıtları eşleştirir (ad soyad, hasta kodu, donör no ve iki tarih; yalnız biri tutarsa “tarih farklı”: karar uygulanır, veri değişmez), ne
+  değişeceğini gösterir; işaretli gruplar `DT.duzeltmeUygula` ile uygulanır. Veri değişikliği yalnız tam eşleşmede ve alan dosyadaki “eski”
+  değerdeyse yapılır; değiştirilebilen alanlar `DT.DUZ_ALAN` (açıklama, yöntem, süreç durma tarihi). Değişiklik Kaydı’na kaynağıyla yazılır.
+  Kişisel veri içerdiği için düzeltme dosyaları depoya konmaz.
+
 ## WhatsApp’ta güncel tablo
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen

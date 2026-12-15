@@ -153,13 +153,135 @@
   DT.derive = function (state, today) {
     var L = state.lists;
     var ctx = { L: L, today: today, tas: prepKeywords(L.tasAnahtar, 'sehir'), bas: prepKeywords(L.basAnahtar, 'baslik') };
-    var adCount = {};
-    state.donors.forEach(function (d) { var k = fold(xtrim(d.ad)); if (k) adCount[k] = (adCount[k] || 0) + 1; });
-    return state.donors.map(function (d, i) {
-      var x = deriveOne(d, i, ctx);
-      x.dupAd = !!(fold(xtrim(d.ad)) && adCount[fold(xtrim(d.ad))] > 1);
+    // aynı ad soyad: gruptaki her kayıtta kişi kararı (d.kisi) varsa uyarı kalkar. Aynı kişi kodunu taşıyan kayıtlar bir donörün
+    // süreçleridir; süreç başına (sağlık kontrolü, yoksa toplama) göre sıralanır: x.kisiSira / x.kisiN
+    var adG = Object.create(null);
+    state.donors.forEach(function (d) { var k = fold(xtrim(d.ad)); if (k) (adG[k] = adG[k] || []).push(d); });
+    var X = state.donors.map(function (d, i) {
+      var x = deriveOne(d, i, ctx), g = adG[fold(xtrim(d.ad))];
+      x.adN = g ? g.length : 0;
+      x.dupAd = !!(g && g.length > 1 && g.some(function (q) { return !DT.kisiKod(q); }));
+      x.kisiN = 0; x.kisiSira = 0;
       return x;
     });
+    var kG = Object.create(null);
+    X.forEach(function (x) { var k = DT.kisiKod(x.d); if (k) (kG[k] = kG[k] || []).push(x); });
+    Object.keys(kG).forEach(function (k) {
+      var G = kG[k];
+      if (G.length < 2) return;
+      G.sort(DT.kisiSirala);
+      G.forEach(function (x, n) { x.kisiN = G.length; x.kisiSira = n + 1; });
+    });
+    return X;
+  };
+
+  /* ---- Aynı kişi (aynı ad soyad kararı) ----
+   * d.kisi: kişi kodu. Aynı kodu taşıyan kayıtlar aynı kişinin süreçleri (yeniden sürece giriş, DLİ, başka hastaya bağış); aynı ad soyadlı
+   * kayıtlara farklı kod verilirse farklı kişilerdir. Kod yalnız telefonda tutulur (Excel’de sütunu yok; içe aktarmada yeni kayıtlara taşınır). */
+  DT.kisiKod = function (d) { return d && typeof d.kisi === 'string' ? d.kisi.trim() : ''; };
+  // süreç sırası: sağlık kontrolü (yoksa toplama) tarihi, sonra toplama tarihi, sonra kayıt sırası
+  DT.kisiSirala = function (a, b) {
+    var ta = a.d.sk != null ? a.d.sk : a.d.top, tb = b.d.sk != null ? b.d.sk : b.d.top;
+    return (ta == null ? 9e9 : ta) - (tb == null ? 9e9 : tb) || (a.d.top == null ? 9e9 : a.d.top) - (b.d.top == null ? 9e9 : b.d.top) || a.i - b.i;
+  };
+  // K[i]: i. kaydın kişi numarası (aynı numara → aynı kişi). Eski bir kod, onu taşıyan ilk kaydın kişisinde kalır (her kişiye tek kod,
+  // her kod tek kişiye); kodu olmayan kişiye yeni kod verilir. Dönüş: kodu değişen kayıt sayısı.
+  DT.kisiAta = function (donors, K, yeniKod) {
+    var kod = Object.create(null), alinan = Object.create(null), n = 0;
+    donors.forEach(function (d, i) {
+      var k = DT.kisiKod(d);
+      if (k && kod[K[i]] == null && !alinan[k]) { kod[K[i]] = k; alinan[k] = 1; }
+    });
+    donors.forEach(function (d, i) {
+      if (kod[K[i]] == null) kod[K[i]] = yeniKod();
+      if (d.kisi !== kod[K[i]]) { d.kisi = kod[K[i]]; n++; }
+    });
+    return n;
+  };
+  // yeni kişi kodu üreticisi: K + 6 harf ya da rakam; telefondaki kodlarla çakışmaz
+  DT.yeniKisiKod = function (donors) {
+    var var_ = Object.create(null);
+    (donors || []).forEach(function (d) { var k = DT.kisiKod(d); if (k) var_[k] = 1; });
+    return function () {
+      var k = '';
+      while (k.length !== 7 || var_[k]) k = 'K' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      var_[k] = 1;
+      return k;
+    };
+  };
+  // aynı ad soyadlı kayıtlar için önerilen kişi numaraları (1, 2, …): kodu olan kayıt koduna göre (verilmiş karar korunur);
+  // kodsuz kayıt, aynı donör numaralı bir kayıtla aynı kişi sayılır, yoksa yeni kişi
+  DT.kisiOner = function (donors) {
+    var no = Object.create(null), dn = Object.create(null), n = 0;
+    return donors.map(function (d) {
+      var k = DT.kisiKod(d), dk = fold(xtrim(d.dno)), p;
+      if (k) p = no[k] != null ? no[k] : (no[k] = ++n);
+      else p = dk && dn[dk] != null ? dn[dk] : ++n;
+      if (dk && dn[dk] == null) dn[dk] = p;
+      return p;
+    });
+  };
+
+  /* ---- Düzeltme dosyası: kayıtlara dokunmadan önce önizlenir ----
+   * { tur: 'donortakip-duzeltme', surum: 1, ad, gruplar: [{ ad, karar: 'ayni' | 'farkli', not, kayitlar: [{ hk, dno, sk, top,
+   *   degistir: { alan: { eski, yeni } } }] }] }  (tarihler YYYY-AA-GG)
+   * Kayıt: ad soyad, hasta kodu, donör numarası ve iki tarih aynıysa tam eşleşir; tarihlerden yalnız biri tutuyor ve tek aday varsa
+   * “tarih farklı” eşleşir (karar uygulanır, veri değişikliği uygulanmaz). Veri değişikliği yalnız tam eşleşmede ve alanın telefondaki
+   * değeri dosyadaki “eski” ile aynıysa yapılır. Değiştirilebilen alanlar DT.DUZ_ALAN. */
+  DT.DUZ_ALAN = { aciklama: 'Açıklama', yontem: 'Yöntemi', durTarih: 'Süreç durma tarihi' };
+  DT.duzeltmeMi = function (o) { return !!(o && o.tur === 'donortakip-duzeltme' && Array.isArray(o.gruplar)); };
+  DT.duzeltmePlan = function (donors, o) {
+    var tarih = function (v) { return v == null || v === '' ? null : typeof v === 'number' ? v : DT.fromIso(String(v)); };
+    var deger = function (a, v) { return a === 'durTarih' ? tarih(v) : xtrim(v); };
+    return o.gruplar.map(function (g) {
+      var kul = Object.create(null);
+      var R = (g.kayitlar || []).map(function (k) {
+        var sk = tarih(k.sk), top = tarih(k.top), ad = k.ad || g.ad;
+        var C = donors.filter(function (d) { return !kul[d.id] && eqi(d.ad, ad) && eqi(d.hk, k.hk) && eqi(d.dno, k.dno); });
+        var tam = C.filter(function (d) { return d.sk === sk && d.top === top; }), d = null, es = 'yok';
+        if (tam.length === 1) { d = tam[0]; es = 'tam'; }
+        else if (tam.length > 1) es = 'coklu';
+        else {
+          var yak = C.filter(function (q) { return (top != null && q.top === top) || (sk != null && q.sk === sk); });
+          if (yak.length === 1) { d = yak[0]; es = 'tarih'; } else if (yak.length > 1) es = 'coklu';
+        }
+        if (d) kul[d.id] = 1;
+        var Dg = Object.keys(k.degistir || {}).map(function (a) {
+          var z = k.degistir[a] || {};
+          if (!DT.DUZ_ALAN[a]) return { alan: a, durum: 'izinsiz' };
+          var eski = deger(a, z.eski), yeni = deger(a, z.yeni), simdi = d ? deger(a, d[a]) : null;
+          var durum = !d ? 'yok' : es !== 'tam' ? 'tarih' : simdi === yeni ? 'zaten' : simdi === eski ? 'uygula' : 'farkli';
+          return { alan: a, eski: eski, yeni: yeni, simdi: simdi, durum: durum };
+        });
+        return { k: k, d: d, es: es, degisiklik: Dg };
+      });
+      var B = R.filter(function (r) { return r.d; }), kod = B.map(function (r) { return DT.kisiKod(r.d); });
+      var kararVar = B.length > 1 && kod.every(Boolean) && (g.karar === 'ayni' ? kod.every(function (q) { return q === kod[0]; }) :
+        kod.every(function (q, i) { return kod.indexOf(q) === i; }));
+      var uygula = R.reduce(function (n, r) { return n + r.degisiklik.filter(function (z) { return z.durum === 'uygula'; }).length; }, 0);
+      return { g: g, R: R, bulunan: B.length, kararVar: kararVar, karar: B.length > 1 && !kararVar, uygula: uygula, is: (B.length > 1 && !kararVar) || uygula > 0 };
+    });
+  };
+  // planı uygular (seçilen gruplar): kişi kararı ve izin verilen veri değişiklikleri. Dönüş: { karar: grup sayısı, degisiklik: alan sayısı }
+  DT.duzeltmeUygula = function (P, donors) {
+    var yeniKod = DT.yeniKisiKod(donors), out = { karar: 0, degisiklik: 0 };
+    P.forEach(function (p) {
+      if (p.karar) {
+        var B = p.R.filter(function (r) { return r.d; });
+        DT.kisiAta(B.map(function (r) { return r.d; }), B.map(function (r, i) { return p.g.karar === 'ayni' ? 1 : i + 1; }), yeniKod);
+        out.karar++;
+      }
+      p.R.forEach(function (r) {
+        var uyg = r.degisiklik.filter(function (z) { return z.durum === 'uygula'; });
+        if (!uyg.length) return;
+        var dt;
+        uyg.forEach(function (z) { if (z.alan === 'durTarih') dt = z.yeni; else { r.d[z.alan] = z.yeni; out.degisiklik++; } });
+        // durma tarihi yalnız süreci duran kayıtta tutulur; dosya tarih vermediyse bilinmiyor sayılır (bugün yazılmaz)
+        if (!DT.durmaBayrak(S(r.d.aciklama)).stopped) r.d.durTarih = null;
+        else if (dt !== undefined) { r.d.durTarih = dt; out.degisiklik++; }
+      });
+    });
+    return out;
   };
 
   // Açıklamadaki süreç durumu: iptal, erteleme, red, vazgeçme, hasta ex (Excel’deki gibi; hasta ex iptal sayılır)

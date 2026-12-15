@@ -42,7 +42,7 @@
     ['kimlik', 'donor', 'uyari', 'Hasta kodu ya da ad soyad eksik', 'Kayıt eşleşme, harcama ve yemek kartı kayıtlarına bağlanamaz; raporlarda tanınmaz.'],
     ['dno', 'donor', 'uyari', 'Aynı donör numarası iki açık süreçte', 'Aynı donör iki kez girilmiş olabilir; görevler ve sayılar ikiye katlanır. Yeniden sürece girişte eski kaydın açıklamasında durum (erteleme vb.) yazmalıdır.'],
     ['telefon', 'donor', 'uyari', 'Telefon numarası hatalı görünüyor', 'Hane sayısı eksik ya da fazla: donöre ulaşılamayabilir, yemek kartı yüklemesi eşleşmeyebilir.'],
-    ['ayniAd', 'donor', 'bilgi', 'Aynı ad soyad birden çok kayıtta', 'Yeniden sürece giren donörde olağandır; değilse mükerrer kaydı silin.'],
+    ['ayniAd', 'donor', 'bilgi', 'Aynı ad soyad birden çok kayıtta', 'Aynı kişi mi, farklı kişi mi henüz seçilmedi. Donör sayfasında seçin: uyarı kalkar, aynı kişinin süreçleri birlikte görünür. Mükerrer kayıtsa silin.'],
     ['skEksik', 'takip', 'uyari', 'Toplama yapılmış, sağlık kontrolü tarihi yok', 'Süreç aşamaları ve sağlık kontrolü → toplama süresi hesaplanamaz.'],
     ['takili', 'takip', 'uyari', 'Süreç ilerlemiyor', 'Sağlık kontrolünün üzerinden ' + VD.TAKILI + ' günden uzun süre geçmiş, toplama tarihi ve durum yok: süreç durduysa açıklamaya yazın, sürüyorsa tarihi girin.'],
     ['izlem', 'takip', 'uyari', 'Son izlem işi gecikmiş', 'Donörle görüşme işaretlenmemiş ya da sonuç paylaşımı / evrak arşivi son izlemden ' + DT.IZLEM_GEC + ' günden uzun süredir bekliyor.'],
@@ -96,7 +96,7 @@
       if (bad.length) ekle('tarih', et(x), bad.map(function (a) { return a[1] + ' ' + DT.fmt(d[a[0]]); }).join(' · '), gd(x), d.id);
       if (!xtrim(d.hk) || !xtrim(d.ad)) ekle('kimlik', et(x), !xtrim(d.hk) ? 'hasta kodu yok' : 'ad soyad yok', gd(x), d.id);
       if (xtrim(d.tel) && !VD.telefonOk(d.tel)) ekle('telefon', et(x), xtrim(d.tel), gd(x), d.id);
-      if (x.dupAd) ekle('ayniAd', et(x), '', gd(x), d.id);
+      if (x.dupAd) ekle('ayniAd', et(x), x.adN + ' kayıtta aynı ad soyad · aynı kişi mi seçilmedi', gd(x), d.id);
       // açık süreç: durmamış, toplaması bugün, ileride ya da tarihsiz; DLİ (ikinci bağış) ayrı süreçtir
       var k = fold(xtrim(d.dno)).replace(/\s+/g, '');
       if (k.length >= 6 && !x.stopped && !x.dli && (d.top == null || d.top >= t)) (acik[k] = acik[k] || []).push(x);
@@ -208,7 +208,7 @@
   VD.DONOR_ALAN = { hk: 'Hasta kodu', dno: 'Donör no', ad: 'Ad soyad', tel: 'Telefon', ikamet: 'İkamet', sk: 'Sağlık kontrolü', yontem: 'Yöntem', hastane: 'Hastane',
     aciklama: 'Açıklama', asiManual: 'Aşı (elle)', top: 'Toplama', bolge: 'Nakil merkezi', personel: 'Personel', sonIzlemManual: 'Son izlem (elle)', ulasim: 'Ulaşım',
     konaklama: 'Konaklama', tasiyan: 'Taşıyan', bolgePers: 'Bölge personeli', idm: 'IDM', idmBas: 'IDM başlangıç', idmBit: 'IDM bitiş', durTarih: 'Süreç durma',
-    asiDis: 'Şehir dışı aşı' };
+    asiDis: 'Şehir dışı aşı', kisi: 'Aynı kişi kodu' };
   VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, bas: 1, bit: 1 };
   VD.ISARET_ALAN = { g: 'Görüşme', p: 'Sonuç paylaşıldı', a: 'Evrak arşivlendi' };
   VD.GI_ALAN = { a: 'Başladı / yapıldı / alındı', b: 'Bitti / teslim edildi', p: 'Planlanan saat' };
