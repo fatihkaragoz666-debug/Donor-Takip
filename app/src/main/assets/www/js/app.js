@@ -359,9 +359,7 @@
   // son izlem: bugün yapılacak ya da bekleyen görev sayısı (görüşme günü gelen, son izlemi geçip paylaşılmayan / arşivlenmeyen)
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
-    var t = today, uyari = DT.alerts(D, t, '').length;
-    var bugun = DT.calendarTasks(pool, D, t, t + 1, '').length + DT.izlemTakvim(state, D, t, t + 1, '').length, yarin = DT.calendarTasks(pool, D, t + 1, t + 2, '').length + DT.izlemTakvim(state, D, t + 1, t + 2, '').length;
-    var izB = izBekleyen();
+    var t = today;
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
     giSonSay = giU;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
@@ -372,17 +370,13 @@
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' +
         (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
-    // bugün şeridi: günün dört sayısı; dokununca ilgili sayfa
-    var sayi = function (n, l, attr, cls) { return '<button class="bgs' + (cls ? ' ' + cls : '') + '" ' + attr + '><b>' + n + '</b><span>' + h(l) + '</span></button>'; };
-    // Mihmandarlık satırı: şeritte olmayan bilgi (yarın atanmamış görev, gün içi ilerleme)
+    // Mihmandarlık düğmesindeki canlı bilgi: yarın atanmamış görev, gün içi ilerleme ve uyarı
     var yarinG = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarinG.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
     var gi = DT.gunIci(state, D, pool, t, giSimdi());
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
     var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM KÖK HÜCRE BİRİMİ</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
-    else html += '<div class="bugun">' + sayi(bugun, 'bugün görev', 'data-act="calToday"') + sayi(yarin, 'yarın görev', 'data-act="goto" data-h="/plan/program"') +
-      sayi(uyari, 'uyarı', 'data-act="goto" data-h="/plan/uyarilar"', uyari ? 'uy' : '') + sayi(izB, 'son izlem işi', 'data-act="goto" data-h="/takip/sonizlem"', izB ? 'uy' : '') + '</div>';
     html += '<div class="anabtns">' +
       btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :

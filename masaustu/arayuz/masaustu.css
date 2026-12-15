@@ -182,11 +182,6 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
     -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
   .evad { font-size: 28px; letter-spacing: .025em; color: #13233A; }
   .evtr { font-size: 15.5px; margin-top: 6px; }
-  .bugun { margin: 0 0 22px; border-color: var(--cizgi); box-shadow: var(--golge); }
-  .bgs { padding: 16px 10px 15px; flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; }
-  .bgs b { font-size: 30px; }
-  .bgs span { font-size: 14px; text-align: left; }
-  .bgs:hover { background: #F6F8FA; }
   /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard (bölüm renginde kartlar) */
   .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
   .anabtn { grid-column: span 2; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 178px; padding: 20px 22px 22px; border-radius: 18px; }

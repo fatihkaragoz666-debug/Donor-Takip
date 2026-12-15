@@ -98,11 +98,10 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 
 ## Ana sayfa
 
-Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında bugünün dört sayısı: bugünkü görev, yarınki görev,
-uyarı ve son izlem işi; her biri kendi sayfasını açar. Sonra beş bölüm: Mihmandarlık (Planlama, Takip, Donör Kayıt ve Arşiv, Gün İçi Takip;
-günün görevleri, uyarılar, yeni donör), Eşleşme (eşleşme tablosu), Mali İşler (donör harcaması, yemek kartı), Personel Mesai (fazla mesai
-takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm kendi renginde bir düğme: simge, kısa açıklama ve canlı bilgi
-(ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
+Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında beş bölüm: Mihmandarlık (Planlama, Takip, Donör Kayıt
+ve Arşiv, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Eşleşme (eşleşme tablosu), Mali İşler (donör harcaması, yemek kartı),
+Personel Mesai (fazla mesai takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm kendi renginde bir düğme: simge,
+kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
 ## Gün İçi Takip (MİHMANDARLIK)
 
