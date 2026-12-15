@@ -366,9 +366,10 @@
     giSonSay = giU;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
     var topY = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && DT.year(x.d.top) === Y; }).length;
-    // bölüm satırı: renkli simge kutusu (nerede olduğunu gösterir), ad, açıklama, canlı özet
+    // bölüm düğmesi: bölüm renginde; simge kutusu, ad, açıklama, canlı özet, sağ altta büyük soluk simge
     var btn = function (h0, renk, ikon, ad, alt, canli) {
-      return '<button class="anabtn" style="--bc:' + renk + '" data-act="goto" data-h="' + h0 + '"><span class="ai">' + ikon + '</span><span class="grow"><span class="gt">' + h(basHarf(ad)) + '</span><span class="gs">' + h(alt) + '</span>' +
+      return '<button class="anabtn" style="--bc:' + renk + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+        '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' +
         (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
     // bugün şeridi: günün dört sayısı; dokununca ilgili sayfa
@@ -377,7 +378,7 @@
     var yarinG = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarinG.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
     var gi = DT.gunIci(state, D, pool, t, giSimdi());
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM Kök Hücre Birimi</div>' +
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM KÖK HÜCRE BİRİMİ</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
     else html += '<div class="bugun">' + sayi(bugun, 'bugün görev', 'data-act="calToday"') + sayi(yarin, 'yarın görev', 'data-act="goto" data-h="/plan/program"') +
@@ -401,8 +402,7 @@
     var sim = giSimdi(), gi = DT.gunIci(state, D, pool, t, sim), giL = giUyarilar(), giU = giL.filter(function (it) { return it.sev >= 1; }), giMap = {};
     gi.items.forEach(function (it) { if (!it.t.topGunu) giMap[it.t.i + '|' + it.t.slot] = it; });
     var izBek = izBekleyen();
-    var html = '<div class="page home">' +
-      '<div class="gacik">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div>';
+    var html = '<div class="page home">' + gBaslik(MIH.renk, I.users, MIH.ad, h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : ''));
     if (!state.donors.length) html += noDataCard();
     html += giUyariKart(giL, false);
     html += '<div class="tiles">' +
@@ -415,8 +415,8 @@
       '<div class="groups">' + MIH.gruplar.map(function (k) {
         var g = GROUPS[k], ik = GIKON[k] || I.right;
         var satir = function (attr, alt, rozet) {
-          return '<button class="gbtn" style="--bc:' + g.renk + '" ' + attr + '><span class="ai">' + ik + '</span><span class="grow"><span class="gt">' + h(basHarf(g.ad)) + '</span><span class="gs">' + h(alt) + '</span>' +
-            (rozet ? '<span class="gbadge">' + h(rozet) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
+          return '<button class="gbtn" style="--bc:' + g.renk + '" ' + attr + '><span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
+            (rozet ? '<span class="gbadge">' + h(rozet) + '</span>' : '') + '<span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(alt) + '</span></button>';
         };
         if (k === 'gunici') return satir('data-act="giSet" data-v="' + t + '"', gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok', giU.length ? giU.length + ' uyarı' : '');
         return satir('data-act="goto" data-h="/g/' + k + '"', g.alt, k === 'takip' && izBek ? izBek + ' son izlem işi' : '');
@@ -755,6 +755,45 @@
   /* ---------------- Grup menüleri (Excel'deki PLANLAMA / TAKİP / DONÖR KAYIT VE ARŞİV / DASHBOARD sayfaları) ---------------- */
   // bölüm simgeleri (ana sayfa, Mihmandarlık ve bilgisayar menüsüyle aynı)
   var GIKON = { planlama: I.cal, takip: I.track, arsiv: I.doc, gunici: I.clock, eslesme: I.link, harcama: I.tl, mesai: I.clock, dashboard: I.chart };
+  // sayfa simgeleri (bölüm menülerindeki renkli kartlar için)
+  function svgIkon(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
+  var IK = {
+    list: svgIkon('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="3"/>'),
+    clipb: svgIkon('<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/>'),
+    note: svgIkon('<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M3.5 7.5H6M3.5 12H6M3.5 16.5H6M10 8h5M10 12h5"/>'),
+    syringe: svgIkon('<path d="m17.5 2.5 4 4M19.5 4.5l-3 3"/><path d="M16.5 7.5 7 17H4v-3l9.5-9.5z"/><path d="M4 17l-2 2M10.5 7.5l2 2M8 10l2 2"/>'),
+    pulse: svgIkon('<path d="M2.5 12h4l2.5-6.5 4.5 13 2.5-6.5h5.5"/>'),
+    drop: svgIkon('<path d="M12 3.5c3.3 3.9 5.8 7.2 5.8 10.2a5.8 5.8 0 0 1-11.6 0c0-3 2.5-6.3 5.8-10.2z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.2 2.6"/>'),
+    truck: svgIkon('<path d="M2.5 6.5h11V16h-11z"/><path d="M13.5 9.5h4l3 3.5v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+    check: svgIkon('<circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8 5.2-5.6"/>'),
+    shield: svgIkon('<path d="M12 3 4.5 6v5.6c0 4.5 3.1 8 7.5 9.4 4.4-1.4 7.5-4.9 7.5-9.4V6z"/><path d="m9 12 2.2 2.2 4-4.2"/>'),
+    history: svgIkon('<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 3.5V8h4.5"/><path d="M12 7.5V12l3.2 2"/>'),
+    book: svgIkon('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14.5H6.5A1.5 1.5 0 0 0 5 19z"/><path d="M5 19a1.5 1.5 0 0 0 1.5 1.5H19"/><path d="M9 7.5h6"/>'),
+    box: svgIkon('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M10 13h4"/>'),
+    idcard: svgIkon('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.5-1.5 1.6-2.3 3-2.3s2.5.8 3 2.3M14 10h4.5M14 13.5h3"/>'),
+    ban: svgIkon('<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'),
+    pin: svgIkon('<path d="M12 21s-6.5-5.5-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.5 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>'),
+    food: svgIkon('<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17.5 21V3c-2 1.4-3.2 4-3.2 7.4V13h3.2"/>'),
+    flask: svgIkon('<path d="M9 3h6M10 3v6.2L4.8 18.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9.2V3"/><path d="M7.4 15h9.2"/>')
+  };
+  var SAYFA_IKON = {
+    '/plan/takvim': I.cal, '/plan/program': IK.clipb, '/plan/haftalik': IK.list, '/plan/hplan': IK.note, '/plan/ajanda': I.clock, '/plan/uyarilar': I.warn,
+    '/takip/surec': I.track, '/takip/saglik': IK.pulse, '/takip/asi': IK.syringe, '/takip/toplama': IK.drop, '/takip/tasima': IK.truck, '/takip/ekkons': I.users,
+    '/takip/sonizlem': IK.check, '/takip/idm': IK.flask,
+    '/donorler': I.users, '/kartlar': IK.idcard, '/arsiv/rapor': I.doc, '/arsiv/kapanis': IK.box, '/arsiv/gorev': IK.list, '/arsiv/tasima': IK.truck,
+    '/arsiv/kilavuz': IK.book, '/arsiv/denetim': IK.shield, '/arsiv/degisiklik': IK.history, '/arsiv/oztest': IK.check, '/ayarlar/listeler': IK.list,
+    '/dashboard': I.chart, '/dash/durma': IK.ban, '/dash/isyuku': I.users, '/dash/tasima': IK.truck, '/dash/asidis': IK.pin, '/dash/sonizlem': IK.check,
+    '/dash/dli': I.tl, '/dash/raporlar': I.doc, '/gunici': I.clock, '/gunici/istatistik': I.chart,
+    '/harcama': I.chart, '/harcama/kayitlar': IK.list, '/harcama/donorler': I.users, '/harcama/yemek': IK.food,
+    '/mesai': I.chart, '/mesai/gun': I.clock, '/mesai/hafta': I.cal, '/mesai/aylik': I.chart, '/mesai/donem': I.doc, '/mesai/gorev': IK.pin, '/mesai/ayar': I.gear,
+    '/es/kayitlar': IK.list, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
+    '/es/tur': I.users, '/es/bekleyenler': I.clock, '/es/numune': IK.flask, '/es/vazgecme': IK.ban, '/es/devirvaz': IK.ban, '/es/personel': I.users
+  };
+  // bölüm başlığı: bölüm renginde şerit, solda simge kutusu, sağ altta büyük soluk simge
+  function gBaslik(renk, ikon, ad, altHtml) {
+    return '<div class="ghead" style="--bc:' + renk + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + altHtml + '</span></span></div>';
+  }
   // menüde sayfanın yanındaki canlı sayı (yalnız hesabı hazır olanlar)
   function gSayi(yol) {
     if (yol === '/donorler') return D.length ? D.length + ' kayıt' : '';
@@ -764,17 +803,20 @@
     if (yol === '/takip/surec') { var a = D.filter(function (x) { return !x.stopped && x.durum !== 'Toplama yapıldı' && (S(x.d.hk) || S(x.d.ad)); }).length; return a ? a + ' süreçte' : ''; }
     return '';
   }
-  // bölümün sayfaları: tek liste içinde satırlar (ad, açıklama, varsa canlı sayı)
+  // bölümün sayfaları: bölüm renginde kartlar (simge, ad, açıklama; varsa canlı sayı sağ üstte, iş bekliyorsa beyaz)
+  var G_DIKKAT = { '/plan/uyarilar': 1, '/takip/sonizlem': 1 };
   function gKartlar(pages, renk) {
-    return '<div class="gcards" style="--bc:' + renk + '">' + pages.map(function (pg) {
-      var n = pg[3] ? '' : gSayi(pg[0]);
-      return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
-        '<span class="grow"><span class="ct">' + h(pg[1]) + '</span><span class="cs">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></span>' + (n ? '<span class="cn">' + h(n) + '</span>' : '') + '<span class="ar">' + I.right + '</span></button>';
+    return '<div class="gcards">' + pages.map(function (pg) {
+      var n = pg[3] ? '' : gSayi(pg[0]), ik = SAYFA_IKON[pg[0]] || I.doc;
+      return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" style="--bc:' + renk + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
+        '<span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
+        (n ? '<span class="cn' + (G_DIKKAT[pg[0]] ? ' uy' : '') + '">' + h(n) + '</span>' : '') +
+        '<span class="ct">' + h(pg[1]) + '</span><span class="cs">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></button>';
     }).join('') + '</div>';
   }
   function scrGroup(k) {
     var g = GROUPS[k];
-    var html = '<div class="page"><div class="gacik">' + h(g.alt) + '</div>' +
+    var html = '<div class="page">' + gBaslik(g.renk, GIKON[k] || I.doc, g.ad, h(g.alt)) +
       (g.pages.length ? '' : '<div class="card pad"><b>Bu bölüm hazırlanıyor.</b><div class="small muted" style="margin-top:6px">Eşleşme tablosunun sayfaları buraya eklenecek.</div></div>') +
       gKartlar(g.pages, g.renk) + '</div>';
     return { title: basHarf(g.ad), html: html };
@@ -3416,7 +3458,7 @@
   /* ---- Eşleşme ana sayfası (Excel'deki ANA SAYFA) ---- */
   function scrEsHome() {
     var g = GROUPS.eslesme;
-    var html = '<div class="page"><div class="gacik">Kök hücre bağışçı eşleşmeleri, devirler ve süreç istatistikleri</div>';
+    var html = '<div class="page">' + gBaslik(g.renk, I.link, g.ad, 'Kök hücre bağışçı eşleşmeleri, devirler ve süreç istatistikleri');
     if (!esData) return { title: 'Eşleşme', html: html + emptyBox('Eşleşme kayıtları yükleniyor…') + '</div>' };
     var cards = gKartlar;
     if (!esData.kayitlar.length) html += esBos();
@@ -3830,7 +3872,7 @@
   /* ---- Özet ---- */
   function scrMsOzet() {
     var g = GROUPS.mesai, c = msCtx(), m = c.m;
-    var html = '<div class="gacik">Fazla mesai, haftalık ve aylık takip, yemek hakkı, izin ve görevlendirme</div>';
+    var html = gBaslik(g.renk, I.clock, g.ad, 'Fazla mesai, haftalık ve aylık takip, yemek hakkı, izin ve görevlendirme');
     if (!m.personel.length) html += '<div class="card pad"><b>Takip edilen personel yok.</b><div class="small muted" style="margin:6px 0 10px">Mesai Ayarları’ndan mesaisi tutulacak personeli seçin.</div><button class="btn pri block" data-act="goto" data-h="/mesai/ayar">Mesai Ayarları</button></div>';
     else if (!msVar()) html += msBosVeri();
     else {

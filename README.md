@@ -101,7 +101,7 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında bugünün dört sayısı: bugünkü görev, yarınki görev,
 uyarı ve son izlem işi; her biri kendi sayfasını açar. Sonra beş bölüm: Mihmandarlık (Planlama, Takip, Donör Kayıt ve Arşiv, Gün İçi Takip;
 günün görevleri, uyarılar, yeni donör), Eşleşme (eşleşme tablosu), Mali İşler (donör harcaması, yemek kartı), Personel Mesai (fazla mesai
-takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm satırında bölüm rengi, simge, kısa açıklama ve canlı bilgi
+takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm kendi renginde bir düğme: simge, kısa açıklama ve canlı bilgi
 (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
 ## Gün İçi Takip (MİHMANDARLIK)
@@ -482,8 +482,12 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   gereği yeniden adlandırıldı (`fonts/DTArayuz-VF.woff`, lisans `fonts/OFL.txt`). Uygulamanın içinde, internetsiz çalışır. Rakamlar eşit
   genişlikte (tablolarda sütunlar hizalı); I / l / 1 ve O / 0 ayrışır.
 - **Renk ve ölçüler** `css/app.css` başındaki değişkenlerde (`--ink`, `--ink-2`, `--line`, `--radius`, `--golge-1/2`). Bölüm renkleri aynı.
-- **Yazım:** başlık, tablo ve form etiketleri büyük harf değil, cümle düzeninde. Excel ve WhatsApp’a giden adlar (ÜRÜN TAŞIMA vb.) değişmedi.
-- **Menüler:** bölüm sayfaları telefonda satır listesi, bilgisayarda kart ızgarası; her satırda simge, açıklama ve varsa sayı (ör. 12 uyarı).
+- **Yazım:** bölüm adları renkli düğmelerde büyük harf (MİHMANDARLIK, TAKİP…); başlık, tablo ve form etiketleri cümle düzeninde. Excel ve
+  WhatsApp’a giden adlar (ÜRÜN TAŞIMA vb.) değişmedi.
+- **Renkli düğmeler (1.0.64):** ana sayfa, Mihmandarlık grupları ve bölüm sayfaları kendi renginde kartlar (telefonda iki sütun, bilgisayarda
+  ızgara): renge sol üstten hafif ışık, sağ alta gölge, sağ altta sayfanın büyük soluk simgesi, cam görünümlü simge kutusu, canlı sayı sağ
+  üstte (iş bekliyorsa beyaz zeminli: uyarı, son izlem). Bölüm sayfalarının başında bölüm renginde başlık şeridi (`gBaslik`). Sayfa
+  simgeleri `SAYFA_IKON`’da.
 - **Grafikler** (`barChart`, `rpLineSvg`): kartın gerçek genişliğinde çizilir (`grafikOlcekle`, pencere boyu değişince de), böylece yazılar
   telefonda da bilgisayarda da aynı boyda. Eksen yuvarlak adımlarla (0 · 50 · 100), sütun en çok 24 px ve ucu yuvarlak, yan yana sütunlar
   arasında 2 px boşluk, tek seride açıklama yok. Renkler renk körlüğü denetiminden geçmiş sırayla: mavi #2F6FB0, turuncu #C2410C,

@@ -180,28 +180,28 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
     background: #EAE9E5; border: 1px solid #DEDCD5; }
   .evbas img { position: absolute; right: 30px; top: 50%; width: 290px; margin: 0; transform: translateY(-50%);
     -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
-  .evad { font-size: 30px; letter-spacing: -.3px; color: #13233A; }
+  .evad { font-size: 28px; letter-spacing: .025em; color: #13233A; }
   .evtr { font-size: 15.5px; margin-top: 6px; }
   .bugun { margin: 0 0 22px; border-color: var(--cizgi); box-shadow: var(--golge); }
   .bgs { padding: 16px 10px 15px; flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; }
   .bgs b { font-size: 30px; }
   .bgs span { font-size: 14px; text-align: left; }
   .bgs:hover { background: #F6F8FA; }
-  /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard */
-  .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
-  .anabtn { grid-column: span 2; align-items: flex-start; gap: 16px; min-height: 128px; padding: 20px 22px; background: #fff; border: 1px solid var(--cizgi); border-radius: 14px; box-shadow: var(--golge);
-    transition: border-color .15s, box-shadow .15s; }
-  .anabtn + .anabtn { border-top: 1px solid var(--cizgi); }
+  /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard (bölüm renginde kartlar) */
+  .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+  .anabtn { grid-column: span 2; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 178px; padding: 20px 22px 22px; border-radius: 18px; }
   .anabtn[data-h="/g/eslesme"] { order: -2; grid-column: span 3; }
   .anabtn[data-h="/mihmandarlik"] { order: -1; grid-column: span 3; }
-  .anabtn:hover { border-color: #C5CFDA; box-shadow: var(--golge-2); background: #fff; }
-  .anabtn .ai { width: 48px; height: 48px; border-radius: 13px; }
-  .anabtn .ai svg { width: 26px; height: 26px; }
-  .anabtn .gt { font-size: 19px; }
-  .anabtn .gs { font-size: 14px; margin-top: 2px; }
-  .anabtn .gc { font-size: 13.5px; margin-top: 10px; }
-  .anabtn .ar { position: absolute; right: 18px; top: 20px; transition: transform .16s; }
-  .anabtn:hover .ar { transform: translateX(3px); color: var(--ink-2); }
+  .anabtn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 4px rgba(16,24,40,.12), 0 20px 36px -18px var(--bc); }
+  .anabtn .wm { right: -20px; bottom: -36px; width: 158px; height: 158px; }
+  .anabtn .ai { width: 52px; height: 52px; border-radius: 15px; }
+  .anabtn .ai svg { width: 27px; height: 27px; }
+  .anabtn .grow { width: 100%; }
+  .anabtn .gt { font-size: 20px; }
+  .anabtn .gs { font-size: 14px; margin-top: 4px; }
+  .anabtn .gc { font-size: 13px; margin-top: 12px; padding: 4px 11px 4px 9px; }
+  .anabtn .ar { position: absolute; right: 18px; top: 22px; transition: transform .16s; }
+  .anabtn:hover .ar { transform: translateX(3px); color: #fff; }
 
   /* ---------- bölüm sayfaları (Mihmandarlık, grup menüleri) ---------- */
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -215,15 +215,26 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .dt-eylem > .actions, .dt-eylem > .btns { display: contents; }
   .dt-eylem .btn { flex: 1 1 200px; margin: 0; }
   .gacik { font-size: 15px; margin: 0 2px 16px; }
-  .groups, .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 16px 0 8px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
-  .groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .gbtn, .gcard { background: #fff; border: 1px solid var(--cizgi); border-radius: 12px; box-shadow: var(--golge); padding: 16px 16px 16px 18px; min-height: 88px; align-items: flex-start; transition: border-color .15s, box-shadow .15s; }
-  .gbtn + .gbtn, .gcard + .gcard { border-top: 1px solid var(--cizgi); }
-  .gbtn:hover, .gcard:hover { border-color: #C5CFDA; box-shadow: var(--golge-2); background: #fff; }
-  .gcard::before { top: 16px; bottom: 16px; }
-  .gbtn .gt, .gcard .ct { font-size: 16.5px; }
-  .gbtn .gs, .gcard .cs { font-size: 13.5px; }
-  .gcard .cn { align-self: flex-start; margin-top: 2px; }
+  .ghead { min-height: 108px; padding: 22px 26px; gap: 18px; margin-bottom: 18px; border-radius: 18px; }
+  .ghead .wm { width: 170px; height: 170px; right: -16px; bottom: -48px; }
+  .ghead .ai { width: 54px; height: 54px; border-radius: 16px; }
+  .ghead .ai svg { width: 28px; height: 28px; }
+  .ghead .gt { font-size: 24px; }
+  .ghead .gs { font-size: 14.5px; }
+  .groups, .gcards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .groups { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 16px 0 6px; }
+  .gbtn { min-height: 140px; padding: 18px 20px 20px; border-radius: 16px; }
+  .gbtn .wm { width: 118px; height: 118px; right: -18px; bottom: -28px; }
+  .gbtn .ai { width: 44px; height: 44px; margin-bottom: 12px; }
+  .gbtn .gt { font-size: 16.5px; }
+  .gbtn .gs { font-size: 13px; }
+  .gcard { min-height: 128px; padding: 16px 18px 18px; border-radius: 15px; }
+  .gcard .wm { width: 96px; height: 96px; right: -16px; bottom: -22px; }
+  .gcard .ai { width: 38px; height: 38px; margin-bottom: 10px; }
+  .gcard .ct { font-size: 16px; }
+  .gcard .cs { font-size: 13px; }
+  .gbtn .gbadge, .gcard .cn { top: 16px; right: 16px; }
+  .gbtn:hover, .gcard:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 4px rgba(16,24,40,.12), 0 16px 30px -16px var(--bc); }
   .groups + .hint { display: none; }
   .dt-iki, .dt-donor { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   .dt-sutun > .sec-title:first-child { margin-top: 18px; }

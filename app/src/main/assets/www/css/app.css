@@ -749,37 +749,76 @@ details.kartsr[open] > summary { background: var(--pri-soft); }
 .kartdl { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }
 
 /* ================= Ana sayfa ve bölüm menüleri =================
- * Renk yalnız “nerede olduğunuzu” gösterir (simge kutusu, canlı özet); yüzeyler beyaz. Ana sayfanın tek güçlü öğesi: Kızılay başlığı ve
- * günün dört sayısı. Bölümler tek bir liste içinde satırlar. */
+ * Bölüm rengiyle dolu düğmeler: bölümün kimliği. Rengin üstüne hafif ışık (sol üst) ve gölge (sağ alt), üst kenarda ince parlaklık,
+ * sağ altta bölümün / sayfanın büyük soluk simgesi, cam görünümlü simge kutusu, canlı bilgi için yarı saydam etiket.
+ * İş bekleyen sayılar (uyarı, son izlem) beyaz zeminli etiketle öne çıkar. Yazılar hep beyaz. */
 .evbas { text-align: center; margin: -4px 0 14px; }
 .evbas img { display: block; width: min(76%, 340px); height: auto; margin: 0 auto -4px;
   -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 46%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 62% 62% at 50% 46%, #000 72%, transparent 100%); }
-.evad { font-size: 23px; font-weight: 700; color: #1F3A5F; letter-spacing: -.1px; line-height: 1.2; }
+.evad { font-size: 22px; font-weight: 800; color: #1F3A5F; letter-spacing: .03em; line-height: 1.2; }
 .evtr { color: var(--ink-2); font-size: 14.5px; margin-top: 3px; }
-.bugun { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; overflow: hidden; }
+.bugun { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin: 0 0 12px; overflow: hidden;
+  box-shadow: var(--golge-1); }
 .bgs { border: 0; background: transparent; padding: 12px 4px 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: var(--ink); min-width: 0; }
 .bgs + .bgs { border-left: 1px solid var(--line); }
-.bgs b { font-size: 26px; font-weight: 650; line-height: 1.05; }
+.bgs b { font-size: 26px; font-weight: 700; line-height: 1.05; color: #1F3A5F; }
 .bgs span { font-size: 12.5px; color: var(--ink-2); line-height: 1.2; text-align: center; }
 .bgs.uy b { color: var(--orange); }
 .bgs:active { background: var(--grey-bg); }
-.anabtns, .groups, .gcards { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0 0 12px; }
-.anabtn, .gbtn, .gcard { border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; min-height: 64px; position: relative; }
-.anabtn + .anabtn, .gbtn + .gbtn, .gcard + .gcard { border-top: 1px solid var(--line); }
-.anabtn:active, .gbtn:active, .gcard:active { background: var(--grey-bg); }
-.anabtn .ai, .gbtn .ai { flex: none; width: 42px; height: 42px; border-radius: 11px; background: var(--bc); color: #fff; display: grid; place-items: center; }
-.anabtn .ai svg, .gbtn .ai svg { width: 23px; height: 23px; }
-.anabtn .grow, .gbtn .grow, .gcard .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.anabtn .gt, .gbtn .gt { font-size: 16.5px; font-weight: 650; line-height: 1.25; }
-.anabtn .gs, .gbtn .gs { font-size: 13.5px; color: var(--ink-2); line-height: 1.3; }
-.anabtn .gc { font-size: 13px; font-weight: 600; color: var(--bc); margin-top: 3px; line-height: 1.3; }
-.gbtn .gbadge { align-self: flex-start; margin-top: 4px; background: var(--orange-bg); color: var(--orange); border-radius: 6px; padding: 1px 7px; font-size: 12.5px; font-weight: 650; }
-.anabtn .ar, .gbtn .ar, .gcard .ar { flex: none; color: var(--ink-3); display: grid; place-items: center; }
-.anabtn .ar svg, .gbtn .ar svg, .gcard .ar svg { width: 18px; height: 18px; }
+
+.anabtn, .gbtn, .gcard, .ghead { position: relative; overflow: hidden; isolation: isolate; border: 0; color: #fff; text-align: left; font: inherit;
+  background: linear-gradient(155deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,0) 60%, rgba(0,0,0,.17) 100%), var(--bc, #1F3A5F);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(16,24,40,.12), 0 10px 22px -14px var(--bc, #1F3A5F);
+  -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s, box-shadow .16s; }
+.anabtn:active, .gbtn:active, .gcard:active { transform: scale(.985); filter: brightness(.94); }
+.anabtn .wm, .gbtn .wm, .gcard .wm, .ghead .wm { position: absolute; z-index: -1; color: #fff; opacity: .13; pointer-events: none; transform: rotate(-12deg); }
+.anabtn .wm svg, .gbtn .wm svg, .gcard .wm svg, .ghead .wm svg { display: block; width: 100%; height: 100%; stroke-width: 1.5; }
+.anabtn .ai, .gbtn .ai, .gcard .ai, .ghead .ai { flex: none; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }
+.anabtn .grow, .ghead .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* ana sayfa: bölümler alt alta, geniş */
+.anabtns { display: grid; gap: 10px; margin: 0 0 12px; }
+.anabtn { display: flex; align-items: center; gap: 14px; min-height: 100px; padding: 15px 14px 15px 15px; border-radius: 18px; }
+.anabtn .wm { right: -18px; bottom: -28px; width: 122px; height: 122px; }
+.anabtn .ai { width: 46px; height: 46px; border-radius: 14px; }
+.anabtn .ai svg { width: 24px; height: 24px; }
+.anabtn .gt { font-size: 17.5px; font-weight: 800; letter-spacing: .03em; line-height: 1.2; }
+.anabtn .gs { margin-top: 3px; font-size: 13.5px; line-height: 1.32; color: rgba(255,255,255,.88); }
+.anabtn .gc { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 3px 10px 3px 8px; border-radius: 11px; background: rgba(255,255,255,.18);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); font-size: 12.5px; font-weight: 650; line-height: 1.35; }
+.anabtn .gc::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.24); }
+.anabtn .ar { flex: none; display: grid; place-items: center; color: rgba(255,255,255,.8); }
+.anabtn .ar svg { width: 20px; height: 20px; }
+
+/* bölüm başlığı (Mihmandarlık ve bölüm sayfaları) */
+.ghead { display: flex; align-items: center; gap: 14px; min-height: 86px; padding: 16px 16px 17px; border-radius: 18px; margin: 0 0 12px; }
+.ghead .wm { right: -14px; bottom: -34px; width: 132px; height: 132px; opacity: .14; }
+.ghead .ai { width: 46px; height: 46px; border-radius: 14px; }
+.ghead .ai svg { width: 24px; height: 24px; }
+.ghead .gt { font-size: 21px; font-weight: 800; letter-spacing: .035em; line-height: 1.15; }
+.ghead .gs { margin-top: 4px; font-size: 13.5px; line-height: 1.35; color: rgba(255,255,255,.9); }
+.ghead .gs b { color: #fff; }
+.page.home > .ghead:first-child { margin-top: 8px; }
 .gacik { color: var(--ink-2); font-size: 14.5px; margin: 2px 4px 12px; }
-.gcard { min-height: 58px; }
-.gcard::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--bc); }
-.gcard .ct { font-size: 16px; font-weight: 650; line-height: 1.25; }
-.gcard .cs { font-size: 13.5px; color: var(--ink-2); line-height: 1.3; }
-.gcard .cn { flex: none; font-size: 13px; font-weight: 600; color: var(--bc); white-space: nowrap; }
+
+/* Mihmandarlık grupları ve bölüm sayfaları: iki sütun kart */
+.groups, .gcards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 8px; }
+.gcards { margin-top: 0; }
+.gbtn, .gcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gbtn { min-height: 122px; padding: 13px 14px 15px; border-radius: 17px; }
+.gbtn .wm { right: -16px; bottom: -22px; width: 96px; height: 96px; }
+.gbtn .ai { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 9px; }
+.gbtn .ai svg { width: 22px; height: 22px; }
+.gbtn .gt { font-size: 15.5px; font-weight: 800; letter-spacing: .03em; line-height: 1.2; }
+.gbtn .gs { margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: rgba(255,255,255,.88); }
+.gbtn .gbadge, .gcard .cn.uy { position: absolute; top: 12px; right: 12px; background: #fff; color: #B3261E; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 750;
+  line-height: 1.4; box-shadow: 0 2px 6px rgba(0,0,0,.16); }
+.gcard { min-height: 112px; padding: 12px 13px 14px; border-radius: 15px; }
+.gcard .wm { right: -14px; bottom: -18px; width: 78px; height: 78px; opacity: .11; }
+.gcard .ai { width: 34px; height: 34px; border-radius: 11px; margin-bottom: 8px; }
+.gcard .ai svg { width: 19px; height: 19px; }
+.gcard .ct { font-size: 15px; font-weight: 750; line-height: 1.22; }
+.gcard .cs { margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: rgba(255,255,255,.86); }
+.gcard .cn { position: absolute; top: 12px; right: 12px; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+  font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 .gcard.soon { opacity: .5; }
