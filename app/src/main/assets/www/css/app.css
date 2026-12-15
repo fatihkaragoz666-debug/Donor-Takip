@@ -1,8 +1,11 @@
+/* Yazı tipi: Source Sans 3’ten türetilmiş alt küme (fonts/OFL.txt). Rakamları eşit genişlikte: tarih, tutar ve kodlar alt alta hizalanır. */
+@font-face { font-family: "DT Arayuz"; src: url(../fonts/DTArayuz-VF.woff) format("woff"); font-weight: 200 900; font-style: normal; font-display: swap; }
 :root {
   --sat: 0px; --sab: 0px;
+  --font: "DT Arayuz", system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
   --pri: #0f4c5c; --pri-2: #13677c; --pri-soft: #e3f0f3;
-  --bg: #f3f5f7; --card: #ffffff; --line: #e3e7eb; --line-2: #d3d9df;
-  --ink: #17212b; --ink-2: #4a5764; --ink-3: #7b8794;
+  --bg: #f3f5f7; --card: #ffffff; --line: #e2e6ea; --line-2: #cfd6dd;
+  --ink: #16202b; --ink-2: #47535f; --ink-3: #66727f;
   --sk: #2563eb; --sk-bg: #e8effe;
   --asi: #d97706; --asi-bg: #fdf1e1;
   --top: #15803d; --top-bg: #e4f5e9;
@@ -12,13 +15,14 @@
   --red: #c62828; --red-bg: #fdecea;
   --orange: #c2560a; --orange-bg: #fff1e3;
   --grey-bg: #eef1f4;
-  --radius: 14px;
-  --g: #1F3A5F; --g-soft: #E4E9F0; --paper: #ECEBE8;
+  --radius: 12px; --r-sm: 8px; --r-lg: 16px;
+  --golge-1: 0 1px 2px rgba(16, 24, 40, .05); --golge-2: 0 12px 32px rgba(16, 24, 40, .16);
+  --g: #1F3A5F; --g-soft: #E4E9F0; --paper: #EBEAE6;
   color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); }
-body { font: 15px/1.4 system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif; overflow: hidden; }
+body { font: 15px/1.42 var(--font); font-size-adjust: .515; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--pri-2); text-decoration: none; }
 #app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
@@ -52,7 +56,7 @@ a { color: var(--pri-2); text-decoration: none; }
 .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); margin: 0 0 10px; }
 .card.pad { padding: 14px; }
 .card h2, .sec-title { font-size: 15px; font-weight: 650; margin: 0 0 10px; }
-.sec-title { margin: 18px 4px 8px; color: var(--ink-2); font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+.sec-title { margin: 20px 4px 8px; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: 0; }
 .sec-title:first-child { margin-top: 4px; }
 .muted { color: var(--ink-3); }
 .small { font-size: 13px; }
@@ -134,7 +138,7 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .search svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; color: var(--ink-3); }
 .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .toolbar select.inp { width: auto; flex: 1; min-width: 0; }
-.formsec { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--pri); font-weight: 700; margin: 18px 2px 10px; }
+.formsec { font-size: 15px; color: var(--g); font-weight: 650; margin: 20px 2px 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .formsec:first-child { margin-top: 2px; }
 .radios { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .radios label { border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 11px; font-size: 13.5px; background: #fff; }
@@ -215,7 +219,7 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .days4 span.done { background: var(--top-bg); color: var(--top); }
 .days4 span.now { background: var(--asi); color: #fff; }
 .summary { font-size: 13px; color: var(--ink-2); margin: 2px 4px 10px; }
-.grpttl { font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .4px; padding: 10px 14px 6px; background: #fafbfc; border-bottom: 1px solid var(--line); }
+.grpttl { font-size: 13.5px; font-weight: 650; color: var(--ink-2); padding: 10px 14px 6px; background: #fafbfc; border-bottom: 1px solid var(--line); }
 
 /* ---------- Detay ---------- */
 .dhead { padding: 16px; }
@@ -240,12 +244,22 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .kpi .l { font-size: 11.5px; color: var(--ink-2); line-height: 1.25; margin-top: 2px; }
 table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.t th, table.t td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-table.t th { font-size: 11.5px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+table.t th { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
 table.t th:first-child, table.t td:first-child { text-align: left; white-space: normal; }
 table.t tr:last-child td { border-bottom: 0; }
 table.t tr.tot td { font-weight: 700; background: #fafbfc; }
 .tscroll { overflow-x: auto; margin: 0 -14px; padding: 0 14px; }
-.chart { width: 100%; height: auto; display: block; }
+.chart { width: 100%; height: auto; display: block; margin-top: 4px; -webkit-tap-highlight-color: transparent; }
+.chart .hc { fill: transparent; }
+.chart .hc:hover, .chart .hc.on { fill: rgba(22, 32, 43, .05); }
+/* grafik ipucu: sütunun değerleri; renk kutusu kimliği taşır, yazılar metin renginde */
+.gipucu { position: fixed; z-index: 35; pointer-events: none; min-width: 130px; max-width: 260px; padding: 8px 11px 9px; background: #fff; color: var(--ink);
+  border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--golge-2); font-size: 13.5px; line-height: 1.45; }
+.gipucu b { display: block; margin-bottom: 2px; font-weight: 650; }
+.gipucu .gs { display: flex; align-items: center; gap: 7px; color: var(--ink-2); }
+.gipucu .gs i { flex: none; width: 9px; height: 9px; border-radius: 2.5px; }
+.gipucu .gs span { margin-left: auto; padding-left: 14px; color: var(--ink); font-weight: 600; }
+.gipucu .gs.gt { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--line); color: var(--ink); }
 .note { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
 
 /* ---------- Alt sayfa (sheet) ---------- */
@@ -289,26 +303,8 @@ table.t tr.tot td { font-weight: 700; background: #fafbfc; }
 }
 
 /* ---------- Excel görünümü: Ana Sayfa, grup menüleri ---------- */
-.banner { background: var(--paper); }
-.banner img { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; }
 .page.home { padding-top: 4px; }
-.hometitle { margin: 0 2px 12px; }
-.hometitle .ht { font-size: 24px; font-weight: 750; color: #1F3A5F; }
-.hometitle .hs { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
 .tile .s { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.25; }
-.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 8px; }
-.gbtn { border: 0; border-radius: 16px; color: #fff; min-height: 92px; padding: 14px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
-.gbtn .gt { font-weight: 800; font-size: 16px; letter-spacing: .4px; line-height: 1.2; }
-.gbtn .gs { font-size: 12.5px; opacity: .85; line-height: 1.25; }
-.gbtn:active, .gcard:active { filter: brightness(.92); }
-.ghead { color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
-.ghead .gt { font-size: 20px; font-weight: 800; letter-spacing: .5px; }
-.ghead .gs { font-size: 13px; opacity: .85; margin-top: 3px; }
-.gcards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gcard { border: 0; border-radius: 14px; color: #fff; min-height: 84px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
-.gcard .ct { font-weight: 750; font-size: 15.5px; line-height: 1.2; }
-.gcard .cs { font-size: 12.5px; line-height: 1.3; }
-.gcard.soon { opacity: .45; }
 .dayhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 2px 6px; font-weight: 700; font-size: 13.5px; color: var(--g); }
 .dayhead span:first-child { flex: 1; min-width: 60%; }
 .dayhead.today span:first-child { text-decoration: underline; text-underline-offset: 3px; }
@@ -365,7 +361,7 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .hrcard .hrkat span, .hrcard .hrbilgi span { font-size: 11.5px; color: var(--ink-3); }
 .hrcard .hrkat b, .hrcard .hrbilgi b { font-size: 14px; overflow-wrap: anywhere; }
 .hrcard .hrkat .sifir b { color: var(--ink-3); font-weight: 500; }
-.hrcard .hrbas { font-size: 12px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .03em; margin: 4px 2px 2px; }
+.hrcard .hrbas { font-size: 13.5px; font-weight: 650; color: var(--ink-2); margin: 4px 2px 2px; }
 
 /* ---- Raporlar ---- */
 .rpbtn { margin: 0 0 12px; justify-content: center; font-weight: 650; }
@@ -430,18 +426,6 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .ykasama .b i { display: block; height: 100%; border-radius: 4px; }
 
 /* ---- Ana sayfa: dört bölüm ---- */
-.banner.k img { width: 100%; max-width: 760px; height: auto; }
-.hometitle.k { text-align: center; margin: 2px 2px 6px; }
-.hometitle.k .ht { font-size: 22px; letter-spacing: .6px; }
-.anabtns { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 10px; }
-.anabtn { border: 0; border-radius: 18px; color: #fff; padding: 13px 14px; text-align: left; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.16); font: inherit; }
-.anabtn:active { filter: brightness(.92); }
-.anabtn .ai { flex: none; width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; }
-.anabtn .ai svg { width: 24px; height: 24px; }
-.anabtn .ar svg { width: 20px; height: 20px; opacity: .8; }
-.anabtn .gt { display: block; font-weight: 800; font-size: 17px; letter-spacing: .5px; }
-.anabtn .gs { display: block; font-size: 12.5px; opacity: .88; margin-top: 2px; line-height: 1.3; }
-.anabtn .gc { display: inline-block; font-size: 12px; font-weight: 650; margin-top: 6px; background: rgba(255,255,255,.18); border-radius: 9px; padding: 2px 8px; }
 
 /* ---- Eşleşme ---- */
 .tsticky th:first-child, .tsticky td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); min-width: 118px; max-width: 170px; }
@@ -477,7 +461,7 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .gbilgi { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
 .gbilgi th { text-align: left; font-weight: 600; color: var(--ink-2); white-space: nowrap; padding: 6px 10px 6px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
 .gbilgi td { padding: 6px 0; word-break: break-word; border-bottom: 1px solid var(--line); }
-.glbas { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); margin: 14px 2px 6px; }
+.glbas { font-size: 13.5px; font-weight: 650; color: var(--ink-2); margin: 14px 2px 6px; }
 .glog { font-size: 12.5px; line-height: 1.55; background: var(--grey-bg); border-radius: 10px; padding: 8px 10px; }
 .glog span { display: inline-block; min-width: 58px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .glog .ok { color: var(--top); font-weight: 600; margin-top: 4px; }
@@ -571,8 +555,6 @@ table.msaylik th.msayth.cur { color: #B4570B; }
 .pa .t2.msuyari { color: var(--orange); }
 
 /* ---------- Gün İçi Takip ---------- */
-.gbtn { position: relative; }
-.gbtn .gbadge { align-self: flex-start; margin-top: 3px; background: #fff; color: #B3261E; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
 .sec-title .cnt { float: right; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink-3); }
 .girow { padding: 11px 12px 12px; border-bottom: 1px solid var(--line); }
 .girow:last-child { border-bottom: 0; }
@@ -765,3 +747,39 @@ details.kartsr[open] > summary { background: var(--pri-soft); }
 .kartic { padding: 10px 14px 14px; }
 .kartiz { margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .kartdl { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }
+
+/* ================= Ana sayfa ve bölüm menüleri =================
+ * Renk yalnız “nerede olduğunuzu” gösterir (simge kutusu, canlı özet); yüzeyler beyaz. Ana sayfanın tek güçlü öğesi: Kızılay başlığı ve
+ * günün dört sayısı. Bölümler tek bir liste içinde satırlar. */
+.evbas { text-align: center; margin: -4px 0 14px; }
+.evbas img { display: block; width: min(76%, 340px); height: auto; margin: 0 auto -4px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 46%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 62% 62% at 50% 46%, #000 72%, transparent 100%); }
+.evad { font-size: 23px; font-weight: 700; color: #1F3A5F; letter-spacing: -.1px; line-height: 1.2; }
+.evtr { color: var(--ink-2); font-size: 14.5px; margin-top: 3px; }
+.bugun { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; overflow: hidden; }
+.bgs { border: 0; background: transparent; padding: 12px 4px 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: var(--ink); min-width: 0; }
+.bgs + .bgs { border-left: 1px solid var(--line); }
+.bgs b { font-size: 26px; font-weight: 650; line-height: 1.05; }
+.bgs span { font-size: 12.5px; color: var(--ink-2); line-height: 1.2; text-align: center; }
+.bgs.uy b { color: var(--orange); }
+.bgs:active { background: var(--grey-bg); }
+.anabtns, .groups, .gcards { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0 0 12px; }
+.anabtn, .gbtn, .gcard { border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; min-height: 64px; position: relative; }
+.anabtn + .anabtn, .gbtn + .gbtn, .gcard + .gcard { border-top: 1px solid var(--line); }
+.anabtn:active, .gbtn:active, .gcard:active { background: var(--grey-bg); }
+.anabtn .ai, .gbtn .ai { flex: none; width: 42px; height: 42px; border-radius: 11px; background: var(--bc); color: #fff; display: grid; place-items: center; }
+.anabtn .ai svg, .gbtn .ai svg { width: 23px; height: 23px; }
+.anabtn .grow, .gbtn .grow, .gcard .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.anabtn .gt, .gbtn .gt { font-size: 16.5px; font-weight: 650; line-height: 1.25; }
+.anabtn .gs, .gbtn .gs { font-size: 13.5px; color: var(--ink-2); line-height: 1.3; }
+.anabtn .gc { font-size: 13px; font-weight: 600; color: var(--bc); margin-top: 3px; line-height: 1.3; }
+.gbtn .gbadge { align-self: flex-start; margin-top: 4px; background: var(--orange-bg); color: var(--orange); border-radius: 6px; padding: 1px 7px; font-size: 12.5px; font-weight: 650; }
+.anabtn .ar, .gbtn .ar, .gcard .ar { flex: none; color: var(--ink-3); display: grid; place-items: center; }
+.anabtn .ar svg, .gbtn .ar svg, .gcard .ar svg { width: 18px; height: 18px; }
+.gacik { color: var(--ink-2); font-size: 14.5px; margin: 2px 4px 12px; }
+.gcard { min-height: 58px; }
+.gcard::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--bc); }
+.gcard .ct { font-size: 16px; font-weight: 650; line-height: 1.25; }
+.gcard .cs { font-size: 13.5px; color: var(--ink-2); line-height: 1.3; }
+.gcard .cn { flex: none; font-size: 13px; font-weight: 600; color: var(--bc); white-space: nowrap; }
+.gcard.soon { opacity: .5; }

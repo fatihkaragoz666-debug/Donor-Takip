@@ -6,7 +6,7 @@
   var DT = root.DT, HR = root.HR, RP = {};
   var S = DT.S, eqi = DT.eqi, xtrim = DT.xtrim;
   var AY3 = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-  var KAT_RENK = ['#2F6FB0', '#A3262A', '#D99A2B', '#5B3A8C', '#8a8f98'];
+  var KAT_RENK = ['#2F6FB0', '#A3262A', '#B7791F', '#7350B8', '#8a8f98'];   // son renk: Diğer (gri)
   var NAVY = '#1F3A5F';
 
   RP.TURLER = [
@@ -392,7 +392,7 @@
     'Ürün taşıma – şehir içi': 'Taşıma içi', 'Ürün taşıma – şehir dışı': 'Taşıma dışı', 'Bağışçı kazanımı (saha)': 'Kazanım', 'Kargo / numune gönderimi': 'Kargo',
     'Ofis / lab / koordinasyon': 'Ofis / lab', 'Eğitim / sınav / diğer': 'Eğitim / diğer' };
   var GRUPLAR = ['Bağışçı takibi', 'Transfer', 'Ürün taşıma', 'Bağışçı kazanımı', 'Ofis / lab / koordinasyon', 'Kargo, eğitim ve diğer'];
-  var PERS_RENK = ['#2F6FB0', '#1E6B3A', '#8A6D0B', '#5B3A8C', '#A3262A', '#0f766e', '#c2410c', '#475569'];
+  var PERS_RENK = ['#2F6FB0'];   // tek ölçü (kişi / yöntem başına sayı): her çubuk aynı renk, ad satırda yazar
   function isYukuRaporu(c, o) {
     var R = DT.isYuku(c.state, c.D, c.pool, o.from, o.to), TS = DT.tasimaStats(c.state, c.D, c.pool, o.from, o.to);
     var turler = (c.state.lists.isTuru || DT.IS_TURU).filter(function (t) { return t !== 'İzin'; });
@@ -443,7 +443,7 @@
     B.push(T({ sheet: 'Görev kayıtları', cols: [col('Tarih', 'date', { a: 'c' }), col('Personel'), col('Görev türü'), col('Açıklama', 'txt', { wrap: 2 }), col('Kaynak')], xw: [11, 16, 30, 70, 12],
       rows: recs.map(function (r) { return [r.tarih, r.personel, r.tur, r.aciklama, kay(r)]; }), pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde görev yok' }));
     // yönetici özeti
-    var GR_RENK = ['#2F6FB0', '#1E6B3A', '#8A6D0B', '#5B3A8C', '#0E7C86', '#8a8f98'];
+    var GR_RENK = ['#2F6FB0', '#C2410C', '#008F99', '#7350B8', '#B7791F', '#8a8f98'];   // son grup: kargo, eğitim ve diğer (gri)
     var dash = [DONUT('Ana görev grupları', GRUPLAR.map(function (g, i) { return [g, sum(rows, function (r) { return r.ana[g] || 0; }), GR_RENK[i]]; }), 'int', { v: toplam, f: 'int', l: 'görev' })];
     var dlY = dilimler(o.from, o.to), gAy = dlY.map(function (d) { return R.recs.filter(function (rec) { return rec.tur !== 'İzin' && icinde(rec.tarih, d); }).length; });
     if (dlY.length > 1 && dlY.length <= 24) dash.push(ROW(LINE(dlY.baslik + ' · görev', dlY, [{ name: 'Görev', color: NAVY, values: gAy }]),

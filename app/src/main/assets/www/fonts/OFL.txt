@@ -1,7 +1,16 @@
+Uygulama ekranlarında kullanılan "DT Arayuz" yazı tipi (fonts/DTArayuz-VF.woff) Source Sans 3'ten türetilmiş
+bir alt kümedir: Türkçe harfler, noktalama, ₺ ve kullanılan işaretler bırakıldı, değişken ağırlık ekseni korundu.
+Saklı yazı tipi adı ("Source") kullanılmamak için yeniden adlandırıldı.
+
+Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+
 PDF raporlarında kullanılan "DT Rapor" yazı tipi Carlito'dan türetilmiş bir alt kümedir (js/pdf-font.js).
 ₺ işareti DejaVu Sans'tan alınmıştır (DejaVu değişiklikleri kamu malıdır; Bitstream Vera lisansı).
 
 Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic with Reserved Font Name "Carlito".
+
+Her iki yazı tipi de aşağıdaki lisansla dağıtılır.
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1 as shown below.

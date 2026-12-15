@@ -29,6 +29,12 @@
   function telHref(t) { var d = S(t).replace(/[^\d+]/g, ''); return d ? 'tel:' + d : ''; }
   function gunAd(s) { return DT.gun(s); }
   function dateLong(s) { return DT.fmt(s) + ' · ' + gunAd(s); }
+  function uzunTarih(s) { var p = DT.parts(s); return p.d + ' ' + DT.AYLAR[p.m - 1] + ' ' + p.y; }
+  // bölüm adları ekranda baş harfleri büyük: "DONÖR KAYIT VE ARŞİV" → "Donör Kayıt ve Arşiv"
+  var BAS_KUCUK = { 've': 1, 'ile': 1, 'veya': 1 };
+  function basHarf(s) {
+    return String(s || '').toLocaleLowerCase('tr-TR').split(' ').map(function (w, i) { return i > 0 && BAS_KUCUK[w] ? w : w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1); }).join(' ');
+  }
   function isOffDay(s) { return DT.weekday(s) >= 6 || !!holMap[s]; }
 
   var I = {
@@ -215,6 +221,7 @@
     }).join('') + '</div>';
   }
 
+  var grfCizim = 0;
   function render(keepScroll) {
     var p = route(), out;
     var top = keepScroll ? view.scrollTop : null;
@@ -269,7 +276,10 @@
     var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0);
     $('#btnBack').hidden = !(out.back || !kok);
     $('#topActions').innerHTML = out.actions || '';
+    ipucuGizle();
     view.innerHTML = out.html;
+    var cizimNo = ++grfCizim;
+    requestAnimationFrame(function () { if (cizimNo !== grfCizim) return; var st = view.scrollTop; if (grafikOlcekle()) view.scrollTop = st; });
     // sayfa düğmeleri satırında seçili düğme görünür olsun
     view.querySelectorAll('.seg').forEach(function (sg) { var b = sg.querySelector('button.on'); if (b && b.offsetLeft + b.offsetWidth > sg.clientWidth) sg.scrollLeft = b.offsetLeft - 12; });
     var tab = topOf(gk) || 'home';
@@ -356,15 +366,24 @@
     giSonSay = giU;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
     var topY = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && DT.year(x.d.top) === Y; }).length;
+    // bölüm satırı: renkli simge kutusu (nerede olduğunu gösterir), ad, açıklama, canlı özet
     var btn = function (h0, renk, ikon, ad, alt, canli) {
-      return '<button class="anabtn" style="background:' + renk + '" data-act="goto" data-h="' + h0 + '"><span class="ai">' + ikon + '</span><span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' +
+      return '<button class="anabtn" style="--bc:' + renk + '" data-act="goto" data-h="' + h0 + '"><span class="ai">' + ikon + '</span><span class="grow"><span class="gt">' + h(basHarf(ad)) + '</span><span class="gs">' + h(alt) + '</span>' +
         (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
-    var html = '<div class="banner k"><img src="img/kizilay-banner.jpg" alt=""></div><div class="page home">' +
-      '<div class="hometitle k"><div class="ht">OABKM KÖK HÜCRE BİRİMİ</div><div class="hs">Bugün  ' + h(DT.fmt(t)) + '  ·  ' + h(gunAd(t)) + (holMap[t] ? '  ·  <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
+    // bugün şeridi: günün dört sayısı; dokununca ilgili sayfa
+    var sayi = function (n, l, attr, cls) { return '<button class="bgs' + (cls ? ' ' + cls : '') + '" ' + attr + '><b>' + n + '</b><span>' + h(l) + '</span></button>'; };
+    // Mihmandarlık satırı: şeritte olmayan bilgi (yarın atanmamış görev, gün içi ilerleme)
+    var yarinG = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarinG.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
+    var gi = DT.gunIci(state, D, pool, t, giSimdi());
+    var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM Kök Hücre Birimi</div>' +
+      '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     if (!state.donors.length) html += noDataCard();
+    else html += '<div class="bugun">' + sayi(bugun, 'bugün görev', 'data-act="calToday"') + sayi(yarin, 'yarın görev', 'data-act="goto" data-h="/plan/program"') +
+      sayi(uyari, 'uyarı', 'data-act="goto" data-h="/plan/uyarilar"', uyari ? 'uy' : '') + sayi(izB, 'son izlem işi', 'data-act="goto" data-h="/takip/sonizlem"', izB ? 'uy' : '') + '</div>';
     html += '<div class="anabtns">' +
-      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', 'Bugün ' + bugun + ' · yarın ' + yarin + ' görev' + (uyari ? ' · ' + uyari + ' uyarı' : '') + (giU ? ' · ' + giU + ' gün içi uyarı' : '') + (izB ? ' · ' + izB + ' son izlem işi' : '')) +
+      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
@@ -383,7 +402,7 @@
     gi.items.forEach(function (it) { if (!it.t.topGunu) giMap[it.t.i + '|' + it.t.slot] = it; });
     var izBek = izBekleyen();
     var html = '<div class="page home">' +
-      '<div class="ghead" style="background:' + MIH.renk + '"><div class="gt">' + MIH.ad + '</div><div class="gs">Bugün ' + h(DT.fmt(t)) + ' · ' + h(gunAd(t)) + (holMap[t] ? ' · ' + h(holMap[t]) : '') + '</div></div>';
+      '<div class="gacik">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div>';
     if (!state.donors.length) html += noDataCard();
     html += giUyariKart(giL, false);
     html += '<div class="tiles">' +
@@ -391,17 +410,16 @@
       '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + (tomorrow.length + izYarin.length) + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span style="color:var(--red)">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
       '<button class="tile' + (alerts.length ? ' warn' : ' ok') + '" data-act="goto" data-h="/plan/uyarilar"><div class="n">' + alerts.length + '</div><div class="l">Geri sayım uyarısı</div><div class="s">Görev Listesi: kaç gün kaldı</div></button>' +
       '<button class="tile' + (kontrol ? ' warn' : ' ok') + '" data-act="kontrolList"><div class="n">' + kontrol + '</div><div class="l">Kontrol notu</div><div class="s">Donör Kayıt’ta eksik ya da uyumsuz bilgi</div></button></div>' +
-      '<div class="actions"><button class="btn newdonor" data-act="newDonor">' + I.plus + 'YENİ DONÖR EKLE</button><button class="btn wa" data-act="shareTomorrow">' + I.wa + 'Yarının programı</button></div>' +
+      '<div class="actions"><button class="btn newdonor" data-act="newDonor">' + I.plus + 'Yeni donör ekle</button><button class="btn wa" data-act="shareTomorrow">' + I.wa + 'Yarının programı</button></div>' +
       '<div class="btns"><button class="btn pdfbtn" data-act="pdfPick">' + I.up + 'PDF’ten donör ekle</button><button class="btn pdfbtn" data-act="mailDurum">' + I.mail + 'Mailden iptal / erteleme</button></div>' +
       '<div class="groups">' + MIH.gruplar.map(function (k) {
-        var g = GROUPS[k];
-        if (k === 'gunici') {
-          var gs = gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok';
-          return '<button class="gbtn" style="background:' + g.renk + '" data-act="giSet" data-v="' + t + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(gs) + '</span>' +
-            (giU.length ? '<span class="gbadge">' + giU.length + ' uyarı</span>' : '') + '</button>';
-        }
-        return '<button class="gbtn" style="background:' + g.renk + '" data-act="goto" data-h="/g/' + k + '"><span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(g.alt) + '</span>' +
-          (k === 'takip' && izBek ? '<span class="gbadge">' + izBek + ' son izlem işi</span>' : '') + '</button>';
+        var g = GROUPS[k], ik = GIKON[k] || I.right;
+        var satir = function (attr, alt, rozet) {
+          return '<button class="gbtn" style="--bc:' + g.renk + '" ' + attr + '><span class="ai">' + ik + '</span><span class="grow"><span class="gt">' + h(basHarf(g.ad)) + '</span><span class="gs">' + h(alt) + '</span>' +
+            (rozet ? '<span class="gbadge">' + h(rozet) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
+        };
+        if (k === 'gunici') return satir('data-act="giSet" data-v="' + t + '"', gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok', giU.length ? giU.length + ' uyarı' : '');
+        return satir('data-act="goto" data-h="/g/' + k + '"', g.alt, k === 'takip' && izBek ? izBek + ' son izlem işi' : '');
       }).join('') + '</div>' +
       '<div class="hint" style="margin:2px 4px 6px">Bir gruba dokununca o grubun sayfaları açılır. Her sayfanın üstündeki düğmelerle gruptaki sayfalar arasında geçebilirsiniz.</div>' +
       '<div class="sec-title">Bugünün görevleri</div><div class="card">' +
@@ -735,15 +753,31 @@
   }
 
   /* ---------------- Grup menüleri (Excel'deki PLANLAMA / TAKİP / DONÖR KAYIT VE ARŞİV / DASHBOARD sayfaları) ---------------- */
+  // bölüm simgeleri (ana sayfa, Mihmandarlık ve bilgisayar menüsüyle aynı)
+  var GIKON = { planlama: I.cal, takip: I.track, arsiv: I.doc, gunici: I.clock, eslesme: I.link, harcama: I.tl, mesai: I.clock, dashboard: I.chart };
+  // menüde sayfanın yanındaki canlı sayı (yalnız hesabı hazır olanlar)
+  function gSayi(yol) {
+    if (yol === '/donorler') return D.length ? D.length + ' kayıt' : '';
+    if (yol === '/kartlar') { var n = DT.kisiler(D).length; return n ? n + ' donör' : ''; }
+    if (yol === '/plan/uyarilar') { var u = DT.alerts(D, today, '').length; return u ? u + ' uyarı' : ''; }
+    if (yol === '/takip/sonizlem') { var z = izBekleyen(); return z ? z + ' iş' : ''; }
+    if (yol === '/takip/surec') { var a = D.filter(function (x) { return !x.stopped && x.durum !== 'Toplama yapıldı' && (S(x.d.hk) || S(x.d.ad)); }).length; return a ? a + ' süreçte' : ''; }
+    return '';
+  }
+  // bölümün sayfaları: tek liste içinde satırlar (ad, açıklama, varsa canlı sayı)
+  function gKartlar(pages, renk) {
+    return '<div class="gcards" style="--bc:' + renk + '">' + pages.map(function (pg) {
+      var n = pg[3] ? '' : gSayi(pg[0]);
+      return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
+        '<span class="grow"><span class="ct">' + h(pg[1]) + '</span><span class="cs">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></span>' + (n ? '<span class="cn">' + h(n) + '</span>' : '') + '<span class="ar">' + I.right + '</span></button>';
+    }).join('') + '</div>';
+  }
   function scrGroup(k) {
     var g = GROUPS[k];
-    var html = '<div class="page"><div class="ghead" style="background:' + g.renk + '"><div class="gt">' + h(g.ad) + '</div><div class="gs">' + h(g.alt) + ' · açmak istediğiniz sayfaya dokunun</div></div>' +
+    var html = '<div class="page"><div class="gacik">' + h(g.alt) + '</div>' +
       (g.pages.length ? '' : '<div class="card pad"><b>Bu bölüm hazırlanıyor.</b><div class="small muted" style="margin-top:6px">Eşleşme tablosunun sayfaları buraya eklenecek.</div></div>') +
-      '<div class="gcards">' + g.pages.map(function (pg) {
-        return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" style="background:' + g.renk + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
-          '<span class="ct">' + h(pg[1]) + '</span><span class="cs" style="color:' + g.acik + '">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></button>';
-      }).join('') + '</div></div>';
-    return { title: g.ad.charAt(0) + g.ad.slice(1).toLocaleLowerCase('tr-TR'), html: html };
+      gKartlar(g.pages, g.renk) + '</div>';
+    return { title: basHarf(g.ad), html: html };
   }
 
   /* ---------------- Donör listesi ---------------- */
@@ -2240,33 +2274,209 @@
       rows.map(function (r) { return '<tr>' + r.map(function (v, i) { return '<td>' + (i === 0 ? h(v) : h(num(v))) + '</td>'; }).join('') + '</tr>'; }).join('') +
       (totRow ? '<tr class="tot">' + totRow.map(function (v, i) { return '<td>' + (i === 0 ? h(v) : h(num(v))) + '</td>'; }).join('') + '</tr>' : '') + '</table></div>';
   }
-  // opt: { fmt: eksen yazısı, full: etiketler kısaltılmasın }
+  // Sütun grafiği. opt: { fmt: eksen yazısı, tip: ipucu değeri, full: etiketler kısaltılmasın, stack: yığılmış, W: genişlik (px) }
+  // Önce 340 birim genişlikte çizilir; sayfa yerleşince grafikOlcekle() kartın gerçek genişliğiyle yeniden çizer,
+  // böylece yazılar telefonda da bilgisayarda da aynı boyda kalır, sütunlar 24 px'ten kalın olmaz.
+  var GRF = {}, grfNo = 0;
+  var olcTuval = null;
+  function yaziGen(s, fs) {
+    // gövde yazısıyla aynı yazı tipiyle ölç (font-size-adjust .515 → DT Arayuz yaklaşık %6 büyük çizilir)
+    try {
+      if (!olcTuval) olcTuval = document.createElement('canvas').getContext('2d');
+      olcTuval.font = (fs * 1.06).toFixed(2) + 'px "DT Arayuz", system-ui, sans-serif';
+      return olcTuval.measureText(s).width;
+    } catch (e) { /* tahmine dön */ }
+    var w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      w += /[A-ZÇĞİÖŞÜ]/.test(c) ? 0.58 : /[0-9]/.test(c) ? 0.5 : /[mwMW]/.test(c) ? 0.76 : /[ .,:;·'’|iıl]/.test(c) ? 0.27 : 0.49;
+    }
+    return w * fs * 1.06;
+  }
+  function yaziKisalt(t, w, fs) {
+    if (yaziGen(t, fs) <= w) return t;
+    while (t.length > 1 && yaziGen(t + '…', fs) > w) t = t.slice(0, -1);
+    return t.replace(/[\s.]+$/, '') + '…';
+  }
+  // eksen için yuvarlak adım: 0, 10, 20, 30 gibi; 3–5 aralık tercih edilir
+  function guzelOlcek(max, tam) {
+    if (!(max > 0)) max = 1;
+    var e = Math.floor(Math.log(max) / Math.LN10), best = null;
+    [e - 1, e, e + 1].forEach(function (p) {
+      [1, 2, 2.5, 5].forEach(function (m) {
+        var adim = m * Math.pow(10, p);
+        if (tam && (adim < 1 || Math.round(adim) !== adim)) return;
+        var k = Math.max(1, Math.ceil(max / adim - 1e-9)), ust = k * adim;
+        var skor = (k >= 3 && k <= 5 ? 0 : k >= 2 && k <= 6 ? 0.08 : 1000 + Math.abs(k - 4)) + ust / max + k * 0.001;
+        if (!best || skor < best.skor) best = { adim: adim, ust: ust, k: k, skor: skor };
+      });
+    });
+    return best;
+  }
+  function grfKaydet(ciz, A) {
+    var id = 'g' + (++grfNo);
+    GRF[id] = { ciz: ciz, A: A };
+    delete GRF['g' + (grfNo - 300)];
+    return id;
+  }
+  function grfIzgara(tik, tikYazi, pad, sag, yY, FS) {
+    return tik.map(function (v, j) {
+      var y = Math.round(yY(v)) + 0.5;
+      return '<line x1="' + pad + '" x2="' + sag + '" y1="' + y + '" y2="' + y + '" stroke="' + (j ? '#E6E9ED' : '#C3CAD2') + '"/>' +
+        '<text x="' + (pad - 8) + '" y="' + (y + FS * 0.36).toFixed(1) + '" font-size="' + FS + '" text-anchor="end" fill="#66727F">' + h(tikYazi[j]) + '</text>';
+    }).join('');
+  }
+  function sutunYol(x, y, w, hh, r) {
+    var f = function (v) { return Math.round(v * 10) / 10; };
+    r = Math.max(0, Math.min(r, w / 2, hh));
+    if (!r) return 'M' + f(x) + ' ' + f(y + hh) + 'V' + f(y) + 'H' + f(x + w) + 'V' + f(y + hh) + 'Z';
+    return 'M' + f(x) + ' ' + f(y + hh) + 'V' + f(y + r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x + r) + ' ' + f(y) + 'H' + f(x + w - r) +
+      'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x + w) + ' ' + f(y + r) + 'V' + f(y + hh) + 'Z';
+  }
   function barChart(labels, series, colors, names, opt) {
     opt = opt || {};
-    var W = 340, H = 150, pad = opt.fmt ? 34 : 22, n = labels.length, max = 1, fmt = opt.fmt || Math.round;
-    if (opt.stack) labels.forEach(function (l, i) { var tt = 0; series.forEach(function (s) { tt += s[i] > 0 ? s[i] : 0; }); if (tt > max) max = tt; });
-    else series.forEach(function (s) { s.forEach(function (v) { if (v > max) max = v; }); });
-    var gw = (W - pad) / n, bw = opt.stack ? Math.max(3, Math.min(30, gw * 0.62)) : Math.max(3, (gw - 6) / series.length);
-    // açıklamalar (legend) satıra sığdığı kadar yan yana
-    var leg = [], lx = pad, ly = 0;
-    names.forEach(function (nm) { var w = 24 + S(nm).length * 5.6; if (lx + w > W && lx > pad) { lx = pad; ly++; } leg.push([lx, ly]); lx += w; });
-    var legRows = ly + 1;
-    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (H + 18 + legRows * 14) + '" role="img">';
-    [0, .5, 1].forEach(function (f) { var y = H - f * (H - 12); svg += '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#e3e7eb"/><text x="' + (pad - 4) + '" y="' + (y + 3) + '" font-size="9" text-anchor="end" fill="#7b8794">' + h(fmt(max * f)) + '</text>'; });
+    // tek dönem, birden çok seri (ör. yalnız bir yılın harcama kategorileri): kategoriler eksene, her çubuk kendi renginde
+    if (!opt.stack && !opt.cr && labels.length === 1 && series.length > 1)
+      return barChart(names, [series.map(function (s) { return s[0] || 0; })], [colors[0]], [S(labels[0])], Object.assign({}, opt, { cr: colors.slice(0, series.length), full: true }));
+    var id = grfKaydet(function (W2) { return barChart(labels, series, colors, names, Object.assign({}, opt, { W: W2 })); }, [labels, series, colors, names, opt]);
+    var n = Math.max(1, labels.length), k = Math.max(1, series.length), stack = !!opt.stack;
+    var tam = opt.tam != null ? !!opt.tam : !opt.fmt, fmt = opt.fmt || function (v) { return v.toLocaleString('tr-TR'); };
+    var W = Math.round(Math.max(260, Math.min(1400, opt.W || 340)));
+    if (opt.cr) return yatayGrafik(id, W, labels, series[0], opt.cr, opt.tip || fmt, S(names[0] || ''));
+    var FS = W < 420 ? 11 : 12, FL = W < 420 ? 12 : 13, PH = W < 420 ? 150 : W < 700 ? 180 : 220, UST = 9;
+    var max = 0;
     labels.forEach(function (l, i) {
-      var ust = H;
-      series.forEach(function (s, k) {
-        var v = s[i] || 0, bh = v / max * (H - 12), x = opt.stack ? pad + i * gw + (gw - bw) / 2 : pad + i * gw + 3 + k * bw, y = opt.stack ? ust - bh : H - bh;
-        if (opt.stack) { if (!(v > 0)) return; ust -= bh; }
-        svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 1).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5" fill="' + colors[k] + '"><title>' + h(l + ' · ' + names[k] + ': ' + v) + '</title></rect>';
-      });
-      svg += '<text x="' + (pad + i * gw + gw / 2).toFixed(1) + '" y="' + (H + 12) + '" font-size="9" text-anchor="middle" fill="#4a5764">' + h(opt.full ? l : l.slice(0, 3)) + '</text>';
+      if (stack) { var tt = 0; series.forEach(function (s) { tt += s[i] > 0 ? s[i] : 0; }); if (tt > max) max = tt; }
+      else series.forEach(function (s) { if (s[i] > max) max = s[i]; });
     });
-    svg += names.map(function (nm, k) {
-      var x = leg[k][0], y = H + 20 + leg[k][1] * 14;
-      return '<rect x="' + x + '" y="' + y + '" width="9" height="9" rx="2" fill="' + colors[k] + '"/><text x="' + (x + 13) + '" y="' + (y + 8) + '" font-size="10" fill="#4a5764">' + h(nm) + '</text>';
-    }).join('');
+    var O = guzelOlcek(max, tam), tik = [];
+    for (var j = 0; j <= O.k; j++) tik.push(j * O.adim);
+    var tikYazi = tik.map(function (v) { return String(fmt(v)); });
+    var pad = Math.ceil(Math.max(12, Math.max.apply(null, tikYazi.map(function (t) { return yaziGen(t, FS); }))) + 9);
+    var sag = W - 2, gw = (sag - pad) / n, y0 = UST + PH;
+    var yY = function (v) { return y0 - v / O.ust * PH; };
+    // x etiketleri: sığmayan ad iki satıra bölünür, yine sığmazsa kısaltılır; sayılar (yıllar) sığmazsa seyreltilir
+    var satir = 1, sey = 1;
+    var xet = labels.map(function (l) {
+      l = S(l); if (!opt.full) l = l.slice(0, 3);
+      var yer = gw - 4;
+      if (yaziGen(l, FS) <= yer) return [l];
+      if (/^[\d\s.\/–-]+$/.test(l)) { sey = Math.max(sey, Math.ceil((yaziGen(l, FS) + 8) / gw)); return [l]; }
+      var p = l.split(' '), en = null;
+      for (var q = 1; q < p.length; q++) {
+        var a = p.slice(0, q).join(' '), b = p.slice(q).join(' '), m = Math.max(yaziGen(a, FS), yaziGen(b, FS));
+        if (!en || m < en[2]) en = [a, b, m];
+      }
+      if (en) { satir = 2; return [yaziKisalt(en[0], yer, FS), yaziKisalt(en[1], yer, FS)]; }
+      return [yaziKisalt(l, yer, FS)];
+    });
+    var xAlt = y0 + 7 + satir * (FS + 3);
+    // açıklama: iki ve daha çok seri olduğunda, satıra sığdığı kadar yan yana
+    var leg = [], lx = pad, ly = 0;
+    if (names.length > 1) names.forEach(function (nm) {
+      var w = 15 + yaziGen(S(nm), FL) + 16;
+      if (lx + w > sag && lx > pad) { lx = pad; ly++; }
+      leg.push([lx, ly]); lx += w;
+    });
+    var HT = Math.ceil(leg.length ? xAlt + 10 + (ly + 1) * (FL + 9) : xAlt + 2);
+    var svg = '<svg class="chart" data-grf="' + id + '" data-w="' + W + '" viewBox="0 0 ' + W + ' ' + HT + '" role="img" aria-label="' + h(names.join(', ')) + '">';
+    // dokunma / fare alanı: sütunun tamamı (çubuktan geniş)
+    for (var i = 0; i < labels.length; i++) svg += '<rect class="hc" data-i="' + i + '" x="' + (pad + i * gw).toFixed(1) + '" y="' + (UST - 5) + '" width="' + gw.toFixed(1) + '" height="' + (xAlt - UST + 5).toFixed(1) + '"/>';
+    svg += grfIzgara(tik, tikYazi, pad, sag, yY, FS) + '<g pointer-events="none">';
+    labels.forEach(function (l, i) {
+      if (stack) {
+        var bw = Math.min(24, Math.max(2, gw * 0.6)), x = pad + i * gw + (gw - bw) / 2, alt = y0;
+        var dilim = []; series.forEach(function (s, kk) { if (s[i] > 0) dilim.push([s[i], kk]); });
+        dilim.forEach(function (d, z) {
+          // dilimler arasında 2 px boşluk; yalnızca en üstteki dilimin ucu yuvarlak
+          var bh = d[0] / O.ust * PH, ustte = z === dilim.length - 1, ch = ustte ? Math.max(2, bh) : Math.max(1, bh - 2);
+          svg += '<path d="' + sutunYol(x, alt - ch, bw, ch, ustte ? 4 : 0) + '" fill="' + (colors[d[1]] || '#8A8F98') + '"/>';
+          alt -= bh;
+        });
+      } else {
+        var bw2 = Math.min(24, Math.max(2, (gw * 0.72 - (k - 1) * 2) / k)), ara = 2;
+        if (k * bw2 + (k - 1) * ara > gw - 2) { ara = k > 1 ? 1 : 0; bw2 = Math.max(1, (gw - 2 - (k - 1) * ara) / k); }
+        var x0 = pad + i * gw + (gw - (k * bw2 + (k - 1) * ara)) / 2;
+        series.forEach(function (s, kk) {
+          var v = s[i] || 0;
+          if (!(v > 0)) return;
+          var bh = Math.max(2, v / O.ust * PH);
+          svg += '<path d="' + sutunYol(x0 + kk * (bw2 + ara), y0 - bh, bw2, bh, 4) + '" fill="' + ((opt.cr ? opt.cr[i] : colors[kk]) || '#8A8F98') + '"/>';
+        });
+      }
+      if ((labels.length - 1 - i) % sey) return;
+      var cx = (pad + i * gw + gw / 2).toFixed(1);
+      svg += '<text x="' + cx + '" y="' + (y0 + 6 + FS) + '" font-size="' + FS + '" text-anchor="middle" fill="#47535F">' +
+        xet[i].map(function (t, q) { return '<tspan x="' + cx + '"' + (q ? ' dy="' + (FS + 3) + '"' : '') + '>' + h(t) + '</tspan>'; }).join('') + '</text>';
+    });
+    svg += '</g>';
+    leg.forEach(function (p, kk) {
+      var y = xAlt + 10 + p[1] * (FL + 9);
+      svg += '<rect x="' + p[0] + '" y="' + (y + 1) + '" width="10" height="10" rx="2.5" fill="' + (colors[kk] || '#8A8F98') + '"/>' +
+        '<text x="' + (p[0] + 15) + '" y="' + (y + 10) + '" font-size="' + FL + '" fill="#47535F">' + h(names[kk]) + '</text>';
+    });
     return svg + '</svg>';
+  }
+  // Tek dönemin kategorileri: yatay çubuklar, ad solda, değer çubuğun ucunda (ızgara gerekmez)
+  function yatayGrafik(id, W, labels, vals, renk, tip, donem) {
+    var FS = W < 420 ? 12 : 13, RH = W < 420 ? 30 : 32, KAL = 14;
+    var etW = Math.ceil(Math.min(W * 0.38, Math.max.apply(null, labels.map(function (l) { return yaziGen(S(l), FS); })) + 2));
+    var dYazi = vals.map(function (v) { return String(tip(v || 0)); });
+    var dW = Math.ceil(Math.max.apply(null, dYazi.map(function (t) { return yaziGen(t, FS); })) + 10);
+    var x0 = etW + 12, x1 = W - dW - 2, mx = Math.max.apply(null, vals.map(function (v) { return v > 0 ? v : 0; }).concat([0])) || 1;
+    var HT = labels.length * RH + 4, f = function (v) { return Math.round(v * 10) / 10; };
+    var svg = '<svg class="chart yatay" data-grf="' + id + '" data-w="' + W + '" viewBox="0 0 ' + W + ' ' + HT + '" role="img" aria-label="' + h(donem) + '">' +
+      '<line x1="' + (x0 - 0.5) + '" x2="' + (x0 - 0.5) + '" y1="2" y2="' + (HT - 2) + '" stroke="#C3CAD2"/>';
+    labels.forEach(function (l, i) {
+      var cy = 2 + i * RH + RH / 2, v = vals[i] || 0, bw = v > 0 ? Math.max(2, v / mx * (x1 - x0)) : 0, r = Math.min(4, bw / 2), y = cy - KAL / 2;
+      svg += '<text x="' + etW + '" y="' + f(cy + FS * 0.36) + '" font-size="' + FS + '" text-anchor="end" fill="#47535F">' + h(yaziKisalt(S(l), etW, FS)) + '</text>';
+      if (bw) svg += '<path d="M' + f(x0) + ' ' + f(y) + 'H' + f(x0 + bw - r) + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x0 + bw) + ' ' + f(y + r) + 'V' + f(y + KAL - r) +
+        'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x0 + bw - r) + ' ' + f(y + KAL) + 'H' + f(x0) + 'Z" fill="' + (renk[i] || '#8A8F98') + '"/>';
+      svg += '<text x="' + f(x0 + bw + 6) + '" y="' + f(cy + FS * 0.36) + '" font-size="' + FS + '" font-weight="600" fill="#16202B">' + h(dYazi[i]) + '</text>';
+    });
+    return svg + '</svg>';
+  }
+  // Sayfa yerleşince grafikleri kartın gerçek genişliğiyle yeniden çizer (değişen olduysa true)
+  function grafikOlcekle() {
+    var is = [];
+    document.querySelectorAll('svg.chart[data-grf]').forEach(function (s) {
+      var w = Math.floor(s.getBoundingClientRect().width);
+      if (w > 0 && Math.abs(w - (+s.getAttribute('data-w') || 0)) > 3) is.push([s, w]);
+    });
+    is.forEach(function (a) {
+      var id = a[0].getAttribute('data-grf'), E = GRF[id];
+      if (!E) return;
+      a[0].outerHTML = E.ciz(a[1]);
+      delete GRF[id];
+    });
+    return is.length > 0;
+  }
+  // grafik ipucu: fareyle sütunun üzerine gelince ya da dokununca değerleri gösterir
+  var ipucu = null, ipucuHc = null;
+  function ipucuGizle() {
+    if (ipucu) { ipucu.remove(); ipucu = null; }
+    if (ipucuHc) { ipucuHc.classList.remove('on'); ipucuHc = null; }
+  }
+  function ipucuGoster(hc) {
+    var svg = hc.ownerSVGElement, E = svg && GRF[svg.getAttribute('data-grf')], A = E && E.A, i = +hc.getAttribute('data-i');
+    if (!A || (ipucuHc === hc && ipucu)) return;
+    ipucuGizle();
+    var o = A[4], tip = o.tip || o.fmt || num, top = 0;
+    var satirlar = A[1].map(function (s, kk) {
+      var v = s[i]; top += v > 0 ? v : 0;
+      return '<div class="gs"><i style="background:' + ((o.cr ? o.cr[i] : A[2][kk]) || '#8A8F98') + '"></i>' + h(A[3][kk] || '') + '<span>' + h(v == null ? '–' : tip(v)) + '</span></div>';
+    }).join('');
+    if (o.stack && A[1].length > 1) satirlar += '<div class="gs gt">Toplam<span>' + h(tip(top)) + '</span></div>';
+    ipucu = document.createElement('div'); ipucu.className = 'gipucu'; ipucu.setAttribute('role', 'tooltip');
+    ipucu.innerHTML = '<b>' + h(S(A[0][i])) + '</b>' + satirlar;
+    document.body.appendChild(ipucu);
+    hc.classList.add('on'); ipucuHc = hc;
+    var r = hc.getBoundingClientRect(), w = ipucu.offsetWidth, hh = ipucu.offsetHeight;
+    var x = r.right + 8;
+    if (x + w > innerWidth - 8) x = r.left - w - 8;
+    if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    var y = Math.max(8, Math.min(innerHeight - hh - 8, r.top + 6));
+    ipucu.style.left = Math.round(x) + 'px'; ipucu.style.top = Math.round(y) + 'px';
   }
   function scrDash() {
     if (ui.dashYil == null) ui.dashYil = DT.year(today);
@@ -2305,7 +2515,7 @@
       'Hasta: “hasta kaynaklı”, “hastası”, hasta ex · Nakil merkezi: “merkez” · Bağışçı sağlık: “red”, “muayene” · Vazgeçme: “bağışçı”, “vazgeç”.');
     html += '<button class="btn block" data-act="goto" data-h="/dash/durma" style="margin:0 0 10px">' + I.chart + 'İptal · red · erteleme istatistiği</button>';
     var yk = R.yilKars;
-    html += card('Yıl karşılaştırması · gerçekleşen toplama', barChart(DT.AYLAR, [yk.map(function (m) { return m.once; }), yk.map(function (m) { return m.bu || 0; })], ['#9fb3c8', '#0f4c5c'], [String(R.gy - 1), String(R.gy)]) +
+    html += card('Yıl karşılaştırması · gerçekleşen toplama', barChart(DT.AYLAR, [yk.map(function (m) { return m.once; }), yk.map(function (m) { return m.bu || 0; })], ['#A9B7C6', '#15803d'], [String(R.gy - 1), String(R.gy)]) +
       tbl(['Ay', String(R.gy - 1), String(R.gy), 'Fark'], yk.map(function (m) { return [m.ad, m.once, m.bu == null ? '' : m.bu, m.bu == null ? '' : m.bu - m.once]; })),
       'Yılbaşından ' + DT.parts(today).d + ' ' + DT.AYLAR[DT.parts(today).m - 1] + '’e: ' + (R.gy - 1) + ' → ' + R.ytd.once + ' · ' + R.gy + ' → ' + R.ytd.bu);
     html += card('Önümüzdeki 4 hafta · iş yükü', tbl(['Hafta', 'Sağlık k.', 'Aşı baş.', 'Toplama', 'Taşıma', 'Yatış', 'Toplam'], R.dortHafta.map(function (w, i) { return [DT.fmtShort(w.bas) + (i === 0 ? ' •' : ''), w.sk, w.asi, w.top, w.tas, w.yat, w.toplam]; })),
@@ -2743,7 +2953,7 @@
     return (+v).toLocaleString('tr-TR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }) + ' ₺';
   }
   function kisaTL(v) { return v >= 1e6 ? (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' Mn' : v >= 1e3 ? Math.round(v / 1e3) + ' B' : String(Math.round(v)); }
-  var HRCH = { fmt: kisaTL, full: true };
+  var HRCH = { fmt: kisaTL, tip: tl, full: true };
   function degisim(a, b) { return b ? ((a / b - 1) >= 0 ? '+' : '') + pct(a / b - 1) : '–'; }
   // Donör sayfası: Excel'deki "Donör Harcama" satırının bilgileri + harcama kalemleri
   function hrDonorSection(x) {
@@ -2859,7 +3069,7 @@
         kpi(tl(R.donorBasi), 'Donör başı ort.', R.harcamaliDonor + ' donöre harcama yapıldı') +
         kpi(num(R.refakatciliDonor), 'Refakatçili donör', 'Ort. ' + tl(R.refakatciOrt) + ' harcama') + '</div>';
       html += card('Yıllara göre harcama', barChart(R.yilTablo.map(function (y) { return String(y.yil); }), K.map(function (k) { return R.yilTablo.map(function (y) { return y.kat[k]; }); }),
-        ['#2F6FB0', '#A3262A', '#D99A2B', '#5B3A8C', '#8a8f98'], K, HRCH) +
+        ['#2F6FB0', '#A3262A', '#B7791F', '#7350B8', '#8a8f98'], K, HRCH) +
         tbl(['Yıl'].concat(K, ['Toplam', 'Satır', 'Harcamalı donör', 'Donör başı']), R.yilTablo.map(function (y) {
           return [String(y.yil)].concat(K.map(function (k) { return tl(y.kat[k]); }), [tl(y.toplam), y.satir, y.donor, tl(y.ort)]); }),
           ['Toplam'].concat(K.map(function (k) { return tl(R.katToplam[k]); }), [tl(R.toplam), hrows.length, R.harcamaliDonor, tl(R.donorBasi)])) +
@@ -2876,7 +3086,7 @@
       html += card(Y + ' harcama türleri', tbl(['Tür', 'Kategori', P + ' tutar', P + ' adet', Y + ' tutar', Y + ' adet', P + ' Oca–' + ay, 'Değişim'], R.turler.map(function (t) {
         return [t.ad, t.kat, tl(t.p.tutar), t.p.adet, tl(t.y.tutar), t.y.adet, tl(t.pa.tutar), degisim(t.y.tutar, t.pa.tutar)]; })), 'Değişim: ' + Y + ' / ' + P + ' aynı dönem (Ocak–' + ay + ') − 1.');
       var C = R.ceyrek;
-      html += card('Çeyreklik harcama', barChart(C.map(function (q) { return q.ad.replace('. Çeyrek', '. Ç'); }), [C.map(function (q) { return q.p.toplam; }), C.map(function (q) { return q.y.toplam; })], ['#9fb3c8', '#A3262A'], [String(P), String(Y)], HRCH) +
+      html += card('Çeyreklik harcama', barChart(C.map(function (q) { return q.ad.replace('. Çeyrek', '. Ç'); }), [C.map(function (q) { return q.p.toplam; }), C.map(function (q) { return q.y.toplam; })], ['#A9B7C6', '#A3262A'], [String(P), String(Y)], HRCH) +
         tbl(['Çeyrek', P + ' ulaşım*', P + ' konaklama', P + ' yemek', P + ' toplam', Y + ' toplam'], C.map(function (q) { return [q.ad, tl(q.p.ulasim), tl(q.p.konaklama), tl(q.p.yemek), tl(q.p.toplam), tl(q.y.toplam)]; })), '* Ulaşım, akaryakıt / otopark dahil.');
     } else if (tab === 'donor') {
       html += card('Refakatçi analizi (harcaması olan donörler)', tbl(['Refakatçi', 'Donör', 'Toplam', 'Donör başı', 'Ort. ulaşım', 'Ort. konaklama', 'Ort. yemek', 'Ort. gece'], R.refakatci.map(function (f) {
@@ -2905,7 +3115,7 @@
           return [s2[0], f(k.p[s2[1]]), f(k.y[s2[1]]), f(k.pa[s2[1]]), s2[2] === 2 ? (((k.y[s2[1]] - k.pa[s2[1]]) * 100) >= 0 ? '+' : '') + ((k.y[s2[1]] - k.pa[s2[1]]) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' puan' : degisim(k.y[s2[1]], k.pa[s2[1]])]; })));
       });
     } else if (tab === 'aylik') {
-      html += card('Aylık harcama · ' + P + ' ve ' + Y, barChart(DT.AYLAR.map(function (a) { return a.slice(0, 3); }), [R.aylik.map(function (m) { return m.p; }), R.aylik.map(function (m) { return m.y; })], ['#9fb3c8', '#A3262A'], [String(P), String(Y)], HRCH) +
+      html += card('Aylık harcama · ' + P + ' ve ' + Y, barChart(DT.AYLAR.map(function (a) { return a.slice(0, 3); }), [R.aylik.map(function (m) { return m.p; }), R.aylik.map(function (m) { return m.y; })], ['#A9B7C6', '#A3262A'], [String(P), String(Y)], HRCH) +
         tbl(['Ay', String(P), String(Y), 'Değişim'], R.aylik.map(function (m, i) { return [m.ad, tl(m.p), i < R.ayMax ? tl(m.y) : '–', i < R.ayMax ? degisim(m.y, m.p) : '']; }),
           ['Toplam', tl(R.aylik.reduce(function (a, m) { return a + m.p; }, 0)), tl(R.aylik.reduce(function (a, m) { return a + m.y; }, 0)), '']), Y + ' verisi ' + ay + ' sonuna kadar.');
     } else if (tab === 'yillar') {
@@ -3126,7 +3336,7 @@
     html += card('Görev türüne göre', tbl(['Personel'].concat(tur.filter(function (t) { return t !== 'İzin'; })), R.rows.map(function (r) { return [r.ad].concat(tur.filter(function (t) { return t !== 'İzin'; }).map(function (t) { return r.tur[t] || 0; })); })));
     var grups = ['Bağışçı takibi', 'Transfer', 'Ürün taşıma', 'Bağışçı kazanımı', 'Ofis / lab / koordinasyon', 'Kargo, eğitim ve diğer'];
     var named = R.rows.filter(function (r) { return r.toplam; });
-    html += card('Ana gruplar', named.length ? barChart(named.map(function (r) { return r.ad; }), grups.slice(0, 3).map(function (g) { return named.map(function (r) { return r.ana[g] || 0; }); }), ['#2F6FB0', '#1E6B3A', '#8A6D0B'], grups.slice(0, 3)) +
+    html += card('Ana gruplar', named.length ? barChart(named.map(function (r) { return r.ad; }), grups.slice(0, 3).map(function (g) { return named.map(function (r) { return r.ana[g] || 0; }); }), ['#2F6FB0', '#C2410C', '#008F99'], grups.slice(0, 3)) +
       tbl(['Personel'].concat(grups), named.map(function (r) { return [r.ad].concat(grups.map(function (g) { return r.ana[g] || 0; })); })) : emptyBox('Bu dönemde görev yok'));
     if (P.y) {
       var byP = {}; R.recs.forEach(function (rec) { if (rec.tur === 'İzin') return; var n = DT.inPersonel(state.lists, rec.personel) || 'Diğer / listede yok'; var m = DT.parts(rec.tarih); var o = byP[n] = byP[n] || { ad: n, ay: {} }; var key = m.y + '-' + pad2(m.m); o.ay[key] = (o.ay[key] || 0) + 1; });
@@ -3194,13 +3404,9 @@
   /* ---- Eşleşme ana sayfası (Excel'deki ANA SAYFA) ---- */
   function scrEsHome() {
     var g = GROUPS.eslesme;
-    var html = '<div class="page"><div class="ghead" style="background:' + g.renk + '"><div class="gt">EŞLEŞME</div><div class="gs">Kök hücre bağışçı eşleşmeleri, devirler ve süreç istatistikleri</div></div>';
+    var html = '<div class="page"><div class="gacik">Kök hücre bağışçı eşleşmeleri, devirler ve süreç istatistikleri</div>';
     if (!esData) return { title: 'Eşleşme', html: html + emptyBox('Eşleşme kayıtları yükleniyor…') + '</div>' };
-    var cards = function (pages, renk) {
-      return '<div class="gcards">' + pages.map(function (pg) {
-        return '<button class="gcard" style="background:' + renk + '" data-act="goto" data-h="' + pg[0] + '"><span class="ct">' + h(pg[1]) + '</span><span class="cs" style="color:#DDF1F2">' + h(pg[2]) + '</span></button>';
-      }).join('') + '</div>';
-    };
+    var cards = gKartlar;
     if (!esData.kayitlar.length) html += esBos();
     else {
       var R = esStats(), Y = DT.year(today), j = R.Y.indexOf(Y), kn = esKontrolSay(), nt = R.numuneTop;
@@ -3210,7 +3416,7 @@
         tile(num(R.bekleyenTop.top), 'Bekleyen eşleşme', 'Numune bekleniyor', '/es/bekleyen', R.bekleyenTop.top ? 'warn' : 'ok') +
         tile(j >= 0 && nt.v[j] != null ? RP.fmt(nt.v[j], 'dec1') + ' gün' : '–', 'Bu yıl ort. numune alım süresi', nt.top != null ? 'Genel ortalama: ' + RP.fmt(nt.top, 'dec1') + ' gün' : '', '/es/numune') +
         tile(num(kn), 'Veri kontrol uyarısı', kn ? 'Düzeltilmesi gereken kayıt' : 'Sorun yok', '/es/kontrol', kn ? 'warn' : 'ok') + '</div>' +
-        '<button class="btn newdonor block" data-act="esYeni" style="margin-bottom:6px">' + I.plus + 'YENİ EŞLEŞME EKLE</button>';
+        '<button class="btn newdonor block" data-act="esYeni" style="margin-bottom:6px">' + I.plus + 'Yeni eşleşme ekle</button>';
     }
     html += '<div class="sec-title">Kayıt ve takip</div>' + cards(ES_SAYFA.kayit, g.renk) + '<div class="sec-title">Dashboard</div>' + cards(ES_SAYFA.dash, '#13606A');
     if (esData.kayitlar.length) {
@@ -3399,7 +3605,7 @@
   function scrEsYillik() {
     return esSayfa('/es/yillik', 'Yıllık Eşleşme', function () {
       var R = esStats();
-      return esKart('OABKM yıllık eşleşme', esGrafik(R, [R.yillikTop.v], ['#0E7C86'], ['OABKM'])) +
+      return esKart('OABKM yıllık eşleşme', esGrafik(R, [R.yillikTop.v], ['#008F99'], ['OABKM'])) +
         esKart('KBM / BKM bazlı yıllık eşleşme sayıları', esTablo(R, R.yillik, R.yillikTop, { bas: 'KBM / BKM' }), ES_NOT);
     });
   }
@@ -3418,7 +3624,7 @@
   function scrEsTur() {
     return esSayfa('/es/tur', 'Hasta Türü ve Cinsiyet', function () {
       var R = esStats();
-      return esKart('Yurt içi / yurt dışı · yıllara göre', esGrafik(R, [R.tur[0].v, R.tur[1].v, R.tur[2].v], ['#0E7C86', '#5B3A8C', '#D99A2B'], ['Yurt içi (TC Vatandaşı)', 'Yurt dışı', 'Sağlık turizmi'])) +
+      return esKart('Yurt içi / yurt dışı · yıllara göre', esGrafik(R, [R.tur[0].v, R.tur[1].v, R.tur[2].v], ['#008F99', '#7350B8', '#B7791F'], ['Yurt içi (TC Vatandaşı)', 'Yurt dışı', 'Sağlık turizmi'])) +
         esKart('Yurt içi / yurt dışı eşleşme sayıları (Hasta Türü)', esTablo(R, R.tur.map(function (r, i) { return Object.assign({}, r, { ad: i === 0 ? 'Yurt İçi (TC Vatandaşı)' : r.ad }); }), R.turTop, { bas: 'Hasta türü' }), ES_NOT) +
         esKart('Eşleşen bağışçı cinsiyet dağılımı', '<div class="escins">' + R.cinsiyet.map(function (c, i) {
           return '<div><b>' + h(c.ad) + '</b><span class="b"><i style="width:' + ((c.oran || 0) * 100).toFixed(1) + '%;background:' + ['#2F6FB0', '#C2410C'][i] + '"></i></span><span>' + num(c.n) + ' · ' + pct(c.oran) + '</span></div>';
@@ -3437,7 +3643,7 @@
   function scrEsNumune() {
     return esSayfa('/es/numune', 'Numune Alım Süresi', function () {
       var R = esStats();
-      return esKart('Ortalama numune alım süresi (gün) · OABKM', esGrafik(R, [R.numuneTop.v.map(function (v) { return v == null ? 0 : Math.round(v * 10) / 10; })], ['#0E7C86'], ['Ortalama gün'], { fmt: function (v) { return RP.fmt(v, 'dec1'); } })) +
+      return esKart('Ortalama numune alım süresi (gün) · OABKM', esGrafik(R, [R.numuneTop.v.map(function (v) { return v == null ? 0 : Math.round(v * 10) / 10; })], ['#008F99'], ['Ortalama gün'], { fmt: function (v) { return RP.fmt(v, 'dec1'); } })) +
         esKart('KBM / BKM bazlı yıllık ortalama (gün)', esTablo(R, R.numune, R.numuneTop, { bas: 'KBM / BKM', top: 'GENEL ORT.', dec: true }),
           'Talep tarihi ile konfirmasyon numunesi alındı tarihi arasındaki gün; yalnız “Alındı” kayıtlar. Tarihi metin olan ya da numune tarihi talepten önce girilmiş kayıtlar hesaba girmez (Veri Kontrolü).');
     });
@@ -3445,7 +3651,7 @@
   function scrEsVazgecme() {
     return esSayfa('/es/vazgecme', 'Vazgeçme ve İnaktivasyon', function () {
       var R = esStats();
-      return esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#8a8f98'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu'])) +
+      return esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#7350B8'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu'])) +
         esKart('Bağışçı vazgeçme sayıları (Durum = Bağışçı Vazgeçti)', esTablo(R, R.vazgecme, R.vazgecmeTop, { bas: 'KBM / BKM' })) +
         esKart('Sistem inaktivasyon sayıları (Durum = Sistem İnaktivasyonu)', esTablo(R, R.inaktivasyon, R.inaktivasyonTop, { bas: 'KBM / BKM' }), ES_NOT) +
         (R.nedenler.length ? esKart('Vazgeçme / inaktivasyon nedenleri', tbl(['Neden', 'Eşleşme'], R.nedenler.map(function (n) { return [n.ad, n.n]; })), 'Başlangıç yılından bugüne; nedeni seçilmiş eşleşmeler.') : '') +
@@ -3461,7 +3667,7 @@
       var html = '<div class="summary">Devir aldığımız bağışçı: Devir Durumu “Devreden GVM” olan eşleşme. ' + R.Y[0] + ' – ' + R.son + ': <b>' + num(D.gelen.top) +
         '</b> eşleşme · <b>' + num(D.vaz.top) + '</b> bağışçı vazgeçti (' + pct(D.vazOran.top) + ') · <b>' + num(D.ina.top) + '</b> sistem inaktivasyonu (' + pct(D.inaOran.top) + ').</div>';
       if (!D.gelen.top) return html + esKart('Devir aldığımız bağışçılar', '<div class="small muted">Devir Durumu “Devreden GVM” olan eşleşme yok.</div>');
-      html += esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [D.vaz.v, D.ina.v], ['#C2410C', '#8a8f98'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu']));
+      html += esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [D.vaz.v, D.ina.v], ['#C2410C', '#7350B8'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu']));
       html += esKart('Devir aldığımız bağışçılar · yıllara göre', esTablo(R, [D.gelen, D.vaz, D.ina, D.vazOran, D.inaOran], null, { bas: 'Devir aldığımız' }),
         'Yıl = Talep Tarihi yılı. Vazgeçme: Durum = Bağışçı Vazgeçti; inaktivasyon: Durum = Sistem İnaktivasyonu (Vazgeçme ve İnaktivasyon sayfasındakiyle aynı). Oran = o yıl devir aldığımız eşleşmelere göre.');
       html += '<div class="toolbar"><span class="small grow">Bölge tablosunun yılı</span><select class="inp" style="width:130px;flex:none" data-ui="esDvYil"><option value="0">Tüm yıllar</option>' +
@@ -3495,7 +3701,7 @@
         P.sonuc.map(function (o) { return [o.ad, o.gorusme, o.alindi, o.alinmadi, o.vazgecti, o.inaktivasyon, o.oran == null ? '–' : pct(o.oran), o.sure == null ? '–' : RP.fmt(o.sure, 'dec1')]; }),
         ['Toplam', P.sonucTop.gorusme, P.sonucTop.alindi, P.sonucTop.alinmadi, P.sonucTop.vazgecti, P.sonucTop.inaktivasyon, P.sonucTop.oran == null ? '–' : pct(P.sonucTop.oran), P.sonucTop.sure == null ? '–' : RP.fmt(P.sonucTop.sure, 'dec1')]));
       var ay = DT.AYLAR.map(function (a) { return a.slice(0, 3); });
-      html += esKart(Y + ' · aylık görüşme sayısı', barChart(ay, [P.aylikHepsi], ['#0E7C86'], ['Görüşme']) +
+      html += esKart(Y + ' · aylık görüşme sayısı', barChart(ay, [P.aylikHepsi], ['#008F99'], ['Görüşme']) +
         tbl(['Personel'].concat(ay, ['Toplam']), P.aylik.map(function (r) { return [r.ad].concat(r.v, [r.top]); }), ['Toplam'].concat(P.aylikHepsi, [P.aylikHepsi.reduce(function (a, b) { return a + b; }, 0)])));
       return html;
     });
@@ -3510,17 +3716,17 @@
         kpi(num(v(R.gelenTop)), 'Bu yıl gelen devir', onc(R.gelenTop)) + kpi(num(v(R.gidenTop)), 'Bu yıl devrettiğimiz', onc(R.gidenTop)) +
         kpi(j >= 0 && R.numuneTop.v[j] != null ? RP.fmt(R.numuneTop.v[j], 'dec1') + ' gün' : '–', 'Bu yıl ort. numune süresi', R.numuneTop.top != null ? 'Genel ort.: ' + RP.fmt(R.numuneTop.top, 'dec1') + ' gün' : '') +
         kpi(num(R.bekleyenTop.top), 'Bekleyen eşleşme', 'Numune bekleniyor') + '</div>';
-      html += esKart('Yıllık eşleşme sayısı (OABKM)', esGrafik(R, [R.yillikTop.v], ['#0E7C86'], ['OABKM']));
+      html += esKart('Yıllık eşleşme sayısı (OABKM)', esGrafik(R, [R.yillikTop.v], ['#008F99'], ['OABKM']));
       if (j >= 0) {
         var kb = R.yillik.map(function (r) { return r.ad.replace(' KBM', '').replace('Ankara Batı', 'Ank. Batı'); });
         html += esKart('KBM bazlı eşleşme · ' + (p >= 0 ? R.Y[p] + ' ve ' : '') + Y, barChart(kb, (p >= 0 ? [R.yillik.map(function (r) { return r.v[p]; })] : []).concat([R.yillik.map(function (r) { return r.v[j]; })]),
-          p >= 0 ? ['#9fb3c8', '#0E7C86'] : ['#0E7C86'], p >= 0 ? [String(R.Y[p]), String(Y)] : [String(Y)], { full: true }));
+          p >= 0 ? ['#A9B7C6', '#008F99'] : ['#008F99'], p >= 0 ? [String(R.Y[p]), String(Y)] : [String(Y)], { full: true }));
       }
-      html += esKart('Yurt içi / yurt dışı eşleşme', esGrafik(R, [R.tur[0].v, R.tur[1].v], ['#0E7C86', '#5B3A8C'], ['Yurt içi', 'Yurt dışı']));
-      html += esKart('Bağışçı vazgeçme ve sistem inaktivasyonu', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#8a8f98'], ['Vazgeçme', 'Sistem inaktivasyonu']));
+      html += esKart('Yurt içi / yurt dışı eşleşme', esGrafik(R, [R.tur[0].v, R.tur[1].v], ['#008F99', '#7350B8'], ['Yurt içi', 'Yurt dışı']));
+      html += esKart('Bağışçı vazgeçme ve sistem inaktivasyonu', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']));
       html += esKart('Ortalama numune alım süresi (gün)', esGrafik(R, [R.numuneTop.v.map(function (x) { return x == null ? 0 : Math.round(x * 10) / 10; })], ['#2F6FB0'], ['Ortalama gün'], { fmt: function (x) { return RP.fmt(x, 'dec1'); } }));
       html += esKart('Bölge devirleri: gelen / devrettiğimiz', esGrafik(R, [R.gelenTop.v, R.gidenTop.v], ['#2F6FB0', '#C2410C'], ['Gelen', 'Devrettiğimiz']));
-      html += esKart('Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon', esGrafik(R, [R.devir.vaz.v, R.devir.ina.v], ['#C2410C', '#8a8f98'], ['Vazgeçme', 'Sistem inaktivasyonu']) +
+      html += esKart('Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon', esGrafik(R, [R.devir.vaz.v, R.devir.ina.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']) +
         '<div class="small muted" style="margin-top:6px">Toplam ' + num(R.devir.gelen.top) + ' devir: ' + num(R.devir.vaz.top) + ' vazgeçti (' + pct(R.devir.vazOran.top) + '), ' +
         num(R.devir.ina.top) + ' sistem inaktivasyonu (' + pct(R.devir.inaOran.top) + ').</div>' +
         '<button class="btn ghost block" data-act="goto" data-h="/es/devirvaz" style="margin-top:8px">Ayrıntı</button>');
@@ -3534,7 +3740,7 @@
       var pr = P.sonuc.filter(function (o) { return o.gorusme; }).sort(function (a, b) { return b.gorusme - a.gorusme; }).slice(0, 10);
       html += esKart('Personel bazında görüşme (bu yıl, ilk 10)', pr.length ? tbl(['Personel', 'Görüşme', 'Numune alındı', 'Vazgeçti'], pr.map(function (o) { return [o.ad, o.gorusme, o.alindi, o.vazgecti]; })) :
         '<div class="small muted">Bu yıl İlgilenen Personel’i seçilmiş eşleşme yok. Eşleşme kaydını düzenleyip personeli seçin.</div>');
-      html += esKart('Aylık görüşme sayısı (bu yıl, tüm personel)', barChart(DT.AYLAR.map(function (a) { return a.slice(0, 3); }), [P.aylikHepsi], ['#0E7C86'], ['Görüşme']));
+      html += esKart('Aylık görüşme sayısı (bu yıl, tüm personel)', barChart(DT.AYLAR.map(function (a) { return a.slice(0, 3); }), [P.aylikHepsi], ['#008F99'], ['Görüşme']));
       return html;
     });
   }
@@ -3612,7 +3818,7 @@
   /* ---- Özet ---- */
   function scrMsOzet() {
     var g = GROUPS.mesai, c = msCtx(), m = c.m;
-    var html = '<div class="ghead" style="background:' + g.renk + '"><div class="gt">PERSONEL MESAİ</div><div class="gs">Fazla mesai, haftalık ve aylık takip, yemek hakkı, izin ve görevlendirme</div></div>';
+    var html = '<div class="gacik">Fazla mesai, haftalık ve aylık takip, yemek hakkı, izin ve görevlendirme</div>';
     if (!m.personel.length) html += '<div class="card pad"><b>Takip edilen personel yok.</b><div class="small muted" style="margin:6px 0 10px">Mesai Ayarları’ndan mesaisi tutulacak personeli seçin.</div><button class="btn pri block" data-act="goto" data-h="/mesai/ayar">Mesai Ayarları</button></div>';
     else if (!msVar()) html += msBosVeri();
     else {
@@ -3625,7 +3831,7 @@
         msTile(num(T.girilmemis), 'Girilmemiş iş günü', T.girilmemis ? 'Bu ay, kişi-gün' : 'Bu ayın günleri tam', '/mesai/gun', T.girilmemis ? 'warn' : 'ok') +
         msTile(num(uy), 'Bu haftanın uyarıları', uy ? 'Dinlenme, çakışan saat, ' + m.ust + ' saat' : 'Sorun yok', '/mesai/hafta', uy ? 'warn' : 'ok') + '</div>' +
         '<div class="small muted mssongiris">' + h(msSonYazi(c)) + (c.son != null ? ' · bitmemiş ayda zorunlu saat bu güne kadar sayılır' : '') + '</div>' +
-        '<button class="btn msana block" data-act="goto" data-h="/mesai/gun" style="margin-bottom:8px">' + I.clock + 'BUGÜNÜN SAATLERİ · ' + h(DT.fmt(today)) + '</button>' +
+        '<button class="btn msana block" data-act="goto" data-h="/mesai/gun" style="margin-bottom:8px">' + I.clock + 'Bugünün saatleri · ' + h(DT.fmt(today)) + '</button>' +
         '<div class="btns" style="margin-bottom:10px"><button class="btn" data-act="msEkranSec">' + I.img + 'Ekran görüntüsü</button><button class="btn" data-act="msWaSec">' + I.wa + 'WhatsApp dosyası</button></div>';
       html += '<div class="sec-title">' + h(a.ad + ' · ' + msAyAralik(a)) + ' · personel</div><div class="card list">' + R.map(function (r, i) {
         var ek = [];
@@ -3640,9 +3846,7 @@
           (ek.length ? '<div class="t3">' + ek.join('') + '</div>' : '') + '</a>';
       }).join('') + '</div>';
     }
-    html += '<div class="sec-title">Sayfalar</div><div class="gcards">' + g.pages.slice(1).map(function (pg) {
-      return '<button class="gcard" style="background:' + g.renk + '" data-act="goto" data-h="' + pg[0] + '"><span class="ct">' + h(pg[1]) + '</span><span class="cs" style="color:' + g.acik + '">' + h(pg[2]) + '</span></button>';
-    }).join('') + '</div>';
+    html += '<div class="sec-title">Sayfalar</div>' + gKartlar(g.pages.slice(1), g.renk);
     return msSayfa('/mesai', 'Personel Mesai', html);
   }
 
@@ -3935,7 +4139,7 @@
   function scrMsGorev() {
     var c = msCtx(), fp = ui.msGorevP || '', L = c.m.gorev.slice().sort(function (a, b) { return (b.bas || 0) - (a.bas || 0); });
     if (fp) L = L.filter(function (g) { return eqi(g.p, fp); });
-    var html = '<button class="btn msana block" data-act="msGorevYeni" style="margin-bottom:10px">' + I.plus + 'GÖREVLENDİRME EKLE</button>' +
+    var html = '<button class="btn msana block" data-act="msGorevYeni" style="margin-bottom:10px">' + I.plus + 'Görevlendirme ekle</button>' +
       '<div class="chips" style="margin-bottom:10px"><button class="chip' + (!fp ? ' on' : '') + '" data-act="msGorevP" data-v="">Tümü</button>' + c.m.personel.map(function (p) { return '<button class="chip' + (eqi(fp, p) ? ' on' : '') + '" data-act="msGorevP" data-v="' + h(p) + '">' + h(p) + '</button>'; }).join('') + '</div>';
     if (!L.length) html += '<div class="card">' + emptyBox('Görevlendirme yok', 'Şehir dışı görevleri buraya yazın; o günlerde yemek hakkı verilmez.') + '</div>';
     else html += '<div class="card list">' + L.map(function (g) {
@@ -4295,26 +4499,51 @@
       { tur: ui.rpTur, from: r.from, to: r.to, ayrinti: rpAyrinti(), filtre: { durum: ui.rpDurum, hastane: ui.rpHast, yontem: ui.rpYon, olcut: ui.rpOlcut } });
   }
   // önizleme grafikleri (SVG): çizgi ve halka
-  var RP_PAL = ['#1F3A5F', '#2F6FB0', '#15803d', '#D99A2B', '#A3262A', '#5B3A8C', '#0E7C86', '#c2410c', '#8a8f98', '#9D174D'];
+  var RP_PAL = ['#2F6FB0', '#C2410C', '#008F99', '#7350B8', '#B7791F', '#A3262A', '#15803d', '#1F3A5F', '#8a8f98', '#9D174D'];   // ilk beşi renk körlüğü denetiminden geçti
   function rpKisa(f) { return function (v) { return f === 'tl' || f === 'tl0' ? kisaTL(v) : RP.fmt(v, f === 'pct' ? 'pct' : f === 'dec1' ? 'dec1' : f === 'sa' ? 'sa' : 'int'); }; }
-  function rpLineSvg(b) {
-    var W = 340, H = 130, pad = 34, n = b.labels.length, max = 0, sf = rpKisa(b.f);
+  function rpLineSvg(b, W) {
+    var renk = b.series.map(function (s2) { return s2.color; }), ad = b.series.map(function (s2) { return s2.name; });
+    var id = grfKaydet(function (W2) { return rpLineSvg(b, W2); }, [b.labels, b.series.map(function (s2) { return s2.values; }), renk, ad, { tip: function (v) { return RP.fmt(v, b.f); } }]);
+    W = Math.round(Math.max(260, Math.min(1400, W || 340)));
+    var FS = W < 420 ? 11 : 12, FL = W < 420 ? 12 : 13, PH = W < 420 ? 130 : W < 700 ? 170 : 200, UST = 9;
+    var n = Math.max(1, b.labels.length), sf = rpKisa(b.f), max = 0;
     b.series.forEach(function (s2) { s2.values.forEach(function (v) { if (v > max) max = v; }); });
-    if (b.f === 'pct') max = Math.max(0.25, Math.min(1, max * 1.08)); else max = max ? max * 1.08 : 1;
-    var gx = function (i) { return n === 1 ? pad + (W - pad) / 2 : pad + 8 + i * (W - pad - 16) / (n - 1); }, gy = function (v) { return H - Math.min(v, max) / max * (H - 12); };
-    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (H + 18 + (b.series.length > 1 ? 14 : 0)) + '" role="img">';
-    [0, .5, 1].forEach(function (f) { var y = H - f * (H - 12); svg += '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#e3e7eb"/><text x="' + (pad - 4) + '" y="' + (y + 3) + '" font-size="9" text-anchor="end" fill="#7b8794">' + h(sf(max * f)) + '</text>'; });
-    b.series.forEach(function (s2, k) {
-      var pts = []; s2.values.forEach(function (v, i) { if (v != null && isFinite(v)) pts.push([gx(i), gy(v), v, i]); });
+    if (b.f === 'pct') max = Math.min(1, Math.max(0.2, max));
+    var O = guzelOlcek(max, !b.f || /^(int|intz|tl|tl0|tlz)$/.test(b.f)), tik = [];
+    for (var j = 0; j <= O.k; j++) tik.push(j * O.adim);
+    var tikYazi = tik.map(function (v) { return String(sf(v)); });
+    var pad = Math.ceil(Math.max(12, Math.max.apply(null, tikYazi.map(function (t) { return yaziGen(t, FS); }))) + 9);
+    var sag = W - 2, gw = (sag - pad) / n, y0 = UST + PH;
+    var gx = function (i) { return pad + gw * (i + 0.5); }, gy = function (v) { return y0 - Math.min(Math.max(v, 0), O.ust) / O.ust * PH; };
+    var sey = 1;
+    b.labels.forEach(function (l) { var w = yaziGen(S(l), FS); if (w > gw - 4) sey = Math.max(sey, Math.ceil((w + 8) / gw)); });
+    var xAlt = y0 + 7 + FS + 3;
+    var leg = [], lx = pad, ly = 0;
+    if (b.series.length > 1) ad.forEach(function (nm) { var w = 20 + yaziGen(S(nm), FL) + 16; if (lx + w > sag && lx > pad) { lx = pad; ly++; } leg.push([lx, ly]); lx += w; });
+    var HT = Math.ceil(leg.length ? xAlt + 10 + (ly + 1) * (FL + 9) : xAlt + 2);
+    var svg = '<svg class="chart" data-grf="' + id + '" data-w="' + W + '" viewBox="0 0 ' + W + ' ' + HT + '" role="img" aria-label="' + h(ad.join(', ')) + '">';
+    for (var i = 0; i < b.labels.length; i++) svg += '<rect class="hc" data-i="' + i + '" x="' + (pad + i * gw).toFixed(1) + '" y="' + (UST - 5) + '" width="' + gw.toFixed(1) + '" height="' + (xAlt - UST + 5).toFixed(1) + '"/>';
+    svg += grfIzgara(tik, tikYazi, pad, sag, function (v) { return gy(v); }, FS) + '<g pointer-events="none">';
+    var tek = b.series.length === 1;
+    b.series.forEach(function (s2) {
+      var pts = []; s2.values.forEach(function (v, i) { if (v != null && isFinite(v)) pts.push([gx(i), gy(v)]); });
       if (!pts.length) return;
       var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-      if (k === 0 && pts.length > 1) svg += '<path d="' + d + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + H + ' L' + pts[0][0].toFixed(1) + ' ' + H + ' Z" fill="' + s2.color + '" fill-opacity=".12"/>';
-      svg += '<path d="' + d + '" fill="none" stroke="' + s2.color + '" stroke-width="2" stroke-linejoin="round"/>';
-      pts.forEach(function (p) { svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#fff" stroke="' + s2.color + '" stroke-width="1.4"><title>' + h(b.labels[p[3]] + ' · ' + s2.name + ': ' + RP.fmt(p[2], b.f)) + '</title></circle>'; });
+      if (tek && pts.length > 1) svg += '<path d="' + d + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + y0 + ' L' + pts[0][0].toFixed(1) + ' ' + y0 + ' Z" fill="' + s2.color + '" fill-opacity=".1"/>';
+      svg += '<path d="' + d + '" fill="none" stroke="' + s2.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      var son = pts[pts.length - 1];
+      svg += '<circle cx="' + son[0].toFixed(1) + '" cy="' + son[1].toFixed(1) + '" r="4" fill="' + s2.color + '" stroke="#fff" stroke-width="2"/>';
     });
-    var step = n > 12 ? Math.ceil(n / 12) : 1;
-    b.labels.forEach(function (l, i) { if (i % step === 0) svg += '<text x="' + gx(i).toFixed(1) + '" y="' + (H + 12) + '" font-size="9" text-anchor="middle" fill="#4a5764">' + h(l) + '</text>'; });
-    if (b.series.length > 1) { var lx = pad; b.series.forEach(function (s2) { svg += '<rect x="' + lx + '" y="' + (H + 20) + '" width="9" height="9" rx="2" fill="' + s2.color + '"/><text x="' + (lx + 13) + '" y="' + (H + 28) + '" font-size="10" fill="#4a5764">' + h(s2.name) + '</text>'; lx += 24 + S(s2.name).length * 5.6; }); }
+    b.labels.forEach(function (l, i) {
+      if ((b.labels.length - 1 - i) % sey) return;
+      svg += '<text x="' + gx(i).toFixed(1) + '" y="' + (y0 + 6 + FS) + '" font-size="' + FS + '" text-anchor="middle" fill="#47535F">' + h(l) + '</text>';
+    });
+    svg += '</g>';
+    leg.forEach(function (p, k) {
+      var y = xAlt + 10 + p[1] * (FL + 9);
+      svg += '<rect x="' + p[0] + '" y="' + (y + 4.75) + '" width="16" height="2.5" rx="1.25" fill="' + (renk[k] || '#8A8F98') + '"/>' +
+        '<text x="' + (p[0] + 21) + '" y="' + (y + 10) + '" font-size="' + FL + '" fill="#47535F">' + h(ad[k]) + '</text>';
+    });
     return svg + '</svg>';
   }
   function rpDonutHtml(b) {
@@ -4353,7 +4582,7 @@
       return '<div><span class="l">' + h(r[0]) + '</span><span class="b"><i style="width:' + Math.max(8, (r[1] || 0) / hm * 100) + '%;background:' + (r[2] || RP_PAL[i % RP_PAL.length]) + '">' + h(F(r[1], b.f)) + '</i></span><span class="a">' + (i && b.rows[i - 1][1] ? '→ ' + h(F(r[1] / b.rows[i - 1][1], 'pct')) : '') + '</span></div>'; }).join('') + '</div>'; }
     if (b.type === 'bars') return cap +
       barChart(b.labels, b.series.map(function (s2) { return s2.values; }), b.series.map(function (s2) { return s2.color; }), b.series.map(function (s2) { return s2.name; }),
-        { fmt: b.f === 'tl' || b.f === 'tl0' ? kisaTL : null, full: true, stack: !!b.stack });
+        { fmt: rpKisa(b.f), tip: function (v) { return RP.fmt(v, b.f || 'int'); }, tam: !b.f || /^(int|intz|tl|tl0|tlz)$/.test(b.f), full: true, stack: !!b.stack });
     if (b.type === 'hbars') {
       var rows = b.rows.filter(function (r) { return r[1] > 0; }), mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
       return (b.title ? '<div class="rpcap">' + h(b.title) + '</div>' : '') + '<div class="rphb">' + rows.map(function (r) {
@@ -5557,6 +5786,18 @@
     var a = el.dataset.act;
     if (ACT[a]) { e.preventDefault(); e.stopPropagation(); ACT[a](el, e); }
   });
+  // grafik ipucu: telefonda dokununca, bilgisayarda üzerine gelince; başka yere dokununca / kaydırınca kapanır
+  document.addEventListener('click', function (e) {
+    var hc = e.target.closest ? e.target.closest('svg.chart .hc') : null;
+    if (hc) ipucuGoster(hc); else ipucuGizle();
+  }, true);
+  document.addEventListener('mouseover', function (e) {
+    var hc = e.target.closest ? e.target.closest('svg.chart .hc') : null;
+    if (hc) ipucuGoster(hc); else if (ipucu) ipucuGizle();
+  });
+  view.addEventListener('scroll', function () { if (ipucu) ipucuGizle(); }, { passive: true });
+  var grfZaman;
+  window.addEventListener('resize', function () { ipucuGizle(); clearTimeout(grfZaman); grfZaman = setTimeout(grafikOlcekle, 120); });
   var searchTimer;
   document.addEventListener('input', function (e) {
     var el = e.target;

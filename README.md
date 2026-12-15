@@ -98,9 +98,11 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 
 ## Ana sayfa
 
-Beş bölüm: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP; günün görevleri, uyarılar, yeni donör), EŞLEŞME (eşleşme tablosu),
-MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar).
-Alt sekmeler PERSONEL MESAİ dışındaki bölümlerdir.
+Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında bugünün dört sayısı: bugünkü görev, yarınki görev,
+uyarı ve son izlem işi; her biri kendi sayfasını açar. Sonra beş bölüm: Mihmandarlık (Planlama, Takip, Donör Kayıt ve Arşiv, Gün İçi Takip;
+günün görevleri, uyarılar, yeni donör), Eşleşme (eşleşme tablosu), Mali İşler (donör harcaması, yemek kartı), Personel Mesai (fazla mesai
+takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm satırında bölüm rengi, simge, kısa açıklama ve canlı bilgi
+(ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
 ## Gün İçi Takip (MİHMANDARLIK)
 
@@ -474,6 +476,20 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   (hasta kodu, hastane, yöntem, tarihler, nakil merkezi, personel, durum ve durma tarihi, açıklama, harcama, yemek kartı); en sonuncusu açık.
   Kararsız aynı ad soyadda uyarı ve “Aynı kişi mi? Seç”. Donör sayfasında “Donör kartı” düğmesi; bölüm rengi ve sekme donör sayfasıyla aynı.
 
+### Görünüm (1.0.62)
+
+- **Yazı tipi:** “DT Arayuz”, Source Sans 3’ün (SIL OFL 1.1) Türkçe harfler, ₺, ✓ ✗ ve arayüzde geçen işaretler için alt kümesi; OFL
+  gereği yeniden adlandırıldı (`fonts/DTArayuz-VF.woff`, lisans `fonts/OFL.txt`). Uygulamanın içinde, internetsiz çalışır. Rakamlar eşit
+  genişlikte (tablolarda sütunlar hizalı); I / l / 1 ve O / 0 ayrışır.
+- **Renk ve ölçüler** `css/app.css` başındaki değişkenlerde (`--ink`, `--ink-2`, `--line`, `--radius`, `--golge-1/2`). Bölüm renkleri aynı.
+- **Yazım:** başlık, tablo ve form etiketleri büyük harf değil, cümle düzeninde. Excel ve WhatsApp’a giden adlar (ÜRÜN TAŞIMA vb.) değişmedi.
+- **Menüler:** bölüm sayfaları telefonda satır listesi, bilgisayarda kart ızgarası; her satırda simge, açıklama ve varsa sayı (ör. 12 uyarı).
+- **Grafikler** (`barChart`, `rpLineSvg`): kartın gerçek genişliğinde çizilir (`grafikOlcekle`, pencere boyu değişince de), böylece yazılar
+  telefonda da bilgisayarda da aynı boyda. Eksen yuvarlak adımlarla (0 · 50 · 100), sütun en çok 24 px ve ucu yuvarlak, yan yana sütunlar
+  arasında 2 px boşluk, tek seride açıklama yok. Renkler renk körlüğü denetiminden geçmiş sırayla: mavi #2F6FB0, turuncu #C2410C,
+  camgöbeği #008F99, mor #7350B8, hardal #B7791F; gri yalnız “Diğer” ve önceki yıl için. Sütuna dokununca (bilgisayarda üzerine gelince)
+  o dönemin değerleri görünür. Tek dönemin kategorileri (ör. yalnız bir yılın harcaması) yatay çubukla, değer çubuğun ucunda.
+
 ## WhatsApp’ta güncel tablo
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen
@@ -536,6 +552,8 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/app.js` — ekranlar
+  - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
+    yazı tipinin (`js/pdf-font.js`) lisansı
   - `js/defaults.js` — varsayılan listeler (Excel'deki Listeler sayfasından)
 - `app/src/main/java/.../MainActivity.kt` — WebView kabuğu: dosya seçme/kaydetme, WhatsApp'ta
   paylaşma, panoya kopyalama, telefon araması, geri tuşu
