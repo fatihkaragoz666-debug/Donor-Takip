@@ -463,6 +463,17 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   değerdeyse yapılır; değiştirilebilen alanlar `DT.DUZ_ALAN` (açıklama, yöntem, süreç durma tarihi). Değişiklik Kaydı’na kaynağıyla yazılır.
   Kişisel veri içerdiği için düzeltme dosyaları depoya konmaz.
 
+### Donör Kartı (1.0.61)
+
+- **Donör Kartları** (`/kartlar`, DONÖR KAYIT VE ARŞİV): her donör bir kez (`DT.kisiler`: aynı kişi kodlu kayıtlar birlikte, kodsuz kayıt tek
+  başına; boş kayıt alınmaz). En yeni süreç önce; süzgeçler: birden çok süreç, DLİ, süreçte, süreci durdu, aynı ad soyadda karar yok; arama
+  bütün süreçlerin ad, donör no, hasta kodu, telefon (rakamla), ikamet, hastane ve açıklamasında.
+- **Kart** (`/kart/<kayıt id>`, kişinin herhangi bir kaydıyla açılır): kimlik (en son süreçten; süreçlerde farklı yazılmış donör no, telefon,
+  ikamet, hasta kodu, hastane en yeniden eskiye hepsi), sayılar (süreç, toplama: periferik / kemik iliği, DLİ, süreci duran ve türleri,
+  harcama ve yemek kartı toplamı), süreçler sırayla: her biri altı aşama çubuğu, adımlar (`srAdimlar`), son izlem görevleri ve bilgiler
+  (hasta kodu, hastane, yöntem, tarihler, nakil merkezi, personel, durum ve durma tarihi, açıklama, harcama, yemek kartı); en sonuncusu açık.
+  Kararsız aynı ad soyadda uyarı ve “Aynı kişi mi? Seç”. Donör sayfasında “Donör kartı” düğmesi; bölüm rengi ve sekme donör sayfasıyla aynı.
+
 ## WhatsApp’ta güncel tablo
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen

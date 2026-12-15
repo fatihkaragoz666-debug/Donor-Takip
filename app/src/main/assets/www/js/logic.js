@@ -198,6 +198,19 @@
     });
     return n;
   };
+  // Donör kartları: her kişi bir kez. Aynı kişi kodunu taşıyan kayıtlar birlikte, kodsuz kayıt tek başına; süreçler sırayla (X),
+  // son: en son süreç. Hasta kodu ve ad soyadı olmayan boş kayıtlar alınmaz.
+  DT.kisiler = function (D) {
+    var m = Object.create(null), out = [];
+    D.forEach(function (x) {
+      if ((S(x.d.hk) + S(x.d.ad)).trim().length === 0) return;
+      var k = DT.kisiKod(x.d), key = k ? 'k:' + k : 'd:' + x.d.id;
+      if (!m[key]) { m[key] = { key: key, X: [] }; out.push(m[key]); }
+      m[key].X.push(x);
+    });
+    out.forEach(function (p) { p.X.sort(DT.kisiSirala); p.son = p.X[p.X.length - 1]; });
+    return out;
+  };
   // yeni kişi kodu üreticisi: K + 6 harf ya da rakam; telefondaki kodlarla çakışmaz
   DT.yeniKisiKod = function (donors) {
     var var_ = Object.create(null);

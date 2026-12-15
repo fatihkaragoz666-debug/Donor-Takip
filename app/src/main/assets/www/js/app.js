@@ -153,7 +153,8 @@
       ['/takip/ekkons', 'Ek Konsültasyon', 'Ek konsültasyona gidecek donörler'], ['/takip/sonizlem', 'Son İzlem Takip', 'Görüşme, sonuç paylaşımı, evrak arşivi'],
       ['/takip/idm', 'IDM', 'IDM tarih aralığı işaretlenen donörler']] },
     arsiv: { ad: 'DONÖR KAYIT VE ARŞİV', renk: '#8A6D0B', acik: '#F5EEDA', alt: 'Donör kayıtları, raporlar ve arşiv', pages: [
-      ['/donorler', 'Donör Kayıt', 'Donör bilgileri: ana tablo'], ['/arsiv/rapor', 'Donör Raporu', 'Yöneticiye gönderilecek temiz kopya'],
+      ['/donorler', 'Donör Kayıt', 'Donör bilgileri: ana tablo'], ['/kartlar', 'Donör Kartları', 'Her donör bir kez: bütün süreçleri ve bilgileri'],
+      ['/arsiv/rapor', 'Donör Raporu', 'Yöneticiye gönderilecek temiz kopya'],
       ['/arsiv/kapanis', 'Haftalık Kapanış', 'Haftayı kapatıp görevleri arşive aktarma'], ['/arsiv/gorev', 'Görev Kayıtları', 'Personel görev arşivi'],
       ['/arsiv/tasima', 'Taşıma Kayıtları', 'Ürün taşıma arşivi'], ['/arsiv/kilavuz', 'Kılavuz', 'Sayfaların kullanım açıklamaları'],
       ['/arsiv/denetim', 'Veri Denetimi', 'Eksik, çelişkili ve şüpheli kayıtlar; PDF ve Excel'], ['/arsiv/degisiklik', 'Değişiklik Kaydı', 'Kim, ne zaman, neyi değiştirdi'],
@@ -198,7 +199,7 @@
     if (k === 'g') return path.split('/')[2];
     if (k === 'plan') return 'planlama';
     if (k === 'takip') return 'takip';
-    if (k === 'donorler' || k === 'donor' || k === 'arsiv' || path === '/ayarlar/listeler') return 'arsiv';
+    if (k === 'donorler' || k === 'donor' || k === 'kartlar' || k === 'kart' || k === 'arsiv' || path === '/ayarlar/listeler') return 'arsiv';
     if (k === 'dashboard' || k === 'dash') return 'dashboard';
     if (k === 'harcama') return 'harcama';
     if (k === 'es') return 'eslesme';
@@ -245,6 +246,8 @@
       else if (p[0] === 'harcama' && p[1] === 'yemek') out = scrYemek();
       else if (p[0] === 'harcama') out = scrHarcama();
       else if (p[0] === 'donorler') out = scrDonors();
+      else if (p[0] === 'kartlar') out = scrKartlar();
+      else if (p[0] === 'kart' && p[1]) out = scrKart(p[1]);
       else if (p[0] === 'donor' && p[1] === 'yeni') out = scrDonorForm(null);
       else if (p[0] === 'donor' && p[2] === 'duzenle') out = scrDonorForm(p[1]);
       else if (p[0] === 'donor') out = scrDonor(p[1]);
@@ -810,7 +813,8 @@
       '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="editDonor" data-id="' + h(id) + '">' + I.edit + 'Düzenle</button>' +
       (telHref(d.tel) ? '<a class="btn" href="' + h(telHref(d.tel)) + '">' + I.phone + 'Ara</a>' : '') +
       '<button class="btn" data-act="copyDonor" data-id="' + h(id) + '">' + I.copy + 'Kopyala</button></div>' +
-      '<button class="btn block pdfbtn" data-act="durumNew" data-id="' + h(id) + '" style="margin-top:8px">İptal / red / erteleme ekle</button></div>';
+      '<button class="btn block pdfbtn" data-act="durumNew" data-id="' + h(id) + '" style="margin-top:8px">İptal / red / erteleme ekle</button>' +
+      '<button class="btn block" data-act="goto" data-h="/kart/' + h(id) + '" style="margin-top:8px">' + I.users + 'Donör kartı' + (x.kisiN > 1 ? ' · ' + x.kisiN + ' süreç' : '') + '</button></div>';
     if (x.issues.length) html += '<div class="issues"><b>Kontrol</b>' + x.issues.map(h).join('<br>') + '</div>';
     if (x.dupAd) html += '<div class="issues kisiuy"><b>Aynı ad soyad</b>Bu ad soyad ' + (x.adN - 1) + ' kayıtta daha var. Aynı kişi mi (yeniden sürece giriş, DLİ, başka hastaya bağış), farklı kişi mi? ' +
       'Seçince uyarı kalkar.<button class="btn sm" data-act="kisiSec" data-id="' + h(id) + '">' + I.users + 'Aynı kişi mi? Seç</button></div>';
@@ -850,7 +854,7 @@
     return [d.hk, d.dno, d.yontem, d.hastane, d.sk != null ? 'SK ' + fs(d.sk) : '', d.top != null ? 'toplama ' + fs(d.top) : ''].filter(function (v) { return S(v).trim(); }).join(' · ');
   }
   function kisiEtiket(y) {
-    return '<span class="pillx ' + durumCls(y.durum) + '">' + h(y.durum) + '</span>' + (y.dli ? '<span class="pillx p-tas">DLİ</span>' : '');
+    return '<span class="pillx ' + durumCls(y.durum) + '">' + h(y.durum) + '</span>' + (y.dli ? ' <span class="pillx p-tas">DLİ</span>' : '');
   }
   function kisiBolum(x) {
     var A = x.adN > 1 ? adGrubu(x) : [x], K = x.kisiN > 1 ? kisiGrubu(x) : null, html = '';
@@ -865,7 +869,7 @@
     // farklı kişi: kararı verilmiş (kodu olan) öteki kayıtlar; kararsızlar yukarıdaki uyarıda
     var ayri = A.filter(function (y) { return y !== x && (!K || K.indexOf(y) < 0) && DT.kisiKod(y.d); });
     if (K || (A.length > 1 && !x.dupAd)) {
-      html += '<div class="note kisinot">' + (K ? 'Bu kayıtlar aynı kişi olarak bağlı' + (ayri.length ? '; aynı ad soyadlı ' + ayri.length + ' kayıt farklı kişi' : '') + '. ' :
+      html += '<div class="note kisinot">' + (K ? 'Bu kayıtlar aynı kişi olarak bağlı' + (ayri.length ? '; aynı ad soyadlı ' + ayri.length + ' kayıt farklı kişi' : '') + '. <a href="#" data-act="goto" data-h="/kart/' + h(x.d.id) + '">Donör kartı</a> · ' :
         'Aynı ad soyadlı ' + ayri.length + ' kayıt daha var; bu kayıt farklı kişi olarak işaretli. ') + degistir + '</div>';
     }
     return html;
@@ -963,6 +967,114 @@
       toast(u.karar + ' grupta karar' + (u.degisiklik ? ', ' + u.degisiklik + ' alan' : '') + ' uygulandı');
       if (location.hash !== '#/arsiv/denetim') go('/arsiv/denetim');
     };
+  }
+
+  /* ---------------- Donör Kartı: her donör bir kez, bütün süreçleriyle ----------------
+   * Kişi: aynı kişi kodunu (d.kisi) taşıyan kayıtlar birlikte, kodsuz kayıt tek başına (DT.kisiler). Kart: kimlik (en son süreçten;
+   * süreçlerde farklı yazılmışsa hepsi), özet (süreç, toplama, DLİ, duran, harcama, yemek kartı) ve süreçler (sırayla; her biri adımları
+   * ve bilgileriyle, en sonuncusu açık). */
+  function kartTarih(v) { return v == null ? '' : DT.fmt(v) + ' ' + gunAd(v); }
+  function kartOzet(X) {
+    var top = X.filter(function (y) { return !y.stopped && y.d.top != null && y.d.top <= today; });
+    var dur = {};
+    X.forEach(function (y) { if (y.stopped) { var k = DT.durmaDurum(y); dur[k] = (dur[k] || 0) + 1; } });
+    return { surec: X.length, toplama: top.length, per: top.filter(function (y) { return !y.kem; }).length, kem: top.filter(function (y) { return y.kem; }).length,
+      dli: X.filter(function (y) { return y.dli; }).length, durdu: X.filter(function (y) { return y.stopped; }).length, dur: dur,
+      hr: X.reduce(function (a, y) { return a + (y.h ? y.h.toplam : 0); }, 0), yk: X.reduce(function (a, y) { return a + (y.yk ? y.yk.toplam : 0); }, 0),
+      ykN: X.reduce(function (a, y) { return a + (y.yk ? y.yk.n : 0); }, 0) };
+  }
+  // süreçlerde yazılmış farklı değerler (en yeniden eskiye)
+  function kartDegerler(X, f) {
+    var o = [];
+    X.slice().reverse().forEach(function (y) { var v = DT.xtrim(y.d[f]); if (v && !o.some(function (q) { return eqi(q, v); })) o.push(v); });
+    return o;
+  }
+  function kartSurec(y, i, acik) {
+    var d = y.d, sr = DT.surec(state, y, today, esDonor(y), { esYuklu: esYuklu() }), ir = DT.izlemTakipte(state, y) ? DT.izlem(state, y, today) : null;
+    var ac = S(d.aciklama).trim(), ozet = d.top != null ? 'toplama ' + DT.fmt(d.top) : d.sk != null ? 'sağlık kontrolü ' + DT.fmt(d.sk) : 'tarih yok';
+    var rows = [['Hasta kodu', d.hk], ['Hastane', d.hastane], ['Yöntemi', S(d.yontem) + (y.dli ? ' · DLİ' : '')],
+      ['Sağlık kontrolü', kartTarih(d.sk)], ['Toplama', kartTarih(d.top)], ['Son izlem', y.sonIzlem != null ? kartTarih(y.sonIzlem) + (d.sonIzlemManual != null ? ' · elle girildi' : '') : ''],
+      ['Nakil merkezi', S(d.bolge) + (y.sehir ? ' · ' + y.sehir : '')], ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Diğer bölge personeli', DT.bolgePersYazi(d.bolgePers)],
+      ['Durum', S(y.durum) + (y.stopped ? ' · durma tarihi ' + (d.durTarih != null ? DT.fmt(d.durTarih) : 'kayıtlı değil') : '')], ['Açıklama', ac],
+      ['Harcama', y.h && y.h.toplam ? tl(y.h.toplam, true) : ''], ['Yemek kartı', y.yk && y.yk.n ? tl(y.yk.toplam, true) + ' · ' + y.yk.n + ' yükleme' : '']]
+      .filter(function (r) { return S(r[1]).trim(); });
+    return '<details class="kartsr"' + (acik ? ' open' : '') + '><summary><div class="t1"><b>' + i + '. süreç</b> ' + kisiEtiket(y) + '</div><div class="t2">' + h([ozet, d.hastane, d.hk].filter(function (v) { return S(v).trim(); }).join(' · ')) + '</div></summary>' +
+      '<div class="kartic">' + srCubuk(sr.sira, sr.uygulanir, sr.durdu, sr.asama === 'bitti') + srAdimlar(sr) +
+      (ir ? '<div class="kartiz">' + izSatir(ir, true) + '</div>' : '') +
+      '<div class="dl kartdl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + h(r[1]) + '</div>'; }).join('') + '</div>' +
+      '<button class="btn block" data-act="donor" data-id="' + h(d.id) + '" style="margin-top:10px">' + I.open + 'Bu süreç kaydını aç</button></div></details>';
+  }
+  function scrKart(id) {
+    var x = byId[id];
+    if (!x) return { title: 'Donör Kartı', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Silinmiş olabilir.') + '</div>' };
+    var X = x.kisiN > 1 ? kisiGrubu(x) : [x], son = X[X.length - 1], d = son.d, O = kartOzet(X);
+    var tel = kartDegerler(X, 'tel'), dno = kartDegerler(X, 'dno'), hk = kartDegerler(X, 'hk');
+    var cip = ['<span class="pillx p-pri">' + O.surec + ' süreç</span>', O.toplama ? '<span class="pillx p-top">' + O.toplama + ' toplama</span>' : '',
+      O.dli ? '<span class="pillx p-tas">DLİ' + (O.dli > 1 ? ' ' + O.dli : '') + '</span>' : '', O.durdu ? '<span class="pillx p-grey">' + O.durdu + ' süreç durdu</span>' : ''].filter(Boolean).join(' ');
+    var html = '<div class="page"><div class="card dhead kartbas"><div class="n">' + h(d.ad || d.hk || '(adsız)') + '</div><div class="c">' + h(dno.join(' · ') || 'donör no yok') + '</div>' +
+      '<div class="kartcip">' + cip + '</div><div class="small muted" style="margin-top:8px">Son süreç: </div><div>' + kisiEtiket(son) + '</div>' +
+      (telHref(tel[0]) ? '<div class="btns" style="margin-top:12px"><a class="btn" href="' + h(telHref(tel[0])) + '">' + I.phone + 'Ara</a></div>' : '') + '</div>';
+    if (x.dupAd) html += '<div class="issues kisiuy"><b>Aynı ad soyad</b>Bu ad soyad ' + (x.adN - 1) + ' kayıtta daha var; aynı kişi olanlar seçilince süreçleri bu karta eklenir.' +
+      '<button class="btn sm" data-act="kisiSec" data-id="' + h(x.d.id) + '">' + I.users + 'Aynı kişi mi? Seç</button></div>';
+    var durYazi = DT.DURMA.filter(function (z) { return O.dur[z[0]]; }).map(function (z) { return z[1].toLocaleLowerCase('tr') + ' ' + O.dur[z[0]]; }).join(', ');
+    var rows = [['Ad soyad', d.ad], ['Donör numarası', dno.join(' · ')], ['Telefon', tel.join(' · ')], ['İkameti', kartDegerler(X, 'ikamet').join(' · ')],
+      ['Hasta kodları', hk.join(' · ')], ['Hastaneler', kartDegerler(X, 'hastane').join(' · ')],
+      ['Süreç', O.surec + (X.length > 1 ? ' (ilki ' + DT.fmt(X[0].d.sk != null ? X[0].d.sk : X[0].d.top) + ')' : '')],
+      ['Toplama', O.toplama ? O.toplama + ' (' + [O.per ? 'periferik ' + O.per : '', O.kem ? 'kemik iliği ' + O.kem : ''].filter(Boolean).join(', ') + ')' : 'yok'],
+      ['DLİ', O.dli ? O.dli + ' süreç' : ''], ['Süreci duran', O.durdu ? O.durdu + ' (' + durYazi + ')' : ''],
+      ['Harcama toplamı', O.hr ? tl(O.hr, true) : ''], ['Yemek kartı toplamı', O.ykN ? tl(O.yk, true) + ' · ' + O.ykN + ' yükleme' : '']]
+      .filter(function (r) { return S(r[1]).trim(); });
+    html += '<div class="sec-title">Donör bilgileri</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + h(r[1]) + '</div>'; }).join('') + '</div>';
+    html += '<div class="sec-title">Süreçler<span class="cnt">' + X.length + '</span></div><div class="card kartsl">' + X.map(function (y, i) { return kartSurec(y, i + 1, y === son); }).join('') + '</div>';
+    html += '<div class="note" style="margin:4px 6px 12px">Bir donörün süreçleri: aynı kişi olarak bağlı kayıtlar (yeniden sürece giriş, DLİ, başka hastaya bağış). ' +
+      'Kimlik bilgileri en son süreçten; süreçlerde farklı yazılmışsa hepsi gösterilir. Süreç bilgilerini değiştirmek için süreç kaydını açın.' +
+      (X.length > 1 ? ' <a href="#" data-act="kisiSec" data-id="' + h(x.d.id) + '">Aynı kişi kararını değiştir</a>' : '') + '</div></div>';
+    return { title: 'Donör Kartı', back: true, html: html, tab: 'donorler' };
+  }
+  var KFILTRE = [['hepsi', 'Tümü'], ['cok', 'Birden çok süreç'], ['dli', 'DLİ'], ['surecte', 'Süreçte'], ['durdu', 'Süreci durdu'], ['karar', 'Aynı ad, karar yok']];
+  function kartFiltre(k) {
+    if (k === 'cok') return function (p) { return p.X.length > 1; };
+    if (k === 'dli') return function (p) { return p.X.some(function (y) { return y.dli; }); };
+    if (k === 'surecte') return function (p) { return !p.son.stopped && p.son.durum !== 'Toplama yapıldı'; };
+    if (k === 'durdu') return function (p) { return p.son.stopped; };
+    if (k === 'karar') return function (p) { return p.X.some(function (y) { return y.dupAd; }); };
+    return function () { return true; };
+  }
+  function kartListeHtml() {
+    var P = DT.kisiler(D), f = kartFiltre(ui.kartF || 'hepsi'), q = fold(S(ui.kartAra).trim());
+    var L = P.filter(f);
+    if (q) {
+      var terms = q.split(/\s+/);
+      L = L.filter(function (p) {
+        var hay = fold(p.X.map(function (y) { var d = y.d; return [d.hk, d.dno, d.ad, d.tel, d.ikamet, d.hastane, d.aciklama].join(' '); }).join(' ')), dg = p.X.map(function (y) { return S(y.d.tel).replace(/\D/g, ''); }).join(' ');
+        return terms.every(function (t) { return hay.indexOf(t) >= 0 || (/^\d{3,}$/.test(t) && dg.indexOf(t) >= 0); });
+      });
+    }
+    var tar = function (p) { var d = p.son.d; return d.top != null ? d.top : d.sk != null ? d.sk : -1; };
+    L.sort(function (a, b) { return tar(b) - tar(a) || S(a.son.d.ad).localeCompare(S(b.son.d.ad), 'tr'); });
+    if (!L.length) return '<div class="card">' + emptyBox(P.length ? 'Eşleşen donör yok' : 'Henüz donör yok', P.length ? 'Aramayı ya da süzgeci değiştirin.' : '') + '</div>';
+    var n = ui.kartN || 60, G = L.slice(0, n);
+    return '<div class="summary">' + L.length + ' donör · ' + L.reduce(function (a, p) { return a + p.X.length; }, 0) + ' süreç kaydı</div><div class="card list">' + G.map(function (p) {
+      var s = p.son, d = s.d, dli = p.X.filter(function (y) { return y.dli; }).length, uy = p.X.some(function (y) { return y.dupAd; });
+      var t3 = [p.X.length > 1 ? '<span class="pillx p-pri">' + p.X.length + ' süreç</span>' : '', dli ? '<span class="pillx p-tas">DLİ</span>' : '',
+        d.top != null ? '<span class="pillx p-top">Top. ' + DT.fmtShort(d.top) + '.' + String(DT.year(d.top)).slice(2) + '</span>' : d.sk != null ? '<span class="pillx p-sk">SK ' + DT.fmtShort(d.sk) + '.' + String(DT.year(d.sk)).slice(2) + '</span>' : '',
+        uy ? '<span class="pillx p-asi">aynı ad: karar yok</span>' : ''].filter(Boolean).join(' ');
+      return '<a class="item' + (s.stopped ? ' stopped' : '') + '" data-act="goto" data-h="/kart/' + h(d.id) + '"><div class="t1"><span class="name">' + h(d.ad || d.hk || '(adsız)') + '</span>' +
+        '<span class="pillx ' + durumCls(s.durum) + '">' + h(s.durum) + '</span></div><div class="t2 ellipsis">' + h([kartDegerler(p.X, 'dno').join(' · '), kartDegerler(p.X, 'hk').join(' · '), d.hastane].filter(Boolean).join(' · ')) + '</div>' +
+        (t3 ? '<div class="t3">' + t3 + '</div>' : '') + '</a>';
+    }).join('') + '</div>' + (L.length > G.length ? '<button class="btn block" data-act="kartDaha">Daha fazla göster (' + (L.length - G.length) + ')</button>' : '');
+  }
+  function scrKartlar() {
+    var P = DT.kisiler(D), say = {};
+    KFILTRE.forEach(function (z) { say[z[0]] = P.filter(kartFiltre(z[0])).length; });
+    var f = ui.kartF || 'hepsi';
+    var html = '<div class="page flush">' + groupSeg('arsiv', '/kartlar') + '<div class="chips kartf">' + KFILTRE.filter(function (z) { return z[0] === 'hepsi' || say[z[0]]; }).map(function (z) {
+      return '<button class="chip' + (f === z[0] ? ' on' : '') + '" data-act="kartF" data-v="' + z[0] + '">' + h(z[1]) + ' (' + say[z[0]] + ')</button>';
+    }).join('') + '</div>' +
+      '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Ad, donör no, hasta kodu, telefon…" value="' + h(ui.kartAra || '') + '" data-ui="kartAra"></div></div>' +
+      '<div id="klist">' + kartListeHtml() + '</div>' +
+      '<div class="note" style="margin:8px 6px 12px">Her donör bir kez: aynı kişi olarak bağlı kayıtlar tek kartta, süreçleriyle. Aynı ad soyadlı kayıtlarda karar donör sayfasındaki “Aynı kişi mi? Seç” ile verilir.</div></div>';
+    return { title: 'Donör Kartları', html: html };
   }
 
   /* ---------------- Donör formu ---------------- */
@@ -2446,6 +2558,7 @@
     ['Veriler ve yedek', 'Veriler yalnızca bu telefonda saklanır. Ayarlar’dan düzenli yedek alın; Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.'],
     ['Veri Denetimi', 'DONÖR KAYIT VE ARŞİV › Veri Denetimi bütün kayıtları kurallarla tarar: hata (büyük olasılıkla yanlış: tarih sırası ters, olağan dışı tarih, sıfır tutar, çakışan mesai), uyarı (eksik ya da şüpheli: yöntem, hastane, nakil merkezi, hatalı telefon, aynı donör iki açık süreçte, ilerlemeyen süreç, geciken son izlem işi, donöre bağlanmamış harcama) ve bilgi (aynı ad soyad, yarım kalan gün içi işaret). İlk on bir kural Excel’deki KONTROL sütunudur. Her kuralın neden önemli olduğu yazar; kayda dokununca düzeltileceği sayfa açılır. Kurallar kayıtları değiştirmez. PDF ve Excel rapor alınabilir. Donör formunda olağan dışı tarih kaydı engeller; yeni çıkan tarih sırası hatası, hatalı telefon ve mükerrer kayıt kaydetmeden önce sorulur.'],
     ['Değişiklik Kaydı', 'Her kaydetmede eklenen, silinen ve değişen kayıtlar (donör, son izlem ve gün içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler, eşleşme) alan alan; zaman, sayfa, cihaz ve kullanıcı adıyla tutulur. Kullanıcı adını Ayarlar’dan ya da Değişiklik Kaydı sayfasından yazın. Satırlar zincirlenir (her satır öncekinin SHA-256 özetini taşır): biri sonradan silinir ya da değiştirilirse sayfada “bütünlük bozulmuş” görünür. Toplu işlemler (Excel’den içe aktarma, yedekten yükleme) tek satırda özetlenir. Donör sayfasının altında o donörün geçmişi görünür. Kayıt bu cihazdadır; yedekle taşınır, Excel’e aktarılabilir.'],
+    ['Donör Kartı', 'DONÖR KAYIT VE ARŞİV › Donör Kartları her donörü bir kez gösterir (aynı kişi olarak bağlı kayıtlar tek kartta). Kartta donörün bilgileri (en son süreçten; süreçlerde farklı yazılmış telefon, ikamet, hasta kodu, hastane varsa hepsi), süreç, toplama (periferik, kemik iliği), DLİ ve süreci duran sayıları, harcama ve yemek kartı toplamı, ardından bütün süreçleri sırayla yer alır: her süreç eşleşmeden arşive adımları, tarihleri, durumu, açıklaması ve personeliyle; en sonuncusu açık gelir. Süzgeçler: birden çok süreç, DLİ, süreçte, süreci durdu, aynı ad soyadda karar bekleyen. Donör sayfasındaki “Donör kartı” düğmesiyle de açılır. Bilgileri değiştirmek için süreç kaydı açılır.'],
     ['Aynı ad soyad: aynı kişi mi?', 'Aynı ad soyadlı kayıtlarda donör sayfasındaki “Aynı kişi mi? Seç” ile her kayda kişi harfi verilir (aynı harf aynı kişi; “Hepsi aynı kişi”, “Hepsi farklı kişi”). Aynı kişinin kayıtları (yeniden sürece giriş, DLİ, başka hastaya bağış, farklı yöntemle ikinci toplama) donör sayfasında “Aynı donörün süreçleri” olarak birlikte görünür; Donör Kayıt ve Donör Süreci’nde “2. süreç” gibi yazar. Kararı verilen ad soyad Veri Denetimi’nde uyarı vermez; aynı adla yeni kayıt eklenince yeniden sorulur. Karar yalnız uygulamada tutulur, Excel’den içe aktarmada yeni kayıtlara taşınır. Kayıtlar birleştirilmez, silinmez. Veri Denetimi › Düzeltme dosyası yükle ile hazır kararlar (ve açıklama, yöntem, süreç durma tarihi düzeltmeleri) toplu uygulanır: önce gösterilir, onaylayınca uygulanır.'],
     ['Hesap Doğrulama', 'Öz-test: uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları (aşı ve son izlem tarihleri, donör durumu, iptal·red·erteleme, kontrol notları, harcama toplamları, mesai süreleri, tarih ve biçimler, bütünlük özeti) bu cihazda çalıştırılır; sonuçlar yazılı kurallardan elle çıkarılmış beklenen değerlerle karşılaştırılır. Kayıtlı veriler kullanılmaz. PDF tutanak imza alanlarıyla alınabilir (kurulum doğrulaması).']
   ];
@@ -3044,7 +3157,7 @@
       esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null;
       if (dkOnce && window.VD) dkOnce.eslesme = VD.anlikEs(esData);
       var p = route();
-      if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle')) render(true);
+      if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle') || p[0] === 'kart') render(true);
     };
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
   }
@@ -5381,6 +5494,8 @@
     mailDurum: function () { mailPasteSheet(); },
     durumNew: function (el) { durumSheet({ id: el.dataset.id }); },
     kisiSec: function (el) { kisiSheet(el.dataset.id); },
+    kartF: function (el) { ui.kartF = el.dataset.v; ui.kartN = 60; render(true); },
+    kartDaha: function () { ui.kartN = (ui.kartN || 60) + 60; var l = $('#klist'); if (l) l.innerHTML = kartListeHtml(); },
     dzYukle: function () { pickFile('duzeltme'); },
     dnSev: function (el) { ui.dnSev = el.dataset.v === ui.dnSev ? 'hepsi' : el.dataset.v; render(true); },
     dnRapor: function (el) { rpUret(el.dataset.v, dnModel); },
@@ -5451,6 +5566,11 @@
       clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#eslist'); if (l) l.innerHTML = esListeHtml(); }, 150);
       return;
     }
+    if (el.dataset && el.dataset.ui === 'kartAra') {
+      ui.kartAra = el.value; ui.kartN = 60;
+      clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#klist'); if (l) l.innerHTML = kartListeHtml(); }, 120);
+      return;
+    }
     if (el.dataset && el.dataset.ui === 'search') {
       ui.search = el.value; ui.dlimit = 60;
       clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#dlist'); if (l) l.innerHTML = donorListHtml(); }, 120);
@@ -5467,7 +5587,7 @@
     }
     if (el.dataset && el.dataset.actChange && paDegisim(el)) return;
     if (el.dataset && el.dataset.actChange && msDegisim(el)) return;
-    if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra') {
+    if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra' && el.dataset.ui !== 'kartAra') {
       var v = el.type === 'checkbox' ? el.checked : el.value;
       if (el.dataset.type === 'date') { v = DT.fromIso(el.value); if (v == null) return; }
       ui[el.dataset.ui] = v;

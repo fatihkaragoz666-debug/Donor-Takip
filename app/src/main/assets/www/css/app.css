@@ -750,3 +750,18 @@ details.dnk summary { display: flex; align-items: center; gap: 8px; padding: 12p
 .dzd.x { color: var(--ink-3); }
 .dzuy { color: var(--orange); }
 .dzdeg { color: var(--orange); font-weight: 650; }
+/* Donör Kartı */
+.kartbas .kartcip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.kartf { padding: 10px 12px 0; }
+.kartsl { padding: 0; overflow: hidden; }
+details.kartsr { border-bottom: 1px solid var(--line); }
+details.kartsr:last-child { border-bottom: 0; }
+details.kartsr > summary { list-style: none; cursor: pointer; padding: 12px 14px; }
+details.kartsr > summary::-webkit-details-marker { display: none; }
+details.kartsr > summary .t1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+details.kartsr > summary .t1 b { font-size: 15px; margin-right: 2px; }
+details.kartsr > summary .t2 { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+details.kartsr[open] > summary { background: var(--pri-soft); }
+.kartic { padding: 10px 14px 14px; }
+.kartiz { margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.kartdl { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }

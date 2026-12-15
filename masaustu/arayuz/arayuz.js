@@ -154,6 +154,7 @@
   }
   function eslesen(y) {
     if (/^\/donor(\/|$)/.test(y)) y = '/donorler';
+    else if (/^\/kart(\/|$)/.test(y)) y = '/kartlar';
     else if (y === '/plan') y = '/plan/takvim';
     else if (y === '/takip') y = '/takip/saglik';
     var en = null, uz = -1;
