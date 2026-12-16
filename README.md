@@ -619,6 +619,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
 - **Bilgisayar programı**: seçilen klasördeki (OneDrive / SharePoint önerilir) dosya her kayıttan kısa süre sonra, açılışta ve gün
   değişince kendiliğinden yenilenir. Önce geçici dosya (`~$…yaziliyor.tmp`, OneDrive eşitlemez) yazılır, denetlenir, sonra tek adımda
   yerine konur: Power BI ve OneDrive yarım dosya görmez. Dosya Excel'de açıksa önceki sürüm korunur, dakikada bir yeniden denenir.
+- Power BI'da dosya OneDrive / SharePoint web bağlantısıyla açılmalı (Veri al › Web, dosyanın yolu); bilgisayardaki eşitlenmiş
+  yoldan açılırsa Power BI hizmeti zamanlanmış yenileme için ağ geçidi ister.
 - **Telefon**: dosya hazırlanıp paylaşılır (OneDrive, Teams, e-posta) ya da kaydedilir; o anın kopyasıdır.
 - Denetim: `masaustu/oztest.js` Windows'ta dosyayı yazar, uygulamanın Excel okuyucusuyla açar ve açık (kilitli) dosya durumunu dener.
 

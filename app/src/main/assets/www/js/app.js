@@ -5959,7 +5959,7 @@
     d = d || {};
     var boyut = function (n) { return n < 1048576 ? Math.max(1, Math.round((n || 0) / 1024)) + ' KB' : mbYazi(n); };
     var s = '<b>Dosya:</b> ' + h(d.yol || PB.DOSYA) + (d.secildi ? '' : ' <span class="muted">(varsayılan klasör)</span>') + '<br>';
-    s += d.bulut ? 'OneDrive / SharePoint klasöründe: Power BI hizmeti zamanlanmış yenilemeyle güncel tutar.<br>'
+    s += d.bulut ? 'OneDrive / SharePoint klasöründe: Power BI hizmeti zamanlanmış yenilemeyle güncel tutar (Power BI’da dosyayı OneDrive / SharePoint bağlantısıyla açın, bilgisayardaki yoldan değil).<br>'
       : '<span class="muted">Bu klasör yalnız bu bilgisayarda: Power BI Desktop’ta Yenile ile güncellenir. Power BI hizmetinde kendiliğinden yenileme için OneDrive ya da SharePoint ile eşitlenen bir klasör seçin.</span><br>';
     if (d.son) s += d.ok ? '<b>Son güncelleme:</b> ' + pbZamanYazi(d.son) + ' · ' + (d.donor || 0) + ' donör · ' + boyut(d.boyut)
       : '<b style="color:var(--red)">Son deneme yazılamadı (' + pbZamanYazi(d.son) + '):</b> ' + h(d.sonuc || '') + (d.oto ? '<br><span class="muted">Dakikada bir yeniden denenir.</span>' : '');
@@ -5982,7 +5982,8 @@
         '<div class="hint" style="margin:0 2px 8px">Power BI raporunun kendiliğinden güncel kalması için bilgisayar programını kullanın; telefondan gönderilen dosya o anın kopyasıdır.</div>';
     }
     html += '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="pbAdlar"' + (a.adlar ? ' checked' : '') + '><span>Ad soyad, telefon ve açıklamalar da eklensin<div class="s">Kapalıyken dosyada kişisel bilgi olmaz; donörler donör no ve hasta koduyla yer alır (KVKK). Açarsanız dosyayı ve raporu yalnız yetkili kişilerle paylaşın.</div></span></label>' +
-      '<div class="hint" style="margin:6px 2px 0">Power BI’da: Veri al › Excel çalışma kitabı (OneDrive’daysa: OneDrive / SharePoint klasörü) › ' + PB.DOSYA + ' › tablo listesinde Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Personel ve Takvim’i seçip Yükle. Sütun açıklamaları Sozluk tablosunda.</div></div>';
+      '<div class="hint" style="margin:6px 2px 0">Power BI’da: Veri al › Excel çalışma kitabı › ' + PB.DOSYA + ' › tablo listesinde Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Personel ve Takvim’i seçip Yükle. ' +
+      'Dosya OneDrive / SharePoint’teyse onu web bağlantısıyla açın (OneDrive’da dosya › Ayrıntılar › Yol’u kopyala › Power BI’da Veri al › Web); bilgisayardaki yolla açılırsa Power BI hizmeti ağ geçidi ister. Sütun açıklamaları Sozluk tablosunda.</div></div>';
     return html;
   }
   function pbGonder(target) {
