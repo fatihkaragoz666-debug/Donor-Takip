@@ -216,11 +216,13 @@
 
   var js = function (v) { return JSON.stringify(v === undefined ? null : v); };
   var harita = function (dizi, f) { var m = {}; (dizi || []).forEach(function (r) { if (r && r.id != null) m[r.id] = js(f ? f(r) : r); }); return m; };
+  // donörün kendi geçmişi (d.gecmis) değişiklik kaydına ayrıca yazılmaz: değişikliğin kendisi zaten kaydedilir
+  var gecmissiz = function (r) { if (!r.gecmis) return r; var c = {}; Object.keys(r).forEach(function (k) { if (k !== 'gecmis') c[k] = r[k]; }); return c; };
   var nesne = function (o) { var m = {}; Object.keys(o || {}).forEach(function (k) { m[k] = js(o[k]); }); return m; };
   /** izlenen koleksiyonlar: tür → { anahtar: JSON } */
   VD.anlik = function (state, es) {
     var A = {
-      donor: harita(state.donors), izlem: nesne(state.izlem), atama: nesne(state.overrides), gunici: nesne(state.isTakip),
+      donor: harita(state.donors, gecmissiz), izlem: nesne(state.izlem), atama: nesne(state.overrides), gunici: nesne(state.isTakip),
       harcama: harita(state.harcama), ekkons: harita(state.ekKons), mesai: {}, liste: nesne(state.lists)
     };
     var g = state.mesai && state.mesai.gun || {};
@@ -410,6 +412,18 @@
       bekle('Red süresi: 3 ay', DT.durmaSure(x(11)).ay, 3);
       bekle('Erteleme süresi: 6 hafta = 1,4 ay', DT.durmaSure(x(15)).ay, 1.4);
       bekle('Süre dilimi: 1,4 ay → 2–3 ay', DT.durmaKova(DT.durmaSure(x(15))), '3');
+    });
+    dene('Donör geçmişi', function () {
+      var G = function (o) { return DT.gecmisAnlik(o); }, kisa = function (E) { return E.map(function (e) { return [e.tur, e.durum || e.alan || (e.eski || []).join(','), e.g]; }); };
+      var a = G({ aciklama: '', sk: T - 10, top: T + 5 }), b = G({ aciklama: 'HASTA KAYNAKLI ERTELEME', sk: T - 10, top: T + 5, durTarih: T - 1 });
+      bekle('Erteleme yazılınca durma tarihiyle kaydedilir', kisa(DT.gecmisFark(a, b, T)), [['durum', 'ertele', T - 1]]);
+      bekle('Durum kalkınca süreç yeniden başlar; toplama tarihi ayrıca', kisa(DT.gecmisFark(b, G({ aciklama: '', sk: T - 10, top: T + 12 }), T)),
+        [['devam', 'ertele', T], ['tarih', 'top', T]]);
+      bekle('Duran süreçte ikinci durum: bildirildiği gün', kisa(DT.gecmisFark(b, G({ aciklama: 'HASTA KAYNAKLI ERTELEME · RED', sk: T - 10, top: T + 5, durTarih: T - 1 }), T, T - 2)),
+        [['durum', 'red', T - 2]]);
+      bekle('Hasta ex ayrıca iptal sayılmaz', DT.gecmisDurumlar('HASTASI EX OLDU SÜREÇ İPTAL'), ['hastaex']);
+      bekle('Değişiklik yoksa satır yazılmaz', DT.gecmisFark(a, a, T).length, 0);
+      bekle('Yeni kayıt', kisa(DT.gecmisFark(null, a, T)), [['kayit', '', T]]);
     });
     dene('Kontrol notları', function () {
       bekle('Temiz kayıtta not yok', x(1).issues, []);

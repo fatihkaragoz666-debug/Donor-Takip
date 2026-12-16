@@ -813,6 +813,20 @@
     var uygulanir = { es: true, sk: true, hz: hzVar, top: true, si: true, ar: true };
     var asama = 'bitti';
     for (var i = 0; i < DT.SUREC.length; i++) { var k = DT.SUREC[i].k; if (uygulanir[k] && !bitti[k]) { asama = k; break; } }
+    // süreç durduysa durmanın kendisi de bir adımdır: durduğu aşamada, yapılmış adımlardan sonra; tarihi durma tarihi
+    // (uygulamada girildiyse), notu kaynağı, süresi ve açıklama
+    if (x.stopped) {
+      var dKod = DT.durmaDurum(x), dKay = DT.durmaKaynak(x), dSr = DT.durmaSure(x), dKayAd = '';
+      DT.DURMA_KAYNAK.forEach(function (z) { if (dKay && z[0] === dKay) dKayAd = z[1].toLocaleLowerCase('tr'); });
+      var dAs = asama === 'bitti' ? 'ar' : asama;
+      var dNot = [dKayAd, dSr.kalici ? 'kalıcı' : dSr.ay != null ? String(dSr.ay).replace('.', ',') + ' ay' : '', d.durTarih == null ? 'durma tarihi kayıtlı değil' : '',
+        S(d.aciklama).trim()].filter(Boolean).join(' · ');
+      var dAdim = { a: dAs, ad: DT.DURMA_AD[dKod] || 'Süreç durdu', tarih: d.durTarih != null ? d.durTarih : null, bit: null, durum: 'durma', not: dNot, dur: dKod };
+      var yer = -1;
+      for (var q = 0; q < A.length; q++) if (A[q].a === dAs && A[q].durum === 'durdu') { yer = q; break; }
+      if (yer < 0) for (q = A.length - 1; q >= 0; q--) if (A[q].a === dAs) { yer = q + 1; break; }
+      A.splice(yer < 0 ? A.length : yer, 0, dAdim);
+    }
     // sıradaki iş: şu anki aşamanın ilk bitmemiş adımı
     var sonraki = null;
     for (var j = 0; j < A.length && asama !== 'bitti' && !x.stopped; j++) if (A[j].a === asama && ['tamam', 'yok', 'bilgi'].indexOf(A[j].durum) < 0) { sonraki = A[j]; break; }
@@ -1559,6 +1573,184 @@
     if (!simdi) { d.durTarih = null; return; }
     if (tarih != null) d.durTarih = tarih;
     else if (!onceDurdu && d.durTarih == null) d.durTarih = today;
+  };
+
+  /* ---------------- Donör geçmişi ----------------
+   * Her kaydın kendi geçmişi (d.gecmis): uygulamada kaydedilen her değişiklikte önceki hâliyle karşılaştırılıp yazılır, silinmez:
+   * yeni kayıt; süreç durumu (erteleme, iptal, red, vazgeçme, hasta ex) eklendi, kalktı ya da süreç yeniden başladı; süreç tarihleri
+   * (sağlık kontrolü, IDM, aşı, toplama, son izlem, durma); yöntem, hastane, nakil merkezi, ilgilenen ve taşıyan personel; açıklama.
+   * Satır: { z: kaydedildiği an (ms), k: kullanıcı, c: cihaz, kay: nereden (Donör formu, Süreç durumu ekle, Excel ...), tur, g: gün, ... }.
+   * Donör Kartı’ndaki Geçmiş bu satırları verideki tarihli adımlarla (Donör Süreci), gün içi işaretleriyle ve harcamalarla birleştirir. */
+  DT.GC_TARIH = [['sk', 'Sağlık kontrolü'], ['idmBas', 'IDM başlangıcı'], ['idmBit', 'IDM bitişi'], ['asiManual', 'Aşı başlangıcı'], ['top', 'Toplama'],
+    ['sonIzlemManual', 'Son izlem'], ['durTarih', 'Süreç durma']];
+  DT.GC_BILGI = [['yontem', 'Yöntem'], ['hastane', 'Hastane'], ['bolge', 'Nakil merkezi'], ['personel', 'İlgilenen personel'], ['tasiyan', 'Taşıyan personel']];
+  DT.GC_SINIR = 400;   // bir kayıtta en çok bu kadar satır (aşılırsa en eskiler düşer)
+  DT.gecmisAnlik = function (d) {
+    var o = { aciklama: xtrim(d && d.aciklama) };
+    DT.GC_TARIH.forEach(function (z) { var v = d ? d[z[0]] : null; o[z[0]] = v == null || v === '' ? null : v; });
+    DT.GC_BILGI.forEach(function (z) { o[z[0]] = xtrim(d && d[z[0]]); });
+    return o;
+  };
+  // açıklamadaki durumlar (hasta ex varken ayrıca iptal sayılmaz)
+  DT.gecmisDurumlar = function (ac) {
+    var b = DT.durmaBayrak(S(ac)), out = [];
+    if (b.hastaEx) out.push('hastaex');
+    if (b.vazgec) out.push('vazgec');
+    if (b.red) out.push('red');
+    if (b.ertele) out.push('ertele');
+    if (b.iptal && !b.hastaEx) out.push('iptal');
+    return out;
+  };
+  // açıklamaya eklenen kısım: eski metin yenisinin başındaysa yalnız ek, değilse yeni metnin tamamı
+  function gcEk(eski, yeni) {
+    eski = xtrim(eski); yeni = xtrim(yeni);
+    if (eski && yeni.indexOf(eski) === 0) return yeni.slice(eski.length).replace(/^[\s·,;:\/-]+/, '') || yeni;
+    return yeni;
+  }
+  /** a: önceki anlık (DT.gecmisAnlik; yeni kayıtta null), b: şimdiki, gun: bugün, ipucu: durumun bildirildiği gün (süreç zaten durmuşken
+   *  eklenen ikinci durum için). Dönüş: yazılacak satırlar (z, k, c, kay DT.gecmisEkle’de eklenir) */
+  DT.gecmisFark = function (a, b, gun, ipucu) {
+    var out = [];
+    if (!b) return out;
+    var B = DT.gecmisDurumlar(b.aciklama);
+    if (!a) {
+      out.push({ tur: 'kayit', g: gun });
+      B.forEach(function (k) { out.push({ tur: 'durum', durum: k, g: b.durTarih != null ? b.durTarih : ipucu != null ? ipucu : gun, not: b.aciklama }); });
+      return out;
+    }
+    var A = DT.gecmisDurumlar(a.aciklama);
+    var ek = B.filter(function (k) { return A.indexOf(k) < 0; }), kalk = A.filter(function (k) { return B.indexOf(k) < 0; }), degisti = ek.length || kalk.length;
+    ek.forEach(function (k) {
+      var g = A.length ? (ipucu != null ? ipucu : gun) : (b.durTarih != null ? b.durTarih : ipucu != null ? ipucu : gun);
+      out.push({ tur: 'durum', durum: k, g: g, not: gcEk(a.aciklama, b.aciklama) });
+    });
+    if (kalk.length && !B.length) out.push({ tur: 'devam', g: gun, eski: kalk, durTarih: a.durTarih, not: b.aciklama });
+    else kalk.forEach(function (k) { out.push({ tur: 'durumKalkti', durum: k, g: gun }); });
+    if (!degisti && a.aciklama !== b.aciklama) out.push({ tur: 'not', g: gun, eski: a.aciklama, yeni: b.aciklama });
+    DT.GC_TARIH.forEach(function (z) {
+      var f = z[0];
+      if (a[f] === b[f] || (f === 'durTarih' && degisti)) return;   // durma tarihi durumla birlikte yazıldı
+      out.push({ tur: 'tarih', alan: f, eski: a[f], yeni: b[f], g: gun });
+    });
+    DT.GC_BILGI.forEach(function (z) { var f = z[0]; if (a[f] !== b[f]) out.push({ tur: 'bilgi', alan: f, eski: a[f], yeni: b[f], g: gun }); });
+    return out;
+  };
+  DT.gecmisEkle = function (d, E, m) {
+    if (!d || !E || !E.length) return;
+    var L = Array.isArray(d.gecmis) ? d.gecmis : (d.gecmis = []);
+    m = m || {};
+    E.forEach(function (e) { L.push(Object.assign({ z: m.z != null ? m.z : Date.now(), k: m.k || '', c: m.c || '', kay: m.kay || '' }, e)); });
+    if (L.length > DT.GC_SINIR) L.splice(0, L.length - DT.GC_SINIR);
+  };
+  // satırın kimliği (aynı satır iki kez eklenmesin: değişiklik kaydından aktarım, yedekler)
+  DT.gecmisAnahtar = function (e) { return [e.z, e.tur, e.alan || e.durum || ''].join('|'); };
+
+  function gcZaman(z) {
+    var t = new Date(z);
+    return isNaN(t) ? '' : pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '.' + t.getFullYear() + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes());
+  }
+  DT.gecmisZaman = gcZaman;
+  function gcDeger(f, v) {
+    if (v == null || v === '') return '(boş)';
+    if (f === 'asiManual' && v === 'YOK') return 'aşı yok';
+    return typeof v === 'number' ? DT.fmt(v) : String(v);
+  }
+  DT.gecmisDeger = gcDeger;
+  var gcRenk = function (k) { var r = '#A3262A'; DT.DURMA.forEach(function (z) { if (z[0] === k) r = z[2]; }); return r; };
+  // durum notundan kaynak ve süre: “hasta kaynaklı · 3 ay”
+  function gcDurumAyr(not) {
+    var x = Object.assign({ d: { aciklama: S(not) } }, DT.durmaBayrak(S(not))), k = DT.durmaKaynak(x), sr = DT.durmaSure(x), o = [];
+    DT.DURMA_KAYNAK.forEach(function (z) { if (k && z[0] === k) o.push(z[1].toLocaleLowerCase('tr')); });
+    if (sr.kalici) o.push('kalıcı'); else if (sr.ay != null) o.push(String(sr.ay).replace('.', ',') + ' ay');
+    return o;
+  }
+  // kayıtlı geçmiş satırından gösterilecek olay
+  DT.gecmisOlay = function (e, sn, id) {
+    var ad = {}, o = { id: id, sure: sn, g: e.g != null ? e.g : null, z: e.z, kat: 'duzen', tur: e.tur, baslik: '', ayr: [], kayitli: true,
+      kim: [e.k, gcZaman(e.z), e.kay].filter(Boolean).join(' · ') };
+    DT.GC_TARIH.concat(DT.GC_BILGI).forEach(function (z) { ad[z[0]] = z[1]; });
+    if (e.tur === 'kayit') o.baslik = /excel/i.test(S(e.kay)) ? 'Excel’den alındı' : 'Kayıt açıldı';
+    else if (e.tur === 'durum') {
+      o.kat = 'durum'; o.durum = e.durum; o.renk = gcRenk(e.durum); o.baslik = DT.DURMA_AD[e.durum] || 'Süreç durdu';
+      o.ayr = [gcDurumAyr(e.not).join(' · '), xtrim(e.not)].filter(Boolean);
+    } else if (e.tur === 'devam') {
+      o.kat = 'durum'; o.renk = '#1E6B3A'; o.baslik = 'Süreç yeniden başladı';
+      o.ayr = ['önceki durum: ' + (e.eski || []).map(function (k) { return DT.DURMA_AD[k] || k; }).join(', ') + (e.durTarih != null ? ' (durma ' + DT.fmt(e.durTarih) + ')' : '')];
+      if (xtrim(e.not)) o.ayr.push('açıklama: ' + xtrim(e.not));
+    } else if (e.tur === 'durumKalkti') { o.kat = 'durum'; o.renk = '#66727F'; o.baslik = (DT.DURMA_AD[e.durum] || e.durum) + ' kaldırıldı'; }
+    else if (e.tur === 'not') { o.baslik = 'Açıklama değişti'; o.ayr = [xtrim(e.yeni) || '(boş)']; }
+    else if (e.tur === 'tarih') {
+      o.baslik = (ad[e.alan] || e.alan) + ' tarihi ' + (e.eski == null ? 'girildi' : e.yeni == null ? 'silindi' : 'değişti');
+      o.ayr = [e.eski == null ? gcDeger(e.alan, e.yeni) : gcDeger(e.alan, e.eski) + ' → ' + gcDeger(e.alan, e.yeni)];
+    } else if (e.tur === 'bilgi') {
+      o.baslik = (ad[e.alan] || e.alan) + (e.eski === '' ? ' girildi' : e.yeni === '' ? ' silindi' : ' değişti');
+      o.ayr = [e.eski === '' ? gcDeger(e.alan, e.yeni) : gcDeger(e.alan, e.eski) + ' → ' + gcDeger(e.alan, e.yeni)];
+    } else o.baslik = S(e.tur);
+    return o;
+  };
+  /** Donör Kartı geçmişi: kişinin bütün süreçleri (X: türetilmiş kayıtlar, ilk süreçten sona), en yeniden eskiye.
+   *  o: { es: x → eşleşme kaydı, esYuklu, ek: [olay] (harcama, yemek kartı: uygulama ekler) } */
+  DT.gecmisListe = function (state, X, today, o) {
+    o = o || {};
+    var L = [], IT = state.isTakip || {}, sonHk = {};
+    X.forEach(function (x, i) { var k = fold(xtrim(x.d.hk)); if (k) sonHk[k] = i; });   // ek konsültasyon / ek görev: o hasta kodlu son süreç
+    X.forEach(function (x, i) {
+      var d = x.d, sn = i + 1, yazili = {}, son = null;
+      (d.gecmis || []).forEach(function (e) {
+        if (e.tur === 'durum') yazili[e.durum] = 1;
+        L.push(DT.gecmisOlay(e, sn, d.id));
+      });
+      var sr = DT.surec(state, x, today, o.es ? o.es(x) : null, { esYuklu: o.esYuklu });
+      sr.adimlar.forEach(function (a) {
+        if (a.durum === 'durma' || a.tarih == null || a.tarih > today || ['tamam', 'bugun', 'suruyor', 'bilgi'].indexOf(a.durum) < 0) return;
+        var ayr = [];
+        if (a.bit != null && a.bit !== a.tarih) ayr.push(DT.fmt(a.tarih) + ' – ' + DT.fmt(a.bit));
+        if (a.not) ayr.push(a.not);
+        L.push({ id: d.id, sure: sn, g: a.tarih, kat: 'adim', tur: a.a, baslik: a.ad, ayr: ayr, durum: a.durum });
+        if (son == null || a.tarih > son) son = a.tarih;
+      });
+      // şimdiki durum geçmişe yazılmamışsa (uygulamadan önceki kayıtlar): durma tarihiyle, yoksa son yapılan adımın hemen ardından
+      if (x.stopped) {
+        var k = DT.durmaDurum(x);
+        if (!yazili[k]) {
+          var ayr2 = [gcDurumAyr(d.aciklama).join(' · '), xtrim(d.aciklama)].filter(Boolean);
+          var ev = { id: d.id, sure: sn, g: d.durTarih != null ? d.durTarih : null, kat: 'durum', tur: 'durum', durum: k, renk: gcRenk(k), baslik: DT.DURMA_AD[k] || 'Süreç durdu', ayr: ayr2 };
+          if (d.durTarih == null) { ev.tarihYok = true; ev.sira = son != null ? son + 0.5 : null; ev.ayr.unshift('durma tarihi kayıtlı değil' + (son != null ? ' · ' + DT.fmt(son) + ' sonrası' : '')); }
+          L.push(ev);
+        }
+      }
+      // gün içi işaretleri: gün başına bir satır
+      var gun = {};
+      Object.keys(IT).forEach(function (key) {
+        if (key.indexOf(d.id + '|') !== 0) return;
+        var p = key.split('|'), slot = +p[1], g = +p[2], r = IT[key] || {};
+        ['a', 'b'].forEach(function (ad) {
+          if (r[ad] == null) return;
+          (gun[g] = gun[g] || []).push({ dk: r[ad], ad: DT.giAdimAd(x, slot, ad) + ' ' + DT.dkSaat(r[ad]) });
+        });
+      });
+      Object.keys(gun).forEach(function (g) {
+        var a = gun[g].sort(function (p, q) { return p.dk - q.dk; });
+        L.push({ id: d.id, sure: sn, g: +g, dk: a[0].dk, kat: 'gunici', tur: 'gunici', baslik: 'Gün içi takip', ayr: [a.map(function (q) { return q.ad; }).join(' · ')] });
+      });
+      // ek konsültasyon ve ek görev (hasta kodundan)
+      var hk = fold(xtrim(d.hk));
+      if (hk && sonHk[hk] === i) {
+        (state.ekKons || []).forEach(function (e) {
+          if (fold(xtrim(e.hastaKodu)) !== hk) return;
+          L.push({ id: d.id, sure: sn, g: e.tarih != null ? e.tarih : null, kat: 'adim', tur: 'ekkons', baslik: 'Ek konsültasyon', ayr: [S(e.bolum), S(e.personel)].filter(function (v) { return xtrim(v); }) });
+        });
+        (state.ekGorevler || []).forEach(function (e) {
+          if (fold(xtrim(e.hastaKodu)) !== hk) return;
+          L.push({ id: d.id, sure: sn, g: e.tarih != null ? e.tarih : null, kat: 'adim', tur: 'ekgorev', baslik: 'Ek görev', ayr: [S(e.islem), S(e.personel)].filter(function (v) { return xtrim(v); }) });
+        });
+      }
+    });
+    (o.ek || []).forEach(function (e) { L.push(e); });
+    var sk = function (e) { return e.g != null ? e.g : e.sira != null ? e.sira : -1e9; };
+    return L.sort(function (p, q) {
+      return sk(q) - sk(p) || (q.dk != null ? q.dk : -1) - (p.dk != null ? p.dk : -1) || (q.z || 0) - (p.z || 0) || q.sure - p.sure;
+    });
   };
 
 

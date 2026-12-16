@@ -475,6 +475,25 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   (hasta kodu, hastane, yöntem, tarihler, nakil merkezi, personel, durum ve durma tarihi, açıklama, harcama, yemek kartı); en sonuncusu açık.
   Kararsız aynı ad soyadda uyarı ve “Aynı kişi mi? Seç”. Donör sayfasında “Donör kartı” düğmesi; bölüm rengi ve sekme donör sayfasıyla aynı.
 
+### Donör geçmişi (1.0.66)
+
+- **Her kaydın kendi geçmişi** (`d.gecmis`, kayıtla birlikte saklanır ve yedeğe girer, silinmez): her kaydetmede önceki hâlin izlenen
+  alanlarıyla karşılaştırılır (`DT.gecmisAnlik`, `DT.gecmisFark`), fark varsa satır eklenir: yeni kayıt; süreç durumu eklendi (erteleme,
+  iptal, red, vazgeçme, hasta ex; durma tarihiyle, süreç zaten durmuşsa durum sayfasında seçilen günle), durum kalktı ya da süreç yeniden
+  başladı (önceki durum ve durma tarihi saklı); süreç tarihleri (sağlık kontrolü, IDM, aşı, toplama, son izlem, durma); yöntem, hastane,
+  nakil merkezi, ilgilenen ve taşıyan personel; açıklama. Satırda kaydedildiği an, kullanıcı, cihaz ve nereden (Donör formu, Süreç durumu
+  ekle, Mailden süreç durumu, Excel’den içe aktarma …). Geçmiş satırı ile değişiklik kaydı satırı aynı anı taşır.
+- **Değişiklik kaydından aktarım:** 1.0.59’dan beri değişiklik kaydında olan donör değişiklikleri ilk açılışta bir kez geçmişe aktarılır
+  (aynı satır iki kez girmez).
+- **Excel’den yeniden yükleme:** telefondaki geçmiş eşleşen yeni kayda taşınır (ad, hasta kodu, donör no; gerekirse tarihler), Excel’in
+  getirdiği farklar “Excel’den içe aktarma” olarak yazılır, Excel’de yeni olan kayda “Excel’den alındı”. Yedekten yüklemede geçmiş yedektekidir.
+- **Donör Süreci’nde durma adımı:** süreç durduysa durmanın kendisi de adımdır (durduğu aşamada; tarih, kaynak, süre, açıklama).
+- **Kartta Geçmiş:** kişinin bütün süreçlerinde her adım, en yeniden eskiye, yıllara bölünmüş: kayıtlı geçmiş, verideki tarihli adımlar
+  (eşleşme, sağlık kontrolü, IDM, aşı, toplama, ürün taşıma, son izlem, paylaşım ve arşiv), gün içi işaretleri (gün başına bir satır, saatleriyle),
+  harcama (gün başına) ve yemek kartı yüklemeleri, ek konsültasyon ve ek görev. Excel’den gelen eski durmalar tarihi bilinmediği için “durma
+  tarihi kayıtlı değil · son adımdan sonra”. Süzgeç: durum, süreç adımları, gün içi, harcama, kayıt değişiklikleri; ilk 15 satır, “Tümünü göster”.
+- **Öz-test:** “Donör geçmişi” grubu (erteleme, yeniden başlama, ikinci durum, hasta ex, değişiklik yok, yeni kayıt).
+
 ### Görünüm (1.0.62)
 
 - **Yazı tipi:** “DT Arayuz”, Source Sans 3’ün (SIL OFL 1.1) Türkçe harfler, ₺, ✓ ✗ ve arayüzde geçen işaretler için alt kümesi; OFL
