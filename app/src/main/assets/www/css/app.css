@@ -765,8 +765,18 @@ details.kartsr[open] > summary { background: var(--pri-soft); }
 .kga { margin-top: 2px; font-size: 13px; line-height: 1.38; color: var(--ink-2); overflow-wrap: anywhere; }
 .kgk { margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
 .kgdaha { margin: 6px 12px 4px; width: calc(100% - 24px); }
+.inp.ro { background: var(--grey-bg); color: var(--ink); display: flex; align-items: center; min-height: 44px; }
+.dnocalc { margin: -4px 0 12px; line-height: 1.45; }
+.dnocalc > div + div { margin-top: 3px; }
+.dnouy { color: var(--red); font-weight: 600; }
+.kisig { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+.kisigb { padding: 8px 12px; background: var(--grey-bg); font-size: 13.5px; }
+.kisig .kisirow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--line); }
+.kisig .kisirow .kib { flex: 1; min-width: 0; }
+.kisig .kisirow.bu { background: var(--pri-soft); }
 .sradim.d-durma .ds > div:first-child { font-weight: 650; }
 .kartdl { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.hklnk { color: var(--pri); font-weight: 650; text-decoration: none; border-bottom: 1.5px solid currentColor; cursor: pointer; white-space: nowrap; }
 
 /* ================= Ana sayfa ve bölüm menüleri =================
  * Bölüm rengiyle dolu düğmeler: bölümün kimliği. Rengin üstüne hafif ışık (sol üst) ve gölge (sağ alt), üst kenarda ince parlaklık,

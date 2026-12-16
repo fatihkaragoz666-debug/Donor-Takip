@@ -42,7 +42,12 @@
     ['kimlik', 'donor', 'uyari', 'Hasta kodu ya da ad soyad eksik', 'Kayıt eşleşme, harcama ve yemek kartı kayıtlarına bağlanamaz; raporlarda tanınmaz.'],
     ['dno', 'donor', 'uyari', 'Aynı donör numarası iki açık süreçte', 'Aynı donör iki kez girilmiş olabilir; görevler ve sayılar ikiye katlanır. Yeniden sürece girişte eski kaydın açıklamasında durum (erteleme vb.) yazmalıdır.'],
     ['telefon', 'donor', 'uyari', 'Telefon numarası hatalı görünüyor', 'Hane sayısı eksik ya da fazla: donöre ulaşılamayabilir, yemek kartı yüklemesi eşleşmeyebilir.'],
-    ['ayniAd', 'donor', 'bilgi', 'Aynı ad soyad birden çok kayıtta', 'Aynı kişi mi, farklı kişi mi henüz seçilmedi. Donör sayfasında seçin: uyarı kalkar, aynı kişinin süreçleri birlikte görünür. Mükerrer kayıtsa silin.'],
+    ['mukerrer', 'donor', 'hata', 'Aynı süreç iki kez kayıtlı', 'Donör numarası, hasta kodu ve tarihleri aynı kayıtlar: görevler, sayılar ve harcamalar ikiye katlanır. Fazla olan kaydı silin.'],
+    ['dnoAd', 'donor', 'hata', 'Aynı donör numarası farklı ad soyadla', 'Donör numarası kişiye özeldir: kayıtlar karışmış olabilir. Yanlış olan kaydın numarasını ya da adını düzeltin.'],
+    ['kisiNo', 'donor', 'uyari', 'Bir kişide birden çok donör numarası', 'Aynı kişi olarak bağlı süreçlerde numaralar ya da aynı numaranın yazılışı (son iki hane) farklı: biri yanlış yazılmış olabilir.'],
+    ['dnoBicim', 'donor', 'uyari', 'Donör numarası biçimi', 'Donör numarası bir harf ve 14 rakamdır. Yanlış yazılan numara süreci donörün öteki süreçlerinden ve eşleşme kaydından ayırır.'],
+    ['dnoBos', 'donor', 'uyari', 'Donör numarası yok', 'Numara kişiyi belirler: girilmezse süreç donörün öteki süreçleriyle ve eşleşme kaydıyla birleşmez.'],
+    ['ayniAd', 'donor', 'bilgi', 'Aynı ad soyad başka donör numarasıyla', 'Numara kişiye özel olduğu için farklı kişiler sayılır. Numara yanlış yazılmışsa düzeltin; farklı kişilerse donör sayfasında “Kayıtları gör › Farklı kişiler” deyin, uyarı kalkar.'],
     ['skEksik', 'takip', 'uyari', 'Toplama yapılmış, sağlık kontrolü tarihi yok', 'Süreç aşamaları ve sağlık kontrolü → toplama süresi hesaplanamaz.'],
     ['takili', 'takip', 'uyari', 'Süreç ilerlemiyor', 'Sağlık kontrolünün üzerinden ' + VD.TAKILI + ' günden uzun süre geçmiş, toplama tarihi ve durum yok: süreç durduysa açıklamaya yazın, sürüyorsa tarihi girin.'],
     ['izlem', 'takip', 'uyari', 'Son izlem işi gecikmiş', 'Donörle görüşme işaretlenmemiş ya da sonuç paylaşımı / evrak arşivi son izlemden ' + DT.IZLEM_GEC + ' günden uzun süredir bekliyor.'],
@@ -81,7 +86,7 @@
     var adli = function (x) { return (S(x.d.hk) + S(x.d.ad)).length > 0; };
     var et = function (x) { return [xtrim(x.d.hk), xtrim(x.d.ad)].filter(Boolean).join(' · '); };
     var gd = function (x) { return '/donor/' + x.d.id; };
-    var acik = {};
+    var acik = {}, muk = {};
     D.forEach(function (x) {
       var d = x.d;
       if (!adli(x)) return;
@@ -96,7 +101,14 @@
       if (bad.length) ekle('tarih', et(x), bad.map(function (a) { return a[1] + ' ' + DT.fmt(d[a[0]]); }).join(' · '), gd(x), d.id);
       if (!xtrim(d.hk) || !xtrim(d.ad)) ekle('kimlik', et(x), !xtrim(d.hk) ? 'hasta kodu yok' : 'ad soyad yok', gd(x), d.id);
       if (xtrim(d.tel) && !VD.telefonOk(d.tel)) ekle('telefon', et(x), xtrim(d.tel), gd(x), d.id);
-      if (x.dupAd) ekle('ayniAd', et(x), x.adN + ' kayıtta aynı ad soyad · aynı kişi mi seçilmedi', gd(x), d.id);
+      if (x.dupAd) ekle('ayniAd', et(x), x.adN + ' kayıtta aynı ad soyad · başka donör numarası', gd(x), d.id);
+      if (!xtrim(d.dno)) ekle('dnoBos', et(x), 'donör numarası yok', gd(x), d.id);
+      else if (!DT.donorNoBicim(d.dno)) ekle('dnoBicim', et(x), 'donör no ' + xtrim(d.dno), gd(x), d.id);
+      if (x.noAdFarkli) ekle('dnoAd', et(x), 'donör no ' + xtrim(d.dno) + ' başka adla da kayıtlı', gd(x), d.id);
+      if (x.noCakisma) ekle('kisiNo', et(x), 'aynı kişide farklı numaralar', gd(x), d.id);
+      else if (x.noYazim) ekle('kisiNo', et(x), 'donör no ' + xtrim(d.dno) + ' başka kayıtta farklı yazılmış (ilk 12 rakam aynı)', gd(x), d.id);
+      var mk = VD.mukerrerAnahtar(d, x);
+      if (mk) (muk[mk] = muk[mk] || []).push(x);
       // açık süreç: durmamış, toplaması bugün, ileride ya da tarihsiz; DLİ (ikinci bağış) ayrı süreçtir
       var k = fold(xtrim(d.dno)).replace(/\s+/g, '');
       if (k.length >= 6 && !x.stopped && !x.dli && (d.top == null || d.top >= t)) (acik[k] = acik[k] || []).push(x);
@@ -109,6 +121,10 @@
         if (ir.gecen > DT.IZLEM_GEC) { if (ir.p == null) eks.push('sonuç paylaşımı'); if (ir.a == null) eks.push('evrak arşivi'); }
         if (eks.length) ekle('izlem', et(x), 'son izlem ' + DT.fmt(x.sonIzlem) + ' · ' + eks.join(', '), '/takip/sonizlem', d.id);
       }
+    });
+    Object.keys(muk).forEach(function (k) {
+      var L = muk[k]; if (L.length < 2) return;
+      L.forEach(function (x) { ekle('mukerrer', et(x), 'aynı süreç ' + L.length + ' kayıtta' + (x.d.sk != null ? ' · SK ' + DT.fmt(x.d.sk) : '') + (x.d.top != null ? ' · toplama ' + DT.fmt(x.d.top) : ''), gd(x), x.d.id); });
     });
     Object.keys(acik).forEach(function (k) {
       var L = acik[k]; if (L.length < 2) return;
@@ -173,6 +189,12 @@
   /* ================= KAYIT ÖNCESİ DENETİM (donör formu) =================
    * hata: kaydı engeller (olağan dışı tarih) · uyari: kaydetmeden önce gösterilir, “Yine de kaydet” ile geçilebilir.
    * d: kaydedilecek donör · x: d’nin türetilmiş hâli · D: diğer kayıtlar (türetilmiş) · eski: formdan önceki hâl (yoksa yeni kayıt) */
+  // aynı süreç: donör numarası (yoksa ad soyad), hasta kodu ve iki tarih aynı
+  VD.mukerrerAnahtar = function (d, x) {
+    var no = x && x.noK != null ? x.noK : DT.noAnahtar(d.dno), ad = DT.adAnahtar(d.ad);
+    if (!no && !ad) return '';
+    return [no ? 'n' + no : 'a' + ad, fold(xtrim(d.hk)).replace(/\s+/g, ''), d.sk == null ? '' : d.sk, d.top == null ? '' : d.top].join('|');
+  };
   VD.formDenetle = function (d, x, D, today, eski) {
     var hata = [], uyari = [];
     VD.TARIH_ALAN.forEach(function (a) {
@@ -188,6 +210,28 @@
     if (xtrim(d.tel) && !VD.telefonOk(d.tel) && !(eski && eski.d && xtrim(eski.d.tel) === xtrim(d.tel))) uyari.push('Telefon numarası hatalı görünüyor: ' + xtrim(d.tel));
     // aynı hasta kodu ya da donör no başka bir açık kayıtta
     var k = function (v) { return fold(xtrim(v)).replace(/\s+/g, ''); }, hk = k(d.hk), dn = k(d.dno);
+    // donör numarası kişiye özel: aynı süreç ikinci kez girilemez; numara başka adla ya da ad başka numarayla kayıtlıysa sorulur
+    var eD = eski && eski.d, nk = DT.noAnahtar(d.dno), ak = DT.adAnahtar(d.ad);
+    var degisti = function (f) { return !eD || k(eD[f]) !== k(d[f]); };
+    var oteki = (D || []).filter(function (y) { return y.d.id !== d.id; });
+    var tek = function (a) { var o = []; a.forEach(function (v) { if (v && o.indexOf(v) < 0) o.push(v); }); return o; };
+    var mkA = VD.mukerrerAnahtar(d, { noK: nk });
+    if (mkA && (!eD || degisti('dno') || degisti('hk') || degisti('ad') || eD.sk !== d.sk || eD.top !== d.top)) {
+      var mk = oteki.filter(function (y) { return VD.mukerrerAnahtar(y.d, y) === mkA; });
+      if (mk.length) hata.push('Bu süreç zaten kayıtlı: ' + mk.slice(0, 2).map(function (y) {
+        return [xtrim(y.d.hk), xtrim(y.d.ad), y.d.sk != null ? 'SK ' + DT.fmt(y.d.sk) : '', y.d.top != null ? 'toplama ' + DT.fmt(y.d.top) : ''].filter(Boolean).join(' · ');
+      }).join('; ') + '. Aynı kaydı iki kez girmeyin; yeni bir süreçse tarihlerini girin.');
+    }
+    if (nk && (degisti('dno') || degisti('ad'))) {
+      var baskaAd = tek(oteki.filter(function (y) { return y.noK === nk && DT.adAnahtar(y.d.ad) && DT.adAnahtar(y.d.ad) !== ak; }).map(function (y) { return xtrim(y.d.ad); }));
+      if (baskaAd.length) uyari.push('Bu donör numarası başka adla kayıtlı: ' + baskaAd.join(', ') + '. Numara kişiye özeldir: numara ya da ad yanlış yazılmış olabilir.');
+      var baskaNo = ak ? tek(oteki.filter(function (y) { return DT.adAnahtar(y.d.ad) === ak && y.noK && y.noK !== nk; }).map(function (y) { return xtrim(y.d.dno); })) : [];
+      if (baskaNo.length) uyari.push('Aynı ad soyad başka donör numarasıyla kayıtlı: ' + baskaNo.join(', ') + '. Farklı kişiyse sorun yok; aynı kişiyse numara yanlış yazılmış olabilir.');
+      var yazim = DT.donorNoBicim(d.dno) ? tek(oteki.filter(function (y) { return y.noK === nk; }).map(function (y) { return DT.noTam(y.d.dno); })).filter(function (v) { return v !== DT.noTam(d.dno); }) : [];
+      if (yazim.length && degisti('dno')) uyari.push('Bu donör numarası kayıtlarda farklı yazılmış: ' + yazim.join(', ') + ' (ilk 12 rakam aynı, son haneler farklı). Doğru olanı yazın.');
+    }
+    if (xtrim(d.dno) && !DT.donorNoBicim(d.dno) && degisti('dno')) uyari.push('Donör numarası bir harf ve 14 rakam olmalı: ' + xtrim(d.dno) + '.');
+    if (!xtrim(d.dno) && (!eD || xtrim(eD.dno))) uyari.push('Donör numarası girilmedi: süreç donörün öteki süreçleriyle ve eşleşme kaydıyla birleşmez.');
     if (!x.stopped && !x.dli) {
       var ayni = (D || []).filter(function (y) {
         if (y.d.id === d.id || y.stopped || y.dli || (y.d.top != null && y.d.top < today)) return false;
@@ -413,16 +457,38 @@
       bekle('Erteleme süresi: 6 hafta = 1,4 ay', DT.durmaSure(x(15)).ay, 1.4);
       bekle('Süre dilimi: 1,4 ay → 2–3 ay', DT.durmaKova(DT.durmaSure(x(15))), '3');
     });
+    dene('Donör numarası', function () {
+      bekle('Kişi anahtarı: ilk 12 rakam', [DT.noAnahtar('T33806690886756'), DT.noAnahtar('t 3380 6690 8867 53')], ['338066908867', '338066908867']);
+      bekle('Biçim: harf ve 14 rakam', [DT.donorNoBicim('T33806690886756'), DT.donorNoBicim('T3380669088675'), DT.donorNoBicim('')], [true, false, false]);
+      var dn = function (o) { return Object.assign(DT.emptyDonor(), o); };
+      var st2 = DT.newState(lists);
+      st2.donors = [dn({ id: 'N1', hk: 'KK1', ad: 'ÖRNEK BİR', dno: 'T11111111111156', sk: T - 300, aciklama: 'ERTELEME' }), dn({ id: 'N2', hk: 'KK2', ad: 'ÖRNEK BİR', dno: 'T11111111111156', sk: T - 20 }),
+        dn({ id: 'N3', hk: 'KK3', ad: 'ÖRNEK BİR', dno: 'T22222222222256', sk: T - 5 }), dn({ id: 'N4', hk: 'KK4', ad: 'ÖRNEK İKİ', dno: 'T11111111111156', sk: T - 9 })];
+      var X2 = DT.derive(st2, T);
+      bekle('Aynı numara: aynı kişinin süreçleri (karar gerekmez)', [X2[0].kisiK === X2[1].kisiK, X2[1].kisiN, X2[1].kisiSira], [true, 3, 2]);
+      bekle('Aynı ad başka numara: farklı kişi, uyarı', [X2[2].kisiK !== X2[0].kisiK, X2[2].dupAd], [true, true]);
+      bekle('Aynı numara farklı ad: karışma', [X2[3].noAdFarkli, X2[0].noAdFarkli, X2[2].noAdFarkli], [true, true, false]);
+      var mk = VD.formDenetle(dn({ id: 'N5', hk: 'KK2', ad: 'ÖRNEK BİR', dno: 'T11111111111156', sk: T - 20 }), X2[1], X2, T, null);
+      bekle('Aynı süreç ikinci kez kaydedilemez', mk.hata.length, 1);
+      var st3 = DT.newState(lists);
+      st3.donors = [dn({ id: 'Y1', hk: 'KK7', ad: 'ÖRNEK ÜÇ', dno: 'T33333333333356', sk: T - 40 }), dn({ id: 'Y2', hk: 'kk 7', ad: 'ÖRNEK ÜÇ', dno: 'T33333333333353', sk: T - 4 })];
+      var X3 = DT.derive(st3, T), H3 = DT.hastalar(X3);
+      bekle('Aynı numara farklı yazılmış (son haneler): aynı kişi, uyarı', [X3[0].kisiK === X3[1].kisiK, X3[0].noYazim, X3[1].noYazim, X2[0].noYazim], [true, true, true, false]);
+      bekle('Hasta kartı: hasta kodunda büyük/küçük harf ve boşluk fark etmez', [H3.length, H3[0].X.length, H3[0].kisiler.length], [1, 2, 1]);
+    });
     dene('Donör geçmişi', function () {
       var G = function (o) { return DT.gecmisAnlik(o); }, kisa = function (E) { return E.map(function (e) { return [e.tur, e.durum || e.alan || (e.eski || []).join(','), e.g]; }); };
       var a = G({ aciklama: '', sk: T - 10, top: T + 5 }), b = G({ aciklama: 'HASTA KAYNAKLI ERTELEME', sk: T - 10, top: T + 5, durTarih: T - 1 });
       bekle('Erteleme yazılınca durma tarihiyle kaydedilir', kisa(DT.gecmisFark(a, b, T)), [['durum', 'ertele', T - 1]]);
       bekle('Durum kalkınca süreç yeniden başlar; toplama tarihi ayrıca', kisa(DT.gecmisFark(b, G({ aciklama: '', sk: T - 10, top: T + 12 }), T)),
         [['devam', 'ertele', T], ['tarih', 'top', T]]);
-      bekle('Duran süreçte ikinci durum: bildirildiği gün', kisa(DT.gecmisFark(b, G({ aciklama: 'HASTA KAYNAKLI ERTELEME · RED', sk: T - 10, top: T + 5, durTarih: T - 1 }), T, T - 2)),
-        [['durum', 'red', T - 2]]);
+      bekle('Duran süreçte ikinci durum: sisteme giriş günü', kisa(DT.gecmisFark(b, G({ aciklama: 'HASTA KAYNAKLI ERTELEME · RED', sk: T - 10, top: T + 5, durTarih: T - 1 }), T)),
+        [['durum', 'red', T]]);
       bekle('Hasta ex ayrıca iptal sayılmaz', DT.gecmisDurumlar('HASTASI EX OLDU SÜREÇ İPTAL'), ['hastaex']);
       bekle('Değişiklik yoksa satır yazılmaz', DT.gecmisFark(a, a, T).length, 0);
+      var EO = DT.esOlaylar([{ r: { id: 'e', talep: T - 30, numune: T - 26, nDurum: 'Alındı', durum: 'Nakil', oran: '10\\10' }, sure: 1 }]);
+      bekle('Eşleşme olayları: talep (oran, sonuç) ve numune', EO.map(function (e) { return [e.tur, e.g, e.ayr.join(' | ')]; }),
+        [['esTalep', T - 30, '10/10 eşleşme | sonuç: Nakil'], ['esNumune', T - 26, 'talepten 4 gün sonra']]);
       bekle('Yeni kayıt', kisa(DT.gecmisFark(null, a, T)), [['kayit', '', T]]);
     });
     dene('Kontrol notları', function () {

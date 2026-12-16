@@ -155,22 +155,63 @@
     var ctx = { L: L, today: today, tas: prepKeywords(L.tasAnahtar, 'sehir'), bas: prepKeywords(L.basAnahtar, 'baslik') };
     // aynı ad soyad: gruptaki her kayıtta kişi kararı (d.kisi) varsa uyarı kalkar. Aynı kişi kodunu taşıyan kayıtlar bir donörün
     // süreçleridir; süreç başına (sağlık kontrolü, yoksa toplama) göre sıralanır: x.kisiSira / x.kisiN
-    var adG = Object.create(null);
-    state.donors.forEach(function (d) { var k = fold(xtrim(d.ad)); if (k) (adG[k] = adG[k] || []).push(d); });
     var X = state.donors.map(function (d, i) {
-      var x = deriveOne(d, i, ctx), g = adG[fold(xtrim(d.ad))];
-      x.adN = g ? g.length : 0;
-      x.dupAd = !!(g && g.length > 1 && g.some(function (q) { return !DT.kisiKod(q); }));
+      var x = deriveOne(d, i, ctx);
       x.kisiN = 0; x.kisiSira = 0;
       return x;
     });
-    var kG = Object.create(null);
-    X.forEach(function (x) { var k = DT.kisiKod(x.d); if (k) (kG[k] = kG[k] || []).push(x); });
-    Object.keys(kG).forEach(function (k) {
-      var G = kG[k];
-      if (G.length < 2) return;
-      G.sort(DT.kisiSirala);
-      G.forEach(function (x, n) { x.kisiN = G.length; x.kisiSira = n + 1; });
+    DT.kisiBagla(X);
+    return X;
+  };
+
+  /* ---- Kişi: donör numarası ----
+   * Donör numarası (T + 14 rakam) kişiye özeldir. İlk 12 rakamı (eşleşme tablosundaki Bağışçı Unit No) aynı olan kayıtlar aynı kişinin
+   * süreçleridir; ayrıca karar gerekmez. Numarası olmayan ya da numarası yanlış yazılmış kayıt aynı kişi kararıyla (d.kisi) bağlanabilir.
+   * Kişi: numara ve kişi kodu üzerinden birbirine bağlı kayıtlar (x.kisiK; x.kisiN ≥ 2 ise süreç sırası x.kisiSira).
+   * Karışma: aynı numara farklı ad soyadla (x.noAdFarkli), bir kişide birden çok numara (x.noCakisma); aynı ad soyad başka numarayla ve
+   * karar verilmemiş (x.dupAd). */
+  DT.noAnahtar = function (dno) {
+    var r = S(dno).replace(/\D/g, '');
+    if (r.length >= 12) return r.slice(0, 12);
+    var t = fold(xtrim(dno)).replace(/\s+/g, '');
+    return t ? 'x' + t : '';
+  };
+  DT.donorNoBicim = function (dno) { return /^[A-ZÇĞİÖŞÜ]\d{14}$/.test(xtrim(dno).replace(/\s+/g, '').toLocaleUpperCase('tr')); };
+  DT.adAnahtar = function (ad) { return fold(xtrim(ad)).replace(/\s+/g, ' '); };
+  DT.noTam = function (dno) { return xtrim(dno).replace(/\s+/g, '').toLocaleUpperCase('tr'); };   // numaranın yazılışı (boşluksuz, büyük harf)
+  DT.kisiBagla = function (X) {
+    var ana = X.map(function (x, i) { return i; }), ilk = Object.create(null);
+    var bul = function (i) { while (ana[i] !== i) { ana[i] = ana[ana[i]]; i = ana[i]; } return i; };
+    var bag = function (k, i) { if (ilk[k] == null) ilk[k] = i; else { var a = bul(ilk[k]), b = bul(i); if (a !== b) ana[b] = a; } };
+    var noAd = Object.create(null), adG = Object.create(null), noYaz = Object.create(null);
+    X.forEach(function (x, i) {
+      x.noK = DT.noAnahtar(x.d.dno);
+      var k = DT.kisiKod(x.d), ad = DT.adAnahtar(x.d.ad);
+      if (x.noK) { bag('n' + x.noK, i); if (ad) (noAd[x.noK] = noAd[x.noK] || {})[ad] = 1; (noYaz[x.noK] = noYaz[x.noK] || {})[DT.noTam(x.d.dno)] = 1; }
+      if (k) bag('k' + k, i);
+      if (ad) (adG[ad] = adG[ad] || []).push(x);
+    });
+    var G = Object.create(null);
+    X.forEach(function (x, i) { var r = bul(i); (G[r] = G[r] || []).push(x); });
+    Object.keys(G).forEach(function (r) {
+      var L = G[r], no = Object.create(null), kod = '';
+      L.forEach(function (x) { if (x.noK) no[x.noK] = 1; if (!kod && DT.kisiKod(x.d)) kod = DT.kisiKod(x.d); });
+      var NL = Object.keys(no).sort(), key = NL.length ? 'n:' + NL[0] : kod ? 'k:' + kod : 'd:' + L[0].d.id;
+      L.sort(DT.kisiSirala);
+      L.forEach(function (x, n) {
+        x.kisiK = key; x.noCakisma = NL.length > 1;
+        x.noAdFarkli = !!(x.noK && Object.keys(noAd[x.noK] || {}).length > 1);
+        x.noYazim = !!(x.noK && Object.keys(noYaz[x.noK] || {}).length > 1);   // aynı numara (ilk 12 rakam) kayıtlarda farklı yazılmış
+        x.kisiN = L.length > 1 ? L.length : 0; x.kisiSira = L.length > 1 ? n + 1 : 0;
+      });
+    });
+    // aynı ad soyad başka kişide (başka numarayla) ve her kayıtta karar yoksa uyarı
+    X.forEach(function (x) {
+      var g = adG[DT.adAnahtar(x.d.ad)] || [];
+      x.adN = g.length;
+      var kisi = Object.create(null);
+      g.forEach(function (y) { kisi[y.kisiK] = 1; });
+      x.dupAd = Object.keys(kisi).length > 1 && g.some(function (y) { return !DT.kisiKod(y.d); });
     });
     return X;
   };
@@ -204,11 +245,32 @@
     var m = Object.create(null), out = [];
     D.forEach(function (x) {
       if ((S(x.d.hk) + S(x.d.ad)).trim().length === 0) return;
-      var k = DT.kisiKod(x.d), key = k ? 'k:' + k : 'd:' + x.d.id;
+      var key = x.kisiK || 'd:' + x.d.id;
       if (!m[key]) { m[key] = { key: key, X: [] }; out.push(m[key]); }
       m[key].X.push(x);
     });
     out.forEach(function (p) { p.X.sort(DT.kisiSirala); p.son = p.X[p.X.length - 1]; });
+    return out;
+  };
+  // Hastalar: hasta kodundan (büyük/küçük harf ve boşluk fark etmez). Her hasta: { k, hk (gösterilen yazılış), X (süreçler, eskiden yeniye), son, kisiler: [[x…] kişi başına] }
+  DT.hkAnahtar = function (hk) { return fold(xtrim(hk)).replace(/\s+/g, ''); };
+  DT.hastalar = function (D) {
+    var m = Object.create(null), out = [];
+    D.forEach(function (x) {
+      var k = DT.hkAnahtar(x.d.hk);
+      if (!k) return;
+      if (!m[k]) { m[k] = { k: k, X: [] }; out.push(m[k]); }
+      m[k].X.push(x);
+    });
+    out.forEach(function (p) {
+      p.X.sort(DT.kisiSirala); p.son = p.X[p.X.length - 1];
+      // gösterilen hasta kodu: en çok yazılan biçim (eşitlikte son süreçteki), büyük harfle
+      var say = Object.create(null), en = 0;
+      for (var i = p.X.length - 1; i >= 0; i--) { var v = xtrim(p.X[i].d.hk).toLocaleUpperCase('tr'); say[v] = (say[v] || 0) + 1; }
+      for (var j = p.X.length - 1; j >= 0; j--) { var w = xtrim(p.X[j].d.hk).toLocaleUpperCase('tr'); if (say[w] > en) { en = say[w]; p.hk = w; } }
+      var km = Object.create(null); p.kisiler = [];
+      p.X.forEach(function (x) { var kk = x.kisiK || 'd:' + x.d.id; if (!km[kk]) { km[kk] = []; p.kisiler.push(km[kk]); } km[kk].push(x); });
+    });
     return out;
   };
   // yeni kişi kodu üreticisi: K + 6 harf ya da rakam; telefondaki kodlarla çakışmaz
@@ -269,10 +331,14 @@
         return { k: k, d: d, es: es, degisiklik: Dg };
       });
       var B = R.filter(function (r) { return r.d; }), kod = B.map(function (r) { return DT.kisiKod(r.d); });
-      var kararVar = B.length > 1 && kod.every(Boolean) && (g.karar === 'ayni' ? kod.every(function (q) { return q === kod[0]; }) :
-        kod.every(function (q, i) { return kod.indexOf(q) === i; }));
+      // donör numarası kişiye özel: numarası aynı kayıtlar zaten aynı kişidir (karar gerekmez), farklı kişi de sayılamaz
+      var no = B.map(function (r) { return DT.noAnahtar(r.d.dno); }), ayniNo = B.length > 1 && no.every(function (q) { return q && q === no[0]; });
+      var noCift = g.karar !== 'ayni' && no.some(function (q, i) { return q && no.indexOf(q) !== i; });
+      var kararVar = B.length > 1 && (g.karar === 'ayni' ? ayniNo || (kod.every(Boolean) && kod.every(function (q) { return q === kod[0]; })) :
+        kod.every(Boolean) && kod.every(function (q, i) { return kod.indexOf(q) === i; }));
       var uygula = R.reduce(function (n, r) { return n + r.degisiklik.filter(function (z) { return z.durum === 'uygula'; }).length; }, 0);
-      return { g: g, R: R, bulunan: B.length, kararVar: kararVar, karar: B.length > 1 && !kararVar, uygula: uygula, is: (B.length > 1 && !kararVar) || uygula > 0 };
+      var karar = B.length > 1 && !kararVar && !noCift;
+      return { g: g, R: R, bulunan: B.length, kararVar: kararVar, ayniNo: ayniNo, noCift: noCift, karar: karar, uygula: uygula, is: karar || uygula > 0 };
     });
   };
   // planı uygular (seçilen gruplar): kişi kararı ve izin verilen veri değişiklikleri. Dönüş: { karar: grup sayısı, degisiklik: alan sayısı }
@@ -1688,8 +1754,30 @@
     } else o.baslik = S(e.tur);
     return o;
   };
+  // Eşleşme tablosu kayıtlarından olaylar: talep (oran, hasta türü ve yaşı, KBM; sonuç ve nedeni, personel, not), devir, konfirmasyon numunesi.
+  // E: [{ r: eşleşme kaydı, sure: bağlı olduğu süreç no (0: bağlı değil) }], id: kartın kaydı
+  var esBosMu = function (v) { var s = fold(xtrim(v)); return !s || s === 'seçiniz' || s === 'seciniz'; };
+  DT.esOlaylar = function (E) {
+    var L = [];
+    (E || []).forEach(function (o) {
+      var r = o.r, v = function (k) { return esBosMu(r[k]) ? '' : xtrim(r[k]); }, n = L.length;
+      var ek = function (g, tur, baslik, ayr) { L.push({ id: o.id || '', es: r.id, sure: o.sure || 0, g: typeof g === 'number' ? g : null, kat: 'eslesme', tur: tur, baslik: baslik, ayr: ayr.filter(Boolean), esDurum: v('durum') }); };
+      var bilgi = [v('oran') ? v('oran').replace('\\', '/') + ' eşleşme' : '', v('tur'), v('yas'), v('kbm') || v('gvm'), v('alim') ? 'alım: ' + v('alim') : ''].filter(Boolean).join(' · ');
+      var alindi = fold(v('nDurum')) === fold('Alındı');
+      var sonuc = [v('durum') ? 'sonuç: ' + v('durum') : alindi ? 'sonuç girilmemiş' : '', v('neden') ? 'neden: ' + v('neden') : ''].filter(Boolean).join(' · ');
+      if (typeof r.talep === 'number') ek(r.talep, 'esTalep', 'Eşleşme talebi', [bilgi, sonuc, v('pers') ? 'personel: ' + v('pers') : '', v('not')]);
+      var dv = fold(xtrim(r.devir));
+      if (dv === fold('Devreden GVM')) ek(r.devirT, 'esDevir', 'Devirle geldi', [v('devreden')]);
+      else if (dv === fold('Devir Yapılan GVM')) ek(r.devirT, 'esDevir', 'Başka merkeze devredildi', [v('devirYapilan')]);
+      if (typeof r.numune === 'number') ek(r.numune, 'esNumune', 'Konfirmasyon numunesi' + (v('nDurum') ? ': ' + v('nDurum').toLocaleLowerCase('tr') : ''),
+        [alindi && typeof r.talep === 'number' && r.numune >= r.talep ? 'talepten ' + (r.numune - r.talep) + ' gün sonra' : '']);
+      if (L.length === n) ek(null, 'esTalep', 'Eşleşme kaydı', [bilgi, sonuc, v('not')]);   // hiç tarihi olmayan kayıt da görünsün
+    });
+    return L;
+  };
   /** Donör Kartı geçmişi: kişinin bütün süreçleri (X: türetilmiş kayıtlar, ilk süreçten sona), en yeniden eskiye.
-   *  o: { es: x → eşleşme kaydı, esYuklu, ek: [olay] (harcama, yemek kartı: uygulama ekler) } */
+   *  o: { es: x → eşleşme kaydı, esYuklu, esler: kişinin bütün eşleşme kayıtları [{ r, sure }] (verilirse süreçteki eşleşme adımları yerine),
+   *       ek: [olay] (harcama, yemek kartı: uygulama ekler) } */
   DT.gecmisListe = function (state, X, today, o) {
     o = o || {};
     var L = [], IT = state.isTakip || {}, sonHk = {};
@@ -1703,6 +1791,7 @@
       var sr = DT.surec(state, x, today, o.es ? o.es(x) : null, { esYuklu: o.esYuklu });
       sr.adimlar.forEach(function (a) {
         if (a.durum === 'durma' || a.tarih == null || a.tarih > today || ['tamam', 'bugun', 'suruyor', 'bilgi'].indexOf(a.durum) < 0) return;
+        if (o.esler && a.a === 'es') return;   // eşleşme olayları kişinin bütün eşleşme kayıtlarından ayrıca gelir
         var ayr = [];
         if (a.bit != null && a.bit !== a.tarih) ayr.push(DT.fmt(a.tarih) + ' – ' + DT.fmt(a.bit));
         if (a.not) ayr.push(a.not);
@@ -1746,6 +1835,7 @@
         });
       }
     });
+    DT.esOlaylar(o.esler).forEach(function (e) { L.push(e); });
     (o.ek || []).forEach(function (e) { L.push(e); });
     var sk = function (e) { return e.g != null ? e.g : e.sira != null ? e.sira : -1e9; };
     return L.sort(function (p, q) {

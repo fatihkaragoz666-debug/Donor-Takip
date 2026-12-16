@@ -494,6 +494,37 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   tarihi kayıtlı değil · son adımdan sonra”. Süzgeç: durum, süreç adımları, gün içi, harcama, kayıt değişiklikleri; ilk 15 satır, “Tümünü göster”.
 - **Öz-test:** “Donör geçmişi” grubu (erteleme, yeniden başlama, ikinci durum, hasta ex, değişiklik yok, yeni kayıt).
 
+### Donör numarası, eşleşme ve Hasta Kartı (1.0.67)
+
+- **Kişi = donör numarası** (`DT.kisiBagla`, `DT.derive` sonunda): donör numarası kişiye özeldir. Kişi anahtarı numaranın ilk 12 rakamıdır
+  (`DT.noAnahtar`; eşleşme tablosundaki Bağışçı Unit No da budur, `ES.unitAnahtar`). Aynı anahtarlı kayıtlar (ve eski kişi koduyla bağlı
+  olanlar) aynı donörün süreçleridir: `x.kisiK`, `x.kisiN`, `x.kisiSira`. Karışma işaretleri: `x.noAdFarkli` (aynı numara başka adla),
+  `x.noCakisma` (bir kişide birden çok numara), `x.noYazim` (aynı numara kayıtlarda farklı yazılmış, son haneler), `x.dupAd` (aynı ad soyad
+  başka numarayla, karar verilmemiş). Biçim: bir harf ve 14 rakam (`DT.donorNoBicim`).
+- **Mükerrer engeli:** aynı süreç (aynı numara — yoksa ad soyad —, hasta kodu, sağlık kontrolü ve toplama tarihi; `VD.mukerrerAnahtar`) ikinci
+  kez kaydedilemez (formda “Kaydedilemedi”). Numara başka adla kayıtlıysa, aynı ad başka numarayla varsa, numara farklı yazılmışsa, biçimi
+  yanlışsa ya da boşsa kaydetmeden önce sorulur (“Yine de kaydet”). Veri Denetimi kuralları: `mukerrer` (hata), `dnoAd` (hata), `kisiNo`,
+  `dnoBicim`, `dnoBos` (uyarı), `ayniAd` (bilgi).
+- **Formda kayıtlı donör:** numara yazılınca kayıtlı donör (ad, süreç sayısı, son süreç) ve eşleşme kaydı (sayı, son talep, sonuç) gösterilir;
+  yeni kayıtta boş ad soyad, telefon ve ikamet kayıtlı donörden bir kez doldurulur. Aynı ad soyad başka numarayla ise “Kayıtları gör”
+  penceresi kişileri numaraya göre ayırır; “Farklı kişiler, uyarıyı kapat” kişi kodu verir.
+- **Durum tarihi = sistem tarihi:** Süreç durumu ekle, Mailden süreç durumu ve donör formunda durma tarihi seçilemez; durumun sisteme
+  girildiği gün yazılır (`DT.durTarihAyarla`), süreç zaten durmuşsa değişmez, durum kalkınca silinir. Geçmiş satırı da o günü taşır.
+- **Eşleşme Donör Kartı’nda:** kişinin eşleşme tablosundaki bütün kayıtları (anahtar: ilk 12 rakam; talep tarihi, oran, hasta türü ve yaşı,
+  KBM, numune durumu ve tarihi, devir, sonuç ve nedeni, personel, not; bağlı olduğu süreç `ES.donorKaydi` ile). Geçmişte eşleşme olayları
+  (`DT.esOlaylar`: talep — sonuç ve nedeniyle —, devir, konfirmasyon numunesi — talepten kaç gün sonra —); süreçteki eşleşme adımları
+  ikinci kez yazılmaz; süzgeçte “Eşleşme”. Eşleşme kaydı sayfasında “Donör kartı” düğmesi; Donör Takip kaydı olmayan bağışçının kartı
+  yalnız eşleşmeleriyle açılır (`/kartno/<ilk 12 rakam>`).
+- **Hasta Kartları** (`/hastalar`, DONÖR KAYIT VE ARŞİV; `DT.hastalar`): hasta kodu aynı olan süreç kayıtları (`DT.hkAnahtar`: büyük/küçük
+  harf ve boşluk fark etmez) bir hasta. Liste: süzgeçler (süreçte, toplama yapıldı, süreci durdu, birden çok süreç, DLİ), arama (hasta kodu,
+  donör adı ve numarası, hastane, nakil merkezi). **Hasta Kartı** (`/hasta/<anahtar>`): donör ya da donörler (bu hastadaki süreç sayısı,
+  başka hastaları), geçmiş (bütün süreçlerin adımları, durumları, ek konsültasyon ve ek görevleri, harcamaları, eşleşme olayları; donör adı
+  ve süreç sırasıyla), hasta bilgileri (hasta türü ve yaşı, eşleşme oranı eşleşme kaydından; hastane, nakil merkezi, yöntem, toplama, DLİ,
+  süreci duran, ek konsültasyon, harcama), eşleşme (eşleşme tablosunda hasta kodu olmadığı için donörün sürecinden bağlanır) ve süreçler.
+  Donör sayfasında ve süreçlerde “Hasta kartı” düğmesi, Donör Kartı’nda hasta kodları bağlantı.
+- **Öz-test:** “Donör numarası” grubu 8 sınama (anahtar, biçim, aynı numara, aynı ad başka numara, numara-ad karışması, mükerrer engeli,
+  farklı yazılış, hasta kodu gruplama); “Donör geçmişi”ne eşleşme olayları. Toplam 63.
+
 ### Görünüm (1.0.62)
 
 - **Yazı tipi:** “DT Arayuz”, Source Sans 3’ün (SIL OFL 1.1) Türkçe harfler, ₺, ✓ ✗ ve arayüzde geçen işaretler için alt kümesi; OFL
