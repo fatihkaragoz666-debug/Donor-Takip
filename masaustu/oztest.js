@@ -5,7 +5,7 @@
  * okuma denenir; sayfaların ekran görüntüleri ve sonuc.json klasöre yazılır. Hepsi geçerse çıkış kodu 0.
  * Geçici veri klasörü kullanılır; kullanıcının verilerine dokunulmaz.
  */
-const { app, Notification } = require('electron');
+const { app, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
@@ -105,6 +105,18 @@ module.exports = async function oztest(ctx) {
       const hata = await js('(document.querySelector("#view").innerText || "").indexOf("Bir hata oluştu") >= 0');
       adim('sayfa ' + (r || 'ana sayfa'), !hata, await js('document.querySelector("#title").textContent'));
       await resim(ad);
+    }
+    // görünmez pencere önlemleri: sayfa çiziliyor mu (çizim denetiminin kullandığı kare), ekran dışına kaçan pencere ortaya geliyor mu
+    if (ctx.kareVarMi) adim('pencere çiziliyor (görünmez pencere denetimi)', await ctx.kareVarMi());
+    if (ctx.ekranaAl && ctx.ekrandaMi) {
+      const ilk = win.getBounds();
+      win.setBounds({ x: -6000, y: -6000, width: ilk.width, height: ilk.height });
+      await bekle(400);
+      const tasindi = ctx.ekranaAl(), b2 = win.getBounds();
+      adim('ekran dışındaki pencere ortaya alınıyor', tasindi && ctx.ekrandaMi(b2, screen.getAllDisplays().map((d) => d.workArea)), JSON.stringify(b2));
+      adim('ekrandaki pencereye dokunulmuyor', !ctx.ekranaAl(), JSON.stringify(win.getBounds()));
+      win.setBounds(ilk);
+      await bekle(300);
     }
     // sayfa içi geçişlerden sonra programdan sayfaya bildirim gidiyor mu
     await js('AndroidBridge.toast("öz test bildirimi")');

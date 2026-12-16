@@ -36,6 +36,16 @@ const ESKI_PROTOKOL = argv.indexOf('--protokol=eski') >= 0;
 // Veriler: %APPDATA%\DonorTakip (öz testte geçici klasör; gerçek verilere dokunmaz)
 app.setPath('userData', TEST ? fs.mkdtempSync(path.join(os.tmpdir(), 'dt-oztest-')) : path.join(app.getPath('appData'), 'DonorTakip'));
 app.commandLine.appendSwitch('lang', 'tr');
+/*
+ * Görünmez pencere önlemi: bazı bilgisayarlarda (ekran kartı sürücüsü, güncellemeden hemen sonra) pencere açılır, görev çubuğunda
+ * seçili görünür ama hiç çizilmez; ekranda masaüstü kalır. Bu görülünce (cizimDenetle) ya da saatin yanındaki menüden istenince
+ * program ekran kartını kullanmadan, yazılımla çizerek açılır (ayar.yazilimCizim, kalıcı). Ayar dosyası burada, hazır olmadan okunur.
+ */
+const YAZILIM_CIZIM = (() => {
+  if (TEST) return false;
+  try { return !!JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'masaustu.json'), 'utf8')).yazilimCizim; } catch (e) { return false; }
+})();
+if (YAZILIM_CIZIM) app.disableHardwareAcceleration();
 if (process.platform === 'win32') app.setAppUserModelId('com.oabkm.donortakip.masaustu');
 
 /*
@@ -81,7 +91,7 @@ const mbYazi = (n) => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 const iki = (n) => (n < 10 ? '0' : '') + n;
 
 /* ---------------- pencere ---------------- */
-let win = null, tray = null, cikiliyor = false, sayfaHazir = false, gizliBasla = false;
+let win = null, tray = null, cikiliyor = false, sayfaHazir = false, gizliBasla = false, bekleyenBuyut = false;
 /** öz testte: sayfa iletileri, adres istekleri, yükleme hataları */
 const testKaydi = { konsol: [], istek: [], yukleme: [], ana: [], ag: [] };
 if (TEST) {
@@ -104,8 +114,96 @@ function sayfaToast(msg, ms) {
 function goster() {
   if (!win || win.isDestroyed()) { pencere(true); return; }
   if (win.isMinimized()) win.restore();
+  if (!win.isVisible() && bekleyenBuyut) { bekleyenBuyut = false; win.maximize(); }
+  ekranaAl();
   win.show();
   win.focus();
+  if (typeof win.moveTop === 'function') win.moveTop();
+}
+
+/*
+ * Pencere ekranda mı: başlık çubuğu ve en az 160×100'lük bir parçası bir ekranın çalışma alanında olmalı. Değilse (ekran çıkarılmış,
+ * çözünürlük ya da ölçek değişmiş) birincil ekranın ortasına alınır; büyütülmüşse orada yeniden büyütülür.
+ */
+function ekrandaMi(b, alanlar) {
+  return alanlar.some((a) => {
+    const en = Math.min(b.x + b.width, a.x + a.width) - Math.max(b.x, a.x), boy = Math.min(b.y + b.height, a.y + a.height) - Math.max(b.y, a.y);
+    return en >= 160 && boy >= 100 && b.y >= a.y - 40 && b.y < a.y + a.height - 40;
+  });
+}
+function ortayaAl(buyut) {
+  const wa = screen.getPrimaryDisplay().workArea, b = win.getNormalBounds ? win.getNormalBounds() : win.getBounds();
+  const w = Math.max(420, Math.min(b.width || 1200, wa.width)), h = Math.max(560, Math.min(b.height || 880, wa.height));
+  if (win.isMaximized()) win.unmaximize();
+  if (win.isFullScreen()) win.setFullScreen(false);
+  win.setBounds({ x: wa.x + Math.max(0, Math.round((wa.width - w) / 2)), y: wa.y + Math.max(0, Math.round((wa.height - h) / 2)), width: Math.min(w, wa.width), height: Math.min(h, wa.height) });
+  if (buyut) win.maximize();
+}
+function ekranaAl() {
+  if (!win || win.isDestroyed() || win.isMinimized()) return false;
+  try {
+    const b = win.getBounds();
+    if (ekrandaMi(b, screen.getAllDisplays().map((d) => d.workArea))) return false;
+    const max = win.isMaximized();
+    ortayaAl(max);
+    hataKaydi(new Error('Pencere ekran dışındaydı, ortaya alındı: ' + JSON.stringify(b)));
+    return true;
+  } catch (e) { hataKaydi(e); return false; }
+}
+/** Saatin yanındaki menüden: pencereyi her durumda ekranın ortasına getirir */
+function pencereyiGetir() {
+  if (!win || win.isDestroyed()) { pencere(true); return; }
+  if (win.isMinimized()) win.restore();
+  bekleyenBuyut = false;
+  ortayaAl(false);
+  win.show();
+  win.focus();
+}
+
+/*
+ * Çizim denetimi: pencere ilk kez göründükten, sayfa yüklendikten ve pencere öne geldikten sonra sayfanın çizilmiş bir karesi
+ * alınır (capturePage). Kare yoksa ya da 5 sn'de gelmezse üç kez daha bakılır; hiç yoksa pencere görünmezdir: hata kaydına
+ * yazılır, ayar.yazilimCizim açılır ve program yazılımla çizerek yeniden başlar. Bir oturumda bir kez; yazılımla çizerken yapılmaz.
+ */
+let cizimBakildi = false;
+function kareVarMi() {
+  return new Promise((bitti) => {
+    const zaman = setTimeout(() => bitti(false), 5000);
+    try {
+      win.webContents.capturePage().then((img) => {
+        clearTimeout(zaman);
+        const s = img && !img.isEmpty() ? img.getSize() : null;
+        bitti(!!(s && s.width > 0 && s.height > 0));
+      }, (e) => { clearTimeout(zaman); hataKaydi(e); bitti(true); });
+    } catch (e) { clearTimeout(zaman); hataKaydi(e); bitti(true); }
+  });
+}
+function cizimDenetle() {
+  if (TEST || YAZILIM_CIZIM || cizimBakildi || !win || win.isDestroyed()) return;
+  cizimBakildi = true;
+  let bekle = 0, bos = 0;
+  const bak = () => {
+    if (!win || win.isDestroyed() || cikiliyor) return;
+    // görünür, simge durumunda değil, sayfası yüklü ve önde olana kadar beklenir (en çok 2 dakika)
+    if (!win.isVisible() || win.isMinimized() || !sayfaHazir || !win.isFocused()) { if (++bekle < 40) setTimeout(bak, 3000); return; }
+    kareVarMi().then((var_) => {
+      if (var_ || !win || win.isDestroyed() || cikiliyor) return;
+      if (++bos < 4) { setTimeout(bak, 3000); return; }
+      hataKaydi(new Error('Pencere çizilmedi (görünmez pencere); ekran kartı kullanılmadan yeniden başlatılıyor'));
+      yazilimlaYenidenBasla(true);
+    });
+  };
+  setTimeout(bak, 4000);
+}
+/** ekran kartını kapatıp (ya da yeniden açıp) programı yeniden başlatır */
+function yazilimlaYenidenBasla(ac) {
+  ayar.yazilimCizim = !!ac;
+  if (!ac) delete ayar.yazilimCizim;
+  try { if (win && !win.isDestroyed()) ayar.pencere = Object.assign(win.getNormalBounds(), { max: win.isMaximized() }); } catch (e) { /* geç */ }
+  ayarYaz();
+  cikiliyor = true;
+  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--arka-plan' && a !== '--updated' && !/^--force-run/.test(a)) });
+  app.exit(0);
 }
 
 function pencereKonumu() {
@@ -132,8 +230,18 @@ function pencere(hemenGoster) {
       spellcheck: false, backgroundThrottling: false
     }
   }));
-  if (ayar.pencere && ayar.pencere.max && !TEST) win.maximize();
-  win.once('ready-to-show', () => { if (!(ARKA || gizliBasla) || hemenGoster || TEST) win.show(); });
+  // Büyütme gösterirken yapılır: Windows'ta gizli pencerede maximize() pencereyi hemen (boş) gösterir; saatin yanında başlarken de açardı
+  const buyuk = !!(ayar.pencere && ayar.pencere.max && !TEST), gizli = (ARKA || gizliBasla) && !hemenGoster && !TEST;
+  const ilkGoster = () => {
+    if (!win || win.isDestroyed() || win.isVisible()) return;
+    if (gizli) { bekleyenBuyut = buyuk; return; }
+    if (buyuk) win.maximize();
+    ekranaAl();
+    win.show();
+  };
+  // sayfa 12 sn içinde çizilmezse pencere yine de gösterilir (çizim denetimi gerekirse ekran kartı olmadan yeniden başlatır)
+  const gosterZamani = setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible() && !gizli) { hataKaydi(new Error('Sayfa 12 sn içinde çizilmedi; pencere yine de gösteriliyor')); ilkGoster(); } }, 12000);
+  win.once('ready-to-show', () => { clearTimeout(gosterZamani); ilkGoster(); });
 
   const wc = win.webContents;
   if (wc.getUserAgent()) wc.setUserAgent(asciiKimlik(wc.getUserAgent()));
@@ -174,7 +282,7 @@ function pencere(hemenGoster) {
   wc.on('zoom-changed', (e, yon) => yakinlik(yon === 'in' ? 0.1 : -0.1));
   win.on('app-command', (e, cmd) => { if (cmd === 'browser-backward') geri(); });
   win.on('focus', () => { win.flashFrame(false); calistir('window.onNativeResume && window.onNativeResume()'); otoDenetle(false); });
-  win.on('show', () => otoDenetle(false));
+  win.on('show', () => { otoDenetle(false); cizimDenetle(); });
   win.on('close', (e) => {
     try { ayar.pencere = Object.assign(win.getNormalBounds(), { max: win.isMaximized() }); ayarYaz(); } catch (x) { /* geç */ }
     if (!cikiliyor && !TEST && hazirSurum && guncelleyici && !tasinabilir()) {
@@ -621,7 +729,11 @@ function tepsi() {
     tray.setToolTip('Donör Takip');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Donör Takip’i aç', click: goster },
+      { label: 'Pencereyi ekranın ortasına getir', click: pencereyiGetir },
       { label: 'Güncellemeleri denetle', click: elleDenetle },
+      { type: 'separator' },
+      YAZILIM_CIZIM ? { label: 'Ekran kartını yeniden kullan (yeniden başlar)', click: () => yazilimlaYenidenBasla(false) } :
+        { label: 'Pencere boş ya da görünmüyorsa: ekran kartı olmadan yeniden başlat', click: () => yazilimlaYenidenBasla(true) },
       { type: 'separator' },
       { label: 'Çıkış', click: () => { cikiliyor = true; app.quit(); } }
     ]));
@@ -854,6 +966,9 @@ function menu() {
       { type: 'separator' },
       { role: 'togglefullscreen', label: 'Tam ekran' },
       { role: 'reload', label: 'Sayfayı yenile' },
+      { label: 'Pencereyi ekranın ortasına getir', click: pencereyiGetir },
+      YAZILIM_CIZIM ? { label: 'Ekran kartını yeniden kullan (yeniden başlar)', click: () => yazilimlaYenidenBasla(false) } :
+        { label: 'Görüntü bozuksa: ekran kartı olmadan yeniden başlat', click: () => yazilimlaYenidenBasla(true) },
       { role: 'toggleDevTools', label: 'Geliştirici araçları' }
     ] },
     { label: 'Yardım', submenu: [
@@ -873,6 +988,7 @@ function basla() {
     if (d.length) dosyalariAl(d);
   });
   app.on('before-quit', () => { cikiliyor = true; });
+  app.on('child-process-gone', (e, d) => { if (d && d.type === 'GPU') hataKaydi(new Error('Ekran kartı süreci kapandı: ' + d.reason + ' (' + d.exitCode + ')')); });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
     kimlikDuzelt();
@@ -886,6 +1002,8 @@ function basla() {
     protokol();
     menu();
     pencere(false);
+    // ekran çıkarılınca ya da çözünürlük değişince pencere görünür alanda kalsın
+    ['display-removed', 'display-metrics-changed'].forEach((o) => screen.on(o, () => setTimeout(ekranaAl, 500)));
     tepsi();
     surumNotu();
     guncellemeBaslat();
@@ -894,11 +1012,13 @@ function basla() {
     const d = argumanDosyalari(process.argv);
     if (d.length) dosyalariAl(d);
     if (TEST) {
-      require('./oztest')({ dizin: TEST, win: win, NB: NB, testKaydi: testKaydi, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi });
+      require('./oztest')({ dizin: TEST, win: win, NB: NB, testKaydi: testKaydi, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi,
+        ekranaAl: ekranaAl, ekrandaMi: ekrandaMi, kareVarMi: kareVarMi });
     }
   });
 }
 basla();
 
 // Denetim için (Electron bunu kullanmaz)
-module.exports = { surumBuyuk: surumBuyuk, NB: NB, kontrol: kontrol, waNumara: waNumara, hatSonraki: hatSonraki, paylas: paylas, dosyalariAl: dosyalariAl, ic: () => ({ ayar: ayar, bekleyenJs: bekleyenJs, paylasilan: paylasilan }) };
+module.exports = { surumBuyuk: surumBuyuk, NB: NB, kontrol: kontrol, waNumara: waNumara, hatSonraki: hatSonraki, paylas: paylas, dosyalariAl: dosyalariAl, ekrandaMi: ekrandaMi,
+  ic: () => ({ ayar: ayar, bekleyenJs: bekleyenJs, paylasilan: paylasilan }) };
