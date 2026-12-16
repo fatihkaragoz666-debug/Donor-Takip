@@ -41,6 +41,8 @@
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>',
+    bugun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m8.5 15.2 2.4 2.3 4.6-4.6"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>',
     track: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
     tl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5v16c4.4 0 8-3.1 8-7.5"/><path d="m5 11 9-3.5M5 15l9-3.5"/></svg>',
     chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="13" width="3" height="5" rx="1"/></svg>',
@@ -140,7 +142,7 @@
     holMap = DT.holidayMap(state.lists);
     hrows = HR.derive(state, D);
     yrows = YK.derive(state, D);
-    esCache = {}; dnOnbellek = null;
+    esCache = {}; dnOnbellek = null; yoOnbellek = null;
   }
   function commit(keepScroll) { save(); recompute(); render(keepScroll !== false); }
 
@@ -221,6 +223,43 @@
   }
   var TABS = [['home', '/', 'Ana Sayfa', I.home], ['mihmandarlik', '/mihmandarlik', 'Mihmandarlık', I.users], ['eslesme', '/g/eslesme', 'Eşleşme', I.link],
     ['harcama', '/g/harcama', 'Mali İşler', I.tl], ['dashboard', '/g/dashboard', 'Dashboard', I.chart]];
+  /* ---------------- roller: bu cihazda uygulama kime göre açılsın ----------------
+   * Rol yalnız ana sayfayı, alt sekmeleri ve bilgisayarda sol menünün üstünü değiştirir: veri ve yetki değişmez, hiçbir sayfa
+   * gizlenmez (bütün bölümler Bölümler sekmesinde). Koordinatör bugünkü düzendir. Rol ve personelin adı bu cihazda saklanır, yedeğe girmez. */
+  var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
+  var ROLLER = [['koordinator', 'Koordinatör', 'Bütün bölümler ve sayfalar: bugünkü düzen'], ['personel', 'Personel', 'Bugünün işleri, takvim, donörler ve mesai'],
+    ['yonetici', 'Yönetici', 'Ayın özeti, raporlar, dashboard ve eşleşme']];
+  var ROL_SEKME = {
+    personel: [['home', '/', 'Bugün', I.bugun], ['takvim', '/plan/takvim', 'Takvim', I.cal], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesai', I.clock], ['bolumler', '/bolumler', 'Bölümler', I.grid]],
+    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]]
+  };
+  function rolAl() { try { var r = localStorage.getItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
+  var rol = rolAl();
+  function rolAd(k) { var r = ROLLER.filter(function (z) { return z[0] === k; })[0]; return r ? r[1] : ''; }
+  function benAl() { try { return localStorage.getItem(BEN_KEY) || ''; } catch (e) { return ''; } }
+  // görevin kişisi (iki kişi “A / B” yazılabilir) bu cihazdaki personel mi
+  function benimMi(kim) { var b = benAl(); return !!b && S(kim).split(/\s*[\/,;]\s*/).some(function (p) { return eqi(p, b); }); }
+  function sekmeler() { return ROL_SEKME[rol] || TABS; }
+  // seçili alt sekme: koordinatörde bölüm; öbür rollerde sekmenin sayfası, geri kalan her yer Bölümler
+  function sekmeSec(yol, gk) {
+    if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
+    if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
+    if (rol === 'personel') {
+      if (/^\/plan\/takvim(\/|$)/.test(yol)) return 'takvim';
+      if (/^\/(donorler|donor|kartlar|kart|kartno|hastalar|hasta)(\/|$)/.test(yol)) return 'donorler';
+      if (/^\/mesai(\/|$)/.test(yol)) return 'mesai';
+      return 'bolumler';
+    }
+    if (yol === '/dash/raporlar') return 'raporlar';
+    if (gk === 'dashboard') return 'dashboard';
+    if (gk === 'eslesme') return 'eslesme';
+    return 'bolumler';
+  }
+  function sekmeleriKur() {
+    $('#tabs').innerHTML = '<div class="in">' + sekmeler().map(function (t) {
+      return '<button data-tab="' + t[0] + '" data-h="' + t[1] + '"><span class="pill">' + t[3] + '</span>' + t[2] + '</button>';
+    }).join('') + '</div>';
+  }
   function groupSeg(key, cur) {
     return '<div class="seg">' + GROUPS[key].pages.filter(function (pg) { return !pg[3]; }).map(function (pg) {
       return '<button class="' + (pg[0] === cur ? 'on' : '') + '" data-act="goto" data-h="' + pg[0] + '" data-replace="1">' + h(pg[1]) + '</button>';
@@ -232,7 +271,8 @@
     var p = route(), out;
     var top = keepScroll ? view.scrollTop : null;
     try {
-      if (p.length === 0) out = scrHome();
+      if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'yonetici' ? scrOzet() : scrHome();
+      else if (p[0] === 'bolumler') out = scrBolumler();
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
       else if (p[0] === 'gunici') out = p[1] === 'istatistik' ? scrGiIstatistik() : scrGunIci();
       else if (p[0] === 'g' && p[1] === 'eslesme') out = scrEsHome();
@@ -282,7 +322,9 @@
     document.documentElement.style.setProperty('--g-soft', G ? G.acik : '#E4E9F0');
     $('#title').textContent = out.title; sonBaslik = out.title;
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
-    var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0);
+    var yol = '/' + p.join('/');
+    var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0) || p[0] === 'bolumler' ||
+      (!!ROL_SEKME[rol] && sekmeler().some(function (s) { return s[1] === yol; }));
     $('#btnBack').hidden = !(out.back || !kok);
     $('#topActions').innerHTML = out.actions || '';
     ipucuGizle();
@@ -291,7 +333,7 @@
     requestAnimationFrame(function () { if (cizimNo !== grfCizim) return; var st = view.scrollTop; if (grafikOlcekle()) view.scrollTop = st; });
     // sayfa düğmeleri satırında seçili düğme görünür olsun
     view.querySelectorAll('.seg').forEach(function (sg) { var b = sg.querySelector('button.on'); if (b && b.offsetLeft + b.offsetWidth > sg.clientWidth) sg.scrollLeft = b.offsetLeft - 12; });
-    var tab = topOf(gk) || 'home';
+    var tab = sekmeSec(yol, gk);
     $('#tabs').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     view.scrollTop = top != null ? top : (ui.scroll[location.hash] || 0);
     if (out.after) out.after();
@@ -369,6 +411,15 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today;
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM KÖK HÜCRE BİRİMİ</div>' +
+      '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
+    if (!state.donors.length) html += noDataCard();
+    html += anaBtns() + '</div>';
+    return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
+  }
+  // Ana Sayfa'daki beş bölüm düğmesi (Personel ve Yönetici rolünde Bölümler sekmesi)
+  function anaBtns() {
+    var t = today;
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
     giSonSay = giU;
     var Y = DT.year(t), hY = hrows.reduce(function (a, o) { return a + (o.yil === Y ? o.tutar : 0); }, 0), yY = yrows.reduce(function (a, o) { return a + (DT.year(o.r.tarih) === Y ? o.tutar : 0); }, 0);
@@ -383,18 +434,104 @@
     var yarinG = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarinG.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
     var gi = DT.gunIci(state, D, pool, t, giSimdi());
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-banner.jpg" alt="Türk Kızılay"><div class="evad">OABKM KÖK HÜCRE BİRİMİ</div>' +
-      '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
-    if (!state.donors.length) html += noDataCard();
-    html += '<div class="anabtns">' +
+    return '<div class="anabtns">' +
       btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
       btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) +
       btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'İstatistikler, iş yükü, taşıma ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
-    html += '</div>';
-    return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
+  }
+  function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
+  /* ---------------- BÖLÜMLER: Personel ve Yönetici rolünde bütün bölümler (Koordinatör’ün Ana Sayfa’sı) ---------------- */
+  function scrBolumler() {
+    var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + anaBtns() +
+      '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar › Kullanım’dan değiştirebilirsiniz.</div></div>';
+    return { title: 'Bölümler', html: html, actions: ayarDugmesi() };
+  }
+  /* ---------------- BUGÜN: Personel rolünün ana sayfası ----------------
+   * Günün işleri saat sırasıyla tek listede: aşı, sağlık kontrolü, toplama, ürün taşıma (Gün İçi Takip satırları, düğmeleriyle),
+   * hastane yatış ve son izlem. Ayarlar’da ad seçildiyse ona atanan işler ayrı ve en üstte. Altta yarının işleri. */
+  function scrBugun() {
+    var t = today, ben = benAl(), gi = DT.gunIci(state, D, pool, t, giSimdi()), giL = giUyarilar();
+    giSonSay = giL.filter(function (it) { return it.sev >= 1; }).length;
+    var ilkSaat = function (it) { var m = null; it.btn.forEach(function (b) { if (b.plan != null && (m == null || b.plan < m)) m = b.plan; }); return m; };
+    // sıra: planlanan saati olanlar saatine göre, sonra toplama ve taşıma, hastane yatış, son izlem
+    var isler = gi.items.filter(function (it) { return it.date === t; }).map(function (it) {
+      var p = ilkSaat(it);
+      return { s: p != null ? p : 1440 + DT.GI_SIRA.indexOf(it.tur), kim: it.pers, html: giSatir(it, true), bitti: it.durum === 'tamam' };
+    });
+    DT.calendarTasks(pool, D, t, t + 1, '').forEach(function (k) { if (k.kind === 'yat') isler.push({ s: 1500, kim: D[k.i].pers[k.slot], html: taskCard(k, false), bitti: false }); });
+    DT.izlemTakvim(state, D, t, t + 1, '').forEach(function (o) { isler.push({ s: 1600, kim: o.pers, html: izTakvimSatir(o), bitti: !!o.yapildi }); });
+    isler.sort(function (a, b) { return a.s - b.s; });
+    var benim = ben ? isler.filter(function (r) { return benimMi(r.kim); }) : [], obur = ben ? isler.filter(function (r) { return !benimMi(r.kim); }) : isler;
+    var say = function (L) { return L.filter(function (r) { return r.bitti; }).length + ' / ' + L.length + ' bitti'; };
+    var liste = function (L, bos) { return '<div class="card">' + (L.length ? L.map(function (r) { return r.html; }).join('') : emptyBox(bos, '')) + '</div>'; };
+    var html = '<div class="page home">' + gBaslik(MIH.renk, I.bugun, 'BUGÜN', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + (ben ? ' · ' + h(ben) : ''));
+    if (!state.donors.length) html += noDataCard();
+    html += giUyariKart(giL, false);
+    html += '<div class="actions"><button class="btn newdonor" data-act="newDonor">' + I.plus + 'Yeni donör</button><button class="btn pdfbtn" data-act="pdfPick">' + I.up + 'PDF’ten donör</button></div>' +
+      '<div class="btns"><button class="btn pdfbtn" data-act="mailDurum">' + I.mail + 'Mailden iptal / erteleme</button><button class="btn pdfbtn" data-act="goto" data-h="/mesai/gun">' + I.clock + 'Mesai saatim</button></div>';
+    if (ben) {
+      html += '<div class="sec-title">Size atanan işler<span class="cnt">' + say(benim) + '</span></div>' + liste(benim, 'Bugün size atanmış iş yok') +
+        '<div class="sec-title">Ekibin öbür işleri<span class="cnt">' + say(obur) + '</span></div>' + liste(obur, 'Başka iş yok');
+    } else {
+      html += '<div class="sec-title">Bugünün işleri<span class="cnt">' + say(isler) + '</span></div>' + liste(isler, 'Bugün için iş yok') +
+        '<div class="hint" style="margin:2px 4px 8px">Ayarlar › Kullanım’dan adınızı seçerseniz size atanan işler ayrı ve en üstte görünür.</div>';
+    }
+    // yarın: ad seçiliyse kişinin işleri, değilse hepsi
+    var yarin = DT.calendarTasks(pool, D, t + 1, t + 2, ''), izY = DT.izlemTakvim(state, D, t + 1, t + 2, '');
+    var yHtml = yarin.filter(function (k) { return !ben || benimMi(D[k.i].pers[k.slot]); }).map(function (k) { return taskCard(k, false); })
+      .concat(izY.filter(function (o) { return !ben || benimMi(o.pers); }).map(izTakvimSatir));
+    var atanmamis = yarin.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
+    html += '<div class="sec-title">' + (ben ? 'Yarın size atanan' : 'Yarın') + '<span class="cnt">' + yHtml.length + ' iş' + (atanmamis ? ' · ' + atanmamis + ' atanmamış' : '') + '</span></div>' +
+      '<div class="card">' + (yHtml.length ? yHtml.join('') : emptyBox(ben ? 'Yarın size atanmış iş yok' : 'Yarın için iş yok', '')) + '</div>' +
+      '<div class="btns" style="margin-top:8px"><button class="btn" data-act="goto" data-h="/plan/program">' + I.cal + 'Yarının programı</button><button class="btn" data-act="giSet" data-v="' + t + '">' + I.clock + 'Gün İçi Takip</button></div></div>';
+    return { title: 'Bugün', html: html, actions: ayarDugmesi() };
+  }
+  /* ---------------- ÖZET: Yönetici rolünün ana sayfası ----------------
+   * Bu ayın Genel dashboard yönetici özeti (göstergeler geçen ayın aynı gün sayısıyla karşılaştırmalı, öne çıkanlar, grafikler),
+   * dikkat isteyen işler ve tek dokunuşla bu ayın Genel dashboard PDF'i. Hesap, Raporlar’daki Genel dashboard’un aynısıdır. */
+  var yoOnbellek = null;
+  function yoModel() {
+    var r = RP.hazir('buay', today);
+    return RP.build(dnBaglam(), { tur: 'ozet', from: r.from, to: r.to, ayrinti: false, filtre: {} });
+  }
+  function scrOzet() {
+    var t = today, m = null, err = null, r = RP.hazir('buay', t);
+    try { m = yoOnbellek || (yoOnbellek = yoModel()); } catch (e) { console.error(e); err = e; }
+    var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
+    giSonSay = giU;
+    var html = '<div class="page home">' + gBaslik(GROUPS.dashboard.renk, I.chart, 'ÖZET', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + ' · bu ay: ' + h(RP.donemAd(r.from, r.to)));
+    if (!state.donors.length) html += noDataCard();
+    if (err) html += '<div class="card pad"><b>Özet hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    if (m) {
+      // yönetici özeti (PDF'in ilk sayfası): göstergeler ve öne çıkanlar; grafikler PDF'te ve Dashboard'da
+      var ust = [];
+      for (var i = 0; i < m.blocks.length; i++) {
+        var b = m.blocks[i];
+        if (!b) continue;
+        if (b.type === 'toc' || b.type === 'break') break;
+        if (b.type === 'row') { var bl = b.items.filter(function (z) { return z && z.type === 'bulgular'; }); if (bl.length) ust.push(bl[0]); continue; }
+        if (b.type === 'h' || b.type === 'kpis' || b.type === 'bulgular') ust.push(b);
+      }
+      html += rpPreview({ blocks: ust });
+    }
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="yoPdf">' + I.doc + 'Bu ayın PDF raporu</button><button class="btn" data-act="goto" data-h="/dash/raporlar">' + I.chart + 'Bütün raporlar</button></div>';
+    // dikkat isteyenler: sayı, ad, açıklama; dokununca ilgili sayfa
+    var yarin = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarin.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
+    var vd = null; try { vd = dnSonuc(); } catch (e) { vd = null; }
+    var vdN = vd ? vd.say.hata + vd.say.uyari : 0, es = esYuklu(), kn = es ? esKontrolSay() : 0;
+    var tile = function (n, l, s2, act) { return '<button class="tile' + (n ? ' warn' : ' ok') + '" ' + act + '><div class="n">' + n + '</div><div class="l">' + h(l) + '</div><div class="s">' + h(s2) + '</div></button>'; };
+    html += '<div class="sec-title">Dikkat isteyenler</div><div class="tiles">' +
+      tile(giU, 'Gün içi uyarı', 'Geciken aşı, sağlık kontrolü, taşıma', 'data-act="giSet" data-v="' + t + '"') +
+      tile(atanmamis, 'Yarın atanmamış görev', 'Çalışma Programı', 'data-act="goto" data-h="/plan/program"') +
+      tile(izBekleyen(), 'Son izlem işi', 'Görüşme, sonuç paylaşımı, evrak arşivi', 'data-act="goto" data-h="/takip/sonizlem"') +
+      tile(vdN, 'Veri denetimi', vd ? vd.say.hata + ' hata · ' + vd.say.uyari + ' uyarı' : 'Denetlenemedi', 'data-act="goto" data-h="/arsiv/denetim"') +
+      tile(DT.alerts(D, t, '').length, 'Geri sayım uyarısı', 'Görev Listesi', 'data-act="goto" data-h="/plan/uyarilar"') +
+      tile(kn, 'Eşleşme kontrolü', es ? 'İstatistiğe girmeyen kayıt' : 'Eşleşme tablosu yüklü değil', 'data-act="goto" data-h="/es/kontrol"') + '</div>' +
+      '<div class="note" style="margin:6px">Sayılar bu cihazdaki kayıtlardan hesaplanır ve Raporlar’daki Genel dashboard ile aynıdır. Karşılaştırma geçen ayın aynı gün sayısıyla yapılır.</div></div>';
+    return { title: 'Özet', html: html, actions: ayarDugmesi() };
   }
   /* ---------------- MİHMANDARLIK (önceki ana sayfa) ---------------- */
   function scrMihmandarlik() {
@@ -482,8 +619,10 @@
     return '<button class="gib gc-' + it.tur + (on ? ' on' : '') + cls + '" data-act="giMark" data-k="' + h(b.key) + '" data-adim="' + b.adim + '"' + (it.gelecek ? ' disabled' : '') + '>' +
       '<span class="et">' + (on ? '✓ ' : '') + h(b.etiket) + '</span>' + (alt ? '<span class="sa">' + h(alt) + '</span>' : '') + '</button>';
   }
-  function giSatir(it) {
+  // ara === true: Bugün ekranında aşı, sağlık kontrolü ve toplama satırına donörü arama düğmesi (Gün İçi Takip'te yok)
+  function giSatir(it, ara) {
     var x = it.x, d = x.d, t = it.t, bas = S(d.ad) || S(d.hk) || '(adsız)', alt, plan = '';
+    var tel = ara === true && it.tur !== 'tas' ? telHref(d.tel) : '';
     if (it.tur === 'tas') alt = [d.hk, t.islem + (x.sehir && x.sehir !== 'Diğer' ? ' (' + x.sehir + ')' : ''), it.pers ? 'taşıyan ' + it.pers : 'taşıyan atanmamış'];
     else {
       var tumDis = it.tur === 'asi' && it.btn.every(function (b) { return b.dis; });
@@ -496,7 +635,8 @@
       plan = '<button class="gisa' + (ozel ? ' oz' : '') + '" data-act="giPlan" data-id="' + h(d.id) + '" aria-label="Saat">' + I.clock + h(ps.join(' · ')) + '</button>';
     }
     return '<div class="girow' + (it.uyari ? ' uy' + it.sev : '') + '"><div class="gih" data-act="donor" data-id="' + h(d.id) + '"><span class="name">' + h(bas) + '</span><span class="pillx ' + it.cls + '">' + h(it.metin) + '</span></div>' +
-      '<div class="gis"><span class="grow">' + h(alt.filter(function (v) { return S(v).trim(); }).join(' · ')) + '</span>' + plan + '</div>' +
+      '<div class="gis"><span class="grow">' + h(alt.filter(function (v) { return S(v).trim(); }).join(' · ')) + '</span>' +
+      (tel ? '<a class="gisa" href="' + h(tel) + '">' + I.phone + 'Ara</a>' : '') + plan + '</div>' +
       '<div class="gibs">' + it.btn.map(function (b) { return giBtn(it, b); }).join('') + '</div></div>';
   }
   function scrGunIci() {
@@ -3701,7 +3841,7 @@
   var esData = null, esCache = {}, esSaveTimer = null;
   function esYukle() {
     var bitti = function (d) {
-      esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null;
+      esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null; yoOnbellek = null;
       if (dkOnce && window.VD) dkOnce.eslesme = VD.anlikEs(esData);
       var p = route();
       if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle') || p[0] === 'kart' || p[0] === 'kartno' || p[0] === 'hasta') render(true);
@@ -3709,7 +3849,7 @@
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
   }
   function esDegisti() {
-    dkEsKaydet(); dnOnbellek = null; pbPlanla();
+    dkEsKaydet(); dnOnbellek = null; yoOnbellek = null; pbPlanla();
     esCache = {};
     clearTimeout(esSaveTimer);
     esSaveTimer = setTimeout(function () { IDB.put('eslesme', esData).catch(function () { toast('Eşleşme kayıtları saklanamadı'); }); }, 250);
@@ -5327,7 +5467,14 @@
   function scrSettings() {
     var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
     var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
-    var html = '<div class="page"><div class="sec-title">Veri</div><div class="card pad">' +
+    var html = '<div class="page"><div class="sec-title">Kullanım</div><div class="note" style="margin:-2px 6px 8px">Bu cihazda uygulama kime göre açılsın? ' +
+      'Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; veriler aynı kalır, hiçbir sayfa gizlenmez (bütün bölümler Bölümler sekmesinde).</div>' +
+      '<div class="card rpturler rolsec">' + ROLLER.map(function (r) {
+        return '<button class="rptur' + (rol === r[0] ? ' on' : '') + '" data-act="rolSec" data-v="' + r[0] + '"><span class="dot"></span><span class="grow"><b>' + h(r[1]) + '</b><span>' + h(r[2]) + '</span></span></button>';
+      }).join('') + '</div>' +
+      (rol === 'personel' ? '<div class="card pad"><div class="field" style="margin:0"><label>Adınız</label><select class="inp" data-act-change="benSec">' + persOptions(benAl(), '— seçin —') + '</select>' +
+        '<div class="small muted" style="margin-top:4px">Size atanan işler Bugün ekranında ayrı ve en üstte görünür. Ad bu cihazda saklanır.</div></div></div>' : '') +
+      '<div class="sec-title">Veri</div><div class="card pad">' +
       '<div class="small muted" style="margin-bottom:12px">' + state.donors.length + ' donör · ' + Object.keys(state.overrides).length + ' personel ataması · ' + state.ekGorevler.length + ' ek görev · ' + state.ekKons.length + ' ek konsültasyon · ' + state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB. Veriler yalnızca bu telefonda saklanır; düzenli yedek alın.</div>' +
       '<button class="btn pri block" data-act="import" style="margin-bottom:8px">' + I.up + 'Excel’den içe aktar (.xlsx)</button>' +
       '<button class="btn block" data-act="exportXlsx" style="margin-bottom:8px">' + I.down + 'Excel’e aktar (Donör Kayıt)</button>' +
@@ -6312,6 +6459,18 @@
   };
   Object.assign(ACT, MS_ACT);
   Object.assign(ACT, PA_ACT);
+  Object.assign(ACT, {
+    // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
+    rolSec: function (el) {
+      var yeni = el.dataset.v;
+      if (yeni !== 'koordinator' && !ROL_SEKME[yeni]) return;
+      try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
+      rol = rolAl(); sekmeleriKur(); render(true);
+      toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'yonetici' ? 'Özet' : 'bölümler') + ' oldu');
+      try { window.dispatchEvent(new CustomEvent('dt-rol', { detail: rol })); } catch (e) { /* yok */ }
+    },
+    yoPdf: function () { rpUret('pdf', yoModel); }
+  });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el) return;
@@ -6373,6 +6532,10 @@
       var uy = el.closest('.field') && el.closest('.field').nextElementSibling; if (uy && uy.classList.contains('dkuyari')) uy.hidden = !!el.value;
       toast(el.value ? 'Kullanıcı adı kaydedildi' : 'Kullanıcı adı silindi'); return;
     }
+    if (el.dataset && el.dataset.actChange === 'benSec') {
+      try { if (el.value) localStorage.setItem(BEN_KEY, el.value); else localStorage.removeItem(BEN_KEY); } catch (x) { /* yok */ }
+      toast(el.value ? 'Bugün ekranında ' + el.value + ' adına atanan işler en üstte' : 'Ad kaldırıldı'); return;
+    }
     if (el.dataset && el.dataset.actChange && paDegisim(el)) return;
     if (el.dataset && el.dataset.actChange && msDegisim(el)) return;
     if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra' && el.dataset.ui !== 'kartAra' && el.dataset.ui !== 'hsAra') {
@@ -6417,9 +6580,7 @@
   $('#fileInput').addEventListener('change', function (e) { onFile(e.target.files[0]); });
   $('#btnBack').addEventListener('click', function () { history.back(); });
   $('#btnBack').innerHTML = I.back;
-  $('#tabs').innerHTML = '<div class="in">' + TABS.map(function (t) {
-    return '<button data-tab="' + t[0] + '" data-h="' + t[1] + '"><span class="pill">' + t[3] + '</span>' + t[2] + '</button>';
-  }).join('') + '</div>';
+  sekmeleriKur();
   $('#tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var cur = route()[0] || 'home';
@@ -6438,8 +6599,9 @@
   function giCanliMi() {
     var r = route(), a = document.activeElement;
     if (!$('#sheet').hidden || (a && view.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return false;
-    if (!r.length) return giUyarilar().filter(function (it) { return it.sev >= 1; }).length !== giSonSay;
-    if (!(r[0] === 'gunici' && !r[1] && (ui.giDate == null || ui.giDate === today)) && r[0] !== 'mihmandarlik') return false;
+    if (!r.length && rol !== 'personel') return giUyarilar().filter(function (it) { return it.sev >= 1; }).length !== giSonSay;
+    // Personel rolünün Bugün ekranı Gün İçi Takip gibi dakikada bir yenilenir
+    if (!(r[0] === 'gunici' && !r[1] && (ui.giDate == null || ui.giDate === today)) && r[0] !== 'mihmandarlik' && r.length) return false;
     return DT.gunIci(state, D, pool, today, giSimdi()).items.some(function (it) { return it.durum !== 'tamam'; }) || giUyarilar().length > 0;
   }
   document.addEventListener('visibilitychange', function () {
@@ -6458,7 +6620,8 @@
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
-    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I },
+    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I,
+      rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || null; } },
     // Power BI dosyası (bilgisayar öz-testi dener)
     pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla };
 
