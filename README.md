@@ -75,6 +75,16 @@ izni gerekmez. Elle: Ayarlar › Güncellemeleri denetle, saatin yanındaki simg
 1.0.21 ve öncesinde pencere kapatılınca program arka planda kaldığından güncelleme yalnız açılışta, 4 saatte bir ya da Çıkış’ta geliyordu.
 Böylece telefon uygulamasına yapılan her güncelleme bilgisayarlara da kendiliğinden gelir.
 
+**Pencere görünmezse (1.0.32):** pencere görev çubuğunda seçili göründüğü hâlde ekranda masaüstü kalıyorsa ya pencere ekranın
+dışındadır ya da çizilmemiştir. Program pencereyi gösterirken, ekran çıkarılınca ya da çözünürlük değişince pencerenin bir ekranda
+olduğunu denetler, değilse birincil ekranın ortasına alır (`ekranaAl`). Büyütme gösterirken yapılır (Windows'ta gizli pencerede
+`maximize()` pencereyi boş olarak hemen gösterir; saatin yanında başlarken de açardı); sayfa 12 sn içinde çizilmezse pencere yine
+de gösterilir. İlk gösterilişte sayfa yüklenip pencere öne gelince çizilmiş kare alınır (`capturePage`); dört denemede kare yoksa
+hata kaydına yazılır ve program ekran kartını kullanmadan (yazılımla çizerek) kendini yeniden başlatır (`ayar.yazilimCizim`, kalıcı;
+`app.disableHardwareAcceleration`). Saatin yanındaki simgenin menüsünde ve Görünüm menüsünde: “Pencereyi ekranın ortasına getir”,
+“ekran kartı olmadan yeniden başlat” / “Ekran kartını yeniden kullan”. Ekran kartı süreci kapanırsa hata kaydına yazılır.
+Hata kaydı: `%APPDATA%\DonorTakip\hata.log`.
+
 **Bilgisayar arayüzü:** program telefon sayfalarına yalnız bilgisayarda `masaustu/arayuz/` (masaustu.css, arayuz.js) ekler:
 solda bölüm menüsü (uygulamanın `DTApp.nav` bölüm listesinden; telefona eklenen sayfa menüye de gelir), üstte yol ve tarih,
 Ctrl+K ile sayfa arama, geniş ekran yerleşimi (Donör Kayıt tablo, takvim + gün listesi yan yana, istatistikler iki sütun,
