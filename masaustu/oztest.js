@@ -223,13 +223,16 @@ module.exports = async function oztest(ctx) {
       if (process.platform === 'win32') {
         const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
         const kilit = require('child_process').spawn(ps, ['-NoProfile', '-NonInteractive', '-Command',
-          '$f=[IO.File]::Open($env:DT_DOSYA,"Open","Read","None"); Write-Output acik; Start-Sleep -Seconds 6; $f.Close()'],
+          '$f=[IO.File]::Open($env:DT_DOSYA,"Open","ReadWrite","Read"); Write-Output acik; Start-Sleep -Seconds 6; $f.Close()'],
         { env: Object.assign({}, process.env, { DT_DOSYA: pbYol }), windowsHide: true });
         const acildi = await new Promise((r) => { kilit.stdout.once('data', () => r(true)); kilit.once('exit', () => r(false)); setTimeout(() => r(false), 15000); });
+        // Excel gibi: okumaya izin verir, silme / yerine koymaya izin vermez
         const r2 = await pbYaz();
-        adim('Power BI: dosya açıkken önceki sürüm korunuyor', acildi && !r2.ok && /açık/.test(r2.mesaj) && fs.readFileSync(pbYol).equals(b), (acildi ? '' : 'kilit açılamadı · ') + JSON.stringify(r2));
-        await new Promise((r) => { kilit.once('exit', r); setTimeout(r, 15000); });
+        await new Promise((r) => { if (kilit.exitCode != null) r(); else { kilit.once('exit', r); setTimeout(r, 15000); } });
         await bekle(300);
+        let ayni = false;
+        try { ayni = fs.readFileSync(pbYol).equals(b); } catch (e) { /* okunamadı */ }
+        adim('Power BI: dosya açıkken önceki sürüm korunuyor', acildi && !r2.ok && /açık/.test(r2.mesaj) && ayni, (acildi ? '' : 'kilit açılamadı · ') + JSON.stringify(r2) + (ayni ? '' : ' · dosya değişti'));
         const r3 = await pbYaz();
         adim('Power BI: dosya kapanınca yeniden yazılıyor', r3.ok && JSON.parse(NB.pbDurum()).ok, JSON.stringify(r3));
       }
