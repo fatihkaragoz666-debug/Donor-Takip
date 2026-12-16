@@ -809,6 +809,85 @@ function argumanDosyalari(liste) {
   return (liste || []).slice(1).filter((a) => a && !a.startsWith('--') && /\.(pdf|xlsx|xlsm|json|txt|zip|png|jpe?g|bmp|webp)$/i.test(a));
 }
 
+/* ---------------- Power BI veri dosyası ----------------
+ * Sayfa dosyayı hazırlar (js/powerbi.js), program seçilen klasöre yazar: önce geçici dosya, sonra tek adımda yerine.
+ * Power BI ve OneDrive hiçbir an yarım dosya görmez; dosya Excel'de açıksa önceki sürüm kalır, sonra yeniden denenir.
+ */
+const PB_DOSYA = 'DonorTakip_PowerBI.xlsx';
+const PB_GECICI = '~$DonorTakip_PowerBI.yaziliyor.tmp';   // OneDrive ~$ ile başlayan dosyaları eşitlemez
+let pbYazim = null;
+const pbVarsayilan = () => path.join(app.getPath('documents'), 'Donör Takip', 'Power BI');
+const pbKlasor = () => ((ayar.pb && ayar.pb.klasor) || pbVarsayilan());
+let pbEsitlenen = null;   // OneDrive'ın eşitlediği klasörler (SharePoint kitaplıkları dahil), kayıt defterinden bir kez okunur
+function pbEsitlenenOku() {
+  if (pbEsitlenen || process.platform !== 'win32') return;
+  pbEsitlenen = [];
+  const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const komut = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $l=@(); " +
+    "Get-ChildItem 'HKCU:\\Software\\Microsoft\\OneDrive\\Accounts' -ErrorAction SilentlyContinue | ForEach-Object { " +
+    "$a=$_.PSPath; $u=(Get-ItemProperty $a -ErrorAction SilentlyContinue).UserFolder; if($u){$l+=$u}; " +
+    "$t=Join-Path $a 'Tenants'; if(Test-Path $t){ Get-ChildItem $t | ForEach-Object { $l+=@((Get-Item $_.PSPath).Property) } }; " +
+    "$m=Join-Path $a 'ScopeIdToMountPointPathCache'; if(Test-Path $m){ $k=Get-Item $m; $k.Property | ForEach-Object { $l+=$k.GetValue($_) } } }; " +
+    "ConvertTo-Json -Compress -InputObject @($l)";
+  try {
+    execFile(ps, ['-NoProfile', '-NonInteractive', '-Command', komut], { windowsHide: true, timeout: 20000 }, (err, out) => {
+      if (err) return;
+      try {
+        const l = JSON.parse(String(out || '').trim() || '[]');
+        pbEsitlenen = (Array.isArray(l) ? l : [l]).filter((x) => typeof x === 'string' && /^[a-z]:\\/i.test(x)).map((k) => path.resolve(k).toLowerCase());
+      } catch (e) { /* okunamadı */ }
+    });
+  } catch (e) { /* PowerShell yok */ }
+}
+function pbBulutKokleri() {
+  return [process.env.OneDriveCommercial, process.env.OneDrive, process.env.OneDriveConsumer].filter(Boolean).map((k) => path.resolve(k).toLowerCase())
+    .concat(pbEsitlenen || []);
+}
+function pbBulutMu(k) {
+  const a = path.resolve(k).toLowerCase();
+  return pbBulutKokleri().some((r) => a === r || a.startsWith(r + path.sep)) || /[\\/](onedrive|sharepoint)[^\\/]*([\\/]|$)/i.test(a);
+}
+function pbKaydet(ok, sonuc, ek) {
+  ayar.pb = Object.assign({}, ayar.pb || {}, { son: Date.now(), ok: !!ok, sonuc: S(sonuc) }, ek || {});
+  ayarYaz();
+}
+function pbKapat() {
+  if (pbYazim && pbYazim.fd != null) { try { fs.closeSync(pbYazim.fd); } catch (e) { /* geç */ } }
+  if (pbYazim) { try { fs.unlinkSync(pbYazim.gecici); } catch (e) { /* yok */ } }
+  pbYazim = null;
+}
+/** Windows'ta açık dosyanın yerine yazılamaz: kısa aralıklarla birkaç kez denenir */
+function pbYerine(gecici, hedef) {
+  let son = null;
+  for (let i = 0; i < 5; i++) {
+    try { fs.renameSync(gecici, hedef); return null; } catch (e) {
+      son = e;
+      if (!/EBUSY|EPERM|EACCES|UNKNOWN/.test(e.code || '')) break;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    }
+  }
+  return son;
+}
+async function pbKlasorSec() {
+  const p = ayar.pb || {};
+  const bulut = process.env.OneDriveCommercial || process.env.OneDrive || '';
+  const r = await dialog.showOpenDialog(win || undefined, {
+    title: 'Power BI dosyasının yazılacağı klasör (OneDrive / SharePoint önerilir)',
+    defaultPath: p.klasor || bulut || app.getPath('documents'),
+    properties: ['openDirectory', 'createDirectory', 'dontAddToRecent']
+  });
+  if (r.canceled || !r.filePaths.length) { calistir('window.onPbKlasor && window.onPbKlasor(false)'); return; }
+  const k = r.filePaths[0];
+  try { fs.accessSync(k, fs.constants.W_OK); } catch (e) {
+    bilgiKutusu('Bu klasöre yazılamıyor', k + '\n\nBaşka bir klasör seçin.', 'warning');
+    calistir('window.onPbKlasor && window.onPbKlasor(false)');
+    return;
+  }
+  ayar.pb = Object.assign({}, p, { klasor: k, oto: true }, k !== p.klasor ? { son: 0, ok: false, sonuc: '', boyut: 0, donor: 0 } : {});
+  ayarYaz();
+  calistir('window.onPbKlasor && window.onPbKlasor(true)');
+}
+
 /* ---------------- sayfanın çağırdığı işler: window.AndroidBridge ---------------- */
 let sonHata = '', buyuk = null, sonDosya = null;
 const S = (v) => (v == null ? '' : String(v));
@@ -930,7 +1009,77 @@ const NB = {
   toast(m) { sayfaToast(S(m)); },
   appVersion() { return app.getVersion() + ' · bilgisayar'; },
   guncellemeDenetle() { setImmediate(elleDenetle); return true; },
-  ocrSec() { setImmediate(() => ocrSec().catch((e) => { hataKaydi(e); sayfaToast('Görsel seçilemedi'); })); return true; }
+  ocrSec() { setImmediate(() => ocrSec().catch((e) => { hataKaydi(e); sayfaToast('Görsel seçilemedi'); })); return true; },
+  // Power BI veri dosyası
+  pbDurum() {
+    pbEsitlenenOku();
+    const p = ayar.pb || {}, k = pbKlasor(), yol = path.join(k, PB_DOSYA);
+    let varMi = false;
+    try { varMi = fs.statSync(yol).isFile(); } catch (e) { /* yok */ }
+    return JSON.stringify({ klasor: k, yol: yol, secildi: !!p.klasor, oto: !!p.oto, bulut: pbBulutMu(k), var: varMi,
+      son: p.son || 0, ok: !!p.ok, sonuc: p.sonuc || '', boyut: p.boyut || 0, donor: p.donor || 0 });
+  },
+  pbAyarla(json) {
+    let o = {};
+    try { o = JSON.parse(S(json)); } catch (e) { return false; }
+    ayar.pb = Object.assign({}, ayar.pb || {});
+    if (o.oto != null) ayar.pb.oto = !!o.oto;
+    ayarYaz();
+    return true;
+  },
+  pbKlasorSec() { setImmediate(() => pbKlasorSec().catch((e) => { hataKaydi(e); sayfaToast('Klasör seçilemedi'); })); return true; },
+  pbKlasorAc() {
+    const k = pbKlasor(), yol = path.join(k, PB_DOSYA);
+    if (fs.existsSync(yol)) shell.showItemInFolder(yol);
+    else { try { fs.mkdirSync(k, { recursive: true }); } catch (e) { /* geç */ } shell.openPath(k); }
+    return true;
+  },
+  pbBasla() {
+    sonHata = '';
+    pbKapat();
+    try {
+      const k = pbKlasor();
+      fs.mkdirSync(k, { recursive: true });
+      const gecici = path.join(k, PB_GECICI);
+      pbYazim = { gecici: gecici, fd: fs.openSync(gecici, 'w'), bayt: 0 };
+      return true;
+    } catch (e) { sonHata = hataYazi(e); pbKapat(); return false; }
+  },
+  pbEkle(b64) {
+    try {
+      if (!pbYazim || pbYazim.fd == null) { sonHata = 'Dosya açık değil'; return false; }
+      const b = Buffer.from(S(b64), 'base64');
+      fs.writeSync(pbYazim.fd, b);
+      pbYazim.bayt += b.length;
+      return true;
+    } catch (e) { sonHata = hataYazi(e); pbKapat(); return false; }
+  },
+  pbBitir(json) {
+    let o = {};
+    try { o = JSON.parse(S(json)) || {}; } catch (e) { /* bilgi yok */ }
+    const sonuc = (ok, mesaj, ek) => { pbKaydet(ok, mesaj, ek); return JSON.stringify(Object.assign({ ok: ok, mesaj: mesaj }, ek || {})); };
+    if (!pbYazim || pbYazim.fd == null) return sonuc(false, 'Dosya açık değil');
+    const y = pbYazim;
+    try { fs.fsyncSync(y.fd); fs.closeSync(y.fd); } catch (e) { pbKapat(); return sonuc(false, hataYazi(e)); }
+    y.fd = null;
+    // geçerli bir Excel dosyası mı (zip başı ve sonu)
+    let saglam = false;
+    try {
+      const b = fs.readFileSync(y.gecici);
+      saglam = b.length > 200 && b.length === y.bayt && b[0] === 0x50 && b[1] === 0x4b && b.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])) > b.length - 200;
+    } catch (e) { /* okunamadı */ }
+    if (!saglam) { pbKapat(); return sonuc(false, 'Hazırlanan dosya eksik; önceki dosya korundu'); }
+    const hedef = path.join(pbKlasor(), PB_DOSYA);
+    const e = pbYerine(y.gecici, hedef);
+    if (e) {
+      pbKapat();
+      const acik = /EBUSY|EPERM|EACCES/.test(e.code || '');
+      return sonuc(false, acik ? 'Dosya başka bir programda açık (Excel?). Önceki sürüm korundu; kapatınca yeniden yazılır.' : hataYazi(e));
+    }
+    pbYazim = null;
+    return sonuc(true, 'Yazıldı', { boyut: y.bayt, donor: +o.donor || 0, yol: hedef });
+  },
+  pbHata(m) { pbKapat(); pbKaydet(false, S(m).slice(0, 300)); return true; }
 };
 
 ipcMain.on('nb', (e, ad, args) => {
@@ -1013,7 +1162,8 @@ function basla() {
     if (d.length) dosyalariAl(d);
     if (TEST) {
       require('./oztest')({ dizin: TEST, win: win, NB: NB, testKaydi: testKaydi, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi,
-        ekranaAl: ekranaAl, ekrandaMi: ekrandaMi, kareVarMi: kareVarMi });
+        ekranaAl: ekranaAl, ekrandaMi: ekrandaMi, kareVarMi: kareVarMi,
+        pbKlasorAyarla: (k) => { ayar.pb = Object.assign({}, ayar.pb || {}, { klasor: k, oto: true }); ayarYaz(); } });
     }
   });
 }

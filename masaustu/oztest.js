@@ -12,7 +12,8 @@ const { execFile } = require('child_process');
 
 const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
-const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook']);
+const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook',
+  'Power BI: dosya açıkken önceki sürüm korunuyor', 'Power BI: dosya kapanınca yeniden yazılıyor']);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
 module.exports = async function oztest(ctx) {
@@ -203,6 +204,37 @@ module.exports = async function oztest(ctx) {
     } catch (e) { adim('otomatik güncelleme: yeni sürüm bulunup indiriliyor', false, e && e.stack); }
     adim('güncelleme ayarı (app-update.yml)', fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')),
       fs.existsSync(path.join(process.resourcesPath, 'app-update.yml')) ? fs.readFileSync(path.join(process.resourcesPath, 'app-update.yml'), 'utf8') : 'yok');
+
+    // Power BI veri dosyası: seçilen klasöre yazılıyor; dosya açıkken (Excel gibi) önceki sürüm korunuyor
+    try {
+      const pbk = path.join(dizin, 'powerbi'), pbYol = path.join(pbk, 'DonorTakip_PowerBI.xlsx');
+      ctx.pbKlasorAyarla(pbk);
+      const pbYaz = async () => JSON.parse(await js('DTApp.pbYaz().then(function (r) { return JSON.stringify(r); })'));
+      const r1 = await pbYaz();
+      const b = fs.existsSync(pbYol) ? fs.readFileSync(pbYol) : Buffer.alloc(0);
+      const pd = JSON.parse(NB.pbDurum()), donor = await js('DTApp.state().donors.length');
+      adim('Power BI dosyası yazılıyor', r1.ok && b.length > 5000 && pd.ok && pd.donor === donor && pd.boyut === b.length, JSON.stringify(r1) + ' · ' + b.length + ' bayt');
+      // yazılan dosya sayfanın Excel okuyucusuyla açılıyor: 10 sayfa, donör satırları
+      const ic = await js('(function(){ var s = atob(' + JSON.stringify(b.toString('base64')) + '), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);' +
+        ' return XLSXIO.openWorkbook(u.buffer).then(function (w) { return w.sheet("Donörler").then(function (r) { return JSON.stringify({ sayfa: w.sheetNames, satir: r ? Object.keys(r).length : -1 }); }); }); })()');
+      const io = JSON.parse(ic), kayitli = await js('DTApp.state().donors.filter(function (d) { return ((d.hk || "") + (d.ad || "")).trim(); }).length');
+      adim('Power BI dosyası okunuyor (tablolar ve donör satırları)', io.sayfa.length === 10 && io.sayfa[0] === 'Donörler' && io.sayfa[9] === 'Sözlük' && io.satir === kayitli + 1, ic + ' · kayıtlı donör ' + kayitli);
+      adim('Power BI geçici dosyası kalmıyor', !fs.readdirSync(pbk).some((n) => /yaziliyor/.test(n)), fs.readdirSync(pbk).join(', '));
+      if (process.platform === 'win32') {
+        const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+        const kilit = require('child_process').spawn(ps, ['-NoProfile', '-NonInteractive', '-Command',
+          '$f=[IO.File]::Open($env:DT_DOSYA,"Open","Read","None"); Write-Output acik; Start-Sleep -Seconds 6; $f.Close()'],
+        { env: Object.assign({}, process.env, { DT_DOSYA: pbYol }), windowsHide: true });
+        const acildi = await new Promise((r) => { kilit.stdout.once('data', () => r(true)); kilit.once('exit', () => r(false)); setTimeout(() => r(false), 15000); });
+        const r2 = await pbYaz();
+        adim('Power BI: dosya açıkken önceki sürüm korunuyor', acildi && !r2.ok && /açık/.test(r2.mesaj) && fs.readFileSync(pbYol).equals(b), (acildi ? '' : 'kilit açılamadı · ') + JSON.stringify(r2));
+        await new Promise((r) => { kilit.once('exit', r); setTimeout(r, 15000); });
+        await bekle(300);
+        const r3 = await pbYaz();
+        adim('Power BI: dosya kapanınca yeniden yazılıyor', r3.ok && JSON.parse(NB.pbDurum()).ok, JSON.stringify(r3));
+      }
+      NB.pbAyarla(JSON.stringify({ oto: false }));
+    } catch (e) { adim('Power BI dosyası yazılıyor', false, e && e.stack); }
 
     NB.hatirlatmaKur(JSON.stringify({ on: true, saat: 8, dakika: 30, tatil: '', hergun: false }));
     const d = JSON.parse(NB.hatirlatmaDurum());

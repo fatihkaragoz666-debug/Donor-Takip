@@ -129,6 +129,7 @@
     catch (e) { ok = false; toast('Kayıt yapılamadı: depolama dolu olabilir.'); }
     if (ok) dkKaydet(an);   // değişiklik kaydı: yalnız saklanan değişiklik yazılır
     giBildirimGuncelle();
+    pbPlanla();   // bilgisayarda Power BI dosyası kısa süre sonra yeniden yazılır
   }
   var hrows = [], yrows = [];
   function recompute() {
@@ -3708,7 +3709,7 @@
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
   }
   function esDegisti() {
-    dkEsKaydet(); dnOnbellek = null;
+    dkEsKaydet(); dnOnbellek = null; pbPlanla();
     esCache = {};
     clearTimeout(esSaveTimer);
     esSaveTimer = setTimeout(function () { IDB.put('eslesme', esData).catch(function () { toast('Eşleşme kayıtları saklanamadı'); }); }, 250);
@@ -5337,7 +5338,7 @@
       '<button class="btn block" data-act="msExcelSec" style="margin-bottom:8px">' + I.up + 'Personel mesai tablosunu Excel’den al</button>' +
       '<div class="btns" style="margin-bottom:8px"><button class="btn" data-act="backup">' + I.down + 'Yedek al</button><button class="btn" data-act="importJson">' + I.up + 'Yedekten yükle</button></div>' +
       (prev ? '<button class="btn ghost block" data-act="restorePrev">İçe aktarmadan önceki veriye dön</button>' : '') +
-      '</div>' + tabloCard() + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
+      '</div>' + tabloCard() + (window.PB ? pbCard() : '') + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
       '<button class="btn block" data-act="goto" data-h="/ayarlar/listeler">Listeleri düzenle</button></div>' +
       '<div class="sec-title">Kalite ve doğrulama</div><div class="card pad">' +
       '<div class="field"><label>Kullanıcı adı (değişiklik kaydı için)</label><input class="inp" data-act-change="dkKullanici" value="' + h(dkKullanici()) + '" placeholder="Ad soyad" autocapitalize="characters"></div>' +
@@ -5886,6 +5887,115 @@
       '<div class="btns"><button class="btn wa" data-act="tabloWa" data-tur="sade">' + I.wa + 'Sade tablo</button><button class="btn wa" data-act="tabloWa" data-tur="tam">' + I.wa + 'Tam tablo</button></div>' +
       '<div class="btns" style="margin-top:8px"><button class="btn" data-act="tabloSave" data-tur="sade">' + I.down + 'Sade’yi kaydet</button><button class="btn" data-act="tabloSave" data-tur="tam">' + I.down + 'Tam’ı kaydet</button></div></div>';
   }
+  /* ---------------- Power BI veri dosyası ----------------
+   * Telefon: dosya hazırlanır, paylaşılır ya da kaydedilir (OneDrive, Teams, e-posta).
+   * Bilgisayar: seçilen klasördeki (OneDrive / SharePoint) dosya her kayıttan sonra kendiliğinden yenilenir.
+   */
+  var PB_AYAR = 'dt.powerbi', pbZaman = null, pbCalisiyor = false, pbTekrar = false;
+  function pbAyar() { try { return JSON.parse(localStorage.getItem(PB_AYAR) || '{}') || {}; } catch (e) { return {}; } }
+  function pbAyarYaz(o) { try { localStorage.setItem(PB_AYAR, JSON.stringify(o)); } catch (e) { /* yer yok */ } }
+  function pbMasaustu() { return !!(window.DTMasaustu && window.PB && NB && NB.pbDurum && NB.pbBasla); }
+  function pbDurum() { if (!pbMasaustu()) return null; try { return JSON.parse(NB.pbDurum() || '{}'); } catch (e) { return null; } }
+  function pbEs() {
+    if (esData !== null) return Promise.resolve(esData);
+    return IDB.get('eslesme').then(function (d) { return d && d.kayitlar ? d : null; }, function () { return null; });
+  }
+  function pbOlustur() {
+    if (DT.today() !== today) recompute();
+    return pbEs().then(function (es) {
+      return PB.olustur({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, es: es, today: today,
+        kaynak: window.DTMasaustu ? 'Bilgisayar programı' : 'Telefon uygulaması', surum: NB && NB.appVersion ? NB.appVersion() : 'web' }, { adlar: !!pbAyar().adlar });
+    });
+  }
+  /** kendiliğinden güncelleme açıksa dosyayı ms sonra yazar (art arda kayıtlarda bir kez) */
+  function pbPlanla(ms) {
+    if (!pbMasaustu()) return;
+    var d = pbDurum();
+    if (!d || !d.oto) return;
+    clearTimeout(pbZaman);
+    pbZaman = setTimeout(function () {
+      // kullanıcı yazarken değil, sayfa boşta iken
+      if (window.requestIdleCallback) requestIdleCallback(function () { pbYaz(false); }, { timeout: 10000 }); else pbYaz(false);
+    }, ms == null ? 10000 : ms);
+  }
+  /** bilgisayar: dosyayı seçilen klasöre yazar (önce geçici dosya, sonra tek adımda yerine) · Promise<{ok, mesaj}> */
+  function pbYaz(elle) {
+    if (!pbMasaustu()) return Promise.resolve({ ok: false, mesaj: 'Bu cihazda yok' });
+    if (pbCalisiyor) { pbTekrar = true; return Promise.resolve({ ok: false, mesaj: 'Yazılıyor' }); }
+    pbCalisiyor = true; pbTekrar = false; clearTimeout(pbZaman);
+    var t0 = Date.now();
+    return pbOlustur().then(function (u8) {
+      if (!NB.pbBasla()) throw new Error('Geçici dosya açılamadı' + nbHata());
+      var CH = 3 * 256 * 1024;
+      for (var i = 0; i < u8.length; i += CH) if (!NB.pbEkle(b64(u8.subarray(i, i + CH)))) throw new Error('Dosya yazılamadı' + nbHata());
+      var r = JSON.parse(NB.pbBitir(JSON.stringify({ donor: state.donors.length, sure: Date.now() - t0 })) || '{}');
+      if (!r.ok) throw new Error(r.mesaj || 'Dosya yazılamadı');
+      return r;
+    }).then(function (r) {
+      if (elle) toast('Power BI dosyası güncellendi');
+      return r;
+    }, function (e) {
+      var m = (e && e.message) || String(e);
+      try { NB.pbHata(m); } catch (x) { /* yok */ }
+      if (elle) toast('Power BI dosyası yazılamadı: ' + m, 6000);
+      else { clearTimeout(pbZaman); pbZaman = setTimeout(function () { pbYaz(false); }, 60000); }   // açık dosya kapanınca yeniden
+      return { ok: false, mesaj: m };
+    }).then(function (r) {
+      pbCalisiyor = false;
+      var el = $('#pbDurum'); if (el) el.innerHTML = pbDurumHtml(pbDurum());
+      if (pbTekrar) pbPlanla(1500);
+      return r;
+    });
+  }
+  window.onPbKlasor = function (secildi) {
+    if (route()[0] === 'ayarlar') render(true);
+    if (secildi) pbYaz(true);
+  };
+  function pbZamanYazi(t) {
+    var x = new Date(t), i = function (n) { return (n < 10 ? '0' : '') + n; };
+    return i(x.getDate()) + '.' + i(x.getMonth() + 1) + '.' + x.getFullYear() + ' ' + i(x.getHours()) + ':' + i(x.getMinutes());
+  }
+  function pbDurumHtml(d) {
+    d = d || {};
+    var boyut = function (n) { return n < 1048576 ? Math.max(1, Math.round((n || 0) / 1024)) + ' KB' : mbYazi(n); };
+    var s = '<b>Dosya:</b> ' + h(d.yol || PB.DOSYA) + (d.secildi ? '' : ' <span class="muted">(varsayılan klasör)</span>') + '<br>';
+    s += d.bulut ? 'OneDrive / SharePoint klasöründe: Power BI hizmeti zamanlanmış yenilemeyle güncel tutar.<br>'
+      : '<span class="muted">Bu klasör yalnız bu bilgisayarda: Power BI Desktop’ta Yenile ile güncellenir. Power BI hizmetinde kendiliğinden yenileme için OneDrive ya da SharePoint ile eşitlenen bir klasör seçin.</span><br>';
+    if (d.son) s += d.ok ? '<b>Son güncelleme:</b> ' + pbZamanYazi(d.son) + ' · ' + (d.donor || 0) + ' donör · ' + boyut(d.boyut)
+      : '<b style="color:var(--red)">Son deneme yazılamadı (' + pbZamanYazi(d.son) + '):</b> ' + h(d.sonuc || '') + (d.oto ? '<br><span class="muted">Dakikada bir yeniden denenir.</span>' : '');
+    else s += 'Dosya henüz yazılmadı.';
+    if (!d.oto) s += '<br><b>Kendiliğinden güncelleme kapalı.</b>';
+    return s;
+  }
+  function pbCard() {
+    var a = pbAyar(), m = pbMasaustu(), d = m ? pbDurum() || {} : null;
+    var html = '<div class="sec-title">Power BI</div><div class="card pad">' +
+      '<div class="small muted" style="margin-bottom:10px">Power BI’ın doğrudan okuyacağı veri dosyası (' + PB.DOSYA + '): donörler, görevler, harcama, yemek kartı, mesai, eşleşme, personel ve takvim, her biri ayrı Excel tablosu. ' +
+      'Tarihler ve tutarlar doğru türde gelir; tablolar arası bağlantıları Power BI kendisi kurar.</div>';
+    if (m) {
+      html += '<div class="calc small" id="pbDurum" style="margin-bottom:10px;line-height:1.55">' + pbDurumHtml(d) + '</div>' +
+        '<button class="btn pri block" data-act="pbKlasor" style="margin-bottom:8px">' + (d.secildi ? 'Klasörü değiştir' : 'Klasör seç (OneDrive / SharePoint önerilir)') + '</button>' +
+        '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="pbOto"' + (d.oto ? ' checked' : '') + '><span>Kendiliğinden güncel tut<div class="s">Her kayıttan kısa süre sonra, program açılınca ve gün değişince dosya yeniden yazılır. Power BI aynı dosyayı yeniler; rapor bozulmaz.</div></span></label>' +
+        '<div class="btns" style="margin:8px 0"><button class="btn" data-act="pbSimdi">' + I.down + 'Şimdi güncelle</button><button class="btn" data-act="pbAc">Klasörü aç</button></div>';
+    } else {
+      html += '<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-act="pbGonder" data-t="share">Paylaş (OneDrive, Teams, e-posta)</button><button class="btn" data-act="pbGonder" data-t="save">' + I.down + 'Telefona kaydet</button></div>' +
+        '<div class="hint" style="margin:0 2px 8px">Power BI raporunun kendiliğinden güncel kalması için bilgisayar programını kullanın; telefondan gönderilen dosya o anın kopyasıdır.</div>';
+    }
+    html += '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="pbAdlar"' + (a.adlar ? ' checked' : '') + '><span>Ad soyad, telefon ve açıklamalar da eklensin<div class="s">Kapalıyken dosyada kişisel bilgi olmaz; donörler donör no ve hasta koduyla yer alır (KVKK). Açarsanız dosyayı ve raporu yalnız yetkili kişilerle paylaşın.</div></span></label>' +
+      '<div class="hint" style="margin:6px 2px 0">Power BI’da: Veri al › Excel çalışma kitabı (OneDrive’daysa: OneDrive / SharePoint klasörü) › ' + PB.DOSYA + ' › tablo listesinde Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Personel ve Takvim’i seçip Yükle. Sütun açıklamaları Sozluk tablosunda.</div></div>';
+    return html;
+  }
+  function pbGonder(target) {
+    GL.bas('powerbi:' + target); GL.ekle('Power BI dosyası', target);
+    busy(true, 'Power BI dosyası hazırlanıyor…');
+    setTimeout(function () {
+      pbOlustur().then(function (u8) {
+        GL.ekle('Dosya hazır', mbYazi(u8.length));
+        sendBigFile(u8, PB.DOSYA, XLSX_MIME, target, 'Donör Takip · Power BI veri dosyası · ' + DT.fmt(today) + (pbAyar().adlar ? '\nKişisel bilgi içerir: yalnız yetkili kişilerle paylaşın.' : ''),
+          { label: 'Power BI dosyası', subject: 'Donör Takip Power BI verisi ' + DT.fmt(today) });
+      }).catch(function (e) { busy(false); GL.bitir(false, e && e.message); toast('Power BI dosyası hazırlanamadı: ' + ((e && e.message) || e), 6000); });
+    }, 30);
+  }
   function replaceState(s, msg) {
     try { if (state.donors.length) localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* yer yoksa geç */ }
     // telefona özgü ayarlar (tablo şablonu, WhatsApp hatırlatması) korunur
@@ -5989,6 +6099,10 @@
     srAsama: function (el) { ui.srAsama = ui.srAsama === el.dataset.v ? '' : el.dataset.v; render(true); },
     srHz: function (el) { ui.srHz = el.dataset.v; var r = RP.hazir(ui.srHz, today); ui.srBas = r.from; ui.srBit = r.to; render(true); },
     srRapor: function (el) { rpUret(el.dataset.v, srModel); },
+    pbGonder: function (el) { pbGonder(el.dataset.t === 'save' ? 'save' : 'share'); },
+    pbKlasor: function () { if (pbMasaustu()) NB.pbKlasorSec(); },
+    pbSimdi: function () { if (!pbMasaustu()) return; toast('Power BI dosyası yazılıyor…'); pbYaz(true); },
+    pbAc: function () { if (pbMasaustu()) NB.pbKlasorAc(); },
     guncelDenetle: function () { try { NB.guncellemeDenetle(); toast('Güncelleme denetleniyor…'); } catch (e) { toast('Güncelleme denetlenemedi'); } },
     drHz: function (el) { ui.drHz = el.dataset.v; var r = RP.hazir(ui.drHz, today); ui.drBas = r.from; ui.drBit = r.to; render(true); },
     drRapor: function (el) { rpUret(el.dataset.v, drModel); },
@@ -6242,6 +6356,16 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.ms) { msAlanDegisti(el, 'change'); return; }
+    if (el.dataset && el.dataset.actChange === 'pbAdlar') {
+      var pa = pbAyar(); pa.adlar = el.checked; pbAyarYaz(pa);
+      toast(el.checked ? 'Power BI dosyasına ad soyad ve telefon eklenecek' : 'Power BI dosyasında kişisel bilgi olmayacak');
+      if (pbMasaustu() && (pbDurum() || {}).oto) pbYaz(false);
+      return;
+    }
+    if (el.dataset && el.dataset.actChange === 'pbOto') {
+      if (pbMasaustu()) { NB.pbAyarla(JSON.stringify({ oto: el.checked })); if (el.checked) pbYaz(true); else { clearTimeout(pbZaman); var pe = $('#pbDurum'); if (pe) pe.innerHTML = pbDurumHtml(pbDurum()); } }
+      return;
+    }
     if (el.dataset && el.dataset.actChange === 'dkKullanici') {
       try { localStorage.setItem(DK_KULLANICI, upperTR(el.value.trim())); } catch (x) { /* yok */ }
       el.value = dkKullanici();
@@ -6322,7 +6446,7 @@
     if (DT.today() !== today) { recompute(); render(true); } else if (giCanliMi()) render(true);
     giBildirimGuncelle(true);
   });
-  setInterval(function () { if (DT.today() !== today) { recompute(); render(true); giBildirimGuncelle(true); } else if (giCanliMi()) render(true); }, 60000);
+  setInterval(function () { if (DT.today() !== today) { recompute(); render(true); giBildirimGuncelle(true); pbPlanla(5000); } else if (giCanliMi()) render(true); }, 60000);
 
   /* ---------------- Android köprüsü ---------------- */
   window.setInsets = function (top, bottom) {
@@ -6333,7 +6457,9 @@
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
-    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I } };
+    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I },
+    // Power BI dosyası (bilgisayar öz-testi dener)
+    pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla };
 
   load(); recompute(); dkBaslat(); gcBaslat(); render();
   setTimeout(gecmisAktar, 1500);
@@ -6345,4 +6471,5 @@
   }, 900);
   esYukle();
   setTimeout(syncReminder, 500);
+  setTimeout(function () { pbPlanla(0); }, 6000);   // bilgisayar: açılışta Power BI dosyası tazelenir
 })();

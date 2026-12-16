@@ -602,6 +602,26 @@ basılırsa değişen numara / gönderim uygulaması önce kaydedilir.
 Gönder’e uygulamanın basması erişilebilirlik hizmeti gerektirir; Google Play Protect, internetten kurulan ve erişilebilirlik hizmeti
 içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
 
+## Power BI
+
+Ayarlar › **Power BI**: uygulama ve bilgisayar programı, Power BI'ın doğrudan okuyacağı `DonorTakip_PowerBI.xlsx` dosyasını üretir.
+Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Takvim, Personel**, ayrıca **Bilgi**
+(oluşturma zamanı, satır sayıları) ve **Sozluk** (her sütunun türü ve açıklaması).
+
+- Tarihler gerçek tarih, tutarlar sayı; Power BI türleri kendisi tanır.
+- Ortak sütun adları yalnız bağlantı anahtarlarıdır; Power BI ilişkileri kendiliğinden kurar:
+  `Donorler[Kayıt No]` → Gorevler, Harcama, YemekKarti, Eslesme · `Takvim[Tarih]` → Gorevler, Harcama, YemekKarti, Mesai ·
+  `Personel[Personel]` → Gorevler, Mesai. Anahtarlar benzersizdir, Takvim yılları boşluksuz kapsar.
+- `Kişi No`: aynı kişinin bütün süreçlerinde aynı (kişi sayısı için Ayrı say).
+- Tablo ve sütun adları sabittir; yeni sütun yalnız sona eklenir, kurulan rapor bozulmaz.
+- KVKK: ad soyad, telefon ve serbest açıklamalar yalnız “Ad soyad, telefon ve açıklamalar da eklensin” seçilirse yazılır
+  (seçim cihaza özeldir).
+- **Bilgisayar programı**: seçilen klasördeki (OneDrive / SharePoint önerilir) dosya her kayıttan kısa süre sonra, açılışta ve gün
+  değişince kendiliğinden yenilenir. Önce geçici dosya (`~$…yaziliyor.tmp`, OneDrive eşitlemez) yazılır, denetlenir, sonra tek adımda
+  yerine konur: Power BI ve OneDrive yarım dosya görmez. Dosya Excel'de açıksa önceki sürüm korunur, dakikada bir yeniden denenir.
+- **Telefon**: dosya hazırlanıp paylaşılır (OneDrive, Teams, e-posta) ya da kaydedilir; o anın kopyasıdır.
+- Denetim: `masaustu/oztest.js` Windows'ta dosyayı yazar, uygulamanın Excel okuyucusuyla açar ve açık (kilitli) dosya durumunu dener.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -613,6 +633,7 @@ içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
   - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel; yönetici özeti ve karşılaştırma)
   - `js/denetim.js` — Veri denetimi kuralları, kaydetmeden önce denetim, değişiklik kaydı (fark, SHA-256 zinciri) ve hesap öz-testi
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
+  - `js/powerbi.js` — Power BI veri dosyası (Excel tabloları, sözlük, takvim)
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
