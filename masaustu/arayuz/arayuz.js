@@ -42,14 +42,25 @@
     BILINEN.eslesme = 1;
     var ES = nav.ES_SAYFA;
     B.push({ k: 'eslesme', ad: basHarf(G.eslesme.ad), renk: G.eslesme.renk, ikon: sekmeIkon('eslesme') || I.link, giris: { yol: '/g/eslesme', ad: 'Genel bakış', alt: G.eslesme.alt },
-      gruplar: ES ? [{ k: 'eskayit', ad: 'KAYIT VE TAKİP', renk: G.eslesme.renk, sayfalar: ES.kayit.map(sayfa) }, { k: 'esdash', ad: 'DASHBOARD', renk: G.eslesme.renk, sayfalar: ES.dash.map(sayfa) }] : [],
+      // istatistikler Dashboard'da (nav.DASH); eski sürümde eşleşmenin kendi DASHBOARD grubu
+      gruplar: ES ? [{ k: 'eskayit', ad: 'KAYIT VE TAKİP', renk: G.eslesme.renk, sayfalar: ES.kayit.map(sayfa) }].concat(nav.DASH ? [] : [{ k: 'esdash', ad: 'DASHBOARD', renk: G.eslesme.renk, sayfalar: ES.dash.map(sayfa) }]) : [],
       sayfalar: ES ? [] : G.eslesme.pages.filter(gorunur).map(sayfa) });
   }
   [['harcama', sekmeIkon('harcama') || I.tl, true], ['mesai', I.clock, false], ['dashboard', sekmeIkon('dashboard') || I.chart, true]].forEach(function (a) {
     var g = G[a[0]];
     if (!g) return;
     BILINEN[a[0]] = 1;
-    B.push({ k: a[0], ad: basHarf(g.ad), renk: g.renk, ikon: a[1], giris: a[2] ? { yol: '/g/' + a[0], ad: 'Genel bakış', alt: g.alt } : null, sayfalar: g.pages.filter(gorunur).map(sayfa) });
+    var b = { k: a[0], ad: basHarf(g.ad), renk: g.renk, ikon: a[1], giris: a[2] ? { yol: '/g/' + a[0], ad: 'Genel bakış', alt: g.alt } : null, sayfalar: g.pages.filter(gorunur).map(sayfa) };
+    // Dashboard: bütün istatistikler altı başlıkta; tek sayfalı başlık kendisi bağlantı, öbürlerinde sayfaları
+    if (a[0] === 'dashboard' && nav.DASH) {
+      b.giris = null; b.sayfalar = [];
+      b.gruplar = nav.DASH.map(function (d) {
+        var tek = d.sayfalar.length === 1;
+        return { k: 'd-' + d.k, ad: d.ad.toLocaleUpperCase('tr-TR'), renk: g.renk, alt: d.alt, yol: tek ? d.sayfalar[0][0] : null,
+          sayfalar: tek ? [] : d.sayfalar.map(function (s) { return { yol: s[0], ad: s[1], alt: '' }; }) };
+      });
+    }
+    B.push(b);
   });
   // telefona ileride yeni bölüm eklenirse menüye de gelir
   Object.keys(G).forEach(function (k) {
@@ -71,7 +82,7 @@
   B.forEach(function (b) {
     if (b.giris) DUZ.push({ yol: b.giris.yol, ad: b.ad, yer: 'Genel bakış', alt: b.giris.alt, b: b });
     (b.gruplar || []).forEach(function (g) {
-      if (g.yol) DUZ.push({ yol: g.yol, ad: basHarf(g.ad), yer: b.ad, alt: 'Grup sayfaları', b: b, g: g });
+      if (g.yol) DUZ.push({ yol: g.yol, ad: basHarf(g.ad), yer: b.ad, alt: g.alt || 'Grup sayfaları', b: b, g: g });
       g.sayfalar.forEach(function (p) { DUZ.push({ yol: p.yol, ad: p.ad, yer: b.ad + ' › ' + basHarf(g.ad), alt: p.alt, b: b, g: g }); });
     });
     (b.sayfalar || []).forEach(function (p) { DUZ.push({ yol: p.yol, ad: p.ad, yer: b.ad, alt: p.alt, b: b }); });

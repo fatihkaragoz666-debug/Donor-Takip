@@ -110,7 +110,7 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 
 Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında beş bölüm: Mihmandarlık (Planlama, Takip, Donör Kayıt
 ve Arşiv, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Eşleşme (eşleşme tablosu), Mali İşler (donör harcaması, yemek kartı),
-Personel Mesai (fazla mesai takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm kendi renginde bir düğme: simge,
+Personel Mesai (fazla mesai takibi) ve Dashboard (bütün istatistikler ve raporlar). Her bölüm kendi renginde bir düğme: simge,
 kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
 ### Roller: Koordinatör, Personel, Yönetici (1.0.70)
@@ -131,9 +131,26 @@ saklanır, yedeğe girmez.
 
 Yöneticinin cihazında veri, koordinatörün yedeği yüklenerek görülür.
 
+### Dashboard: bütün istatistikler (1.0.71)
+
+Bütün istatistik sayfaları DASHBOARD’dadır, altı başlıkta. İstatistik sayfalarının üstünde iki sıra düğme durur: başlıklar ve
+başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı başlıklar). Sayfaların adresleri değişmedi.
+
+| Başlık | Sayfalar |
+| --- | --- |
+| Genel | Donör ve görev istatistikleri, grafikler (`/dashboard`) |
+| Süreç | İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
+| Eşleşme | Özet, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
+| Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |
+| Harcama | Harcama, DLİ Ödemeleri |
+| Raporlar | Tarih aralığına göre PDF ve Excel rapor |
+
+Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai’de kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki
+“Dashboard › …” bağlantısından da gidilir. Yönetici rolünde Eşleşme sekmesi eşleşme istatistiklerini (Dashboard › Eşleşme) açar.
+
 ## Gün İçi Takip (MİHMANDARLIK)
 
-Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme; sekmeler: Gün İçi Takip, İstatistik).
+Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme; istatistiği DASHBOARD › Personel › Gün İçi Saatler’de, sayfadaki İstatistik düğmesinden de açılır).
 Liste programdaki görevlerden gelir (`DT.gunIci`): Toplama, Ürün taşıma, Aşı, Sağlık kontrolü.
 
 - **Aşı:** “Yapıldı”; sabah-akşam aşı yapılan hastanelerde “Sabah” ve “Akşam” ayrı düğme. Aşı alan (kemik iliği olmayan)
@@ -389,7 +406,7 @@ Kayıt: `state.mesai.gun[tarih][PERSONEL] = { a: [[giriş, çıkış], …], iz,
 
 ## Donör harcama
 
-MALİ İŞLER bölümü (alt sekmede “Mali İşler”): Harcama Dashboard, Harcama Kayıtları, Donör Harcama. Harcamalar donöre bağlı
+MALİ İŞLER bölümü (alt sekmede “Mali İşler”): Harcama Kayıtları, Donör Harcama, Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’da. Harcamalar donöre bağlı
 satırlardır (tarih, tür, tutar; konaklamada refakatçi ve gece). Donor_Harcama_Dashboard.xlsx’teki Harcama Detay satırları
 “Excel’den al” ile donörlere (hasta kodu + donör no) bağlanarak yüklenir. Dashboard hesapları Excel’deki dashboard’la
 karşılaştırılarak doğrulandı; şehir içi = ikamet ili Ankara.

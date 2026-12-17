@@ -202,12 +202,40 @@
       ['/es/vazgecme', 'Vazgeçme ve İnaktivasyon', 'Vazgeçme, sistem inaktivasyonu, nedenler'],
       ['/es/devirvaz', 'Devir Vazgeçme ve İnaktivasyon', 'Devir aldığımız bağışçılarda vazgeçme ve inaktivasyon'], ['/es/personel', 'Personel İstatistiği', 'Personel bazlı görüşme']]
   };
-  GROUPS.eslesme.pages = ES_SAYFA.kayit.concat(ES_SAYFA.dash);
+  /* ---------------- DASHBOARD: bütün istatistikler tek yerde, altı başlıkta ----------------
+   * Her başlık bir sayfa grubudur; istatistik sayfalarının üstünde iki sıra düğme durur: başlıklar ve başlığın sayfaları.
+   * Sayfaların adresleri değişmedi (eski bağlantılar çalışır); Gün İçi, Eşleşme, Mali İşler ve Personel Mesai'deki istatistik
+   * sayfaları menüde Dashboard'a taşındı, o bölümlerde kayıt ve günlük iş sayfaları kaldı. */
+  var DASH = [
+    { k: 'genel', ad: 'Genel', alt: 'Donör ve görev istatistikleri, grafikler', ikon: I.chart, sayfalar: [['/dashboard', 'Genel']] },
+    { k: 'surec', ad: 'Süreç', alt: 'İptal · red · erteleme, son izlem, şehir dışı aşı', ikon: I.track,
+      sayfalar: [['/dash/durma', 'İptal · Red · Erteleme'], ['/dash/sonizlem', 'Son İzlem'], ['/dash/asidis', 'Şehir Dışı Aşı']] },
+    { k: 'eslesme', ad: 'Eşleşme', alt: 'Yıllık eşleşme, devirler, numune süresi, vazgeçme, personel', ikon: I.link,
+      sayfalar: [['/es/dashboard', 'Özet'], ['/es/yillik', 'Yıllık'], ['/es/bolge', 'Bölge Devirleri'], ['/es/tur', 'Hasta Türü'], ['/es/bekleyenler', 'Aylık Bekleyen'],
+        ['/es/numune', 'Numune Süresi'], ['/es/vazgecme', 'Vazgeçme'], ['/es/devirvaz', 'Devir Vazgeçme'], ['/es/personel', 'Personel']] },
+    { k: 'personel', ad: 'Personel', alt: 'İş yükü, gün içi saatler, ürün taşıma, fazla mesai', ikon: I.users,
+      sayfalar: [['/dash/isyuku', 'İş Yükü'], ['/gunici/istatistik', 'Gün İçi Saatler'], ['/dash/tasima', 'Ürün Taşıma'], ['/mesai/aylik', 'Fazla Mesai'], ['/mesai/donem', 'Mesai Dönemi']] },
+    { k: 'harcama', ad: 'Harcama', alt: 'Donör harcaması ve DLİ ödemeleri', ikon: I.tl, sayfalar: [['/harcama', 'Harcama'], ['/dash/dli', 'DLİ Ödemeleri']] },
+    { k: 'raporlar', ad: 'Raporlar', alt: 'Tarih aralığına göre PDF ve Excel rapor', ikon: I.doc, sayfalar: [['/dash/raporlar', 'Raporlar']] }
+  ];
+  var DASH_YOL = {};
+  DASH.forEach(function (d) { d.sayfalar.forEach(function (s) { DASH_YOL[s[0]] = d; }); });
+  // istatistik sayfasının başlığı; iki parçalı adreslerin alt adresleri de (ör. /mesai/aylik/2026), /harcama ve /dashboard yalnız kendisi
+  function dashBaslik(yol) {
+    if (DASH_YOL[yol]) return DASH_YOL[yol];
+    var p = S(yol).split('/');
+    return p.length > 3 ? DASH_YOL['/' + p[1] + '/' + p[2]] || null : null;
+  }
+  GROUPS.eslesme.pages = ES_SAYFA.kayit;
+  ['gunici', 'harcama', 'mesai'].forEach(function (k) { GROUPS[k].pages = GROUPS[k].pages.filter(function (pg) { return !DASH_YOL[pg[0]]; }); });
+  GROUPS.dashboard.alt = 'Bütün istatistikler: genel, süreç, eşleşme, personel, harcama, raporlar';
+  GROUPS.dashboard.pages = DASH.map(function (d) { return [d.sayfalar[0][0], d.ad, d.alt]; });
   // Ana Sayfa'daki dört bölüm; PLANLAMA, TAKİP ve DONÖR KAYIT VE ARŞİV, MİHMANDARLIK'ın içindedir
   var MIH = { ad: 'MİHMANDARLIK', renk: '#1F3A5F', acik: '#E4E9F0', alt: 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', gruplar: ['planlama', 'takip', 'arsiv', 'gunici'] };
   function topOf(gk) { return gk && MIH.gruplar.indexOf(gk) >= 0 ? 'mihmandarlik' : gk; }
   function groupOf(path) {
     if (path === '/' || path === '') return null;
+    if (dashBaslik(path)) return 'dashboard';   // bütün istatistik sayfaları Dashboard'da
     var k = path.split('/')[1];
     if (k === 'mihmandarlik') return 'mihmandarlik';
     if (k === 'g') return path.split('/')[2];
@@ -231,7 +259,7 @@
     ['yonetici', 'Yönetici', 'Ayın özeti, raporlar, dashboard ve eşleşme']];
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['takvim', '/plan/takvim', 'Takvim', I.cal], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesai', I.clock], ['bolumler', '/bolumler', 'Bölümler', I.grid]],
-    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]]
+    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/es/dashboard', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]]
   };
   function rolAl() { try { var r = localStorage.getItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
   var rol = rolAl();
@@ -251,8 +279,9 @@
       return 'bolumler';
     }
     if (yol === '/dash/raporlar') return 'raporlar';
+    var db = dashBaslik(yol);
+    if (gk === 'eslesme' || (db && db.k === 'eslesme')) return 'eslesme';   // Eşleşme sekmesi: eşleşme istatistikleri
     if (gk === 'dashboard') return 'dashboard';
-    if (gk === 'eslesme') return 'eslesme';
     return 'bolumler';
   }
   function sekmeleriKur() {
@@ -261,9 +290,23 @@
     }).join('') + '</div>';
   }
   function groupSeg(key, cur) {
-    return '<div class="seg">' + GROUPS[key].pages.filter(function (pg) { return !pg[3]; }).map(function (pg) {
+    var db = dashBaslik(cur);
+    if (db) return dashSeg(db, cur);
+    var L = GROUPS[key].pages.filter(function (pg) { return !pg[3]; });
+    if (L.length < 2) return '';   // tek sayfası kalan bölümde (Gün İçi Takip) düğme sırası yok
+    return '<div class="seg">' + L.map(function (pg) {
       return '<button class="' + (pg[0] === cur ? 'on' : '') + '" data-act="goto" data-h="' + pg[0] + '" data-replace="1">' + h(pg[1]) + '</button>';
     }).join('') + '</div>';
+  }
+  // istatistik sayfalarının üstü: altı başlık, altında başlığın sayfaları
+  function dashSeg(db, cur) {
+    var o = '<div class="seg dseg">' + DASH.map(function (d) {
+      return '<button class="' + (d === db ? 'on' : '') + '" data-act="goto" data-h="' + d.sayfalar[0][0] + '" data-replace="1">' + h(d.ad) + '</button>';
+    }).join('') + '</div>';
+    if (db.sayfalar.length > 1) o += '<div class="seg sub dsub">' + db.sayfalar.map(function (s) {
+      return '<button class="' + (s[0] === cur || cur.indexOf(s[0] + '/') === 0 ? 'on' : '') + '" data-act="goto" data-h="' + s[0] + '" data-replace="1">' + h(s[1]) + '</button>';
+    }).join('') + '</div>';
+    return o;
   }
 
   var grfCizim = 0;
@@ -436,11 +479,11 @@
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
     return '<div class="anabtns">' +
       btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
-      btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri, devirler, istatistikler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
+      btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri ve devirler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
       btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) +
-      btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'İstatistikler, iş yükü, taşıma ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
+      btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Bütün istatistikler ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
   }
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
   /* ---------------- BÖLÜMLER: Personel ve Yönetici rolünde bütün bölümler (Koordinatör’ün Ana Sayfa’sı) ---------------- */
@@ -648,6 +691,7 @@
       '<div class="row wrap" style="margin-bottom:10px;gap:6px"><button class="chip' + (s === today ? ' on' : '') + '" data-act="giSet" data-v="' + today + '">Bugün</button>' +
       '<button class="chip' + (s === today - 1 ? ' on' : '') + '" data-act="giSet" data-v="' + (today - 1) + '">Dün</button>' +
       '<button class="chip gisaat" data-act="giAyar">' + I.clock + 'Saatler</button>' +
+      '<button class="chip gisaat" data-act="goto" data-h="/gunici/istatistik">' + I.chart + 'İstatistik</button>' +
       '<span class="small muted grow right">' + h(gunAd(s)) + (holMap[s] ? ' · ' + h(holMap[s]) : '') + '</span></div>';
     html += giUyariKart(uy, true);
     if (!G.items.length) html += '<div class="card">' + emptyBox(s === today ? 'Bugün için iş yok' : 'Bu gün için iş yok', 'Aşı, sağlık kontrolü, toplama ve ürün taşıma görevleri burada listelenir.') + '</div>';
@@ -963,8 +1007,23 @@
     var g = GROUPS[k];
     var html = '<div class="page">' + gBaslik(g.renk, GIKON[k] || I.doc, g.ad, h(g.alt)) +
       (g.pages.length ? '' : '<div class="card pad"><b>Bu bölüm hazırlanıyor.</b><div class="small muted" style="margin-top:6px">Eşleşme tablosunun sayfaları buraya eklenecek.</div></div>') +
-      gKartlar(g.pages, g.renk) + '</div>';
+      (k === 'dashboard' ? dashKartlar() : gKartlar(g.pages, g.renk) + dashBagi(k)) + '</div>';
     return { title: basHarf(g.ad), html: html };
+  }
+  // Dashboard bölüm sayfası: altı başlık, her birinde sayfaları
+  function dashKartlar() {
+    return '<div class="gcards">' + DASH.map(function (d) {
+      return '<button class="gcard" style="--bc:' + GROUPS.dashboard.renk + '" data-act="goto" data-h="' + d.sayfalar[0][0] + '">' +
+        '<span class="wm" aria-hidden="true">' + d.ikon + '</span><span class="ai">' + d.ikon + '</span>' +
+        (d.sayfalar.length > 1 ? '<span class="cn">' + d.sayfalar.length + '</span>' : '') +
+        '<span class="ct">' + h(d.ad) + '</span><span class="cs">' + h(d.sayfalar.length > 1 ? d.sayfalar.map(function (s) { return s[1]; }).join(' · ') : d.alt) + '</span></button>';
+    }).join('') + '</div><div class="hint" style="margin:8px 4px">Bütün istatistikler burada. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur.</div>';
+  }
+  // istatistikleri Dashboard'a taşınan bölümde tek bağlantı
+  var DASH_BAG = { gunici: 'personel', harcama: 'harcama', mesai: 'personel', eslesme: 'eslesme' };
+  function dashBagi(k) {
+    var d = DASH.filter(function (z) { return z.k === DASH_BAG[k]; })[0];
+    return d ? '<div class="sec-title">İstatistikler</div>' + gKartlar([[d.sayfalar[0][0], 'Dashboard › ' + d.ad, d.alt]], GROUPS.dashboard.renk) : '';
   }
 
   /* ---------------- Donör listesi ---------------- */
@@ -3164,11 +3223,14 @@
 
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
-    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (istatistikler, iş yükü, taşıma, raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler), Süreç (iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
+      'Eşleşme (yıllık eşleşme, bölge devirleri, hasta türü, aylık bekleyen, numune süresi, vazgeçme, devir vazgeçme, personel), Personel (iş yükü, gün içi saatler, ürün taşıma, fazla mesai, mesai dönemi), ' +
+      'Harcama (donör harcaması, DLİ ödemeleri) ve Raporlar. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur. Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai bölümlerinde kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki bağlantıdan da gidilir.'],
     ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır; görevleri TAKİP › Son İzlem Takip’te.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
-    ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) dört sayfa var: Harcama Dashboard, Harcama Kayıtları, Donör Harcama ve Yemek Kartı. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
+    ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) üç sayfa var: Harcama Kayıtları, Donör Harcama ve Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’dadır. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
     ['DLİ ödemeleri', 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ yazan kayıt. DASHBOARD › DLİ Ödemeleri bu bağışçılara yapılan ödemeleri gösterir: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ve yemek kartı yüklemeleri; dönem ödeme tarihine göre (varsayılan bu yıl). ' +
       'Göstergeler: toplam ödeme, ödeme yapılan DLİ bağışçısı, bağışçı başına ortalama, bütün bağışçı ödemeleri içindeki payı, ulaşım, konaklama, yemek ve yemek kartı, diğer bağışçılarda bağışçı başına ortalama. ' +
       'Tablolar: ödeme türü ve harcama kalemi, aylara göre, DLİ ve diğer bağışçılar karşılaştırması, hastane ve ikamet, bağışçı listesi (aynı hasta kodlu ilk bağıştaki ödemeyle) ve ödeme satırları; PDF ve Excel (Raporlar’da da var). ' +
@@ -3226,10 +3288,10 @@
     ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür; Toplama süreci Ankara içi ve Ankara dışı (kemik iliği, aşı kendi ilinde) olarak ayrıca yazılır. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
     ['Personel Mesai', 'Ana Sayfa › PERSONEL MESAİ. Personel_Mesai_Takip.xlsx’in uygulamadaki hâli. Günlük giriş: her personelin giriş–çıkış saatleri (günde 4 aralığa kadar; “0830” ya da “8.30” yazılabilir), izin (tam gün ya da saatlik) ve not; saat yazıldıkça kaydedilir. ' +
       'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
-      'Haftalık, Aylık fazla mesai ve Dönem özeti sayfaları vardır. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
+      'Haftalık sayfası vardır; Aylık fazla mesai ve Dönem özeti DASHBOARD › Personel’dedir. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
       'Ekran görüntüsünden: WhatsApp grubunun ekran görüntüsünü alıp Paylaş › Donör Takip’e gönderin (birkaç görüntü birden de olur) ya da Mesai sayfasındaki “Ekran görüntüsü” düğmesiyle galeriden seçin. Yazı telefonda okunur, internet gerekmez. Gönderenin adı, gün ayracı (Bugün, Dün, tarih) ve “08:00-17:00” gibi saatler bulunur, önizleme açılır; günü görünmeyen mesajların günü ve tanınmayan gönderenin kim olduğu orada düzeltilir, “Seçilen … kişi-günü yaz” ile kaydedilir. Seçilen gönderen eşleşmesi sonraki alımlarda hatırlanır. ' +
       'Excel’e aktar ile alınan dosya uygulamaya yeniden alınabilir.'],
-    ['Raporlar', 'DASHBOARD › Raporlar (Donör Raporu, Harcama Dashboard ve Yemek Kartı sayfalarından da açılır). Raporlar: Donör raporu (dönemdeki donörler; durum, hastane, yöntem süzgeci ve donör listesi), Harcama raporu (kategori, harcama ve ulaşım türü, il, donör bazında; harcama satırları), İş yükü ve taşıma raporu (personel görevleri, görev türleri, ürün taşımaları), Genel dashboard (bütün verilerin özeti, yöneticiye sunum için), Yemek kartı raporu (yüklemeler aşamalara ve donörlere göre) ve Personel mesai raporu (fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin, görevlendirme ve gün gün kayıtlar). Ayrıca Gün içi takip, Şehir dışı aşı, Son izlem, DLİ ödeme, Donör süreci, Eşleşme ve İptal · red · erteleme raporları; Genel dashboard bütün verileri tek raporda toplar. Tarih aralığını Bu ay, Geçen ay, Son 3 ay, Bu yıl, Geçen yıl, Tümü ile ya da başlangıç ve bitiş tarihi yazarak seçin; rapor aşağıda önizlenir. ' +
+    ['Raporlar', 'DASHBOARD › Raporlar (Donör Raporu, DASHBOARD › Harcama ve Yemek Kartı sayfalarından da açılır). Raporlar: Donör raporu (dönemdeki donörler; durum, hastane, yöntem süzgeci ve donör listesi), Harcama raporu (kategori, harcama ve ulaşım türü, il, donör bazında; harcama satırları), İş yükü ve taşıma raporu (personel görevleri, görev türleri, ürün taşımaları), Genel dashboard (bütün verilerin özeti, yöneticiye sunum için), Yemek kartı raporu (yüklemeler aşamalara ve donörlere göre) ve Personel mesai raporu (fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin, görevlendirme ve gün gün kayıtlar). Ayrıca Gün içi takip, Şehir dışı aşı, Son izlem, DLİ ödeme, Donör süreci, Eşleşme ve İptal · red · erteleme raporları; Genel dashboard bütün verileri tek raporda toplar. Tarih aralığını Bu ay, Geçen ay, Son 3 ay, Bu yıl, Geçen yıl, Tümü ile ya da başlangıç ve bitiş tarihi yazarak seçin; rapor aşağıda önizlenir. ' +
       'Her raporun ilk sayfası yönetici özetidir: göstergeler önceki dönemle karşılaştırılır (dönem sürüyorsa önceki dönemin aynı gün sayısıyla; ▲ ▼ yeşil iyi, kırmızı kötü yönde), öne çıkan bulgular cümleyle yazılır ve grafikler (eğilim, dağılım, oranlar) gelir. ' +
       'Ardından içindekiler ve numaralı bölümler; sonunda açıklamalar ve isterseniz Hazırlayan / Onaylayan imza alanı (Raporlar › İmza alanı). Sayfa altında sayfa numarası ve “kişisel veri içerir” notu bulunur. “PDF oluştur” tablolu ve grafikli A4 rapor, “Excel oluştur” aynı tabloları (Dashboard sayfasında göstergeler, önceki dönem ve değişim; listeler ayrı sayfalarda) verir. Hazır olunca Aç, Telefona kaydet, Outlook ile gönder, WhatsApp’ta gönder ya da başka uygulamayla paylaş seçilir. Uzun listeler (donör listesi, harcama satırları, görev kayıtları, mesai kayıtları) isterseniz PDF’e de eklenir; Excel’de her zaman vardır.'],
     ['Listeler', 'Personel, hastane (ve programdaki adı), yöntem, ulaşım, konaklama, sabah-akşam aşı hastaneleri, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar buradan değiştirilir.'],
@@ -3895,7 +3957,7 @@
         tile(num(kn), 'Veri kontrol uyarısı', kn ? 'Düzeltilmesi gereken kayıt' : 'Sorun yok', '/es/kontrol', kn ? 'warn' : 'ok') + '</div>' +
         '<button class="btn newdonor block" data-act="esYeni" style="margin-bottom:6px">' + I.plus + 'Yeni eşleşme ekle</button>';
     }
-    html += '<div class="sec-title">Kayıt ve takip</div>' + cards(ES_SAYFA.kayit, g.renk) + '<div class="sec-title">Dashboard</div>' + cards(ES_SAYFA.dash, '#13606A');
+    html += '<div class="sec-title">Kayıt ve takip</div>' + cards(ES_SAYFA.kayit, g.renk) + dashBagi('eslesme');
     if (esData.kayitlar.length) {
       html += '<div class="sec-title">Tablo</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">' + num(esData.kayitlar.length) + ' eşleşme kaydı' + (esData.kaynak ? ' · Excel: ' + h(esData.kaynak) : '') + '</div>' +
         '<div class="row" style="gap:8px;margin-bottom:10px"><span class="small grow">İstatistik başlangıç yılı</span><select class="inp" style="width:110px" data-act-change="esBas">' +
@@ -6620,7 +6682,7 @@
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
-    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I,
+    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH,
       rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || null; } },
     // Power BI dosyası (bilgisayar öz-testi dener)
     pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla };
