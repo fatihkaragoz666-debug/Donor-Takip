@@ -1,0 +1,27 @@
+name: Excel'den veri al testleri
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/assets/www/js/**'
+      - 'tests/**'
+      - '.github/workflows/veri-al-test.yml'
+  push:
+    branches: [ excel-veri-al ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testler (uydurma veri)
+        run: node tests/veri-al.test.js

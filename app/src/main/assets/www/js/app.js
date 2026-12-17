@@ -111,7 +111,7 @@
     var base = DT.newState(window.DT_DEFAULT_LISTS);
     s.donors = s.donors || []; s.overrides = s.overrides || {}; s.ekGorevler = s.ekGorevler || []; s.ekKons = s.ekKons || []; s.ajanda = s.ajanda || [];
     s.planNotlar = s.planNotlar || []; s.gorevKayit = s.gorevKayit || []; s.tasimaKayit = s.tasimaKayit || []; s.kapanis = s.kapanis || { kesim: null };
-    s.harcama = s.harcama || []; s.ilEslesme = s.ilEslesme || {}; s.yemekKart = s.yemekKart || [];
+    s.harcama = s.harcama || []; s.ilEslesme = s.ilEslesme || {}; s.yemekKart = s.yemekKart || []; s.veriAlKaydi = Array.isArray(s.veriAlKaydi) ? s.veriAlKaydi : [];
     s.isTakip = s.isTakip && typeof s.isTakip === 'object' ? s.isTakip : {};
     s.giPlan = s.giPlan && typeof s.giPlan === 'object' ? s.giPlan : {};
     s.izlem = s.izlem && typeof s.izlem === 'object' ? s.izlem : {};
@@ -180,13 +180,15 @@
       ['/dash/tasima', 'Taşıma İstatistiği', 'Ürün taşıma istatistikleri'], ['/dash/asidis', 'Şehir Dışı Aşı', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip; PDF ve Excel'],
       ['/dash/sonizlem', 'Son İzlem', 'Görüşme, sonuç paylaşımı, evrak arşivi: oranlar, bekleyenler; PDF ve Excel'],
       ['/dash/dli', 'DLİ Ödemeleri', 'DLİ bağışçılarına ödemeler: tür, bağışçı, diğer bağışçılarla karşılaştırma; PDF ve Excel'],
+      ['/dash/surecharcama', 'Süreç ve Harcama', 'Her donörün süreçteki yeri ve harcaması: aşama, kalem, ay, veri kaynağı'],
       ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
     gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi', pages: [
       ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme, saat uyarıları'], ['/gunici/istatistik', 'İstatistik', 'Saate uyum, gecikmeler, süreler; PDF ve Excel']] },
     eslesme: { ad: 'EŞLEŞME', renk: '#0E7C86', acik: '#DDF1F2', alt: 'Kök hücre eşleşme takibi', pages: [] },
     harcama: { ad: 'MALİ İŞLER', renk: '#A3262A', acik: '#F8E4E3', alt: 'Donör harcaması ve yemek kartı; istatistikleri Dashboard › Harcama’da', pages: [
       ['/harcama', 'Harcama Dashboard', 'Yıllara, kategoriye, ulaşıma ve ile göre harcama'], ['/harcama/kayitlar', 'Harcama Kayıtları', 'Harcama satırları: ekle, düzenle, Excel’den al'],
-      ['/harcama/donorler', 'Donör Harcama', 'Donör başına harcama özeti'], ['/harcama/yemek', 'Yemek Kartı', 'Yükleme detayı: sağlık kontrolü, aşı + toplama, toplama süreci']] },
+      ['/harcama/donorler', 'Donör Harcama', 'Donör başına harcama özeti'], ['/harcama/yemek', 'Yemek Kartı', 'Yükleme detayı: sağlık kontrolü, aşı + toplama, toplama süreci'],
+      ['/harcama/veri', 'Excel’den Veri Al', 'Herhangi bir Excel: incele, doğrula, önizle, onaylayınca ekle']] },
     mesai: { ad: 'PERSONEL MESAİ', renk: '#B4570B', acik: '#FBEADC', alt: 'Günlük giriş, haftalık takip, görevlendirme; fazla mesai istatistikleri Dashboard › Personel’de', pages: [
       ['/mesai', 'Özet', 'Bu ay ve bu hafta, personel bazında'], ['/mesai/gun', 'Günlük giriş', 'Giriş–çıkış saatleri, izin, not'],
       ['/mesai/hafta', 'Haftalık', 'Haftanın tablosu: net, zorunlu, fazla, durum'], ['/mesai/aylik', 'Aylık fazla mesai', 'Personel × ay, yıl toplamı'],
@@ -215,7 +217,7 @@
         ['/es/numune', 'Numune Süresi'], ['/es/vazgecme', 'Vazgeçme'], ['/es/devirvaz', 'Devir Vazgeçme'], ['/es/personel', 'Personel']] },
     { k: 'personel', ad: 'Personel', alt: 'İş yükü, gün içi saatler, ürün taşıma, fazla mesai', ikon: I.users,
       sayfalar: [['/dash/isyuku', 'İş Yükü'], ['/gunici/istatistik', 'Gün İçi Saatler'], ['/dash/tasima', 'Ürün Taşıma'], ['/mesai/aylik', 'Fazla Mesai'], ['/mesai/donem', 'Mesai Dönemi']] },
-    { k: 'harcama', ad: 'Harcama', alt: 'Donör harcaması ve DLİ ödemeleri', ikon: I.tl, sayfalar: [['/harcama', 'Harcama'], ['/dash/dli', 'DLİ Ödemeleri']] },
+    { k: 'harcama', ad: 'Harcama', alt: 'Donör harcaması, süreç ve harcama, DLİ ödemeleri', ikon: I.tl, sayfalar: [['/harcama', 'Harcama'], ['/dash/surecharcama', 'Süreç ve Harcama'], ['/dash/dli', 'DLİ Ödemeleri']] },
     { k: 'raporlar', ad: 'Raporlar', alt: 'Tarih aralığına göre PDF ve Excel rapor', ikon: I.doc, sayfalar: [['/dash/raporlar', 'Raporlar']] }
   ];
   var DASH_YOL = {};
@@ -336,7 +338,9 @@
       else if (p[0] === 'dash' && p[1] === 'sonizlem') out = scrSonIzlemIst();
       else if (p[0] === 'dash' && p[1] === 'durma') out = scrDurma();
       else if (p[0] === 'dash' && p[1] === 'dli') out = scrDliOdeme();
+      else if (p[0] === 'dash' && p[1] === 'surecharcama') out = scrSurecHarcama();
       else if (p[0] === 'dash' && p[1] === 'raporlar') out = scrRaporlar();
+      else if (p[0] === 'harcama' && p[1] === 'veri') out = scrVeriAl();
       else if (p[0] === 'harcama' && p[1] === 'kayitlar') out = scrHrKayit();
       else if (p[0] === 'harcama' && p[1] === 'donorler') out = scrHrDonor();
       else if (p[0] === 'harcama' && p[1] === 'yemek') out = scrYemek();
@@ -972,7 +976,7 @@
     '/arsiv/kilavuz': IK.book, '/arsiv/denetim': IK.shield, '/arsiv/degisiklik': IK.history, '/arsiv/oztest': IK.check, '/ayarlar/listeler': IK.list,
     '/dashboard': I.chart, '/dash/durma': IK.ban, '/dash/isyuku': I.users, '/dash/tasima': IK.truck, '/dash/asidis': IK.pin, '/dash/sonizlem': IK.check,
     '/dash/dli': I.tl, '/dash/raporlar': I.doc, '/gunici': I.clock, '/gunici/istatistik': I.chart,
-    '/harcama': I.chart, '/harcama/kayitlar': IK.list, '/harcama/donorler': I.users, '/harcama/yemek': IK.food,
+    '/harcama': I.chart, '/harcama/kayitlar': IK.list, '/harcama/donorler': I.users, '/harcama/yemek': IK.food, '/harcama/veri': I.up, '/dash/surecharcama': I.track,
     '/mesai': I.chart, '/mesai/gun': I.clock, '/mesai/hafta': I.cal, '/mesai/aylik': I.chart, '/mesai/donem': I.doc, '/mesai/gorev': IK.pin, '/mesai/ayar': I.gear,
     '/es/kayitlar': IK.list, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
     '/es/tur': I.users, '/es/bekleyenler': I.clock, '/es/numune': IK.flask, '/es/vazgecme': IK.ban, '/es/devirvaz': IK.ban, '/es/personel': I.users
@@ -3832,6 +3836,195 @@
         });
     }).catch(function (e) { busy(false); recompute(); toast('Okunamadı: ' + e.message); });
   }
+  /* ---------------- Excel'den veri al: dosyayı incele, doğrula, önizle, onayla (js/veri-al.js) ---------------- */
+  function veriAlBaslat(buf, name) {
+    busy(true, 'Dosya inceleniyor…');
+    VA.analiz(buf, { state: state, today: today, dosya: name }).then(function (R) {
+      busy(false);
+      ui.va = { R: R, buf: buf, filtre: 'sorun' }; ui.vaTekrar = true; ui.vaMevcut = false; ui.vaSonuc = null;
+      if (route().join('/') === 'harcama/veri') render(); else go('/harcama/veri');
+    }).catch(function (e) { busy(false); console.error(e); toast('Dosya incelenemedi: ' + e.message); });
+  }
+  var VA_DURUM = { yeni: ['Eklenecek', 'var(--g)'], tekrar: ['Dosyada tekrar', 'var(--orange)'], mevcut: ['Uygulamada var', 'var(--ink-3)'], hata: ['Alınmayacak', 'var(--red)'] };
+  function vaAlinacak(s) { return s.durum === 'yeni' || (s.durum === 'tekrar' && ui.vaTekrar) || (s.durum === 'mevcut' && ui.vaMevcut); }
+  function vaSorunlu(s) { return s.durum !== 'yeni' || s.kodlar.some(function (k) { return VA.KURAL[k][0] === 'uyari'; }); }
+  function vaKartlar(R) {
+    var card = function (t, inner, note) { return '<div class="card pad"><h2>' + h(t) + '</h2>' + inner + (note ? '<div class="note">' + h(note) + '</div>' : '') + '</div>'; };
+    var o = card('Dosya', '<div><b>' + h(R.dosya) + '</b> · ' + (R.boyut > 1048576 ? (R.boyut / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(R.boyut / 1024)) + ' KB') + '</div>' +
+      '<div style="margin-top:6px">Tanınan tür: <b>' + h(R.turAd) + '</b></div><div class="small muted" style="margin-top:4px">' + h(R.turNot) + '</div>' +
+      (R.oncekiAlim ? '<div class="small" style="margin-top:8px;color:var(--orange)">Bu dosyanın aynısı ' + h(new Date(R.oncekiAlim.t).toLocaleDateString('tr-TR')) + ' tarihinde alınmış (' + h(R.oncekiAlim.dosya) + ': ' +
+        R.oncekiAlim.eklenen + ' satır eklendi). Uygulamada olan satırlar tekrar eklenmez.</div>' : '') +
+      tbl(['Sayfa', 'Başlık satırı', 'Dolu satır', 'Sütun', 'İçerik'], R.sayfalar.map(function (s) {
+        return [s.ad, s.baslikSatiri != null ? s.baslikSatiri : '–', s.profil.satir, s.profil.sutunlar.length, s.tur === 'harcama' ? 'Harcama listesi' : s.tur === 'yemek' ? 'Yemek kartı' : '–'];
+      })));
+    // sütunların incelemesi (her sayfa): tür, doluluk, okunamayan tarih
+    o += '<div class="card">' + R.sayfalar.filter(function (s) { return s.profil.sutunlar.length; }).map(function (s) {
+      var hat = s.profil.sutunlar.filter(function (c) { return c.tarihHatali; });
+      return '<details class="kl"><summary>' + h(s.ad) + ' · sütunlar' + (hat.length ? ' · ' + hat.length + ' sütunda okunamayan tarih' : '') + '</summary><div>' +
+        tbl(['Sütun', 'Başlık', 'Tür', 'Dolu', 'Boş', 'Okunamayan tarih'], s.profil.sutunlar.map(function (c) {
+          return [c.harf, c.baslik || '(başlıksız)', c.tur, c.dolu, c.bos, c.tarihHatali ? c.tarihHatali + ' (satır ' + c.hataliSatir.join(', ') + (c.tarihHatali > c.hataliSatir.length ? '…' : '') + ')' : ''];
+        })) + '</div></details>';
+    }).join('') + '</div>';
+    return o;
+  }
+  function scrVeriAl() {
+    var card = function (t, inner, note) { return '<div class="card pad"><h2>' + h(t) + '</h2>' + inner + (note ? '<div class="note">' + h(note) + '</div>' : '') + '</div>'; };
+    var kpi = function (n, l, s2, renk) { return '<div class="kpi"><div class="n"' + (renk ? ' style="color:' + renk + '"' : '') + '>' + h(n) + '</div><div class="l">' + h(l) + '</div>' + (s2 ? '<div class="l" style="margin-top:4px">' + h(s2) + '</div>' : '') + '</div>'; };
+    var html = '<div class="page flush">' + hrToolbar('/harcama/veri'), V = ui.va, L = state.veriAlKaydi || [];
+    var gecmis = function () {
+      return L.length ? card('Son alınan dosyalar', tbl(['Tarih', 'Dosya', 'Tür', 'Eklenen', 'Atlanan', 'Hatalı', 'Tutar'], L.slice(-10).reverse().map(function (e) {
+        return [new Date(e.t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }), e.dosya, e.turAd || e.tur, e.eklenen, e.atlanan, e.hatali, tl(e.tutar)];
+      })), 'Her dosyanın parmak izi (SHA-256) saklanır: aynı dosya yeniden gönderilirse tanınır.') : '';
+    };
+    if (ui.vaSonuc && !V) {
+      var z = ui.vaSonuc;
+      html += card('Alındı', '<div><b>' + h(z.dosya) + '</b></div><div style="margin-top:6px">' + z.eklenen + ' satır eklendi · ' + tl(z.tutar, true) + '</div>' +
+        (z.atlanan ? '<div class="small muted">' + z.atlanan + ' satır zaten vardı ya da seçilmedi.</div>' : '') + (z.hatali ? '<div class="small" style="color:var(--red)">' + z.hatali + ' hatalı satır alınmadı.</div>' : '') +
+        '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="goto" data-h="/dash/surecharcama">' + I.chart + 'Süreç ve harcama</button><button class="btn" data-act="goto" data-h="/harcama/kayitlar">Harcama Kayıtları</button></div>' +
+        '<button class="btn block" data-act="veriAlSec" style="margin-top:8px">' + I.up + 'Başka bir Excel dosyası</button>');
+      return { title: 'Excel’den Veri Al', html: html + gecmis() + '</div>' };
+    }
+    if (!V) {
+      html += card('Excel’den veri al', '<div class="small">Herhangi bir Excel dosyası seçin ya da başka bir uygulamadan “Paylaş” ile gönderin. Dosya önce incelenir: her sayfa, her sütun, her satır. ' +
+        'Hiçbir şey sizin onayınız olmadan eklenmez.</div><button class="btn pri block" data-act="veriAlSec" style="margin-top:12px">' + I.up + 'Excel dosyası seç</button>',
+        'Tanınan dosyalar: Donör Takip çalışma kitabı, Eşleşme tablosu, Personel mesai tablosu, MetropolCard yükleme detayı, Donör harcama tablosu ve tarih + tutar sütunu olan her harcama listesi.');
+      html += card('Satırlar nasıl denetlenir', tbl(['Kural', 'Sonuç'], Object.keys(VA.KURAL).map(function (k) {
+        var r = VA.KURAL[k]; return [r[1], r[0] === 'hata' ? 'Satır alınmaz' : r[0] === 'uyari' ? 'Alınır, uyarı gösterilir' : r[0] === 'mukerrer' ? 'Eklenmez' : 'Bilgi'];
+      })), 'Aynı tarih, aynı tutar, aynı kategori ve aynı kişi olan satır mükerrer sayılır. Donör sırasıyla hasta kodu, donör no ve ad soyaddan bulunur; aynı adla birden çok süreç varsa harcama tarihine en yakın süreç seçilir.');
+      return { title: 'Excel’den Veri Al', html: html + gecmis() + '</div>' };
+    }
+    var R = V.R;
+    html += vaKartlar(R);
+    if (R.devret) {
+      html += card('Devam', '<div class="small">Bu dosya uygulamanın kendi içe aktarmasıyla alınır; bir sonraki adımda ne değişeceği gösterilir ve onayınız istenir.</div>' +
+        '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="veriAlDevret">Devam et</button><button class="btn" data-act="veriAlKapat">Vazgeç</button></div>');
+    } else if (R.tur === 'yemek') {
+      var Y = R.yemek, rp = Y.rapor;
+      html += '<div class="kpis">' + kpi(num(rp.satir), 'Yükleme', tl(rp.toplam, true)) + kpi(num(Y.eklenen), 'Yeni', '', 'var(--g)') + kpi(num(Y.ayni), 'Uygulamada var', 'tekrar eklenmez') + '</div>' +
+        card('Devam', '<div class="small">' + (rp.atlanan ? rp.atlanan + ' satır okunamadı (tarih ya da tutar yok). ' : '') + 'Yüklemeler eklenirken donöre ve aşamaya bağlanır.</div>' +
+          '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="veriAlDevret"' + (Y.eklenen ? '' : ' disabled') + '>Yemek kartına ekle</button><button class="btn" data-act="veriAlKapat">Vazgeç</button></div>');
+    } else if (R.tur === 'bilinmiyor') {
+      html += card('Alınacak tablo bulunamadı', '<div class="small">Harcama listesi için en az bir <b>tarih</b> ve bir <b>tutar</b> sütunu, bir de <b>ad soyad</b>, <b>hasta kodu</b>, <b>donör no</b> ya da <b>harcama türü</b> sütunu gerekir. ' +
+        'Sütunların içeriği yukarıda.</div><div class="btns" style="margin-top:12px"><button class="btn" data-act="veriAlSec">' + I.up + 'Başka dosya</button><button class="btn" data-act="veriAlKapat">Kapat</button></div>');
+    } else {
+      var tum = [], toplamAl = 0, nAl = 0;
+      R.harcama.forEach(function (sn) { sn.satirlar.forEach(function (s) { s._sayfa = sn.sayfa; tum.push(s); if (vaAlinacak(s)) { nAl++; toplamAl += s.tutar; } }); });
+      var S0 = { yeni: 0, tekrar: 0, mevcut: 0, hata: 0, uyari: 0, bagsiz: 0 };
+      R.harcama.forEach(function (sn) { Object.keys(S0).forEach(function (k) { S0[k] += sn.say[k]; }); });
+      html += '<div class="kpis">' + kpi(num(tum.length), 'Satır', R.harcama.length > 1 ? R.harcama.length + ' sayfa' : R.harcama[0].sayfa) + kpi(num(S0.yeni), 'Yeni', '', 'var(--g)') +
+        kpi(num(S0.hata), 'Alınmayacak', 'hatalı satır', S0.hata ? 'var(--red)' : '') + kpi(num(S0.mevcut), 'Uygulamada var', 'tekrar eklenmez') + kpi(num(S0.tekrar), 'Dosyada tekrar', '', S0.tekrar ? 'var(--orange)' : '') +
+        kpi(num(S0.bagsiz), 'Donörü bulunamayan', 'bağlanmadan alınır', S0.bagsiz ? 'var(--orange)' : '') + '</div>';
+      R.harcama.forEach(function (sn) {
+        var esle = sn.esle ? Object.keys(VA.ALAN_AD).filter(function (k) { return sn.esle.sutun[k] != null; }).map(function (k) {
+          return [VA.ALAN_AD[k], XLSXIO.colName(sn.esle.sutun[k]) + ' · ' + sn.esle.baslik[k]]; }) : [];
+        var kod = Object.keys(sn.kodSay).map(function (k) { return [VA.KURAL[k][1], sn.kodSay[k]]; });
+        html += card(sn.sayfa + ' sayfası', (esle.length ? tbl(['Uygulamadaki alan', 'Dosyadaki sütun'], esle) : '') +
+          (sn.toplamSatiri ? '<div class="small" style="margin-top:8px;color:' + (sn.toplamTutuyor ? 'var(--g)' : 'var(--red)') + '">Dosyadaki toplam (satır ' + sn.toplamSatiri.satir + '): ' + tl(sn.toplamSatiri.tutar, true) +
+            ' · satırların toplamı: ' + tl(sn.toplam, true) + (sn.toplamTutuyor ? ' · tutuyor' : ' · tutmuyor, fark ' + tl(sn.toplamSatiri.tutar - sn.toplam, true)) + '</div>' : '<div class="small muted" style="margin-top:8px">Satırların toplamı: ' + tl(sn.toplam, true) + '</div>') +
+          (kod.length ? tbl(['Denetim', 'Satır'], kod) : ''));
+      });
+      var f = V.filtre || 'sorun', list = tum.filter(function (s) { return f === 'tum' ? true : f === 'al' ? vaAlinacak(s) : vaSorunlu(s); }), MAX = 300;
+      html += '<div class="seg sub">' + [['sorun', 'Sorunlu (' + tum.filter(vaSorunlu).length + ')'], ['al', 'Eklenecek (' + nAl + ')'], ['tum', 'Tümü (' + tum.length + ')']].map(function (t) {
+        return '<button class="' + (f === t[0] ? 'on' : '') + '" data-act="veriAlFiltre" data-v="' + t[0] + '">' + h(t[1]) + '</button>'; }).join('') + '</div>';
+      html += '<div class="card">' + (list.length ? list.slice(0, MAX).map(function (s) {
+        var d = VA_DURUM[s.durum], msg = s.kodlar.filter(function (k) { return VA.KURAL[k][0] !== 'mukerrer'; }).map(function (k) {
+          var t = VA.KURAL[k][0]; return '<span style="color:' + (t === 'hata' ? 'var(--red)' : t === 'uyari' ? 'var(--orange)' : 'var(--ink-3)') + '">' + h(VA.KURAL[k][1]) + '</span>'; }).join('<br>');
+        return '<div class="hrrow"><span class="grow"><b>' + h(s.donorAd || s.ad || '—') + '</b> <span class="small" style="color:' + d[1] + '">' + h(vaAlinacak(s) ? 'Eklenecek' : d[0]) + '</span>' +
+          '<span class="small muted"><br>' + h((R.harcama.length > 1 ? s._sayfa + ' · ' : '') + 'satır ' + s.satir + ' · ' + (s.tarih != null ? DT.fmt(s.tarih) : 'tarih yok') + ' · ' + (s.detay || s.turMetni || 'tür yok') +
+          (s.aciklama ? ' · ' + s.aciklama : '')) + '</span>' + (msg ? '<span class="small"><br>' + msg + '</span>' : '') + '</span><b class="amt">' + (s.tutar != null ? tl(s.tutar, true) : '–') + '</b></div>';
+      }).join('') + (list.length > MAX ? '<div class="note" style="padding:10px">İlk ' + MAX + ' satır gösteriliyor; hepsi hata raporunda.</div>' : '') : emptyBox(f === 'sorun' ? 'Sorunlu satır yok' : 'Satır yok', '')) + '</div>';
+      html += '<div class="card pad">' +
+        (S0.tekrar ? '<label class="opt"><input type="checkbox" data-ui="vaTekrar"' + (ui.vaTekrar ? ' checked' : '') + '><span>Dosyada iki kez geçen satırlar da eklensin<div class="s">Aynı gün aynı tutarda iki fiş olabilir (ör. gidiş ve dönüş bileti).</div></span></label>' : '') +
+        (S0.mevcut ? '<label class="opt"><input type="checkbox" data-ui="vaMevcut"' + (ui.vaMevcut ? ' checked' : '') + '><span>Uygulamada olan satırlar da eklensin<div class="s">Önerilmez: aynı harcama iki kez sayılır.</div></span></label>' : '') +
+        '<button class="btn pri block" data-act="veriAlUygula"' + (nAl ? '' : ' disabled') + ' style="margin-top:10px">' + (nAl ? nAl + ' satırı ekle · ' + tl(toplamAl, true) : 'Eklenecek satır yok') + '</button>' +
+        '<div class="btns" style="margin-top:8px"><button class="btn" data-act="veriAlRapor">' + I.down + 'Denetim raporu (Excel)</button><button class="btn" data-act="veriAlKapat">Vazgeç</button></div></div>';
+    }
+    return { title: 'Excel’den Veri Al', html: html + '</div>' };
+  }
+  // denetim raporu: her satırın durumu ve nedeni (dosyadaki satır numarasıyla), Excel
+  function vaRaporXlsx(R) {
+    var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); };
+    var rows = [hd(['Sayfa', 'Satır', 'Durum', 'Tarih', 'Ad soyad', 'Bağlanan donör', 'Harcama türü', 'Kategori', 'Tutar', 'Denetim'])];
+    (R.harcama || []).forEach(function (sn) {
+      sn.satirlar.forEach(function (s) {
+        rows.push([sn.sayfa, s.satir, vaAlinacak(s) ? 'Eklenecek' : VA_DURUM[s.durum][0], s.tarih != null ? { v: s.tarih, s: 1 } : '', s.ad, s.donorAd, s.detay || s.turMetni, s.kategori,
+          s.tutar != null ? s.tutar : '', s.kodlar.map(function (k) { return VA.KURAL[k][1]; }).join(' · ')]);
+      });
+    });
+    var ozet = [hd(['Bilgi', 'Değer']), ['Dosya', R.dosya], ['Tanınan tür', R.turAd], ['SHA-256', R.sha || ''], ['İnceleme', new Date().toLocaleString('tr-TR')]];
+    (R.harcama || []).forEach(function (sn) {
+      ozet.push([sn.sayfa + ' · satır', sn.satirlar.length], [sn.sayfa + ' · yeni', sn.say.yeni], [sn.sayfa + ' · hatalı', sn.say.hata], [sn.sayfa + ' · uygulamada var', sn.say.mevcut],
+        [sn.sayfa + ' · dosyada tekrar', sn.say.tekrar], [sn.sayfa + ' · satırların toplamı', sn.toplam]);
+      if (sn.toplamSatiri) ozet.push([sn.sayfa + ' · dosyadaki toplam', sn.toplamSatiri.tutar]);
+    });
+    return XLSXIO.buildXlsx([{ name: 'Özet', cols: [34, 60], rows: ozet }, { name: 'Satırlar', cols: [16, 8, 16, 12, 26, 26, 18, 16, 12, 70], rows: rows, freezeRow: 1, filterRow: 1 }]);
+  }
+  function vaUygula() {
+    var V = ui.va; if (!V) return;
+    var R = V.R, e = VA.harcamaEkle(state, R, { tekrar: !!ui.vaTekrar, mevcut: !!ui.vaMevcut });
+    if (!e.ozet.eklenen) { toast('Eklenecek satır yok'); return; }
+    confirmSheet('Harcamaları ekle', R.dosya + '\n\n' + e.ozet.eklenen + ' harcama satırı eklenecek · ' + tl(e.ozet.tutar, true) +
+      (e.ozet.atlanan ? '\n' + e.ozet.atlanan + ' satır eklenmeyecek (uygulamada var ya da seçilmedi).' : '') + (e.ozet.hatali ? '\n' + e.ozet.hatali + ' hatalı satır alınmayacak.' : '') +
+      '\n\nUygulamadaki harcamalar silinmez; yeni satırlar yanlarına eklenir. Her satırın kaynağı (dosya, sayfa, satır) saklanır.', 'Ekle', false, function () {
+      dkKaynak = 'Excel’den veri al · ' + R.dosya;
+      state.harcama = e.harcama;
+      if (R.tur === 'harcamaDetay' && R.harcama[0].ilEslesme) state.ilEslesme = Object.assign({}, state.ilEslesme || {}, R.harcama[0].ilEslesme);
+      state.veriAlKaydi = VA.kayitEkle(state, R, e.ozet);
+      dkOlay('Excel’den veri alındı: ' + R.dosya, e.ozet.eklenen + ' satır eklendi (' + tl(e.ozet.tutar, true) + '), ' + e.ozet.atlanan + ' atlandı, ' + e.ozet.hatali + ' hatalı');
+      ui.vaSonuc = { dosya: R.dosya, eklenen: e.ozet.eklenen, tutar: e.ozet.tutar, atlanan: e.ozet.atlanan, hatali: e.ozet.hatali };
+      ui.va = null;
+      commit(); toast(e.ozet.eklenen + ' harcama eklendi');
+    });
+  }
+  // devredilen türler: uygulamanın kendi içe aktarması (onay ekranıyla) devralır; içe aktarma kaydına da yazılır
+  function vaDevret() {
+    var V = ui.va; if (!V) return;
+    var R = V.R, buf = V.buf;
+    state.veriAlKaydi = VA.kayitEkle(state, R, { eklenen: R.tur === 'yemek' ? R.yemek.eklenen : 0 }); save();
+    ui.va = null;
+    if (R.tur === 'yemek') { ykImport(buf, R.dosya); return; }
+    if (R.tur === 'eslesme') { esImport(buf, R.dosya); return; }
+    if (R.tur === 'mesai') { msExcelImport(buf, R.dosya); return; }
+    fileMode = 'xlsx'; busy(true, 'Dosya okunuyor…'); processBuffer(buf, R.dosya);
+  }
+
+  /* ---------------- Dashboard › Harcama › Süreç ve Harcama ---------------- */
+  function scrSurecHarcama() {
+    var card = function (t, inner, note) { return '<div class="card pad"><h2>' + h(t) + '</h2>' + inner + (note ? '<div class="note">' + h(note) + '</div>' : '') + '</div>'; };
+    var kpi = function (n, l, s2) { return '<div class="kpi"><div class="n">' + h(n) + '</div><div class="l">' + h(l) + '</div>' + (s2 ? '<div class="l" style="margin-top:4px">' + h(s2) + '</div>' : '') + '</div>'; };
+    var esY = esYuklu();
+    var yil = ui.shYil == null ? DT.year(today) : ui.shYil;
+    var P = VA.panel(state, D, hrows, yrows, today, { yil: yil, asamaOf: function (x) { var r = DT.surec(state, x, today, esDonor(x), { esYuklu: esY }); return { k: r.durdu ? 'durdu' : r.asama }; } });
+    var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/surecharcama') +
+      '<div class="toolbar"><select class="inp" data-ui="shYil" style="flex:none;width:auto"><option value=""' + (yil === '' ? ' selected' : '') + '>Tüm yıllar</option>' +
+      P.yillar.map(function (y) { return '<option value="' + y + '"' + (String(y) === String(yil) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>' +
+      '<span class="small muted grow">' + (yil === '' ? 'Bütün kayıtlar' : 'Süreci ya da harcaması ' + yil + '’de olan donörler') + '</span>' +
+      '<button class="btn" data-act="goto" data-h="/harcama/veri" style="flex:none">' + I.up + 'Excel’den al</button></div>';
+    html += '<div class="kpis">' + kpi(num(P.donor), 'Donör', P.surecte + ' süreçte · ' + P.tamam + ' tamamlandı · ' + P.durdu + ' durdu') +
+      kpi(tl(P.toplam), 'Toplam harcama', 'Harcama ' + tl(P.harcama) + ' · yemek kartı ' + tl(P.yemek)) +
+      kpi(tl(P.donorBasi), 'Donör başı', P.harcamali + ' donöre harcama yapıldı') + '</div>';
+    if (!P.toplam && !P.donor) html += emptyBox('Kayıt yok', 'Donör kayıtları ve harcamalar geldikçe bu sayfa dolar. Excel’den Veri Al ile herhangi bir harcama listesi alınabilir.');
+    html += card('Aşamalara göre süreç ve harcama', barChart(P.asamalar.map(function (a) { return a.ad; }), [P.asamalar.map(function (a) { return a.harcama; }), P.asamalar.map(function (a) { return a.yemek; })],
+      ['#A3262A', '#B7791F'], ['Harcama', 'Yemek kartı'], { fmt: kisaTL, tip: tl, stack: true }) +
+      tbl(['Aşama', 'Donör', 'Harcamalı', 'Harcama', 'Yemek kartı', 'Toplam', 'Donör başı'], P.asamalar.map(function (a) { return [a.ad, a.n, a.harcamali, tl(a.harcama), tl(a.yemek), tl(a.toplam), tl(a.ort)]; }),
+        ['Toplam', P.donor, P.harcamali, tl(P.asamalar.reduce(function (t, a) { return t + a.harcama; }, 0)), tl(P.asamalar.reduce(function (t, a) { return t + a.yemek; }, 0)),
+          tl(P.asamalar.reduce(function (t, a) { return t + a.toplam; }, 0)), tl(P.donorBasi)]),
+      'Aşama: Donör Süreci’ndeki yer (eşleşmeden son izlem ve arşive). Bir donörün harcaması, bugün bulunduğu aşamanın satırında toplanır.' + (P.bagsizTutar ? ' Bir donöre bağlı olmayan ' + tl(P.bagsizTutar) + ' toplam satırında yok.' : ''));
+    if (P.kalemler.length) html += card('Harcama kalemleri', tbl(['Kalem', 'Tutar', 'Pay'], P.kalemler.map(function (k) { return [k.ad, tl(k.tutar), pct(k.pay)]; }), ['Toplam', tl(P.toplam), pct(1)]));
+    if (P.aylik) html += card('Aylık · ' + yil, barChart(P.aylik.map(function (m) { return m.ad.slice(0, 3); }), [P.aylik.map(function (m) { return m.harcama; }), P.aylik.map(function (m) { return m.yemek; })],
+      ['#A3262A', '#B7791F'], ['Harcama', 'Yemek kartı'], { fmt: kisaTL, tip: tl, stack: true }) +
+      tbl(['Ay', 'Harcama', 'Yemek kartı', 'Toplam'], P.aylik.map(function (m) { return [m.ad, tl(m.harcama), tl(m.yemek), tl(m.harcama + m.yemek)]; })));
+    if (P.enYuksek.length) html += card('En yüksek harcamalı 10 donör', P.enYuksek.map(function (e, i) {
+      return '<button class="hrrow" data-act="donor" data-id="' + h(e.id) + '"><span class="rank">' + (i + 1) + '</span><span class="grow"><b>' + h(e.ad || e.hk) + '</b><span class="small muted"><br>' + h(e.asama) +
+        (e.yemek ? ' · harcama ' + tl(e.harcama) + ' · yemek kartı ' + tl(e.yemek) : '') + '</span></span><b class="amt">' + tl(e.toplam) + '</b></button>'; }).join(''));
+    var K = P.kaynak;
+    html += card('Veri kaynağı', '<div class="small">' + (P.bagsizSatir ? '<span style="color:var(--orange)">' + P.bagsizSatir + ' satır (' + tl(P.bagsizTutar, true) + ') bir donöre bağlı değil.</span> ' : 'Bütün satırlar bir donöre bağlı. ') +
+      (P.tarihsiz ? '<span style="color:var(--red)">' + P.tarihsiz + ' harcama satırının tarihi yok; panele girmez.</span> ' : '') +
+      'Harcama satırlarının ' + K.excelden + ' tanesi Excel’den Veri Al ile, ' + K.elle + ' tanesi elle ya da eski içe aktarmayla girildi.</div>' +
+      (K.son.length ? tbl(['Son dosyalar', 'Tarih', 'Eklenen'], K.son.map(function (e) { return [e.dosya, new Date(e.t).toLocaleDateString('tr-TR'), e.eklenen]; })) : '') +
+      (P.bagsizSatir ? '<button class="btn block" data-act="goto" data-h="/harcama/kayitlar" style="margin-top:8px" onclick="window.__hrEs=1">Bağlı olmayanları göster</button>' : ''));
+    return { title: 'Süreç ve Harcama', html: html + '</div>' };
+  }
   function ykForm(id) {
     var o = yrows.filter(function (z) { return z.r.id === id; })[0];
     if (!o) return;
@@ -5668,6 +5861,7 @@
         return;
       }
       if (fileMode === 'arsiv') { busy(false); arsivYukle(buf, file.name); return; }
+      if (fileMode === 'analiz') { veriAlBaslat(buf, file.name); return; }
       if (fileMode === 'harcama') { busy(false); hrImport(buf, file.name); return; }
       if (fileMode === 'yemek') { busy(false); ykImport(buf, file.name); return; }
       if (fileMode === 'eslesme') { busy(false); esImport(buf, file.name); return; }
@@ -5731,7 +5925,8 @@
       // WhatsApp "Sohbeti dışa aktar" (.txt / .zip): personel mesai saatleri
       if (/\.(txt|zip)$/i.test(nm) || /^text\/plain|\/zip\b|x-zip/.test(mime || '')) { msWaImport(buf, nm); return; }
       if (!/\.(pdf|xlsx|xlsm|json)$/i.test(nm)) nm += /pdf/.test(mime) ? '.pdf' : /json/.test(mime) ? '.json' : '.xlsx';
-      fileMode = /\.json$/i.test(nm) ? 'json' : 'xlsx';
+      // Excel önce incelenir (Excel’den Veri Al): tür tanınır, satırlar doğrulanır, onaydan sonra alınır
+      fileMode = /\.json$/i.test(nm) ? 'json' : /\.(xlsx|xlsm)$/i.test(nm) ? 'analiz' : 'xlsx';
       processBuffer(buf, nm);
     }).catch(function (e) { busy(false); toast('Paylaşılan dosya okunamadı: ' + e.message); });
   };
@@ -6380,6 +6575,15 @@
     hrEdit: function (el) { hrForm({ id: el.dataset.id }); },
     hrTab: function (el) { ui.hrTab = el.dataset.v; render(); },
     hrImportPick: function () { pickFile('harcama'); },
+    veriAlSec: function () { pickFile('analiz'); },
+    veriAlFiltre: function (el) { if (ui.va) ui.va.filtre = el.dataset.v; render(true); },
+    veriAlUygula: function () { vaUygula(); },
+    veriAlDevret: function () { vaDevret(); },
+    veriAlKapat: function () { ui.va = null; ui.vaSonuc = null; render(); },
+    veriAlRapor: function () {
+      if (!ui.va) return;
+      try { saveFile(vaRaporXlsx(ui.va.R), 'Veri_Denetimi_' + S(ui.va.R.dosya).replace(/\.[^.]+$/, '').replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, '_').slice(0, 40) + '_' + stamp() + '.xlsx', XLSX_MIME); } catch (e) { toast('Hata: ' + e.message); }
+    },
     ykPick: function () { pickFile('yemek'); },
     esPick: function () { pickFile('eslesme'); },
     esYeni: function () { go('/es/kayit/yeni'); },
