@@ -588,6 +588,26 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   camgöbeği #008F99, mor #7350B8, hardal #B7791F; gri yalnız “Diğer” ve önceki yıl için. Sütuna dokununca (bilgisayarda üzerine gelince)
   o dönemin değerleri görünür. Tek dönemin kategorileri (ör. yalnız bir yılın harcaması) yatay çubukla, değer çubuğun ucunda.
 
+### Kurumsal görünüm ve arayüz testi (1.0.74)
+
+- **Renk dizgesi** `css/app.css` başında: ana renk lacivert `--pri` #17325A, Kızılay kırmızısı `--kizilay` #C8102E, zemin #F4F5F7, yazı
+  #101828 / #475467 / #5D6B7E, çizgi #E4E7EC. Bölüm renkleri bir ton koyulaştı ve beyaz yazıyla en az 4,5:1 karşıtlık verir (WCAG AA):
+  Planlama #2A5D9A, Takip #1C5E3B, Arşiv #7A6113, Dashboard #4B3A86, Gün İçi #A3271F, Eşleşme #0B6B74, Harcama #9B1B30, Mesai #99500F,
+  Mihmandarlık #17325A. Grafik renkleri (renk körlüğü denetimli) değişmedi.
+- **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; bölüm başlıkları küçük büyük harf; düz düğme beyaz zemin + çizgi, ana düğme lacivert;
+  tablo başlıkları küçük büyük harf, açık gri zemin; sayılar eşit genişlikte; alanlarda klavye odağı görünür halka (`--odak`).
+  Hareketi azalt ayarı açık cihazda geçişler kapanır.
+- **Ana sayfa:** zemini saydam Kızılay amblemi (`img/kizilay-amblem.png`, `kizilay-banner.jpg`’den kâğıt zemini ayıklanarak), birim adının
+  altında kırmızı çizgi. Bilgisayarda beyaz başlık kartı, solda kırmızı şerit, amblem sağda.
+- **Erişilebilirlik:** tarih okları “Önceki gün / Sonraki hafta” gibi adlarla okunur; etiketi `for` ile bağlı olmayan form alanları
+  (`.field > label`) açılışta etiket adını alır (`etiketBagla`); ekran okuyucu her alanı adıyla söyler.
+- **Düzeltmeler:** Gün İçi’nde dar telefonda gün adı taşıyordu; boş bildirim kutusu bir an görünüyordu; boş grafiklerde eksen
+  “0 ₺ · 1 ₺ · 1 ₺” gibi tekrarlı yazıyordu (artık tam sayılı ölçek).
+- **Arayüz testi** (`tests/arayuz.test.js`, `.github/workflows/arayuz-test.yml`): her sayfayı uydurma veriyle 360 px telefon ve 1366 px
+  bilgisayar genişliğinde gerçek Chromium’da açar; JavaScript hatası, yatay taşma, adı olmayan düğme/bağlantı, ARIA hatası varsa başarısız
+  olur, renk karşıtlığı ve etiket eksiklerini sayar. Ekran görüntüleri iş sonucunda “arayuz-ekranlari”. Yerelde:
+  `npm i playwright axe-core && npx playwright install chromium && node tests/arayuz.test.js`.
+
 ## WhatsApp’ta güncel tablo
 
 Excel’den içe aktarılan dosya telefonda şablon olarak saklanır (ya da Ayarlar’dan bir kez seçilir). “Şimdi gönder” ya da seçilen

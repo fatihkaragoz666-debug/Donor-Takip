@@ -30,7 +30,7 @@
   /* ---------------- menü modeli: uygulamanın bölümleri ---------------- */
   function sayfa(pg) { return { yol: pg[0], ad: pg[1], alt: pg[2] || '' }; }
   function gorunur(pg) { return !pg[3]; }
-  var M = nav.MIH || { ad: 'MİHMANDARLIK', renk: '#1F3A5F', gruplar: [] };
+  var M = nav.MIH || { ad: 'MİHMANDARLIK', renk: '#17325A', gruplar: [] };
   var BILINEN = {};
   var B = [];
   B.push({ k: 'mihmandarlik', ad: basHarf(M.ad), renk: M.renk, ikon: sekmeIkon('mihmandarlik') || I.users, giris: { yol: '/mihmandarlik', ad: 'Genel bakış', alt: M.alt },
@@ -207,7 +207,7 @@
     while (parca.length && katla(parca[parca.length - 1]) === bas) parca.pop();
     yolEl.innerHTML = parca.map(function (p, i) { return (i ? '<i>›</i>' : '') + '<span>' + h(p) + '</span>'; }).join('');
     yolEl.hidden = !parca.length;
-    kok.style.setProperty('--dt-bc', d && d.b ? d.b.renk : '#1F3A5F');
+    kok.style.setProperty('--dt-bc', d && d.b ? d.b.renk : '#17325A');
   }
   function basligiEsitle() { doc.title = (baslik.textContent ? baslik.textContent + ' · ' : '') + 'Donör Takip'; guncelle(); }
   new MutationObserver(basligiEsitle).observe(baslik, { childList: true, characterData: true, subtree: true });
