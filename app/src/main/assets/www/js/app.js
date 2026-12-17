@@ -181,13 +181,13 @@
       ['/dash/sonizlem', 'Son İzlem', 'Görüşme, sonuç paylaşımı, evrak arşivi: oranlar, bekleyenler; PDF ve Excel'],
       ['/dash/dli', 'DLİ Ödemeleri', 'DLİ bağışçılarına ödemeler: tür, bağışçı, diğer bağışçılarla karşılaştırma; PDF ve Excel'],
       ['/dash/raporlar', 'Raporlar', 'Tarih aralığına göre PDF ve Excel rapor']] },
-    gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi, istatistik', pages: [
+    gunici: { ad: 'GÜN İÇİ TAKİP', renk: '#B3261E', acik: '#F9E3E1', alt: 'Aşı ve sağlık kontrolü saatleri, başladı–bitti, ürün alındı–teslim edildi', pages: [
       ['/gunici', 'Gün İçi Takip', 'Bugünün işlerini işaretleme, saat uyarıları'], ['/gunici/istatistik', 'İstatistik', 'Saate uyum, gecikmeler, süreler; PDF ve Excel']] },
     eslesme: { ad: 'EŞLEŞME', renk: '#0E7C86', acik: '#DDF1F2', alt: 'Kök hücre eşleşme takibi', pages: [] },
-    harcama: { ad: 'MALİ İŞLER', renk: '#A3262A', acik: '#F8E4E3', alt: 'Donör harcaması, yemek kartı ve harcama dashboard', pages: [
+    harcama: { ad: 'MALİ İŞLER', renk: '#A3262A', acik: '#F8E4E3', alt: 'Donör harcaması ve yemek kartı; istatistikleri Dashboard › Harcama’da', pages: [
       ['/harcama', 'Harcama Dashboard', 'Yıllara, kategoriye, ulaşıma ve ile göre harcama'], ['/harcama/kayitlar', 'Harcama Kayıtları', 'Harcama satırları: ekle, düzenle, Excel’den al'],
       ['/harcama/donorler', 'Donör Harcama', 'Donör başına harcama özeti'], ['/harcama/yemek', 'Yemek Kartı', 'Yükleme detayı: sağlık kontrolü, aşı + toplama, toplama süreci']] },
-    mesai: { ad: 'PERSONEL MESAİ', renk: '#B4570B', acik: '#FBEADC', alt: 'Fazla mesai, haftalık ve aylık takip', pages: [
+    mesai: { ad: 'PERSONEL MESAİ', renk: '#B4570B', acik: '#FBEADC', alt: 'Günlük giriş, haftalık takip, görevlendirme; fazla mesai istatistikleri Dashboard › Personel’de', pages: [
       ['/mesai', 'Özet', 'Bu ay ve bu hafta, personel bazında'], ['/mesai/gun', 'Günlük giriş', 'Giriş–çıkış saatleri, izin, not'],
       ['/mesai/hafta', 'Haftalık', 'Haftanın tablosu: net, zorunlu, fazla, durum'], ['/mesai/aylik', 'Aylık fazla mesai', 'Personel × ay, yıl toplamı'],
       ['/mesai/donem', 'Dönem özeti', 'Fazla mesai, hafta sonu, yemek hakkı, izin, rapor'], ['/mesai/gorev', 'Görevlendirme', 'Şehir dışı görevler'],
@@ -3943,7 +3943,7 @@
   /* ---- Eşleşme ana sayfası (Excel'deki ANA SAYFA) ---- */
   function scrEsHome() {
     var g = GROUPS.eslesme;
-    var html = '<div class="page">' + gBaslik(g.renk, I.link, g.ad, 'Kök hücre bağışçı eşleşmeleri, devirler ve süreç istatistikleri');
+    var html = '<div class="page">' + gBaslik(g.renk, I.link, g.ad, 'Kök hücre bağışçı eşleşmeleri ve devirler; istatistikleri Dashboard › Eşleşme’de');
     if (!esData) return { title: 'Eşleşme', html: html + emptyBox('Eşleşme kayıtları yükleniyor…') + '</div>' };
     var cards = gKartlar;
     if (!esData.kayitlar.length) html += esBos();
