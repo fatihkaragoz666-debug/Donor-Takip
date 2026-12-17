@@ -113,6 +113,24 @@ ve Arşiv, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Eşle�
 Personel Mesai (fazla mesai takibi) ve Dashboard (istatistikler, iş yükü, taşıma, raporlar). Her bölüm kendi renginde bir düğme: simge,
 kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
+### Roller: Koordinatör, Personel, Yönetici (1.0.70)
+
+Ayarlar › Kullanım’dan bu cihazda uygulamanın kime göre açılacağı seçilir. Rol yalnız ana sayfayı, alt sekmeleri ve bilgisayarda sol
+menünün üstünü değiştirir: veriler, yedek ve yetkiler aynı kalır, hiçbir sayfa gizlenmez. Rol ve personelin adı yalnız o cihazda
+saklanır, yedeğe girmez.
+
+- **Koordinatör** (varsayılan): bugünkü düzen, değişiklik yok.
+- **Personel**: alt sekmeler Bugün · Takvim · Donörler · Mesai · Bölümler. **Bugün** ekranı günün aşı, sağlık kontrolü, toplama, ürün
+  taşıma, hastane yatış ve son izlem işlerini saat sırasıyla tek listede gösterir; Gün İçi Takip düğmeleri (Başladı, Bitti, Yapıldı)
+  ve donörü arama düğmesi satırdadır. Ayarlar’da ad seçilirse o kişiye atanan işler ayrı ve en üstte, altta yarının işleri.
+- **Yönetici**: alt sekmeler Özet · Raporlar · Dashboard · Eşleşme · Bölümler. **Özet** ekranı bu ayın Genel dashboard göstergelerini
+  geçen ayın aynı gün sayısıyla karşılaştırır, öne çıkanları yazar; altı kutuda dikkat isteyen işler (gün içi uyarı, yarın atanmamış
+  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü) ve tek dokunuşla bu ayın PDF raporu.
+- **Bölümler** sekmesi bütün bölümleri (Koordinatör’ün Ana Sayfası) gösterir. Bilgisayarda sol menünün üstünde rolün sayfaları,
+  altında bütün bölümler durur; rol değişince menü yeniden kurulur.
+
+Yöneticinin cihazında veri, koordinatörün yedeği yüklenerek görülür.
+
 ## Gün İçi Takip (MİHMANDARLIK)
 
 Yönetici gün içinde yapılan işleri işaretler (`/gunici`, MİHMANDARLIK’taki dördüncü düğme; sekmeler: Gün İçi Takip, İstatistik).
