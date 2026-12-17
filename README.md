@@ -637,6 +637,37 @@ basılırsa değişen numara / gönderim uygulaması önce kaydedilir.
 Gönder’e uygulamanın basması erişilebilirlik hizmeti gerektirir; Google Play Protect, internetten kurulan ve erişilebilirlik hizmeti
 içeren uygulamaların kurulumunu engellediği için uygulamada yoktur.
 
+## Excel’den veri al
+
+**MALİ İŞLER › Excel’den Veri Al.** Herhangi bir Excel dosyası seçilir ya da başka bir uygulamadan “Paylaş” ile gönderilir
+(bilgisayarda pencereye sürüklenir). Dosya hiçbir şey eklenmeden önce incelenir:
+
+1. **Sayfalar ve sütunlar.** Her sayfanın başlık satırı bulunur (başlık ilk satırda olmak zorunda değil). Her sütunun türü (tarih,
+   sayı, metin), dolu ve boş hücre sayısı, okunamayan tarihleri satır numarasıyla gösterilir.
+2. **Dosyanın türü.** Donör Takip çalışma kitabı, Eşleşme tablosu (ANA TABLO), Personel mesai tablosu, MetropolCard yükleme detayı,
+   Donör harcama tablosu (Harcama Detay) ya da **tarih + tutar sütunu olan herhangi bir harcama listesi**. Sütun adları eş anlamlılarıyla
+   tanınır (ör. “Fatura Tarihi”, “Ödenen Tutar”, “Gider Türü”, “Bağışçı (Standart)”, “Tutar (₺)”).
+3. **Satır satır denetim.** Tarih yok ya da okunamıyor, 2000’den önce, tutar yok ya da sıfır olan satır **alınmaz**. Eksi tutar (iade),
+   gelecek tarih, tanınmayan harcama türü (“Diğer” olarak alınır), bulunamayan donör (bağlanmadan alınır), aynı türdeki harcamaların
+   5 katından büyük tutar **uyarıyla alınır**. Tutarlar “1.250,50 ₺”, “1,250.50”, “1250,5 TL” biçimlerinde; tarihler Excel tarihi,
+   “16.11.2026”, “16/11/26”, “2026-11-16”, “16 Kasım 2026” biçimlerinde okunur. “TOPLAM / GENEL TOPLAM” satırı veri sayılmaz;
+   dosyadaki toplam satırların toplamıyla karşılaştırılır.
+4. **Donör bağlantısı.** Hasta kodu (+ donör no) → donör no → ad soyad. Aynı adla birden çok süreç varsa harcama tarihine en yakın
+   süreç (sağlık kontrolünden 45 gün önce – toplamadan 45 gün sonra) seçilir.
+5. **Mükerrer kayıt.** Aynı tarih, aynı tutar (kuruşuyla), aynı kategori ve aynı kişi: uygulamada olan satır tekrar eklenmez; dosyada
+   iki kez geçen satır (ör. gidiş-dönüş bileti) eklenir, istenirse çıkarılır. Aynı dosya ikinci kez gönderilirse parmak izinden
+   (SHA-256) tanınır ve hiçbir satır iki kez girmez.
+6. **Önizleme ve onay.** Sorunlu / eklenecek / bütün satırlar, nedenleriyle görülür; denetim raporu Excel olarak indirilebilir.
+   Onaylanınca satırlar mevcut harcamaların **yanına eklenir** (silinmez); her satırın kaynağı (dosya · sayfa · satır) saklanır,
+   içe aktarma kaydına ve Değişiklik Kaydı’na yazılır. Donör, eşleşme ve mesai dosyaları uygulamanın kendi içe aktarmasına (kendi
+   onay ekranıyla) devredilir.
+
+**Dashboard › Harcama › Süreç ve Harcama.** Her donörün süreçteki yeri (Donör Süreci’ndeki aşama) ile ona bağlı bütün harcamalar
+(harcama satırları + yemek kartı) bir arada: aşamalara göre donör ve harcama, kalemler, aylık dağılım, en yüksek 10 donör ve veri
+kaynağının sağlığı (donöre bağlı olmayan ve tarihi olmayan satırlar, son alınan dosyalar).
+
+Kod: `js/veri-al.js` (DOM kullanmaz). Testler: `node tests/veri-al.test.js` (yalnız uydurma veri).
+
 ## Power BI
 
 Ayarlar › **Power BI**: uygulama ve bilgisayar programı, Power BI'ın doğrudan okuyacağı `DonorTakip_PowerBI.xlsx` dosyasını üretir.
@@ -671,6 +702,7 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/denetim.js` — Veri denetimi kuralları, kaydetmeden önce denetim, değişiklik kaydı (fark, SHA-256 zinciri) ve hesap öz-testi
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
   - `js/powerbi.js` — Power BI veri dosyası (Excel tabloları, sözlük, takvim)
+  - `js/veri-al.js` — Excel’den veri al: dosyayı tanıma, sütun eşleme, satır denetimi, mükerrer kayıt, önizleme; süreç ve harcama paneli
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
