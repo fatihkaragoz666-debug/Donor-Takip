@@ -125,7 +125,8 @@ saklanır, yedeğe girmez.
   ve donörü arama düğmesi satırdadır. Ayarlar’da ad seçilirse o kişiye atanan işler ayrı ve en üstte, altta yarının işleri.
 - **Yönetici**: alt sekmeler Özet · Raporlar · Dashboard · Eşleşme · Bölümler. **Özet** ekranı bu ayın Genel dashboard göstergelerini
   geçen ayın aynı gün sayısıyla karşılaştırır, öne çıkanları yazar; altı kutuda dikkat isteyen işler (gün içi uyarı, yarın atanmamış
-  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü), dört kutuda eşleşmedeki donör süreci ve tipi (beklemede, donör
+  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü), altı aşamalık şeritte bugün her aşamadaki donör sayısı (Eşleşme,
+  Sağlık kontrolü, Aşı, Toplama, Son izlem, Paylaşım ve arşiv), dört kutuda eşleşmedeki donör süreci ve tipi (beklemede, donör
   randevu alındı, DTL teslim edildi, yüksek riskli açık kayıt) ve tek dokunuşla bu ayın PDF raporu.
 - **Bölümler** sekmesi bütün bölümleri (Koordinatör’ün Ana Sayfası) gösterir. Bilgisayarda sol menünün üstünde rolün sayfaları,
   altında bütün bölümler durur; rol değişince menü yeniden kurulur.
@@ -140,7 +141,7 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 | Başlık | Sayfalar |
 | --- | --- |
 | Genel | Donör ve görev istatistikleri, grafikler (`/dashboard`) |
-| Süreç | İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
+| Süreç | Aşamalar, İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
 | Eşleşme | Özet, Süreç ve Tip, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
 | Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |
 | Harcama | Harcama, Süreç ve Harcama, DLİ Ödemeleri |
@@ -148,6 +149,13 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 
 Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai’de kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki
 “Dashboard › …” bağlantısından da gidilir. Yönetici rolünde Eşleşme sekmesi eşleşme istatistiklerini (Dashboard › Eşleşme) açar.
+
+### Dashboard › Süreç › Aşamalar (1.0.75)
+
+Eşleşmeden evrak arşivine altı aşamanın (Eşleşme, Sağlık kontrolü, Aşı, Toplama, Son izlem, Paylaşım ve arşiv) her birinde bugün kaç
+donör olduğunu şerit hâlinde gösterir; altında aşamalar arası ortalama süreler ve Donör süreci raporunun bütün göstergeleri, öne
+çıkanları ve tabloları (aylara ve hastaneye göre süreler, süreci biten donörler). Dönem seçilir, PDF ve Excel alınır. Hesap
+Raporlar’daki Donör süreci raporuyla aynıdır (`surecRaporu`; `scrAsamalar`).
 
 ### Sekmeli sayfalar (1.0.74)
 
@@ -397,15 +405,33 @@ Eşleşme kaydının formunda “Donör süreci ve tipi” bölümü vardır (Ko
 Kayıt listesinde süreç ve tip rozet olarak görünür, iki süzgeçle süzülür; arama görüş metninde de arar. Değişiklikler Değişiklik
 Kaydı’na alan adıyla yazılır. Veri Kontrolü’nde yeni kural: süreç tarihi hatalı ya da süreç / tip listede olmayan değerle yazılmış kayıt.
 
-**Dashboard › Eşleşme › Süreç ve Tip** (`ES.surecTip`, `scrEsSurec`): altı gösterge (beklemede, donör randevu alındı, DTL teslim
-edildi, açık kayıt, yüksek riskli açık, talepten DTL teslime ortalama gün), süreç ve tip dağılımı, tipe göre süreç (yığılmış sütun ve
-tablo), tipe göre sonuç (numune, nakil, vazgeçme; oranlarıyla), ortalama süreler (talep → randevu, randevu → DTL teslim, talep → DTL
-teslim), aylık hareket (yeni talep, randevu alınan, DTL’ye teslim edilen), KBM ve ilgilenen personel bazında sayılar, açık kayıtlar
-(yüksek riskli ve en uzun bekleyen üstte) ve talep yılına göre tablolar. Talep yılı süzgeci vardır. Kapsam öteki eşleşme
-istatistikleriyle aynıdır: talebi başlangıç yılından bugüne olan, devretmediğimiz eşleşmeler. Açık kayıt: süreci Beklemede ya da
-Donör Randevu Alındı olan, sonucu (Durum) girilmemiş eşleşme. Oranlar süreci / tipi girilmiş kayıtlara göredir; girilmemişler ayrıca
-yazılır. Aynı sayılar Eşleşme Özet’te bir kartta, Yönetici Özeti’nde dört kutuda, Eşleşme raporunda (“Donör süreci ve tipi” bölümü
-ve Excel’de “Süreç ve Tip” sayfası), Excel’e aktarmanın İstatistikler sayfasında ve Power BI’ın Eslesme tablosunda da vardır.
+**Dashboard › Eşleşme › Süreç ve Tip** (`ES.surecTip`, `scrEsSurec`), aşama aşama okunur (1.0.75):
+
+1. Göstergeler: süreci izlenen eşleşme, açık kayıt, yüksek riskli açık, DTL’ye teslim oranı, talepten DTL teslime ortalama gün, bu ay
+   DTL’ye teslim.
+2. **Süreç aşamaları** şeridi: her adımda kaç kayıt olduğu ve payı, kaçının açık olduğu, açıkların ortalama ve en uzun bekleme süresi,
+   yüksek riskli sayısı; adımlar arasında ortalama gün (talepten randevuya, randevudan DTL teslime). Altında randevuya ulaşan ve
+   DTL’ye teslim edilen oranı.
+3. **Bekleyen işler**: açık kayıtların bekleme süresine göre dağılımı (0–7, 8–14, 15–30, 31–60, 61+ gün; yığılmış sütun ve tablo)
+   ve açık kayıtlar listesi (yüksek riskli ve en uzun bekleyen üstte).
+4. **Aylık eğilim**: randevu alınan ve DTL’ye teslim edilen, çizgi grafik; yıl seçilmediyse son 12 ay. Tablosu açılır.
+5. **Donör tipi**: risk dağılımı (dilimli çubuk), tipe göre süreç (dilimli çubuklu liste ve tablo), tipe göre sonuç (numune, nakil,
+   vazgeçme; oranlarıyla).
+6. **Merkez ve personel**: KBM ve ilgilenen personel başına süreç dağılımı, DTL’ye teslim oranı, talepten ortalama gün, yüksek
+   riskli açık; süreç ve tip tabloları.
+7. Talep yılına göre tablolar.
+
+Talep yılı süzgeci vardır; **PDF rapor** ve **Excel rapor** seçilen yılın Eşleşme raporunu üretir (rapora süreç hunisi ve tip
+çubukları eklendi). Kapsam öteki eşleşme istatistikleriyle aynıdır: talebi başlangıç yılından bugüne olan, devretmediğimiz
+eşleşmeler. Açık kayıt: süreci Beklemede ya da Donör Randevu Alındı olan, sonucu (Durum) girilmemiş eşleşme. Bekleme süresi:
+Beklemede talepten, Randevu Alındı randevu tarihinden (yoksa talepten) bugüne. Oranlar süreci / tipi girilmiş kayıtlara göredir;
+girilmemişler ayrıca yazılır. Aynı sayılar Eşleşme Özet’te bir kartta, Yönetici Özeti’nde dört kutuda, Eşleşme raporunda (“Donör
+süreci ve tipi” bölümü ve Excel’de “Süreç ve Tip” sayfası), Excel’e aktarmanın İstatistikler sayfasında ve Power BI’ın Eslesme
+tablosunda da vardır.
+
+Grafik bileşenleri (`asamaSeridi`, `dilimCubuk`, `dilimListe`): süreç adımları sıralı olduğu için tek renk, açıktan koyuya; risk tipi
+yeşil / turuncu / kırmızı ve hep adıyla birlikte. Renkler renk körlüğü denetiminden geçirildi; yazılar yazı renginde, dolgu içindeki
+yazı dolgunun parlaklığına göre koyu ya da beyaz.
 
 Excel: ANA TABLO’nun sonuna beş sütun eklenir (Donör Süreci, Randevu Alındı Tarihi, DTL Teslim Tarihi, Donör Tipi, Görüş). İçe
 aktarmada bu sütunlar yalnız başlığıyla bulunur; eski tabloda yoktur, sorun olmaz. Tabloyu Excel’den yeniden alınca uygulamada

@@ -346,7 +346,11 @@
    * Kapsam diğer eşleşme istatistikleriyle aynı: talep tarihi başlangıç yılından bugüne olan, devretmediğimiz eşleşmeler.
    * yil verilirse sayılar, çapraz tablolar ve KBM / personel tabloları o talep yılına süzülür; yıl sütunlu tablolar hep bütün yılları gösterir.
    * Süre: talep → randevu alındı, randevu alındı → DTL teslim, talep → DTL teslim (gün; tarihi olan ve sırası doğru kayıtlar).
-   * Açık kayıt: süreci Beklemede ya da Donör Randevu Alındı olan, sonucu (Durum) henüz girilmemiş eşleşme. */
+   * Açık kayıt: süreci Beklemede ya da Donör Randevu Alındı olan, sonucu (Durum) henüz girilmemiş eşleşme.
+   * Aşama (asama): her adımda şu an kaç kayıt var, kaçı açık, açıkların bekleme süresi (Beklemede: talepten; Randevu Alındı: randevudan,
+   * tarihi yoksa talepten bugüne). ulasan: süreci girilen, randevuya ulaşan (adım ≥ 2), DTL'ye teslim edilen. yas: açık kayıtların
+   * bekleme süresine göre dağılımı. son12: bu ay dahil son 12 ay (yıl süzgecinden bağımsız). */
+  ES.YAS = [[0, 7, '0–7 gün'], [8, 14, '8–14 gün'], [15, 30, '15–30 gün'], [31, 60, '31–60 gün'], [61, Infinity, '61+ gün']];
   ES.surecTip = function (data, today, yil) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), son = DT.year(today), y0 = Y.length ? Y[0] : son, nY = Y.length;
     var nS = ES.SUREC.length, nT = ES.TIP.length;
@@ -359,8 +363,13 @@
     var ayYil = yil || son, ay = { yil: ayYil, talep: dizi(12), randevu: dizi(12), dtl: dizi(12) };
     var aydan = function (t) { if (!isNum(t)) return -1; var p = DT.parts(t); return p.y === ayYil ? p.m - 1 : -1; };
     var sonuc = ES.TIP.concat(['Girilmemiş']).map(function (ad) { return { ad: ad, n: 0, alindi: 0, nakil: 0, vaz: 0, ina: 0, dtl: 0 }; });
-    var kbm = {}, pers = {}, acik = [], n = 0;
-    var grup = function (m, ad) { return m[ad] || (m[ad] = { ad: ad, n: 0, s: dizi(nS + 1), t: dizi(nT + 1) }); };
+    var kbm = {}, pers = {}, acik = [], n = 0, ulasan = dizi(nS);
+    var grup = function (m, ad) { return m[ad] || (m[ad] = { ad: ad, n: 0, s: dizi(nS + 1), t: dizi(nT + 1), acik: 0, acikY: 0, gT: 0, gN: 0 }); };
+    // son 12 ay (bu ay dahil): yeni talep, randevu alınan, DTL'ye teslim edilen
+    var bp = DT.parts(today), bAy = bp.y * 12 + bp.m - 1, son12 = { ad: [], talep: dizi(12), randevu: dizi(12), dtl: dizi(12) };
+    for (var q = 11; q >= 0; q--) { var ky = bAy - q; son12.ad.push(DT.AYLAR[ky % 12].slice(0, 3)); }
+    son12.donem = DT.AYLAR[(bAy - 11) % 12] + ' ' + Math.floor((bAy - 11) / 12) + ' – ' + DT.AYLAR[bAy % 12] + ' ' + Math.floor(bAy / 12);
+    var ay12 = function (t) { if (!isNum(t)) return -1; var p = DT.parts(t), i = 11 - (bAy - (p.y * 12 + p.m - 1)); return i >= 0 && i < 12 ? i : -1; };
     K.forEach(function (r) {
       if (!isNum(r.talep)) return;
       var ty = DT.year(r.talep);
@@ -377,6 +386,10 @@
       if (a0 >= 0) ay.talep[a0]++;
       if (a1 >= 0) ay.randevu[a1]++;
       if (a2 >= 0) ay.dtl[a2]++;
+      var b0 = ay12(r.talep), b1 = ay12(rT), b2 = ay12(dT);
+      if (b0 >= 0) son12.talep[b0]++;
+      if (b1 >= 0) son12.randevu[b1]++;
+      if (b2 >= 0) son12.dtl[b2]++;
       if (!icinde) return;
       n++; cap[t][s]++;
       var so = sonuc[t]; so.n++;
@@ -389,7 +402,13 @@
       for (var i = 0; i < ES.KBM.length; i++) if (eqx(kAd, ES.KBM[i])) { kAd = ES.KBM[i]; break; }
       var g1 = grup(kbm, kAd), g2 = grup(pers, ES.bos(r.pers) ? 'Personel girilmemiş' : S(r.pers).trim());
       g1.n++; g1.s[s]++; g1.t[t]++; g2.n++; g2.s[s]++; g2.t[t]++;
-      if (s < nS - 1 && ES.bos(r.durum)) acik.push({ r: r, s: s, t: t, gun: Math.max(0, today - (s === 1 && rT != null ? rT : r.talep)) });
+      if (s < nS) { ulasan[0]++; if (s >= 1) ulasan[1]++; if (s >= 2) ulasan[2]++; }
+      if (dT != null && dT >= r.talep) { g1.gT += dT - r.talep; g1.gN++; g2.gT += dT - r.talep; g2.gN++; }
+      if (s < nS - 1 && ES.bos(r.durum)) {
+        acik.push({ r: r, s: s, t: t, gun: Math.max(0, today - (s === 1 && rT != null ? rT : r.talep)) });
+        g1.acik++; g2.acik++;
+        if (t === nT - 1) { g1.acikY++; g2.acikY++; }
+      }
     });
     var top = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
     var satir = function (ad, v) { return { ad: ad, v: v, top: top(v) }; };
@@ -405,6 +424,15 @@
     acik.sort(function (a, b) { return (b.t < nT ? b.t : -1) - (a.t < nT ? a.t : -1) || b.gun - a.gun; });
     var sSay = sY.map(al), tSay = tY.map(al);
     sonuc.forEach(function (o) { o.vazOran = o.n ? o.vaz / o.n : null; o.dtlOran = o.n ? o.dtl / o.n : null; });
+    // aşamalar: şu anki sayı, açık kayıtlar ve bekleme süreleri; bekleme süresine göre dağılım
+    var asama = ES.SUREC.map(function (ad, i) { return { ad: ad, n: sSay[i], acik: 0, bekTop: 0, bekMax: 0, yuksek: 0 }; });
+    var yas = { ad: ES.YAS.map(function (z) { return z[2]; }), v: [dizi(ES.YAS.length), dizi(ES.YAS.length)] };
+    acik.forEach(function (a) {
+      var A = asama[a.s]; A.acik++; A.bekTop += a.gun; if (a.gun > A.bekMax) A.bekMax = a.gun; if (a.t === nT - 1) A.yuksek++;
+      for (var z = 0; z < ES.YAS.length; z++) if (a.gun >= ES.YAS[z][0] && a.gun <= ES.YAS[z][1]) { yas.v[a.s][z]++; break; }
+    });
+    asama.forEach(function (A) { A.bekOrt = A.acik ? A.bekTop / A.acik : null; });
+    [kbm, pers].forEach(function (m) { Object.keys(m).forEach(function (k) { var g = m[k], gir = g.n - g.s[nS]; g.gir = gir; g.dtlOran = gir ? g.s[nS - 1] / gir : null; g.ort = g.gN ? g.gT / g.gN : null; }); });
     return {
       Y: Y, son: son, yil: yil, n: n,
       surec: ES.SUREC.map(function (ad, i) { return satir(ad, sY[i]); }), surecBos: satir('Girilmemiş', sY[nS]),
@@ -414,7 +442,8 @@
       say: { surec: sSay.slice(0, nS), surecBos: sSay[nS], surecGirilen: top(sSay.slice(0, nS)), tip: tSay.slice(0, nT), tipBos: tSay[nT], tipGirilen: top(tSay.slice(0, nT)) },
       capraz: cap, sonuc: sonuc, kbm: liste(kbm, 'KBM girilmemiş'), pers: liste(pers, 'Personel girilmemiş'),
       sure: [ort(sure.tr, 'Talep → randevu alındı'), ort(sure.rd, 'Randevu alındı → DTL teslim'), ort(sure.td, 'Talep → DTL teslim')],
-      ay: ay, acik: acik, acikYuksek: acik.filter(function (a) { return a.t === nT - 1; }).length
+      ay: ay, acik: acik, acikYuksek: acik.filter(function (a) { return a.t === nT - 1; }).length,
+      ulasan: ulasan, asama: asama, yas: yas, son12: son12, buAy: { talep: son12.talep[11], randevu: son12.randevu[11], dtl: son12.dtl[11] }
     };
   };
 

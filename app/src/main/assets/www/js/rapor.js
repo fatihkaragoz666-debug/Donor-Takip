@@ -1246,7 +1246,7 @@
     var asR = DT.SUREC.map(function (s) { return [s.ad, s.k === 'es' ? (esV ? E.length + g('es').length : null) : g(s.k).length]; });
     B.push(ROW(T({ title: 'Aşamalara göre', cols: [col('Aşama'), col('Donör', 'intz')], rows: asR,
       tot: ['Süreçte', aktif.length + E.length], note: 'Eşleşme: son 90 günde numunesi alınan ya da beklenen, sonucu girilmemiş ya da rezerve, Donör Takip kaydı açılmamış eşleşmeler.' }),
-      { type: 'hbars', rows: DT.SUREC.map(function (s, i) { return [s.ad, asR[i][1] || 0, SR_RENK[s.k]]; }), f: 'int', xlsx: false }));
+      { type: 'hbars', rows: DT.SUREC.map(function (s, i) { return [s.ad, asR[i][1] || 0, SR_RENK[s.k]]; }), f: 'int', xlsx: false, serit: true }));
     B.push(H('Süreler', 'dönemde toplanan ' + TP.length + ' donör (süreci durmayan)'));
     B.push(T({ title: 'Süreler · ' + TP.length + ' donör', cols: [col('Aşama'), col('Donör', 'int'), col('Ortalama gün', 'dec1'), col('Ortanca gün', 'dec1'), col('En kısa', 'intz'), col('En uzun', 'intz')],
       rows: Z.map(function (q) { return [q.ad, q.n, q.ort, q.med, q.min, q.max]; }),
@@ -1316,6 +1316,7 @@
       'Süreci biten: süreç sonu (evrak arşivi; görev tutulmayan eski son izlemlerde son izlem günü) dönemde olan donörler.';
     // yönetici özeti
     var dash = [DONUT('Bugün aşamalara göre', DT.SUREC.map(function (s2, i) { return [s2.ad, asR[i][1] || 0, SR_RENK[s2.k]]; }), 'int', { v: aktif.length + E.length, f: 'int', l: 'süreçte' })];
+    dash[0].serit = true;   // Dashboard › Süreç › Aşamalar'da aşama şeridi aynı sayıları gösterir
     var dlS = o.tumu && TP.length ? dilimler(Math.min.apply(null, TP.map(function (r) { return r.x.d.top; })), t) : dl;
     var KOVA = [[0, 30, '0–30'], [31, 60, '31–60'], [61, 90, '61–90'], [91, 120, '91–120'], [121, 180, '121–180'], [181, 1e9, '180+']];
     var tt = TP.map(function (r) { return r.sure.talepTop; }).filter(function (v) { return v != null; });
@@ -1332,6 +1333,7 @@
     if (BT.length) bul.push(BUL('Dönemde ' + BT.length + ' donörün süreci bitti' + (ZB[5] && ZB[5].n ? '; eşleşme talebinden süreç sonuna ortalama ' + fmt(ZB[5].ort, 'dec1') + ' gün' : '') + '.', 'iyi'));
     if (g('durdu').length) bul.push(BUL('Son 60 günde ' + g('durdu').length + ' donörün süreci durdu.', 'uyari'));
     return { landscape: true, info: info, blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Donör, eşleşme ve süreci biten listeleri', n: DL.length + E.length + BT.length },
+      asama: DT.SUREC.map(function (s2, i) { return { k: s2.k, ad: s2.ad, n: asR[i][1], renk: SR_RENK[s2.k] }; }), sureler: Z, toplanan: TP.length,   // Dashboard › Süreç › Aşamalar şeridi
       ozet: aktif.length + ' donör süreçte' + (esV ? ' · ' + E.length + ' eşleşme aşamasında' : '') + ' · dönemde ' + BT.length + ' donörün süreci bitti · talepten toplamaya ortalama ' + fmt(zb('talepTop').ort, 'dec1') + ' gün', not: not };
   }
 
@@ -1413,6 +1415,10 @@
         if (stS[3].length) sR.push(['Girilmemiş', stS[3].length, div(stS[3].length, Kb.length)]);
         if (stT[3].length) tR.push(['Girilmemiş', stT[3].length, div(stT[3].length, Kb.length)]);
         B.push(H('Donör süreci ve tipi', Kb.length + ' eşleşme · devredilenler hariç'));
+        // huni: süreci izlenen → randevuya ulaşan → DTL'ye teslim edilen; risk tipi çubukları
+        var stGir = Kb.length - stS[3].length;
+        if (stGir) B.push(ROW(HUNI('Süreç hunisi', [['Süreci izlenen', stGir, '#267F8B'], ['Randevuya ulaşan', stS[1].length + stS[2].length, '#1A6571'], ['DTL’ye teslim edilen', stS[2].length, '#0F4C5C']], 'int'),
+          Kb.length - stT[3].length ? HB('Donör tipi', ES.TIP.map(function (a, i) { return [a, stT[i].length, ['#12805C', '#D97706', '#C62828'][i]]; }), 'int') : null));
         B.push(ROW(T({ title: 'Donör süreci', cols: [col('Süreç'), col('Eşleşme', 'int'), col('Pay', 'pct')], rows: sR, tot: ['Toplam', Kb.length, Kb.length ? 1 : null] }),
           T({ title: 'Donör tipi', cols: [col('Tip'), col('Eşleşme', 'int'), col('Pay', 'pct')], rows: tR, tot: ['Toplam', Kb.length, Kb.length ? 1 : null] })));
         var tipSatir = function (adl, L) { var vz = L.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length;
