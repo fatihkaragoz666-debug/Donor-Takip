@@ -29,8 +29,15 @@
     ['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['cins', 'Cinsiyet'], ['gvm', 'Bağışta Bulunulan GVM'], ['kbm', 'OABKM Bağlıları'], ['devir', 'Devir Durumu'],
     ['devreden', 'Devreden KHBM'], ['devirYapilan', 'Devir Yapılan KHBM'], ['alim', 'Kök Hücre Alım Yeri'], ['oran', 'Eşleşme Oranı'], ['yas', 'Hasta Yaş'], ['tur', 'Hasta Türü'],
     ['talep', 'Talep Tarihi'], ['devirT', 'Devir Tarihi'], ['numune', 'Konfirmasyon Numunesi Alındı / Alınmadı Tarihi'], ['nDurum', 'Konfirmasyon Numunesi Durum'], ['durum', 'Durum'],
-    ['neden', 'Vazgeçme / İnaktivasyon Nedenleri'], ['pers', 'İlgilenen Personel'], ['not', 'Notlar']];
-  ES.TARIH = { talep: 1, devirT: 1, numune: 1 };
+    ['neden', 'Vazgeçme / İnaktivasyon Nedenleri'], ['pers', 'İlgilenen Personel'], ['not', 'Notlar'],
+    ['surec', 'Donör Süreci'], ['randevuT', 'Randevu Alındı Tarihi'], ['dtlT', 'DTL Teslim Tarihi'], ['tip', 'Donör Tipi'], ['gorus', 'Görüş']];
+  ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1 };
+  /* Donör süreci, donör tipi ve görüş: uygulamada eklenen alanlar. Excel'de ANA TABLO'nun sonundaki (Notlar'dan sonraki) sütunlardır;
+   * eski tabloda bu sütunlar yoktur, o yüzden yalnız başlığıyla bulunur (sütun sırasından tahmin edilmez). */
+  ES.SUREC = ['Beklemede', 'Donör Randevu Alındı', 'DTL Teslim Edildi'];
+  ES.TIP = ['Düşük Riskli', 'Orta Riskli', 'Yüksek Riskli'];
+  ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus'];
+  var EK = {}; ES.EK.forEach(function (k) { EK[k] = 1; });
 
   // Excel karşılaştırması büyük/küçük harf duyarsızdır: ÇOKEĞERSAY ve "=" büyük harfe çevirerek karşılaştırır
   // ("KADIN" = "Kadın", ama "SİStem" ≠ "Sistem"); KAÇINCI (Veri Kontrolü) küçük harfe çevirerek ("KADIN" ≠ "Kadın").
@@ -41,6 +48,21 @@
   ES.eqx = eqx;
   var isNum = function (v) { return typeof v === 'number' && !isNaN(v); };
   ES.bos = function (v) { return S(v).trim() === '' || eqx(S(v).trim(), 'Seçiniz'); };
+
+  /* ---------------- donör süreci ve tipi: yazılan değeri listedeki adına çevirir ----------------
+   * "beklemede", "Donör randevu alındı", "DTL teslim", "yüksek" gibi yazımlar listedeki adla eşlenir; tanınmayan metin olduğu gibi kalır
+   * (istatistikte "Girilmemiş" sayılır, Veri Kontrolü'nde görünür). */
+  var tani = function (v, list, ip) {
+    if (ES.bos(v)) return '';
+    var t = S(v).replace(/\s+/g, ' ').trim(), f = DT.fold(t);
+    for (var i = 0; i < list.length; i++) if (DT.fold(list[i]) === f) return list[i];
+    for (var j = 0; j < ip.length; j++) if (ip[j].test(f)) return list[j];
+    return t;
+  };
+  ES.surecAd = function (v) { return tani(v, ES.SUREC, [/^bekle/, /randevu/, /dtl|teslim/]); };
+  ES.tipAd = function (v) { return tani(v, ES.TIP, [/^d[uü][sş][uü]k/, /^orta/, /^y[uü]ksek/]); };
+  ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..2; -1: girilmemiş ya da listede yok
+  ES.tipNo = function (r) { return ES.TIP.indexOf(ES.tipAd(r && r.tip)); };
 
   /* ---------------- veri ---------------- */
   ES.yeni = function () {
@@ -60,7 +82,7 @@
     return X.openWorkbook(buf).then(function (wb) {
       wb0 = wb;
       if (wb.sheetNames.indexOf('ANA TABLO') < 0) throw new Error("Bu dosyada 'ANA TABLO' sayfası yok.");
-      return Promise.all([wb.sheet('ANA TABLO', { maxCol: 21 }), wb.sheetNames.indexOf('ANA SAYFA') >= 0 ? wb.sheet('ANA SAYFA', { minRow: 18, maxRow: 18, minCol: 8, maxCol: 8 }) : null]);
+      return Promise.all([wb.sheet('ANA TABLO', { maxCol: 40 }), wb.sheetNames.indexOf('ANA SAYFA') >= 0 ? wb.sheet('ANA SAYFA', { minRow: 18, maxRow: 18, minCol: 8, maxCol: 8 }) : null]);
     }).then(function (r) {
       var sh = r[0], as = r[1] || {};
       // başlık satırı: "Bağışçı Unit No" yazan satır
@@ -71,7 +93,8 @@
         var t = DT.fold(X.cellText(sh[hr][c])).replace(/\s+/g, ' ').trim();
         ES.ALANLAR.forEach(function (a) { if (col[a[0]] == null && DT.fold(a[1]) === t) col[a[0]] = +c; });
       });
-      ES.ALANLAR.forEach(function (a, i) { if (col[a[0]] == null) col[a[0]] = i + 2; });   // B..U
+      ES.ALANLAR.forEach(function (a, i) { if (col[a[0]] == null && !EK[a[0]]) col[a[0]] = i + 2; });   // B..U; ek alanlar yalnız başlığıyla
+      var ekVar = {}; ES.EK.forEach(function (k) { ekVar[k] = col[k] != null; });
       var out = [], metin = 0;
       Object.keys(sh).map(Number).filter(function (n) { return n > hr; }).sort(function (a, b) { return a - b; }).forEach(function (rn) {
         var row = sh[rn], rec = { id: DT.uid(), no: rn - hr, satir: rn }, dolu = false;
@@ -91,10 +114,11 @@
         });
         if (!dolu || (!S(rec.unit).trim() && !S(rec.ad).trim() && rec.talep == null && !rec.talepTx && rec.numune == null && !S(rec.not).trim())) return;
         if (eqx(S(rec.pers).trim(), 'Seçiniz')) rec.pers = '';
+        rec.surec = ES.surecAd(rec.surec); rec.tip = ES.tipAd(rec.tip);
         out.push(rec);
       });
       var bas = as[18] && as[18][8] && typeof as[18][8].v === 'number' ? as[18][8].v : 2015;
-      return { kayitlar: out, bas: bas, rapor: { kayit: out.length, metin: metin } };
+      return { kayitlar: out, bas: bas, ek: ekVar, rapor: { kayit: out.length, metin: metin } };
     });
   };
 
@@ -255,13 +279,26 @@
   };
 
   // Veri kontrolü: istatistiklere girmeyen ya da düzeltilmesi gereken kayıtlar
+  // donör süreci alanlarındaki sorunlar (metin listesi; boşsa sorun yok)
+  ES.surecSorun = function (r, today) {
+    var o = [], rT = isNum(r.randevuT) ? r.randevuT : null, dT = isNum(r.dtlT) ? r.dtlT : null, t = isNum(r.talep) ? r.talep : null;
+    if (r.randevuTTx || r.dtlTTx) o.push('tarih metin olarak yazılmış');
+    if (t != null && rT != null && rT < t) o.push('randevu tarihi talepten önce');
+    if (t != null && dT != null && dT < t) o.push('DTL teslim tarihi talepten önce');
+    if (rT != null && dT != null && dT < rT) o.push('DTL teslim tarihi randevudan önce');
+    if (dT != null && dT > today) o.push('DTL teslim tarihi bugünden ileri');
+    if (!ES.bos(r.surec) && ES.surecNo(r) < 0) o.push('süreç listede yok: “' + S(r.surec).trim() + '”');
+    if (!ES.bos(r.tip) && ES.tipNo(r) < 0) o.push('tip listede yok: “' + S(r.tip).trim() + '”');
+    return o;
+  };
   ES.KONTROLLER = [
     ['kbm', 'Talep tarihi olan ama KBM (OABKM Bağlıları) seçilmemiş / listede olmayan eşleşme', 'OABKM Bağlıları’ndan KBM seçin'],
     ['cins', 'Cinsiyeti boş ya da “Erkek” / “Kadın” dışında yazılmış eşleşme', 'Cinsiyeti listeden seçin'],
     ['tur', 'Hasta Türü seçilmemiş eşleşme', 'Hasta Türü’nü listeden seçin'],
     ['metin', 'Talep ya da numune tarihi tarih değil, metin olarak yazılmış kayıt', 'Tarihi yeniden girin'],
     ['once', 'Numune tarihi talep tarihinden önce girilmiş kayıt (süre hesabına girmez)', 'Tarihlerin yılını / gününü kontrol edin'],
-    ['ileri', 'Talep ya da numune tarihi bugünden ileri girilmiş kayıt', 'Büyük olasılıkla yıl yanlış yazılmış']
+    ['ileri', 'Talep ya da numune tarihi bugünden ileri girilmiş kayıt', 'Büyük olasılıkla yıl yanlış yazılmış'],
+    ['surec', 'Donör süreci tarihi hatalı ya da donör süreci / tipi listede olmayan değerle yazılmış kayıt', 'Randevu ve DTL teslim tarihini, donör sürecini ve tipini kontrol edin']
   ];
   ES.kontrol = function (data, today) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), bas = DT.serial(Y[0] || DT.year(today), 1, 1), son = DT.serial(DT.year(today) + 1, 1, 1);
@@ -273,14 +310,117 @@
       tur: function (r) { return aralik(r) && !inList(r.tur, ES.TUR); },
       metin: function (r) { return !!(r.talepTx || r.numuneTx); },
       once: function (r) { return isNum(r.numune) && isNum(r.talep) && r.numune < r.talep; },
-      ileri: function (r) { return (isNum(r.talep) && r.talep > today) || (isNum(r.numune) && r.numune > today); }
+      ileri: function (r) { return (isNum(r.talep) && r.talep > today) || (isNum(r.numune) && r.numune > today); },
+      surec: function (r) { return ES.surecSorun(r, today).length > 0; }
     };
     return ES.KONTROLLER.map(function (k) { var list = K.filter(fn[k[0]]); return { k: k[0], ad: k[1], ne: k[2], n: list.length, list: list }; });
   };
 
+  /* ---------------- Excel'den yeniden alırken donör süreci, tipi ve görüşün korunması ----------------
+   * Aynı kayıt = aynı Bağışçı Unit No (yoksa ad soyad) + aynı talep tarihi. Excel bu alanı boş getirdiyse uygulamadaki değer kalır;
+   * Excel'de dolu olan değer Excel'den alınır. kayip: uygulamada bu alanları dolu olup yeni tabloda bulunmayan kayıtlar. */
+  ES.ekAnahtar = function (r) {
+    var u = ES.unitAnahtar(r.unit) || DT.fold(S(r.unit)).replace(/\s+/g, '') || 'ad:' + DT.fold(S(r.ad)).replace(/\s+/g, ' ').trim();
+    return u + '|' + (isNum(r.talep) ? r.talep : S(r.talepTx).trim());
+  };
+  var ekVarMi = function (r, k) { return ES.TARIH[k] ? isNum(r[k]) : !ES.bos(r[k]); };
+  ES.ekDolu = function (r) { return ES.EK.some(function (k) { return ekVarMi(r, k); }); };
+  ES.ekKoru = function (eski, yeni) {
+    var m = {}, korunan = 0, kayip = [];
+    (eski || []).forEach(function (r) { if (ES.ekDolu(r)) { var k = ES.ekAnahtar(r); (m[k] = m[k] || []).push(r); } });
+    (yeni || []).forEach(function (r) {
+      var L = m[ES.ekAnahtar(r)];
+      if (!L || !L.length) return;
+      var e = L.shift(), d = false;
+      ES.EK.forEach(function (k) {
+        if (ekVarMi(r, k) || r[k + 'Tx'] || !ekVarMi(e, k)) return;
+        r[k] = e[k]; d = true;
+      });
+      if (d) korunan++;
+    });
+    Object.keys(m).forEach(function (k) { m[k].forEach(function (r) { kayip.push(r); }); });
+    return { korunan: korunan, kayip: kayip };
+  };
+
+  /* ---------------- Donör süreci ve donör tipi istatistikleri ----------------
+   * Kapsam diğer eşleşme istatistikleriyle aynı: talep tarihi başlangıç yılından bugüne olan, devretmediğimiz eşleşmeler.
+   * yil verilirse sayılar, çapraz tablolar ve KBM / personel tabloları o talep yılına süzülür; yıl sütunlu tablolar hep bütün yılları gösterir.
+   * Süre: talep → randevu alındı, randevu alındı → DTL teslim, talep → DTL teslim (gün; tarihi olan ve sırası doğru kayıtlar).
+   * Açık kayıt: süreci Beklemede ya da Donör Randevu Alındı olan, sonucu (Durum) henüz girilmemiş eşleşme. */
+  ES.surecTip = function (data, today, yil) {
+    var K = data.kayitlar || [], Y = ES.yillar(data, today), son = DT.year(today), y0 = Y.length ? Y[0] : son, nY = Y.length;
+    var nS = ES.SUREC.length, nT = ES.TIP.length;
+    yil = yil && yil >= y0 && yil <= son ? +yil : 0;
+    var dizi = function (n) { var o = []; for (var i = 0; i < n; i++) o.push(0); return o; };
+    var mat = function (n, m) { var o = []; for (var i = 0; i < n; i++) o.push(dizi(m)); return o; };
+    var sY = mat(nS + 1, nY), tY = mat(nT + 1, nY), cap = mat(nT + 1, nS + 1);
+    var sr = function () { return { t: dizi(nY), n: dizi(nY), T: 0, N: 0 }; }, sure = { tr: sr(), rd: sr(), td: sr() };
+    var ekle = function (o, yi, g, say) { o.t[yi] += g; o.n[yi]++; if (say) { o.T += g; o.N++; } };
+    var ayYil = yil || son, ay = { yil: ayYil, talep: dizi(12), randevu: dizi(12), dtl: dizi(12) };
+    var aydan = function (t) { if (!isNum(t)) return -1; var p = DT.parts(t); return p.y === ayYil ? p.m - 1 : -1; };
+    var sonuc = ES.TIP.concat(['Girilmemiş']).map(function (ad) { return { ad: ad, n: 0, alindi: 0, nakil: 0, vaz: 0, ina: 0, dtl: 0 }; });
+    var kbm = {}, pers = {}, acik = [], n = 0;
+    var grup = function (m, ad) { return m[ad] || (m[ad] = { ad: ad, n: 0, s: dizi(nS + 1), t: dizi(nT + 1) }); };
+    K.forEach(function (r) {
+      if (!isNum(r.talep)) return;
+      var ty = DT.year(r.talep);
+      if (ty < y0 || ty > son || eqx(r.devir, 'Devir Yapılan GVM')) return;
+      var yi = ty - y0, s = ES.surecNo(r), t = ES.tipNo(r), icinde = !yil || ty === yil;
+      if (s < 0) s = nS;
+      if (t < 0) t = nT;
+      sY[s][yi]++; tY[t][yi]++;
+      var rT = isNum(r.randevuT) ? r.randevuT : null, dT = isNum(r.dtlT) ? r.dtlT : null;
+      if (rT != null && rT >= r.talep) ekle(sure.tr, yi, rT - r.talep, icinde);
+      if (rT != null && dT != null && dT >= rT) ekle(sure.rd, yi, dT - rT, icinde);
+      if (dT != null && dT >= r.talep) ekle(sure.td, yi, dT - r.talep, icinde);
+      var a0 = aydan(r.talep), a1 = aydan(rT), a2 = aydan(dT);
+      if (a0 >= 0) ay.talep[a0]++;
+      if (a1 >= 0) ay.randevu[a1]++;
+      if (a2 >= 0) ay.dtl[a2]++;
+      if (!icinde) return;
+      n++; cap[t][s]++;
+      var so = sonuc[t]; so.n++;
+      if (eqx(r.nDurum, 'Alındı')) so.alindi++;
+      if (eqx(r.durum, 'Nakil')) so.nakil++;
+      if (eqx(r.durum, 'Bağışçı Vazgeçti')) so.vaz++;
+      if (eqx(r.durum, 'Sistem İnaktivasyonu')) so.ina++;
+      if (s === nS - 1) so.dtl++;
+      var kAd = ES.bos(r.kbm) ? 'KBM girilmemiş' : S(r.kbm).trim();
+      for (var i = 0; i < ES.KBM.length; i++) if (eqx(kAd, ES.KBM[i])) { kAd = ES.KBM[i]; break; }
+      var g1 = grup(kbm, kAd), g2 = grup(pers, ES.bos(r.pers) ? 'Personel girilmemiş' : S(r.pers).trim());
+      g1.n++; g1.s[s]++; g1.t[t]++; g2.n++; g2.s[s]++; g2.t[t]++;
+      if (s < nS - 1 && ES.bos(r.durum)) acik.push({ r: r, s: s, t: t, gun: Math.max(0, today - (s === 1 && rT != null ? rT : r.talep)) });
+    });
+    var top = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    var satir = function (ad, v) { return { ad: ad, v: v, top: top(v) }; };
+    var kolon = function (M, j) { return M.map(function (row) { return row[j]; }); };
+    var j = yil ? yil - y0 : -1, al = function (v) { return j >= 0 ? v[j] : top(v); };
+    var ort = function (o, ad) {
+      return { ad: ad, v: o.t.map(function (x, i) { return o.n[i] ? x / o.n[i] : null; }), top: o.N ? o.T / o.N : null, n: o.N, nY: o.n };
+    };
+    var liste = function (m, bosAd) {
+      return Object.keys(m).map(function (k) { return m[k]; }).filter(function (g) { return g.n - g.s[nS] || g.n - g.t[nT]; })
+        .sort(function (a, b) { return (a.ad === bosAd) - (b.ad === bosAd) || (b.n - b.s[nS]) - (a.n - a.s[nS]) || a.ad.localeCompare(b.ad, 'tr'); });
+    };
+    acik.sort(function (a, b) { return (b.t < nT ? b.t : -1) - (a.t < nT ? a.t : -1) || b.gun - a.gun; });
+    var sSay = sY.map(al), tSay = tY.map(al);
+    sonuc.forEach(function (o) { o.vazOran = o.n ? o.vaz / o.n : null; o.dtlOran = o.n ? o.dtl / o.n : null; });
+    return {
+      Y: Y, son: son, yil: yil, n: n,
+      surec: ES.SUREC.map(function (ad, i) { return satir(ad, sY[i]); }), surecBos: satir('Girilmemiş', sY[nS]),
+      surecTop: satir('TOPLAM', Y.map(function (_, i) { return top(kolon(sY, i)); })),
+      tip: ES.TIP.map(function (ad, i) { return satir(ad, tY[i]); }), tipBos: satir('Girilmemiş', tY[nT]),
+      tipTop: satir('TOPLAM', Y.map(function (_, i) { return top(kolon(tY, i)); })),
+      say: { surec: sSay.slice(0, nS), surecBos: sSay[nS], surecGirilen: top(sSay.slice(0, nS)), tip: tSay.slice(0, nT), tipBos: tSay[nT], tipGirilen: top(tSay.slice(0, nT)) },
+      capraz: cap, sonuc: sonuc, kbm: liste(kbm, 'KBM girilmemiş'), pers: liste(pers, 'Personel girilmemiş'),
+      sure: [ort(sure.tr, 'Talep → randevu alındı'), ort(sure.rd, 'Randevu alındı → DTL teslim'), ort(sure.td, 'Talep → DTL teslim')],
+      ay: ay, acik: acik, acikYuksek: acik.filter(function (a) { return a.t === nT - 1; }).length
+    };
+  };
+
   /* ---------------- Excel'e aktarma ---------------- */
   ES.exportXlsx = function (data, today, personel) {
-    var X = root.XLSXIO, R = ES.stats(data, today), P = ES.personel(data, today, personel, DT.year(today));
+    var X = root.XLSXIO, R = ES.stats(data, today), P = ES.personel(data, today, personel, DT.year(today)), ST = ES.surecTip(data, today, 0);
     var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); }, dt = function (v) { return v == null ? '' : { v: v, s: 1 }; };
     var ana = [hd(['Sıra'].concat(ES.ALANLAR.map(function (a) { return a[1]; })))];
     (data.kayitlar || []).forEach(function (r, i) {
@@ -314,10 +454,17 @@
       yt('Devir aldığımız bağışçılar: devreden bölgeye göre sistem inaktivasyonu', dvBolge('ina'), Object.assign({}, R.devir.ina, { ad: 'TOPLAM' })),
       liste('Devir aldığımız bağışçılar: vazgeçme / inaktivasyon nedenleri', ['Neden', 'Tür', 'Eşleşme'], R.devir.nedenler.map(function (n) { return [n.ad, n.tur || '–', n.n]; })),
       liste('Devir aldığımız bağışçıların durumu', ['Durum', 'Eşleşme', 'Oran (%)'], R.devir.durum.map(function (d) { return [d.ad, d.n, d.oran == null ? '–' : Math.round(d.oran * 1000) / 10]; })),
-      yt('Personel bazlı yıllık görüşme sayısı', P.yillik.concat([P.girilmemis]), P.toplam));
+      yt('Personel bazlı yıllık görüşme sayısı', P.yillik.concat([P.girilmemis]), P.toplam),
+      yt('Donör süreci (talep yılına göre; devrettiklerimiz hariç)', ST.surec.concat([ST.surecBos]), ST.surecTop),
+      yt('Donör tipi (talep yılına göre; devrettiklerimiz hariç)', ST.tip.concat([ST.tipBos]), ST.tipTop),
+      yt('Donör süreci süreleri (ortalama gün)', ST.sure, null, true),
+      liste('Donör tipine göre süreç', ['Donör tipi'].concat(ES.SUREC, ['Girilmemiş', 'Toplam']),
+        ES.TIP.concat(['Girilmemiş']).map(function (ad, i) { return [ad].concat(ST.capraz[i], [topl(ST.capraz[i])]); })),
+      liste('Donör tipine göre sonuç', ['Donör tipi', 'Eşleşme', 'Numune alındı', 'DTL teslim edildi', 'Nakil', 'Bağışçı vazgeçti', 'Sistem inaktivasyonu', 'Vazgeçme oranı (%)'],
+        ST.sonuc.filter(function (o) { return o.n; }).map(function (o) { return [o.ad, o.n, o.alindi, o.dtl, o.nakil, o.vaz, o.ina, o.vazOran == null ? '–' : Math.round(o.vazOran * 1000) / 10]; })));
     var w = [40].concat(R.Y.map(function () { return 8; }), [10]);
     return X.buildXlsxZ([
-      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40] },
+      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40] },
       { name: 'İstatistikler', rows: ist, cols: w }
     ]);
   };

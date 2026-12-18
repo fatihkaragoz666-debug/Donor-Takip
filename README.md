@@ -125,7 +125,8 @@ saklanır, yedeğe girmez.
   ve donörü arama düğmesi satırdadır. Ayarlar’da ad seçilirse o kişiye atanan işler ayrı ve en üstte, altta yarının işleri.
 - **Yönetici**: alt sekmeler Özet · Raporlar · Dashboard · Eşleşme · Bölümler. **Özet** ekranı bu ayın Genel dashboard göstergelerini
   geçen ayın aynı gün sayısıyla karşılaştırır, öne çıkanları yazar; altı kutuda dikkat isteyen işler (gün içi uyarı, yarın atanmamış
-  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü) ve tek dokunuşla bu ayın PDF raporu.
+  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü), dört kutuda eşleşmedeki donör süreci ve tipi (beklemede, donör
+  randevu alındı, DTL teslim edildi, yüksek riskli açık kayıt) ve tek dokunuşla bu ayın PDF raporu.
 - **Bölümler** sekmesi bütün bölümleri (Koordinatör’ün Ana Sayfası) gösterir. Bilgisayarda sol menünün üstünde rolün sayfaları,
   altında bütün bölümler durur; rol değişince menü yeniden kurulur.
 
@@ -140,13 +141,29 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 | --- | --- |
 | Genel | Donör ve görev istatistikleri, grafikler (`/dashboard`) |
 | Süreç | İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
-| Eşleşme | Özet, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
+| Eşleşme | Özet, Süreç ve Tip, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
 | Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |
-| Harcama | Harcama, DLİ Ödemeleri |
+| Harcama | Harcama, Süreç ve Harcama, DLİ Ödemeleri |
 | Raporlar | Tarih aralığına göre PDF ve Excel rapor |
 
 Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai’de kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki
 “Dashboard › …” bağlantısından da gidilir. Yönetici rolünde Eşleşme sekmesi eşleşme istatistiklerini (Dashboard › Eşleşme) açar.
+
+### Sekmeli sayfalar (1.0.74)
+
+Aynı işin dağınık sayfaları tek başlıkta toplandı; menüdeki başlık sayısı 59’dan 32’ye indi. Sayfanın üstünde bölümün başlıkları,
+altında başlığın sekmeleri durur. Adresler değişmedi, eski bağlantılar çalışır.
+
+| Bölüm | Başlık | Sekmeler |
+| --- | --- | --- |
+| Planlama | Haftalık | Program, Plan |
+| Takip | Aşama Takibi | Sağlık Kontrolü, Aşı, Toplama, Ek Konsültasyon, IDM |
+| Takip | Ürün Taşıma | Bekleyen, Kayıtlar |
+| Donör Kayıt ve Arşiv | Kartlar | Donör Kartları, Hasta Kartları |
+| Donör Kayıt ve Arşiv | Haftalık Kapanış | Kapanış, Görev Kayıtları |
+| Donör Kayıt ve Arşiv | Kalite ve Doğrulama | Veri Denetimi, Değişiklik Kaydı, Hesap Doğrulama |
+
+Kılavuz ve Listeler menüden kalktı; Ayarlar’daki düğmelerinden açılır (`BIRLESIK`, `AYAR_SAYFA`, `baslikYolu`).
 
 ## Gün İçi Takip (MİHMANDARLIK)
 
@@ -366,6 +383,35 @@ Hesap `ES.stats` içinde (`R.devir`); `tests/eslesme-devir.js` kayıtlardan ayr�
 Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ayırmaz, MATCH ayırır) ve Excel’in kayıtlı değerleriyle
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
+
+### Donör süreci, donör tipi ve görüş (1.0.74)
+
+Eşleşme kaydının formunda “Donör süreci ve tipi” bölümü vardır (Konfirmasyon numunesi ile Sonuç arasında):
+
+- **Donör süreci**: Beklemede → Donör Randevu Alındı → DTL Teslim Edildi (`ES.SUREC`). Yeni kayıt Beklemede açılır. Adım seçilince o
+  adımın tarihi bugünle dolar, değiştirilebilir (Randevu alındı tarihi, DTL teslim tarihi). Adım geri alınırsa ulaşılmamış adımın
+  tarihi silinir. Tarih sırası yanlışsa (DTL teslim randevudan ya da talepten önce, DTL teslim bugünden ileri) kayıt saklanmaz.
+- **Donör tipi**: Düşük Riskli, Orta Riskli, Yüksek Riskli (`ES.TIP`).
+- **Görüş**: bağışçıyla ilgili değerlendirme (serbest metin). Notlar alanı ayrıca durur.
+
+Kayıt listesinde süreç ve tip rozet olarak görünür, iki süzgeçle süzülür; arama görüş metninde de arar. Değişiklikler Değişiklik
+Kaydı’na alan adıyla yazılır. Veri Kontrolü’nde yeni kural: süreç tarihi hatalı ya da süreç / tip listede olmayan değerle yazılmış kayıt.
+
+**Dashboard › Eşleşme › Süreç ve Tip** (`ES.surecTip`, `scrEsSurec`): altı gösterge (beklemede, donör randevu alındı, DTL teslim
+edildi, açık kayıt, yüksek riskli açık, talepten DTL teslime ortalama gün), süreç ve tip dağılımı, tipe göre süreç (yığılmış sütun ve
+tablo), tipe göre sonuç (numune, nakil, vazgeçme; oranlarıyla), ortalama süreler (talep → randevu, randevu → DTL teslim, talep → DTL
+teslim), aylık hareket (yeni talep, randevu alınan, DTL’ye teslim edilen), KBM ve ilgilenen personel bazında sayılar, açık kayıtlar
+(yüksek riskli ve en uzun bekleyen üstte) ve talep yılına göre tablolar. Talep yılı süzgeci vardır. Kapsam öteki eşleşme
+istatistikleriyle aynıdır: talebi başlangıç yılından bugüne olan, devretmediğimiz eşleşmeler. Açık kayıt: süreci Beklemede ya da
+Donör Randevu Alındı olan, sonucu (Durum) girilmemiş eşleşme. Oranlar süreci / tipi girilmiş kayıtlara göredir; girilmemişler ayrıca
+yazılır. Aynı sayılar Eşleşme Özet’te bir kartta, Yönetici Özeti’nde dört kutuda, Eşleşme raporunda (“Donör süreci ve tipi” bölümü
+ve Excel’de “Süreç ve Tip” sayfası), Excel’e aktarmanın İstatistikler sayfasında ve Power BI’ın Eslesme tablosunda da vardır.
+
+Excel: ANA TABLO’nun sonuna beş sütun eklenir (Donör Süreci, Randevu Alındı Tarihi, DTL Teslim Tarihi, Donör Tipi, Görüş). İçe
+aktarmada bu sütunlar yalnız başlığıyla bulunur; eski tabloda yoktur, sorun olmaz. Tabloyu Excel’den yeniden alınca uygulamada
+girilen süreç, tip ve görüş korunur (`ES.ekKoru`): aynı kayıt = aynı Bağışçı Unit No + aynı talep tarihi; Excel’de boş gelen alan
+uygulamadaki değeriyle kalır, Excel’de dolu olan Excel’den alınır. Dosyada bulunmayan kayıtlar onay penceresinde sayıyla bildirilir.
+`tests/es_surec_birim.js` hesabı ve Excel gidiş dönüşünü, `tests/ui44.js` ekranları uydurma veriyle sınar.
 
 ## Personel mesai
 

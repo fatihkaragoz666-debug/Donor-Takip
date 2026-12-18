@@ -87,6 +87,14 @@
     });
     (b.sayfalar || []).forEach(function (p) { DUZ.push({ yol: p.yol, ad: p.ad, yer: b.ad, alt: p.alt, b: b }); });
   });
+  // sekmeli sayfaların sekmeleri de aranabilsin: "Aşı" → Aşama Takibi › Aşı
+  (nav.BIRLESIK || []).forEach(function (bb) {
+    var bo = null;
+    B.forEach(function (b) { (b.gruplar || []).forEach(function (g) { if (g.k === bb.grup) bo = { b: b, g: g }; }); });
+    bb.sayfalar.forEach(function (s) {
+      DUZ.push({ yol: s[0], ad: bb.ad + ' › ' + s[1], yer: bo ? bo.b.ad + ' › ' + basHarf(bo.g.ad) : '', alt: bb.alt, b: bo && bo.b, g: bo && bo.g, sekme: 1 });
+    });
+  });
 
   /* ---------------- sol menü ---------------- */
   function baglanti(p, ek) {
@@ -180,6 +188,9 @@
     else if (/^\/kart(\/|$)/.test(y)) y = '/kartlar';
     else if (y === '/plan') y = '/plan/takvim';
     else if (y === '/takip') y = '/takip/saglik';
+    // sekmeli sayfanın sekmesi: menüde başlığı seçili olur (Aşama Takibi › Aşı → Aşama Takibi)
+    var hb = nav.baslikYolu ? nav.baslikYolu(y) : null;
+    if (hb) y = hb;
     var en = null, uz = -1;
     linkler.forEach(function (a) {
       var l = a.dataset.yol;

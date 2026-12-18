@@ -444,6 +444,38 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .esbol .bb { height: 14px; gap: 2px; background: none; }
 .esbol .bb i { display: block; height: 6px; border-radius: 3px; min-width: 1px; }
 .esbol .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Eşleşme: donör süreci (sıralı üç adım: tek renk, açıktan koyuya) ve donör tipi (risk: yeşil / turuncu / kırmızı, hep yazısıyla) */
+.p-s0 { background: #e6f1f3; color: #2f6d77; }
+.p-s1 { background: #cfe6ea; color: #0f4c5c; }
+.p-s2 { background: #0f4c5c; color: #fff; }
+#esSurecT[hidden], #esSurecT > [hidden] { display: none; }
+.secim { display: flex; flex-wrap: wrap; gap: 8px; }
+.secim .sc { position: relative; display: inline-flex; }
+.secim .sc input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.secim .sc span { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 20px; background: #fff; font-size: 14px; font-weight: 550; color: var(--ink-2); }
+.secim .sc span b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--grey-bg); font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.secim .sc span i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); }
+.secim .rk0 span i { background: #15803d; }
+.secim .rk1 span i { background: #d97706; }
+.secim .rk2 span i { background: #c62828; }
+.secim .sc input:checked + span { border-color: var(--g); background: var(--g-soft); color: var(--g); box-shadow: inset 0 0 0 1px var(--g); }
+.secim .sc input:checked + span b { background: var(--g); color: #fff; }
+.secim .rk0 input:checked + span { border-color: #15803d; background: var(--top-bg); color: #116431; box-shadow: inset 0 0 0 1px #15803d; }
+.secim .rk1 input:checked + span { border-color: #d97706; background: var(--asi-bg); color: #8f4c03; box-shadow: inset 0 0 0 1px #d97706; }
+.secim .rk2 input:checked + span { border-color: var(--red); background: var(--red-bg); color: #9b1c1c; box-shadow: inset 0 0 0 1px var(--red); }
+.secim .yok input:checked + span { border-color: var(--line-2); background: var(--grey-bg); color: var(--ink-2); box-shadow: none; }
+.secim .sc input:focus-visible + span { outline: 2px solid var(--pri-2); outline-offset: 2px; }
+.esdag > div { display: grid; grid-template-columns: minmax(118px, 36%) 1fr auto; gap: 10px; align-items: center; padding: 6px 0; font-size: 13.5px; }
+.esdag .l { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.esdag .l i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.esdag .b { height: 12px; background: #eef1f4; border-radius: 4px; overflow: hidden; }
+.esdag .b i { display: block; height: 100%; border-radius: 4px; }
+.esdag .v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.esdag .v span { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+.esdagara { height: 1px; background: var(--line); margin: 8px 0; }
+.ikili { display: grid; gap: 16px; }
+.ikili .lbl { margin-bottom: 2px; }
+@media (min-width: 900px) { .ikili { grid-template-columns: 1fr 1fr; gap: 28px; } }
 .esbol .v { font-size: 12px; color: var(--ink-2); font-weight: 600; }
 .eskon { margin-bottom: 10px; }
 

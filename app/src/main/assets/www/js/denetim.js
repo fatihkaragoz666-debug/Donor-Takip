@@ -253,8 +253,10 @@
     aciklama: 'Açıklama', asiManual: 'Aşı (elle)', top: 'Toplama', bolge: 'Nakil merkezi', personel: 'Personel', sonIzlemManual: 'Son izlem (elle)', ulasim: 'Ulaşım',
     konaklama: 'Konaklama', tasiyan: 'Taşıyan', bolgePers: 'Bölge personeli', idm: 'IDM', idmBas: 'IDM başlangıç', idmBit: 'IDM bitiş', durTarih: 'Süreç durma',
     asiDis: 'Şehir dışı aşı', kisi: 'Aynı kişi kodu' };
-  VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, bas: 1, bit: 1 };
+  VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, bas: 1, bit: 1 };
   VD.ISARET_ALAN = { g: 'Görüşme', p: 'Sonuç paylaşıldı', a: 'Evrak arşivlendi' };
+  // eşleşme kaydına uygulamada eklenen alanlar (ötekiler alan adıyla yazılır)
+  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş' };
   VD.GI_ALAN = { a: 'Başladı / yapıldı / alındı', b: 'Bitti / teslim edildi', p: 'Planlanan saat' };
   VD.SINIR = 60;   // tek kayıtta bundan çok kalem değişirse tek “toplu değişiklik” satırı yazılır
 
@@ -340,6 +342,7 @@
     if (tur === 'donor') return VD.DONOR_ALAN[alan] || alan;
     if (tur === 'izlem') return VD.ISARET_ALAN[alan] || alan;
     if (tur === 'gunici') return VD.GI_ALAN[alan] || alan;
+    if (tur === 'eslesme' && VD.ES_ALAN[alan]) return VD.ES_ALAN[alan];
     return alan;
   };
   // zincir: her satır bir öncekinin özetini (ph) ve kendi özetini (h) taşır
