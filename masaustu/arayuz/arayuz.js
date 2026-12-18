@@ -52,12 +52,14 @@
     BILINEN[a[0]] = 1;
     var b = { k: a[0], ad: basHarf(g.ad), renk: g.renk, ikon: a[1], giris: a[2] ? { yol: '/g/' + a[0], ad: 'Genel bakış', alt: g.alt } : null, sayfalar: g.pages.filter(gorunur).map(sayfa) };
     // Dashboard: bütün istatistikler altı başlıkta; tek sayfalı başlık kendisi bağlantı, öbürlerinde sayfaları
+    // Dashboard sayfalarının aramada kullanılan açıklamaları (menüde yalnız kısa adları yazar)
+    var ARA_EK = { '/es/surec': 'Donör süreci ve donör tipi: beklemede, randevu alındı, DTL teslim; düşük, orta, yüksek riskli' };
     if (a[0] === 'dashboard' && nav.DASH) {
       b.giris = null; b.sayfalar = [];
       b.gruplar = nav.DASH.map(function (d) {
         var tek = d.sayfalar.length === 1;
         return { k: 'd-' + d.k, ad: d.ad.toLocaleUpperCase('tr-TR'), renk: g.renk, alt: d.alt, yol: tek ? d.sayfalar[0][0] : null,
-          sayfalar: tek ? [] : d.sayfalar.map(function (s) { return { yol: s[0], ad: s[1], alt: '' }; }) };
+          sayfalar: tek ? [] : d.sayfalar.map(function (s) { return { yol: s[0], ad: s[1], alt: s[2] || ARA_EK[s[0]] || '' }; }) };
       });
     }
     B.push(b);

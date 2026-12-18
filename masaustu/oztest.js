@@ -65,7 +65,7 @@ module.exports = async function oztest(ctx) {
       'var ilk = document.querySelector(".dt-sonuc .dt-bul b"); var ad = ilk ? ilk.textContent : ""; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return ad; })()');
     await bekle(600);
     const aramaYer = await js('location.hash');
-    adim('sayfa arama (Ctrl+K kutusu)', arama === 'Aşı Takip' && aramaYer === '#/takip/asi', arama + ' → ' + aramaYer);
+    adim('sayfa arama (Ctrl+K kutusu)', arama === 'Aşama Takibi › Aşı' && aramaYer === '#/takip/asi', arama + ' → ' + aramaYer);
     await js('location.hash = "#/donorler"');
     await bekle(700);
     adim('Donör Kayıt tablo başlığı ve menüde seçili sayfa', await js('!!document.querySelector("#dlist a.item") && !!document.querySelector("#dlist .dt-liste-bas") && (document.querySelector("#dt-yan .dt-menu a.on") || {}).textContent === "Donör Kayıt"'),
