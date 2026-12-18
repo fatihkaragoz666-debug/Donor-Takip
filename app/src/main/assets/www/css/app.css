@@ -967,16 +967,16 @@ details.kartsr[open] > summary { background: var(--pri-soft); }
 .page.home { padding-top: 12px; }
 
 /* ana sayfa vitrini: lacivert zemin, beyaz levhada amblem, beyaz ad, cam etikette tarih */
-.evbas { position: relative; overflow: hidden; isolation: isolate; text-align: center; padding: 12px 16px 24px; color: #fff;
+.evbas { position: relative; overflow: hidden; isolation: isolate; text-align: center; padding: 6px 16px 20px; color: #fff;
   background: radial-gradient(70% 70% at 50% 30%, rgba(61,123,230,.55), rgba(61,123,230,0) 70%), linear-gradient(180deg, var(--g) 0%, var(--g2) 100%); }
 .evbas::before, .evbas::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; border: 1px solid rgba(255,255,255,.10); pointer-events: none; }
 .evbas::before { width: 420px; height: 420px; left: 50%; top: -150px; margin-left: -210px; box-shadow: 0 0 0 46px rgba(255,255,255,.025), 0 0 0 92px rgba(255,255,255,.02); }
 .evbas::after { width: 220px; height: 220px; left: 50%; top: -50px; margin-left: -110px; }
-.evbas img { display: block; box-sizing: border-box; width: 112px; height: auto; margin: 4px auto 14px; padding: 12px 14px 9px; background: #fff; border-radius: 28px;
+.evbas img { display: block; box-sizing: border-box; width: 100px; height: auto; margin: 2px auto 12px; padding: 11px 13px 8px; background: #fff; border-radius: 26px;
   box-shadow: 0 0 0 5px rgba(255,255,255,.14), 0 16px 28px -10px rgba(0,0,0,.55); }
 .evad { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: .07em; line-height: 1.2; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .evad::after { content: ''; display: block; width: 64px; height: 3px; border-radius: 2px; margin: 10px auto 0; background: linear-gradient(90deg, var(--altin-3), var(--altin-2), var(--altin-3)); }
-.evtr { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: rgba(255,255,255,.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); color: #fff; font-size: 13.5px; font-weight: 600; }
+.evtr { display: inline-block; margin-top: 10px; padding: 5px 14px; border-radius: 999px; background: rgba(255,255,255,.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); color: #fff; font-size: 13.5px; font-weight: 600; }
 
 .anabtn, .gbtn, .gcard, .ghead { position: relative; overflow: hidden; isolation: isolate; border: 0; color: #fff; text-align: left; font: inherit;
   background: radial-gradient(58% 72% at 100% 0%, var(--b1, #3D7BE6), rgba(255,255,255,0) 68%), linear-gradient(158deg, var(--bc, #17325A) 0%, var(--bc, #17325A) 38%, var(--b2, #0C1B3A) 100%);
@@ -993,8 +993,8 @@ details.kartsr[open] > summary { background: var(--pri-soft); }
 .anabtn .grow, .ghead .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 /* ana sayfa: bölümler alt alta, geniş */
-.anabtns { display: grid; gap: 12px; margin: 0 0 12px; }
-.anabtn { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 15px 12px 15px 15px; border-radius: 20px; }
+.anabtns { display: grid; gap: 11px; margin: 0 0 12px; }
+.anabtn { display: flex; align-items: center; gap: 14px; min-height: 100px; padding: 14px 12px 14px 15px; border-radius: 20px; }
 .anabtn .wm { right: -22px; bottom: -40px; width: 128px; height: 128px; }
 .anabtn .ai { width: 50px; height: 50px; border-radius: 16px; }
 .anabtn .ai svg { width: 26px; height: 26px; }
