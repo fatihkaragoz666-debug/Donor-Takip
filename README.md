@@ -660,14 +660,33 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   camgöbeği #008F99, mor #7350B8, hardal #B7791F; gri yalnız “Diğer” ve önceki yıl için. Sütuna dokununca (bilgisayarda üzerine gelince)
   o dönemin değerleri görünür. Tek dönemin kategorileri (ör. yalnız bir yılın harcaması) yatay çubukla, değer çubuğun ucunda.
 
-### Kurumsal görünüm ve arayüz testi (1.0.74)
+### Kurumsal görünüm (1.0.76)
+
+Bütün ekranlar tek bir görünüm dizgesine bağlıdır; telefon ve bilgisayar aynı dili konuşur.
+
+- **Üst çubuk her bölümde aynı lacivert.** Bölümün rengi üst çubuğun altındaki 3 px çizgide, sekme şeridindeki seçili sekmede ve
+  simge kutularında durur (`--g`, `--ga`); ana sayfa ve Ayarlar’da çizgi Kızılay kırmızısıdır. Eskiden her bölümün üst çubuğu
+  kendi rengindeydi.
+- **Sekme şeridi:** bölümün sayfaları üst çubuğun altında beyaz şeritte; seçili sekmenin altında bölüm renginde çizgi (`.seg`).
+  Alt sıra (sekmenin sekmeleri, süzgeçler) yuvarlak düğmelerdir (`.seg.sub`, `.chip`).
+- **Gezinme kartları beyaz:** ana sayfadaki bölümler, bölüm başlığı, grup ve sayfa kartları (`.anabtn`, `.ghead`, `.gbtn`,
+  `.gcard`) beyaz zeminli, ince çizgili kartlardır; bölüm rengi yalnız simge kutusunda, canlı bilgi noktasında ve bölüm başlığının
+  sol çizgisindedir. Renkli dolgulu, soluk simgeli kartlar kalktı.
+- **Düğmeler:** ana düğme, yüzen ekle düğmesi ve alt sekmelerdeki seçili sekme her bölümde lacivert. Excel yeşili, WhatsApp
+  yeşili ve Outlook mavisi yalnız o işin düğmesindedir. Dosyadan ekleme düğmeleri düz kenarlıdır.
+- **Başlıklar ve tablolar cümle düzeninde:** bölüm başlıkları, form bölümleri ve tablo başlıkları büyük harfe çevrilmez.
+- Zemindeki Kızılay hilali daha soluktur (%4); amblem ana sayfanın başında durur.
+
+Aşağıdaki renk dizgesi, erişilebilirlik düzeltmeleri ve arayüz testi bu görünümün tabanıdır (öteki oturumun çalışması, #2).
+
+### Renk dizgesi, erişilebilirlik ve arayüz testi (1.0.76)
 
 - **Renk dizgesi** `css/app.css` başında: ana renk lacivert `--pri` #17325A, Kızılay kırmızısı `--kizilay` #C8102E, zemin #F4F5F7, yazı
   #101828 / #475467 / #5D6B7E, çizgi #E4E7EC. Bölüm renkleri bir ton koyulaştı ve beyaz yazıyla en az 4,5:1 karşıtlık verir (WCAG AA):
   Planlama #2A5D9A, Takip #1C5E3B, Arşiv #7A6113, Dashboard #4B3A86, Gün İçi #A3271F, Eşleşme #0B6B74, Harcama #9B1B30, Mesai #99500F,
   Mihmandarlık #17325A. Grafik renkleri (renk körlüğü denetimli) değişmedi.
-- **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; bölüm başlıkları küçük büyük harf; düz düğme beyaz zemin + çizgi, ana düğme lacivert;
-  tablo başlıkları küçük büyük harf, açık gri zemin; sayılar eşit genişlikte; alanlarda klavye odağı görünür halka (`--odak`).
+- **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; düz düğme beyaz zemin + çizgi, ana düğme lacivert; tablo başlıkları açık gri
+  zemin; sayılar eşit genişlikte; alanlarda klavye odağı görünür halka (`--odak`).
   Hareketi azalt ayarı açık cihazda geçişler kapanır.
 - **Ana sayfa:** zemini saydam Kızılay amblemi (`img/kizilay-amblem.png`, `kizilay-banner.jpg`’den kâğıt zemini ayıklanarak), birim adının
   altında kırmızı çizgi. Bilgisayarda beyaz başlık kartı, solda kırmızı şerit, amblem sağda.

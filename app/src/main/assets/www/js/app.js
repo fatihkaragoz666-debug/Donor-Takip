@@ -417,6 +417,7 @@
     }
     var gk = groupOf('/' + p.join('/')), G = gk === 'mihmandarlik' ? MIH : gk ? GROUPS[gk] : null;
     document.documentElement.style.setProperty('--g', G ? G.renk : NAVY);
+    document.documentElement.style.setProperty('--ga', G ? G.renk : '');   // üst çubuğun altındaki bölüm çizgisi (bölüm yoksa Kızılay kırmızısı)
     document.documentElement.style.setProperty('--g-soft', G ? G.acik : '#E8EEF6');
     $('#title').textContent = out.title; sonBaslik = out.title;
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
@@ -3357,6 +3358,10 @@
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
     ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Görünüm: üst çubuk, sekmeler ve renkler', 'Üst çubuk her bölümde aynı laciverttir; hangi bölümde olduğunuzu üst çubuğun altındaki ince renkli çizgi ve seçili sekmenin rengi gösterir ' +
+      '(Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv hardal, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
+      'Bölümün sayfaları üst çubuğun altındaki sekme şeridindedir; sığmayanlar için şeridi yana kaydırın. Altındaki yuvarlak düğmeler o sayfanın sekmeleri ya da süzgeçleridir. ' +
+      'Ana düğmeler laciverttir; yeşil düğme Excel ya da WhatsApp, mavi düğme Outlook işidir.'],
     ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler), Süreç (aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
       'Eşleşme (donör süreci ve tipi, yıllık eşleşme, bölge devirleri, hasta türü, aylık bekleyen, numune süresi, vazgeçme, devir vazgeçme, personel), Personel (iş yükü, gün içi saatler, ürün taşıma, fazla mesai, mesai dönemi), ' +
       'Harcama (donör harcaması, DLİ ödemeleri) ve Raporlar. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur. Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai bölümlerinde kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki bağlantıdan da gidilir.'],
@@ -4302,8 +4307,9 @@
 
   /* ---- Donör süreci ve donör tipi: renkler, rozetler, süzgeç ----
    * Süreç sıralı üç adımdır: tek renk, açıktan koyuya. Tip risk durumudur: yeşil / turuncu / kırmızı, hep yazısıyla birlikte. */
-  // renkler renk körlüğü denetiminden geçti (komşu adımlar ΔE ≥ 19; risk renkleri ΔE ≥ 9); en açık adım hep adı ve sayısıyla birlikte
-  var ES_SUREC_RENK = ['#9CC9CF', '#2E8F9C', '#0F4C5C'], ES_TIP_RENK = ['#12805C', '#D97706', '#C62828'], ES_BOS_RENK = '#C5CCD3';
+  // renkler renk körlüğü denetiminden geçti (komşu adımlar ΔE ≥ 16; risk renkleri ΔE ≥ 9); en açık adım hep adı ve sayısıyla birlikte.
+  // orta ve koyu adımda, risk renklerinde dolgu içi yazı 4,5:1 karşıtlığı geçer
+  var ES_SUREC_RENK = ['#9CC9CF', '#267F8B', '#0F4C5C'], ES_TIP_RENK = ['#12805C', '#D97706', '#C62828'], ES_BOS_RENK = '#C5CCD3';
   var ES_SUREC_KISA = ['Beklemede', 'Randevu alındı', 'DTL teslim edildi'], ES_TIP_KISA = ['Düşük riskli', 'Orta riskli', 'Yüksek riskli'];
   var ES_SUREC_BASLIK = ['Beklemede', 'Randevu', 'DTL teslim'];   // dar tablo başlıkları
   function esEkRozet(r) {
