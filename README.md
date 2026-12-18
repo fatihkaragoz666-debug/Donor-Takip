@@ -660,36 +660,55 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   camgöbeği #008F99, mor #7350B8, hardal #B7791F; gri yalnız “Diğer” ve önceki yıl için. Sütuna dokununca (bilgisayarda üzerine gelince)
   o dönemin değerleri görünür. Tek dönemin kategorileri (ör. yalnız bir yılın harcaması) yatay çubukla, değer çubuğun ucunda.
 
-### Kurumsal görünüm (1.0.76)
+### Renkli görünüm (1.0.76)
 
-Bütün ekranlar tek bir görünüm dizgesine bağlıdır; telefon ve bilgisayar aynı dili konuşur.
+Bütün ekranlar tek bir görünüm dizgesine bağlıdır; telefon ve bilgisayar aynı dili konuşur. Amaç: kurumsal ama gösterişli, her
+bölümün rengi baştan sona görünen bir arayüz.
 
-- **Üst çubuk her bölümde aynı lacivert.** Bölümün rengi üst çubuğun altındaki 3 px çizgide, sekme şeridindeki seçili sekmede ve
-  simge kutularında durur (`--g`, `--ga`); ana sayfa ve Ayarlar’da çizgi Kızılay kırmızısıdır. Eskiden her bölümün üst çubuğu
-  kendi rengindeydi.
-- **Sekme şeridi:** bölümün sayfaları üst çubuğun altında beyaz şeritte; seçili sekmenin altında bölüm renginde çizgi (`.seg`).
-  Alt sıra (sekmenin sekmeleri, süzgeçler) yuvarlak düğmelerdir (`.seg.sub`, `.chip`).
-- **Gezinme kartları beyaz:** ana sayfadaki bölümler, bölüm başlığı, grup ve sayfa kartları (`.anabtn`, `.ghead`, `.gbtn`,
-  `.gcard`) beyaz zeminli, ince çizgili kartlardır; bölüm rengi yalnız simge kutusunda, canlı bilgi noktasında ve bölüm başlığının
-  sol çizgisindedir. Renkli dolgulu, soluk simgeli kartlar kalktı.
-- **Düğmeler:** ana düğme, yüzen ekle düğmesi ve alt sekmelerdeki seçili sekme her bölümde lacivert. Excel yeşili, WhatsApp
-  yeşili ve Outlook mavisi yalnız o işin düğmesindedir. Dosyadan ekleme düğmeleri düz kenarlıdır.
-- **Başlıklar ve tablolar cümle düzeninde:** bölüm başlıkları, form bölümleri ve tablo başlıkları büyük harfe çevrilmez.
-- Zemindeki Kızılay hilali daha soluktur (%4); amblem ana sayfanın başında durur.
+- **Bölüm tonları.** Her bölümün dört tonu vardır: ana (`--g`, beyaz yazıyla en az 4,5:1), canlı (`--g1`), orta (`--gm`, beyaz
+  yazıyla en az 4,6:1) ve derin (`--g2`). Canlı ve derin tonlar elle seçildi (`TON`, app.js); orta ton hesaplanır (`tonlar`).
+  Sayfa açılırken `render` bunları köke yazar; kartlar kendi tonlarını satır içi alır (`renkStil`: `--bc`, `--b1`, `--bm`, `--b2`).
+  Aynı bölümün kartları tek renk kalmasın diye aile içinde ton kaydırılır (0°, +9°, −9°; altın ailede yeşile kaçmasın diye
+  0°, −8°, −15°) ve karşıtlık yeniden sağlanır.
+- **Kural: yazı hep ana, orta ya da derin tonun üstünde durur.** Canlı ton yalnız köşe ışığı ve süstür; yazının uzanabildiği
+  yerde (vitrin, bölüm başlığı) ışık orta tondadır.
+- **Üst çubuk ve sekme şeridi** bölümün renginde geçişlidir (derin → ana → orta), altında altın ince çizgi (`--altin`).
+  Bölümün sayfaları çubuğun devamı olan renkli şeritte; seçili sekme beyaz dolgulu (`.seg`). Alt sıra ve süzgeçlerde seçili
+  düğme bölümün renginde dolu (`.seg.sub`, `.chip`). Bilgisayarda sekmeler beyaz yuvarlak şeritte, seçili sekme renkli.
+- **Vitrin.** Ana sayfa (`.evbas`) ve bölüm sayfalarının başlığı (`.ghead`, sayfanın ilk öğesi ise) üst çubukla tek parçadır:
+  kenardan kenara, alt köşeleri yuvarlak, alt kenarında altın çizgi (`html.vitrin`). Ana sayfada amblem beyaz levhada durur.
+  Bilgisayarda vitrin yuvarlak köşeli geniş karttır.
+- **Kartlar dolu renkli** (`.anabtn`, `.gbtn`, `.gcard`): ana renkten derin tona geçiş, sağ üstte canlı tonun ışığı, üst kenarda
+  ince parlaklık, sağ altta büyük soluk simge, halka, cam görünümlü simge kutusu, altında kendi renginde gölge. Sayı etiketleri
+  beyaz zeminlidir.
+- **Gösterge kutuları** (`.tile`) dolu renklidir: olağan bölümün renginde, iş bekleyen kırmızı (`.warn`), temiz yeşil (`.ok`),
+  uyarı turuncu (`.warnor`). **Gösterge kartlarında** (`.kpi`) üstte 5 px renkli şerit, açık renkli zemin; sayı bölümün renginde
+  (`--kc` ile göstergenin kendi rengi verilir).
+- **Tablo başlığı** bölümün renginde dolu, beyaz yazılı; toplam satırı bölümün açık tonunda.
+- **Baş harf rozeti.** Donör, kart ve eşleşme listelerinde satırın solunda ad ve soyadın baş harfleri (`basHarfRozet`); renk
+  addan türetilir, aynı kişi hep aynı renktedir. Donör sayfası, donör kartı ve hasta kartının başında bölüm renginde **kayıt
+  vitrini** (`.dvit`): beyaz kutuda baş harfler, beyaz ad, durum etiketi.
+- **Düğmeler:** ana düğme, yüzen ekle düğmesi ve alt sekmelerdeki seçili sekme bölümün renginde geçişli. Excel ve WhatsApp
+  yeşili, Outlook mavisi yalnız o işin düğmesindedir. Dosyadan ekleme düğmelerinde simge renkli kutudadır.
+- Sayfa zemininde bölümün renginde hafif ışık vardır (`--g-isik`); zemindeki Kızılay hilali soluk kalır.
+- Başlıklar cümle düzenindedir; kart ve bölüm başlıklarının solunda bölüm renginde kısa çizgi durur.
+
+Beyaz yazıların karşıtlığı ekran görüntüsünden ölçülerek denenir (yazı gizlenir, altındaki en açık nokta alınır): telefon ve
+bilgisayarda yaklaşık 700 yazı kutusu, hepsi en az 4,5:1 (büyük başlıklar en az 3:1).
 
 Aşağıdaki renk dizgesi, erişilebilirlik düzeltmeleri ve arayüz testi bu görünümün tabanıdır (öteki oturumun çalışması, #2).
 
 ### Renk dizgesi, erişilebilirlik ve arayüz testi (1.0.76)
 
-- **Renk dizgesi** `css/app.css` başında: ana renk lacivert `--pri` #17325A, Kızılay kırmızısı `--kizilay` #C8102E, zemin #F4F5F7, yazı
+- **Renk dizgesi** `css/app.css` başında: ana renk lacivert `--pri` #17325A, Kızılay kırmızısı `--kizilay` #C8102E, zemin #F3F5FA, yazı
   #101828 / #475467 / #5D6B7E, çizgi #E4E7EC. Bölüm renkleri bir ton koyulaştı ve beyaz yazıyla en az 4,5:1 karşıtlık verir (WCAG AA):
   Planlama #2A5D9A, Takip #1C5E3B, Arşiv #7A6113, Dashboard #4B3A86, Gün İçi #A3271F, Eşleşme #0B6B74, Harcama #9B1B30, Mesai #99500F,
   Mihmandarlık #17325A. Grafik renkleri (renk körlüğü denetimli) değişmedi.
-- **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; düz düğme beyaz zemin + çizgi, ana düğme lacivert; tablo başlıkları açık gri
-  zemin; sayılar eşit genişlikte; alanlarda klavye odağı görünür halka (`--odak`).
+- **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; düz düğme beyaz zemin + çizgi; sayılar eşit genişlikte; alanlarda klavye
+  odağı görünür halka. Ana düğme ve tablo başlığının rengi yukarıdaki “Renkli görünüm”dedir.
   Hareketi azalt ayarı açık cihazda geçişler kapanır.
-- **Ana sayfa:** zemini saydam Kızılay amblemi (`img/kizilay-amblem.png`, `kizilay-banner.jpg`’den kâğıt zemini ayıklanarak), birim adının
-  altında kırmızı çizgi. Bilgisayarda beyaz başlık kartı, solda kırmızı şerit, amblem sağda.
+- **Ana sayfa:** zemini saydam Kızılay amblemi (`img/kizilay-amblem.png`, `kizilay-banner.jpg`’den kâğıt zemini ayıklanarak);
+  yerleşimi yukarıdaki vitrinde (beyaz levhada amblem, birim adının altında altın çizgi; bilgisayarda amblem sağda).
 - **Erişilebilirlik:** tarih okları “Önceki gün / Sonraki hafta” gibi adlarla okunur; etiketi `for` ile bağlı olmayan form alanları
   (`.field > label`) açılışta etiket adını alır (`etiketBagla`); ekran okuyucu her alanı adıyla söyler.
 - **Düzeltmeler:** Gün İçi’nde dar telefonda gün adı taşıyordu; boş bildirim kutusu bir an görünüyordu; boş grafiklerde eksen

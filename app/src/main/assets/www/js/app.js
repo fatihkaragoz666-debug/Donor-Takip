@@ -165,6 +165,60 @@
     if (replace) location.replace('#' + hash); else location.hash = hash;
   }
   var NAVY = '#17325A';
+  /* Bölüm renginden tonlar (görünüm dizgesi). bc: bölümün ana rengi, beyaz yazıyla en az 4,5:1. b1: canlı ton; yalnız köşe ışığında
+     ve süslemede kullanılır, üstünde yazı durmaz. b2: derin ton (geçişin koyu ucu). bm: ana ile canlı arasında, beyaz yazıyla hâlâ
+     en az 4,6:1 olan en açık ton (üst çubuğun sağ ucu, düğme geçişleri). Canlı ve derin tonlar elle seçildi; kartlar tek renk
+     kalmasın diye aile içinde ton kaydırma (dh, derece) hesapla yapılır ve karşıtlık yeniden sağlanır. */
+  var TON = { '#17325A': ['#3D7BE6', '#0C1B3A'], '#2A5D9A': ['#49A0F5', '#173A6B'], '#1C5E3B': ['#2FC27E', '#0E3B25'], '#7A6113': ['#E2B02C', '#4A3A08'],
+    '#4B3A86': ['#9070F2', '#2A1F57'], '#A3271F': ['#F2643A', '#641410'], '#0B6B74': ['#1FC4CF', '#063F47'], '#9B1B30': ['#EE4A6E', '#5E0D1C'], '#99500F': ['#F59A23', '#5E2F06'] };
+  function hexRgb(x) { x = String(x).replace('#', ''); return [parseInt(x.substr(0, 2), 16), parseInt(x.substr(2, 2), 16), parseInt(x.substr(4, 2), 16)]; }
+  function rgbHex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join('').toUpperCase(); }
+  function renkParlak(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function beyazKarsit(hex) { return 1.05 / (renkParlak(hexRgb(hex)) + 0.05); }
+  function rgbHsl(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), hh = 0, ss = 0, l = (mx + mn) / 2, d = mx - mn;
+    if (d) { ss = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); hh = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; }
+    return [hh, ss, l];
+  }
+  function hslRgb(q) {
+    var hh = (((q[0] % 360) + 360) % 360) / 360, ss = q[1], l = q[2];
+    var f = function (p, q2, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q2 - p) * 6 * t : t < 1 / 2 ? q2 : t < 2 / 3 ? p + (q2 - p) * (2 / 3 - t) * 6 : p; };
+    if (!ss) return [l * 255, l * 255, l * 255];
+    var q2 = l < 0.5 ? l * (1 + ss) : l + ss - l * ss, p = 2 * l - q2;
+    return [f(p, q2, hh + 1 / 3) * 255, f(p, q2, hh) * 255, f(p, q2, hh - 1 / 3) * 255];
+  }
+  function renkKar(a, b, t) { var x = hexRgb(a), y = hexRgb(b); return rgbHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); }
+  function renkDon(hex, dh) { var q = rgbHsl(hexRgb(hex)); return rgbHex(hslRgb([q[0] + dh, q[1], q[2]])); }
+  function renkRgba(hex, a) { var c = hexRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  var tonBellek = {};
+  function tonlar(renk, dh) {
+    var k = renk + '|' + (dh || 0);
+    if (tonBellek[k]) return tonBellek[k];
+    var T = TON[String(renk).toUpperCase()] || [renkKar(renk, '#FFFFFF', 0.32), renkKar(renk, '#000000', 0.42)];
+    var bc = dh ? renkDon(renk, dh) : renk, b1 = dh ? renkDon(T[0], dh) : T[0], b2 = dh ? renkDon(T[1], dh) : T[1], q, i;
+    // ton kaydırınca açılan renk yeniden koyulaştırılır (beyaz yazı okunur kalsın)
+    if (dh) { q = rgbHsl(hexRgb(bc)); for (i = 0; i < 60 && beyazKarsit(bc) < 5.4; i++) { q[2] -= 0.006; bc = rgbHex(hslRgb(q)); } }
+    var bm = bc;
+    for (i = 1; i <= 20; i++) { var aday = renkKar(bc, b1, i / 20); if (beyazKarsit(aday) < 4.6) break; bm = aday; }
+    return (tonBellek[k] = { bc: bc, b1: b1, b2: b2, bm: bm });
+  }
+  // kart ve başlıkların satır içi renk değişkenleri; i: aynı bölümdeki kartın sırası (aile içi ton)
+  var TON_KAYDIR = [0, 9, -9], TON_KAYDIR_SARI = [0, -8, -15];   // sarı-altın ailede artı yön yeşile kaçar: yalnız bronza doğru
+  function renkStil(renk, i) {
+    var hue = rgbHsl(hexRgb(renk))[0], K = hue > 30 && hue < 75 ? TON_KAYDIR_SARI : TON_KAYDIR;
+    var t = tonlar(renk, i == null ? 0 : K[i % 3]);
+    return '--bc:' + t.bc + ';--b1:' + t.b1 + ';--b2:' + t.b2 + ';--bm:' + t.bm;
+  }
+  // liste satırının solundaki baş harf rozeti (ad soyadın ilk harfleri; renk addan türetilir, kişiye göre hep aynı)
+  var ROZET_RENK = ['#2A5D9A', '#1C5E3B', '#4B3A86', '#0B6B74', '#9B1B30', '#99500F', '#17325A'];
+  function basHarfRozet(ad) {
+    var w = String(ad == null ? '' : ad).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return '';
+    var bh = (w.length > 1 ? w[0].charAt(0) + w[w.length - 1].charAt(0) : w[0].substr(0, 2)).toLocaleUpperCase('tr-TR');
+    for (var i = 0, k = 0, t = w.join(' '); i < t.length; i++) k = (k * 31 + t.charCodeAt(i)) % 9973;
+    var T = tonlar(ROZET_RENK[k % ROZET_RENK.length]);
+    return ' data-bh="' + h(bh) + '" style="--a1:' + T.bm + ';--a2:' + T.b2 + '"';
+  }
   var GROUPS = {
     planlama: { ad: 'PLANLAMA', renk: '#2A5D9A', acik: '#E4ECF6', alt: 'Günlük ve haftalık iş planı', pages: [
       ['/plan/takvim', 'Takvim', 'Aylık görünüm: her günün görevleri'], ['/plan/program', 'Çalışma Programı', 'Yarının programı, WhatsApp metni'],
@@ -416,9 +470,11 @@
       out = { title: 'Hata', html: '<div class="page"><div class="card pad"><b>Bir hata oluştu.</b><div class="small muted">' + h(e.message) + '</div></div></div>' };
     }
     var gk = groupOf('/' + p.join('/')), G = gk === 'mihmandarlik' ? MIH : gk ? GROUPS[gk] : null;
-    document.documentElement.style.setProperty('--g', G ? G.renk : NAVY);
-    document.documentElement.style.setProperty('--ga', G ? G.renk : '');   // üst çubuğun altındaki bölüm çizgisi (bölüm yoksa Kızılay kırmızısı)
-    document.documentElement.style.setProperty('--g-soft', G ? G.acik : '#E8EEF6');
+    // bölümün renkleri: ana, canlı, orta, derin tonlar; sayfa zeminindeki hafif renk ışığı
+    var kst = document.documentElement.style, GT = tonlar(G ? G.renk : NAVY);
+    kst.setProperty('--g', GT.bc); kst.setProperty('--g1', GT.b1); kst.setProperty('--gm', GT.bm); kst.setProperty('--g2', GT.b2);
+    kst.setProperty('--g-isik', renkRgba(GT.b1, 0.16)); kst.setProperty('--g-isik2', renkRgba(GT.bc, 0.07));
+    kst.setProperty('--g-soft', G ? G.acik : '#E8EEF6');
     $('#title').textContent = out.title; sonBaslik = out.title;
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
     var yol = '/' + p.join('/');
@@ -428,6 +484,10 @@
     $('#topActions').innerHTML = out.actions || '';
     ipucuGizle();
     view.innerHTML = out.html;
+    // vitrinli sayfa: üst çubuk vitrinin renginde düz olur (Özet'te vitrin Dashboard renginde, bölüm ise ana sayfa)
+    var vt = view.querySelector('.page > .evbas:first-child, .page > .ghead:first-child');
+    document.documentElement.classList.toggle('vitrin', !!vt);
+    kst.setProperty('--vt', (vt && vt.style.getPropertyValue('--bc')) || '');
     etiketBagla(view);
     var cizimNo = ++grfCizim;
     requestAnimationFrame(function () { if (cizimNo !== grfCizim) return; var st = view.scrollTop; if (grafikOlcekle()) view.scrollTop = st; });
@@ -526,7 +586,7 @@
     var topY = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && DT.year(x.d.top) === Y; }).length;
     // bölüm düğmesi: bölüm renginde; simge kutusu, ad, açıklama, canlı özet, sağ altta büyük soluk simge
     var btn = function (h0, renk, ikon, ad, alt, canli) {
-      return '<button class="anabtn" style="--bc:' + renk + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' +
         (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
@@ -661,7 +721,7 @@
     html += giUyariKart(giL, false);
     html += '<div class="tiles">' +
       '<button class="tile" data-act="calToday"><div class="n">' + (todayTasks.length + izBugun.length) + '</div><div class="l">Bugün · görev</div><div class="s">Takvim’de bugünün görevleri</div></button>' +
-      '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + (tomorrow.length + izYarin.length) + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span style="color:var(--red)">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
+      '<button class="tile" data-act="goto" data-h="/plan/program"><div class="n">' + (tomorrow.length + izYarin.length) + '</div><div class="l">Yarın · görev' + (unassigned ? ' · <span class="tuy">' + unassigned + ' atanmamış</span>' : '') + '</div><div class="s">Çalışma Programı: yarının programı</div></button>' +
       '<button class="tile' + (alerts.length ? ' warn' : ' ok') + '" data-act="goto" data-h="/plan/uyarilar"><div class="n">' + alerts.length + '</div><div class="l">Geri sayım uyarısı</div><div class="s">Görev Listesi: kaç gün kaldı</div></button>' +
       '<button class="tile' + (kontrol ? ' warn' : ' ok') + '" data-act="kontrolList"><div class="n">' + kontrol + '</div><div class="l">Kontrol notu</div><div class="s">Donör Kayıt’ta eksik ya da uyumsuz bilgi</div></button></div>' +
       '<div class="actions"><button class="btn newdonor" data-act="newDonor">' + I.plus + 'Yeni donör ekle</button><button class="btn wa" data-act="shareTomorrow">' + I.wa + 'Yarının programı</button></div>' +
@@ -669,7 +729,7 @@
       '<div class="groups">' + MIH.gruplar.map(function (k) {
         var g = GROUPS[k], ik = GIKON[k] || I.right;
         var satir = function (attr, alt, rozet) {
-          return '<button class="gbtn" style="--bc:' + g.renk + '" ' + attr + '><span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
+          return '<button class="gbtn" style="' + renkStil(g.renk) + '" ' + attr + '><span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
             (rozet ? '<span class="gbadge">' + h(rozet) + '</span>' : '') + '<span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(alt) + '</span></button>';
         };
         if (k === 'gunici') return satir('data-act="giSet" data-v="' + t + '"', gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok', giU.length ? giU.length + ' uyarı' : '');
@@ -1050,7 +1110,7 @@
   };
   // bölüm başlığı: bölüm renginde şerit, solda simge kutusu, sağ altta büyük soluk simge
   function gBaslik(renk, ikon, ad, altHtml) {
-    return '<div class="ghead" style="--bc:' + renk + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+    return '<div class="ghead" style="' + renkStil(renk) + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
       '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + altHtml + '</span></span></div>';
   }
   // menüde sayfanın yanındaki canlı sayı (yalnız hesabı hazır olanlar)
@@ -1066,10 +1126,10 @@
   // bölümün sayfaları: bölüm renginde kartlar (simge, ad, açıklama; varsa canlı sayı sağ üstte, iş bekliyorsa beyaz)
   var G_DIKKAT = { '/plan/uyarilar': 1, '/takip/sonizlem': 1 };
   function gKartlar(pages, renk) {
-    return '<div class="gcards">' + pages.map(function (pg) {
+    return '<div class="gcards">' + pages.map(function (pg, sira) {
       var bb = BIR_YOL[pg[0]], ik = (bb && bb.ikon && bb.ad === pg[1] && bb.ikon) || SAYFA_IKON[pg[0]] || I.doc;
       var n = pg[3] ? '' : gSayi(pg[0]);
-      return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" style="--bc:' + renk + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
+      return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" style="' + renkStil(renk, sira) + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
         '<span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
         (n ? '<span class="cn' + (G_DIKKAT[pg[0]] ? ' uy' : '') + '">' + h(n) + '</span>' : '') +
         '<span class="ct">' + h(pg[1]) + '</span><span class="cs">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></button>';
@@ -1084,8 +1144,8 @@
   }
   // Dashboard bölüm sayfası: altı başlık, her birinde sayfaları
   function dashKartlar() {
-    return '<div class="gcards">' + DASH.map(function (d) {
-      return '<button class="gcard" style="--bc:' + GROUPS.dashboard.renk + '" data-act="goto" data-h="' + d.sayfalar[0][0] + '">' +
+    return '<div class="gcards">' + DASH.map(function (d, sira) {
+      return '<button class="gcard" style="' + renkStil(GROUPS.dashboard.renk, sira) + '" data-act="goto" data-h="' + d.sayfalar[0][0] + '">' +
         '<span class="wm" aria-hidden="true">' + d.ikon + '</span><span class="ai">' + d.ikon + '</span>' +
         (d.sayfalar.length > 1 ? '<span class="cn">' + d.sayfalar.length + '</span>' : '') +
         '<span class="ct">' + h(d.ad) + '</span><span class="cs">' + h(d.sayfalar.length > 1 ? d.sayfalar.map(function (s) { return s[1]; }).join(' · ') : d.alt) + '</span></button>';
@@ -1130,7 +1190,7 @@
     if (d.top != null) chips.push('<span class="pillx p-top">Top. ' + DT.fmtShort(d.top) + '</span>');
     if (S(d.personel)) chips.push('<span class="pillx p-grey">' + h(d.personel) + '</span>');
     var t2 = [x.kisiN > 1 ? x.kisiSira + '. süreç' : '', d.hk, d.hastane, d.yontem].filter(Boolean).join(' · ');
-    return '<a class="item' + (x.stopped ? ' stopped' : '') + '" data-act="donor" data-id="' + h(d.id) + '"><div class="t1"><span class="name">' + h(d.ad || d.hk || '(adsız)') + '</span>' +
+    return '<a class="item' + (x.stopped ? ' stopped' : '') + '" data-act="donor" data-id="' + h(d.id) + '"' + basHarfRozet(d.ad || d.hk) + '><div class="t1"><span class="name">' + h(d.ad || d.hk || '(adsız)') + '</span>' +
       (x.kontrol ? '<span class="warnicon" title="' + h(x.kontrol) + '">' + I.warn + '</span>' : '') +
       '<span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span></div><div class="t2 ellipsis">' + h(t2) + '</div>' +
       (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') + '</a>';
@@ -1160,9 +1220,9 @@
     var x = byId[id];
     if (!x) return { title: 'Donör', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Silinmiş olabilir.') + '</div>' };
     var d = x.d, L = state.lists;
-    var html = '<div class="page"><div class="card dhead"><div class="row"><div class="grow"><div class="n">' + h(d.ad || '(adsız)') + '</div><div class="c">' + h([d.hk, d.dno].filter(Boolean).join(' · ')) + '</div></div></div>' +
-      '<div style="margin-top:8px"><span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span>' + (x.stopped ? ' <span class="pillx p-grey">Plan ve listelerden çıkarıldı</span>' : '') + '</div>' +
-      '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="editDonor" data-id="' + h(id) + '">' + I.edit + 'Düzenle</button>' +
+    var html = '<div class="page"><div class="card dhead"><div class="dvit"' + basHarfRozet(d.ad || d.hk) + '><div class="n">' + h(d.ad || '(adsız)') + '</div><div class="c">' + h([d.hk, d.dno].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="dd"><span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span>' + (x.stopped ? ' <span class="pillx p-grey">Plan ve listelerden çıkarıldı</span>' : '') + '</div></div>' +
+      '<div class="btns"><button class="btn pri" data-act="editDonor" data-id="' + h(id) + '">' + I.edit + 'Düzenle</button>' +
       (telHref(d.tel) ? '<a class="btn" href="' + h(telHref(d.tel)) + '">' + I.phone + 'Ara</a>' : '') +
       '<button class="btn" data-act="copyDonor" data-id="' + h(id) + '">' + I.copy + 'Kopyala</button></div>' +
       '<button class="btn block pdfbtn" data-act="durumNew" data-id="' + h(id) + '" style="margin-top:8px">İptal / red / erteleme ekle</button>' +
@@ -1472,7 +1532,7 @@
     var tel = kartDegerler(X, 'tel'), dno = kartDegerler(X, 'dno'), hk = kartDegerler(X, 'hk');
     var cip = ['<span class="pillx p-pri">' + O.surec + ' süreç</span>', O.toplama ? '<span class="pillx p-top">' + O.toplama + ' toplama</span>' : '',
       O.dli ? '<span class="pillx p-tas">DLİ' + (O.dli > 1 ? ' ' + O.dli : '') + '</span>' : '', O.durdu ? '<span class="pillx p-grey">' + O.durdu + ' süreç durdu</span>' : ''].filter(Boolean).join(' ');
-    var html = '<div class="page"><div class="card dhead kartbas"><div class="n">' + h(d.ad || d.hk || '(adsız)') + '</div><div class="c">' + h(dno.join(' · ') || 'donör no yok') + '</div>' +
+    var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(d.ad || d.hk) + '><div class="n">' + h(d.ad || d.hk || '(adsız)') + '</div><div class="c">' + h(dno.join(' · ') || 'donör no yok') + '</div></div>' +
       '<div class="kartcip">' + cip + '</div><div class="small muted" style="margin-top:8px">Son süreç: </div><div>' + kisiEtiket(son) + '</div>' +
       (telHref(tel[0]) ? '<div class="btns" style="margin-top:12px"><a class="btn" href="' + h(telHref(tel[0])) + '">' + I.phone + 'Ara</a></div>' : '') + '</div>';
     html += kisiUyariHtml(x, X);
@@ -1504,7 +1564,7 @@
     if (!E.length) return { title: 'Donör Kartı', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Bu numarayla eşleşme kaydı yok.') + '</div>' };
     var r0 = E[0].r, ad = esV(r0.ad), unit = esV(r0.unit);
     if (ui.kgId !== 'no:' + k) { ui.kgId = 'no:' + k; ui.kgF = 'hepsi'; ui.kgTum = false; }
-    var html = '<div class="page"><div class="card dhead kartbas"><div class="n">' + h(ad || unit || '(adsız)') + '</div><div class="c">' + h(unit ? 'Unit no ' + unit : '') + '</div>' +
+    var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(ad || unit) + '><div class="n">' + h(ad || unit || '(adsız)') + '</div><div class="c">' + h(unit ? 'Unit no ' + unit : '') + '</div></div>' +
       '<div class="kartcip"><span class="pillx p-pri">' + E.length + ' eşleşme</span><span class="pillx p-grey">Donör Takip’te süreci yok</span></div></div>';
     html += kartGecmisHtml([], E) + kartEslesmeHtml(E, false);
     html += '<div class="note" style="margin:4px 6px 12px">Bu bağışçı yalnız eşleşme tablosunda var. Donör Takip’e kaydı (donör numarası aynı) girilince süreçleri bu karta eklenir.</div></div>';
@@ -1540,7 +1600,7 @@
       var t3 = [p.X.length > 1 ? '<span class="pillx p-pri">' + p.X.length + ' süreç</span>' : '', dli ? '<span class="pillx p-tas">DLİ</span>' : '',
         d.top != null ? '<span class="pillx p-top">Top. ' + DT.fmtShort(d.top) + '.' + String(DT.year(d.top)).slice(2) + '</span>' : d.sk != null ? '<span class="pillx p-sk">SK ' + DT.fmtShort(d.sk) + '.' + String(DT.year(d.sk)).slice(2) + '</span>' : '',
         uy ? '<span class="pillx p-asi">aynı ad, başka no</span>' : ''].filter(Boolean).join(' ');
-      return '<a class="item' + (s.stopped ? ' stopped' : '') + '" data-act="goto" data-h="/kart/' + h(d.id) + '"><div class="t1"><span class="name">' + h(d.ad || d.hk || '(adsız)') + '</span>' +
+      return '<a class="item' + (s.stopped ? ' stopped' : '') + '" data-act="goto" data-h="/kart/' + h(d.id) + '"' + basHarfRozet(d.ad || d.hk) + '><div class="t1"><span class="name">' + h(d.ad || d.hk || '(adsız)') + '</span>' +
         '<span class="pillx ' + durumCls(s.durum) + '">' + h(s.durum) + '</span></div><div class="t2 ellipsis">' + h([kartDegerler(p.X, 'dno').join(' · '), kartDegerler(p.X, 'hk').join(' · '), d.hastane].filter(Boolean).join(' · ')) + '</div>' +
         (t3 ? '<div class="t3">' + t3 + '</div>' : '') + '</a>';
     }).join('') + '</div>' + (L.length > G.length ? '<button class="btn block" data-act="kartDaha">Daha fazla göster (' + (L.length - G.length) + ')</button>' : '');
@@ -1627,7 +1687,7 @@
     var cip = ['<span class="pillx p-pri">' + X.length + ' süreç</span>', cokKisi ? '<span class="pillx p-pri">' + P.kisiler.length + ' donör</span>' : '',
       O.toplama ? '<span class="pillx p-top">' + O.toplama + ' toplama</span>' : '', O.dli ? '<span class="pillx p-tas">DLİ' + (O.dli > 1 ? ' ' + O.dli : '') + '</span>' : '',
       O.durdu ? '<span class="pillx p-grey">' + O.durdu + ' süreç durdu</span>' : ''].concat(hTur.concat(hYas).map(function (v) { return '<span class="pillx p-grey">' + h(v) + '</span>'; })).filter(Boolean).join(' ');
-    var html = '<div class="page"><div class="card dhead kartbas"><div class="n">' + h(P.hk) + '</div><div class="c">' + h((cokKisi ? 'Donörler: ' : 'Donör: ') + hastaAdlar(P).join(', ')) + '</div>' +
+    var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(P.hk) + '><div class="n">' + h(P.hk) + '</div><div class="c">' + h((cokKisi ? 'Donörler: ' : 'Donör: ') + hastaAdlar(P).join(', ')) + '</div></div>' +
       '<div class="kartcip">' + cip + '</div><div class="small muted" style="margin-top:8px">Son süreç: </div><div>' + kisiEtiket(son) + '</div></div>';
     if (ui.kgId !== 'hs:' + P.k) { ui.kgId = 'hs:' + P.k; ui.kgF = 'hepsi'; ui.kgTum = false; }
     html += kartGecmisHtml(X, E, { etiket: function (e) { return et[e.id] || ''; },
@@ -1636,7 +1696,7 @@
     html += '<div class="sec-title">' + (cokKisi ? 'Donörler<span class="cnt">' + P.kisiler.length + '</span>' : 'Donör') + '</div><div class="card list">' + P.kisiler.map(function (K) {
       var s = K[K.length - 1], d = s.d, baska = s.kisiK ? D.filter(function (y) { return y.kisiK === s.kisiK && DT.hkAnahtar(y.d.hk) !== P.k; }) : [];
       var bh = kartDegerler(baska, 'hk');
-      return '<a class="item' + (s.stopped ? ' stopped' : '') + '" data-act="goto" data-h="/kart/' + h(d.id) + '"><div class="t1"><span class="name">' + h(d.ad || d.dno || '(adsız)') + '</span>' +
+      return '<a class="item' + (s.stopped ? ' stopped' : '') + '" data-act="goto" data-h="/kart/' + h(d.id) + '"' + basHarfRozet(d.ad || d.dno) + '><div class="t1"><span class="name">' + h(d.ad || d.dno || '(adsız)') + '</span>' +
         '<span class="pillx ' + durumCls(s.durum) + '">' + h(s.durum) + '</span></div><div class="t2">' + h([d.dno, K.length > 1 ? 'bu hastada ' + K.length + ' süreç' : '', s.dli ? 'DLİ' : ''].filter(Boolean).join(' · ')) + '</div>' +
         (bh.length ? '<div class="t2 muted">Başka hasta: ' + h(bh.join(', ')) + '</div>' : '') + '<div class="t2 muted">Donör kartını aç ›</div></a>';
     }).join('') + '</div>';
@@ -3348,7 +3408,7 @@
       '<button class="btn block rpbtn" data-act="rpAc" data-v="donor" style="margin-bottom:10px">' + I.doc + 'Tarih aralığına göre rapor <span class="muted">· PDF / Excel</span></button>' +
       '<div class="card list">' + rows.slice().reverse().slice(0, ui.rpLimit || 80).map(function (x) {
         var d = x.d;
-        return '<a class="item" data-act="donor" data-id="' + h(d.id) + '"><div class="t1"><span class="name">' + h(d.ad) + '</span><span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span></div>' +
+        return '<a class="item" data-act="donor" data-id="' + h(d.id) + '"' + basHarfRozet(d.ad) + '><div class="t1"><span class="name">' + h(d.ad) + '</span><span class="pillx ' + durumCls(x.durum) + '">' + h(x.durum) + '</span></div>' +
           '<div class="t2">' + h([d.hk, d.hastane, d.yontem].filter(Boolean).join(' · ')) + '</div><div class="t2 muted">' +
           h(['SK ' + (DT.fmt(d.sk) || '—'), 'Toplama ' + (DT.fmt(d.top) || '—'), d.bolge].filter(Boolean).join(' · ')) + '</div></a>';
       }).join('') + '</div>' + (rows.length > (ui.rpLimit || 80) ? '<button class="btn block" data-act="rpMore">Daha fazla göster</button>' : '') + '</div>';
@@ -3358,10 +3418,12 @@
   /* ---------------- Kılavuz ---------------- */
   var KILAVUZ = [
     ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
-    ['Görünüm: üst çubuk, sekmeler ve renkler', 'Üst çubuk her bölümde aynı laciverttir; hangi bölümde olduğunuzu üst çubuğun altındaki ince renkli çizgi ve seçili sekmenin rengi gösterir ' +
-      '(Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv hardal, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
-      'Bölümün sayfaları üst çubuğun altındaki sekme şeridindedir; sığmayanlar için şeridi yana kaydırın. Altındaki yuvarlak düğmeler o sayfanın sekmeleri ya da süzgeçleridir. ' +
-      'Ana düğmeler laciverttir; yeşil düğme Excel ya da WhatsApp, mavi düğme Outlook işidir.'],
+    ['Görünüm: renkler, kartlar ve sekmeler', 'Her bölümün kendi rengi vardır ve o bölümdeki üst çubuk, sekme şeridi, kartlar, düğmeler ve tablo başlıkları o renktedir ' +
+      '(Mihmandarlık lacivert, Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv altın, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
+      'Ana sayfada ve bölüm sayfalarında üstteki geniş renkli alan başlıktır; altındaki renkli kartlara dokununca sayfalar açılır. ' +
+      'Bölümün sayfaları üst çubuğun altındaki renkli şerittedir; seçili sekme beyazdır, sığmayanlar için şeridi yana kaydırın. Altındaki yuvarlak düğmeler o sayfanın sekmeleri ya da süzgeçleridir; seçili olan bölümün rengindedir. ' +
+      'Sayı kutularında kırmızı “bekleyen iş var”, yeşil “temiz”, bölümün rengi “bilgi” demektir. Listelerde satırın solundaki renkli kutuda ad ve soyadın baş harfleri durur; aynı kişi hep aynı renktedir. ' +
+      'Yeşil düğme Excel ya da WhatsApp, mavi düğme Outlook işidir.'],
     ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler), Süreç (aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
       'Eşleşme (donör süreci ve tipi, yıllık eşleşme, bölge devirleri, hasta türü, aylık bekleyen, numune süresi, vazgeçme, devir vazgeçme, personel), Personel (iş yükü, gün içi saatler, ürün taşıma, fazla mesai, mesai dönemi), ' +
       'Harcama (donör harcaması, DLİ ödemeleri) ve Raporlar. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur. Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai bölümlerinde kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki bağlantıdan da gidilir.'],
@@ -4355,7 +4417,7 @@
     if (ES.eqx(r.devir, 'Devir Yapılan GVM')) chips.push('<span class="pillx p-or">Devredildi: ' + h(esV(r.devirYapilan).replace(' GVM', '') || '?') + '</span>');
     if (esV(r.tur)) chips.push('<span class="pillx p-grey">' + h(esV(r.tur)) + (esV(r.yas) ? ' · ' + h(esV(r.yas)) : '') + '</span>');
     if (esV(r.pers)) chips.push('<span class="pillx p-grey">' + h(esV(r.pers)) + '</span>');
-    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
+    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"' + basHarfRozet(esV(r.ad) || esV(r.unit)) + '><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
       '<div class="t2 ellipsis">' + h(t2) + '</div>' + (ek ? '<div class="t2">' + ek + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') +
       (esV(r.gorus) ? '<div class="t2 muted ellipsis">Görüş: ' + h(r.gorus) + '</div>' : '') +
       (esV(r.not) ? '<div class="t2 muted ellipsis">' + h(r.not) + '</div>' : '') + '</a>';
@@ -4717,7 +4779,7 @@
       }
       // göstergeler: aşama sayıları aşağıdaki şeritte; burada onları tamamlayan başlıca sayılar
       var kpi = function (deger, ad, alt, renk, cls) {
-        return '<div class="kpi" style="border-top:3px solid ' + renk + '"><div class="n' + (cls ? ' ' + cls : '') + '">' + h(deger) + '</div><div class="l">' + h(ad) + '</div>' + (alt ? '<div class="fk"><span>' + h(alt) + '</span></div>' : '') + '</div>';
+        return '<div class="kpi" style="--kc:' + renk + '"><div class="n' + (cls ? ' ' + cls : '') + '">' + h(deger) + '</div><div class="l">' + h(ad) + '</div>' + (alt ? '<div class="fk"><span>' + h(alt) + '</span></div>' : '') + '</div>';
       };
       var td = R.sure[2];
       html += '<div class="kpis rpkpis">' +
@@ -5686,7 +5748,7 @@
     if (b.type === 'note') return '<div class="note">' + h(b.text) + '</div>';
     if (b.type === 'kpis') return '<div class="kpis rpkpis">' + b.items.map(function (it) {
       var d = it.p != null && it.v != null && window.PDFR ? PDFR.fark(it, F) : null;
-      return '<div class="kpi" style="border-top:3px solid ' + (it.c || NAVY) + '"><div class="n">' + h(F(it.v, it.f)) + '</div><div class="l">' + h(it.l) + '</div>' +
+      return '<div class="kpi"' + (it.c ? ' style="--kc:' + it.c + '"' : '') + '><div class="n">' + h(F(it.v, it.f)) + '</div><div class="l">' + h(it.l) + '</div>' +
         (d ? '<div class="fk" style="color:' + d.renk + '">' + (d.yon > 0 ? '▲ ' : d.yon < 0 ? '▼ ' : '') + h(d.metin) + '<span> · önceki ' + h(F(it.p, it.f)) + '</span></div>' : '') + '</div>'; }).join('') + '</div>';
     if (b.type === 'bulgular') return '<div class="rpbul"><b>' + h(b.title || 'Öne çıkanlar') + '</b>' + ((b.items || []).length ? '<ul>' + b.items.map(function (it) { return '<li class="k-' + h(it.k || 'bilgi') + '">' + h(it.t) + '</li>'; }).join('') + '</ul>' : '<div class="small muted">Bu dönemde öne çıkan bir bulgu yok.</div>') + '</div>';
     if (b.type === 'line') return cap + rpLineSvg(b);
