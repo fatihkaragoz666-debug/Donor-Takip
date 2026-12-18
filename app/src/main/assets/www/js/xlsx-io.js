@@ -400,12 +400,12 @@
       if (db && db[164] && db[164][4] && typeof db[164][4].v === 'number') state.settings.esik = db[164][4].v;
       // Görev Kayıtları (B: tarih … M: yöntem)
       report.gorevKayit = 0;
-      var T = function (row, c) { return cellText(row[c]); };
+      var TX = function (row, c) { return cellText(row[c]); };
       if (gk) Object.keys(gk).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
         var row = gk[r], t = cellDate(row[2]);
-        if (t == null || !T(row, 4) || (row[4] && row[4].f && !row[4].v)) return;
-        var g = { tarih: t, personel: T(row, 4), tur: T(row, 5), aciklama: T(row, 6), kaynak: T(row, 7) || 'Belge',
-          nereden: T(row, 9), nereye: T(row, 10), yon: T(row, 11), sehir: T(row, 12), yontem: T(row, 13) };
+        if (t == null || !TX(row, 4) || (row[4] && row[4].f && !row[4].v)) return;
+        var g = { tarih: t, personel: TX(row, 4), tur: TX(row, 5), aciklama: TX(row, 6), kaynak: TX(row, 7) || 'Belge',
+          nereden: TX(row, 9), nereye: TX(row, 10), yon: TX(row, 11), sehir: TX(row, 12), yontem: TX(row, 13) };
         var hf = cellDate(row[8]); if (hf != null) g.hafta = hf;
         state.gorevKayit.push(g);
         report.gorevKayit++;
@@ -414,9 +414,9 @@
       report.tasimaKayit = 0;
       if (tk) Object.keys(tk).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
         var row = tk[r], t = cellDate(row[2]);
-        if (t == null || !T(row, 5)) return;
-        state.tasimaKayit.push({ tarih: t, personel: T(row, 5), nereden: T(row, 6), nereye: T(row, 7), kapsam: T(row, 8), yon: T(row, 9), sehir: T(row, 10),
-          yontem: T(row, 11), kurye: T(row, 12), ekip: T(row, 13), not: T(row, 14), ifade: T(row, 15), benzersiz: T(row, 16) });
+        if (t == null || !TX(row, 5)) return;
+        state.tasimaKayit.push({ tarih: t, personel: TX(row, 5), nereden: TX(row, 6), nereye: TX(row, 7), kapsam: TX(row, 8), yon: TX(row, 9), sehir: TX(row, 10),
+          yontem: TX(row, 11), kurye: TX(row, 12), ekip: TX(row, 13), not: TX(row, 14), ifade: TX(row, 15), benzersiz: TX(row, 16) });
         report.tasimaKayit++;
       });
       if (kp && kp[4] && kp[4][11] && !kp[4][11].f && typeof kp[4][11].v === 'number') state.kapanis.kesim = Math.floor(kp[4][11].v);

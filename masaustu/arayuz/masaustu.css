@@ -21,7 +21,7 @@ input, textarea { cursor: auto; }
 
 /* pencereye dosya sürüklenirken */
 body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp dışa aktarımı ya da ekran görüntüsü'; position: fixed; inset: 12px; z-index: 60;
-  border: 3px dashed #1F3A5F; border-radius: 18px; background: rgba(255, 255, 255, .9); display: grid; place-items: center; font-weight: 700; color: #1F3A5F; font-size: 17px; pointer-events: none; }
+  border: 3px dashed #17325A; border-radius: 18px; background: rgba(255, 255, 255, .9); display: grid; place-items: center; font-weight: 700; color: #17325A; font-size: 17px; pointer-events: none; }
 
 /* alttan açılan pencereler: ortada */
 @media (min-width: 700px) {
@@ -34,7 +34,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
 
 /* ================= Bilgisayar düzeni ================= */
 @media (min-width: 1000px) {
-  :root { --dt-yan: 268px; --dt-ic: 1320px; --zemin: #F3F5F8; --cizgi: #E2E7ED; --golge: 0 1px 2px rgba(16, 24, 40, .05); --golge-2: 0 10px 28px rgba(16, 24, 40, .10); }
+  :root { --dt-yan: 268px; --dt-ic: 1320px; --zemin: #F4F5F7; --cizgi: #E4E7EC; --golge: 0 1px 2px rgba(16, 24, 40, .05); --golge-2: 0 10px 28px rgba(16, 24, 40, .10); }
   html.dt-dar { --dt-yan: 76px; }
   body { font-size: 14px; background: var(--zemin); }
 
@@ -116,7 +116,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .busy { left: var(--dt-yan); }
 
   /* ---------- üst çubuk ---------- */
-  #top { background: #fff; color: var(--ink); border-bottom: 1px solid var(--cizgi); box-shadow: none; position: relative; }
+  #top { background: #fff; color: var(--ink); border-bottom: 1px solid var(--cizgi); box-shadow: 0 1px 2px rgba(16, 24, 40, .03); position: relative; }
   #top::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--g); transition: background .2s; }
   .tb { max-width: none; height: 70px; padding: 3px 28px 0 22px; gap: 10px; }
   .tb .icon { color: var(--ink-2); width: 38px; height: 38px; border-radius: 10px; }
@@ -128,7 +128,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   #dt-yol[hidden] { display: none; }
   #dt-yol span:first-child { color: var(--g); }
   #dt-yol i { font-style: normal; opacity: .6; }
-  .tb h1 { flex: none; margin: 0; font-size: 21px; font-weight: 700; color: #13233A; letter-spacing: -.2px; }
+  .tb h1 { flex: none; margin: 0; font-size: 21px; font-weight: 700; color: var(--ink); letter-spacing: -.2px; }
   #dt-tarih { display: block; flex: none; font-size: 13px; color: var(--ink-2); background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 999px; padding: 6px 13px; white-space: nowrap; }
   #topActions { display: flex; align-items: center; gap: 2px; }
 
@@ -138,7 +138,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .card { border-radius: 12px; border-color: var(--cizgi); box-shadow: var(--golge); margin-bottom: 16px; }
   .card.pad { padding: 18px 20px; }
   .card h2 { font-size: 16px; }
-  .sec-title { margin: 28px 2px 10px; font-size: 16px; letter-spacing: 0; color: var(--ink); }
+  .sec-title { margin: 28px 2px 11px; font-size: 12.5px; }
   .sec-title:first-child { margin-top: 0; }
   .summary { margin: 4px 2px 12px; }
   .hint { font-size: 12.5px; }
@@ -179,10 +179,11 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   /* ---------- ana sayfa ---------- */
   .page.home { padding-top: 26px; }
   .evbas { position: relative; overflow: hidden; text-align: left; margin: 0 0 16px; padding: 28px 34px; min-height: 150px; border-radius: 16px; display: flex; flex-direction: column; justify-content: center;
-    background: #EAE9E5; border: 1px solid #DEDCD5; }
-  .evbas img { position: absolute; right: 30px; top: 50%; width: 290px; margin: 0; transform: translateY(-50%);
-    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%); }
-  .evad { font-size: 28px; letter-spacing: .025em; color: #13233A; }
+    background: linear-gradient(100deg, #fff 0%, #fff 55%, #F7F7F8 100%); border: 1px solid var(--cizgi); box-shadow: var(--golge); }
+  .evbas::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--kizilay); }
+  .evbas img { position: absolute; right: 36px; top: 50%; width: auto; height: 118px; margin: 0; transform: translateY(-50%); }
+  .evad { font-size: 27px; letter-spacing: .05em; color: var(--pri); }
+  .evad::after { margin: 12px 0 0; }
   .evtr { font-size: 15.5px; margin-top: 6px; }
   /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard (bölüm renginde kartlar) */
   .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
@@ -316,7 +317,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .dl > div { padding: 10px 16px; }
   .page:has(> .formsec), .page:has(> .card > .formsec), .page:has(.dt-form) { max-width: 1040px; }
   .grid2 { gap: 14px; }
-  .formsec { margin-top: 22px; font-size: 12px; }
+  .formsec { margin-top: 24px; font-size: 12px; }
   .radios label:hover { border-color: var(--pri-2); }
   .popts { gap: 10px; }
 
@@ -334,7 +335,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .anabtns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .anabtn, .anabtn[data-h="/g/eslesme"], .anabtn[data-h="/mihmandarlik"] { grid-column: span 1; }
   .anabtn[data-h="/g/dashboard"] { grid-column: span 2; }
-  .evbas img { width: 230px; right: 14px; }
+  .evbas img { height: 100px; right: 22px; }
   #dlist > .card.list > a.item, .dt-liste-bas { grid-template-columns: minmax(140px, 1fr) minmax(0, 1.7fr) 150px; }
   #dlist > .card.list > a.item > .t3 { grid-row: 2; grid-column: 2; }
   #dlist > .card.list > a.item .t1 > .pillx { grid-column: 3; }
