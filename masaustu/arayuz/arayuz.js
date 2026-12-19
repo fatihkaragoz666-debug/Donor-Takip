@@ -71,7 +71,7 @@
     B.push({ k: k, ad: basHarf(G[k].ad), renk: G[k].renk, ikon: I.doc || '', giris: { yol: '/g/' + k, ad: 'Genel bakış', alt: G[k].alt }, sayfalar: G[k].pages.filter(gorunur).map(sayfa) });
   });
 
-  // rol (Ayarlar › Kullanım): Personel ve Yönetici'de menünün üstünde rolün sayfaları, altında bütün bölümler; rol değişince menü yeniden kurulur
+  // rol (Ayarlar › Kullanım): Personel’de menünün üstünde rolün sayfaları, altında açık bölümleri; Genel Müdürlük’te Türkiye geneli; rol değişince menü yeniden kurulur
   var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
   // Personel rolü kısıtlıdır: menüde ve aramada yalnız açık sayfalar (uygulamanın kendi kuralı, nav.erisim); boş kalan grup ve bölüm düşer
   var ACIK = nav.erisim || function () { return true; };
@@ -94,10 +94,6 @@
     if (ESB && IST.length) ESB.gruplar.push({ k: 'esist', ad: 'İSTATİSTİKLER', renk: ESB.renk, yol: null, sayfalar: IST });
     var PSIRA = ['eslesme', 'mihmandarlik', 'mesai'];
     B.sort(function (a, b) { var i = PSIRA.indexOf(a.k), j = PSIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
-  }
-  if (ROL === 'yonetici') {
-    var SIRA = ['dashboard', 'eslesme', 'harcama', 'mihmandarlik', 'mesai'];
-    B.sort(function (a, b) { var i = SIRA.indexOf(a.k), j = SIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   }
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
   if (ROL === 'genel') B.length = 0;

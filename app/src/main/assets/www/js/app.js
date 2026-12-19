@@ -279,7 +279,7 @@
    * Sayfaların adresleri değişmedi (eski bağlantılar çalışır); Gün İçi, Eşleşme, Mali İşler ve Personel Mesai'deki istatistik
    * sayfaları menüde Dashboard'a taşındı, o bölümlerde kayıt ve günlük iş sayfaları kaldı. */
   var DASH = [
-    { k: 'genel', ad: 'Genel', alt: 'Donör ve görev istatistikleri, grafikler', ikon: I.chart, sayfalar: [['/dashboard', 'Genel']] },
+    { k: 'genel', ad: 'Genel', alt: 'Donör ve görev istatistikleri, grafikler, ayın özeti', ikon: I.chart, sayfalar: [['/dashboard', 'Genel'], ['/dash/ozet', 'Ayın Özeti']] },
     { k: 'surec', ad: 'Süreç', alt: 'Aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı', ikon: I.track,
       sayfalar: [['/dash/asamalar', 'Aşamalar'], ['/dash/durma', 'İptal · Red · Erteleme'], ['/dash/sonizlem', 'Son İzlem'], ['/dash/asidis', 'Şehir Dışı Aşı']] },
     { k: 'eslesme', ad: 'Eşleşme', alt: 'Donör süreci ve tipi, yıllık eşleşme, devirler, numune süresi, vazgeçme', ikon: I.link,
@@ -354,20 +354,20 @@
   }
   var TABS = [['home', '/', 'Ana Sayfa', I.home], ['mihmandarlik', '/mihmandarlik', 'Mihmandarlık', I.users], ['eslesme', '/g/eslesme', 'Eşleşme', I.link],
     ['harcama', '/g/harcama', 'Mali İşler', I.tl], ['dashboard', '/g/dashboard', 'Dashboard', I.chart]];
-  /* ---------------- roller: bu cihazda uygulama kime göre açılsın ----------------
-   * Koordinatör, Bölge Birim Yöneticisi ve Genel Müdürlük rolü yalnız ana sayfayı, alt sekmeleri ve bilgisayarda sol menünün üstünü
-   * değiştirir: veri ve yetki değişmez, hiçbir sayfa gizlenmez. Personel rolü ise kısıtlıdır (aşağıda, erisim). Koordinatör bugünkü
-   * düzendir. Rol, personelin adı ve rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
+  /* ---------------- roller: bu cihazda uygulama kime göre açılsın (üç rol, 1.0.84) ----------------
+   * Birim Yöneticisi (varsayılan; iç adı 'koordinator', eski adı Koordinatör): bütün bölümler ve sayfalar. Personel: kısıtlı ve kişisel
+   * görünüm (aşağıda, erisim). Genel Müdürlük: Türkiye geneli ekranları (ortak klasörden). Eski Bölge Birim Yöneticisi rolü ('yonetici')
+   * kaldırıldı: o cihaz Birim Yöneticisi olarak açılır (rolAl); ayın özeti Dashboard › Genel › Ayın Özeti’ndedir. Rol, personelin adı ve
+   * rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
-  var ROLLER = [['koordinator', 'Koordinatör', 'Bütün bölümler ve sayfalar: bugünkü düzen'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
-    ['yonetici', 'Bölge Birim Yöneticisi', 'Merkezin ayın özeti, raporlar, dashboard ve eşleşme'],
+  var ROLLER = [['koordinator', 'Birim Yöneticisi', 'Bütün bölümler ve sayfalar; personel görünümünü ve rol şifresini yönetir'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
     ['genel', 'Genel Müdürlük', 'Bütün bölge kan merkezleri: Türkiye geneli özet, karşılaştırma ve Power BI (ortak klasörden)']];
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['gorevler', '/gorevlerim', 'Görevlerim', I.cal], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesaim', I.clock]],
-    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/es/dashboard', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]],
     genel: [['home', '/', 'Türkiye', I.chart], ['merkezler', '/turkiye/merkezler', 'Merkezler', I.grid], ['eslesme', '/turkiye/eslesme', 'Eşleşme', I.link], ['mali', '/turkiye/mali', 'Mali', I.tl], ['veri', '/turkiye/veri', 'Veri', I.down]]
   };
-  function rolAl() { try { var r = localStorage.getItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
+  // kayıtlı rol artık yoksa (1.0.84’te kalkan 'yonetici') kayıt silinir: cihaz Birim Yöneticisi olarak açılır
+  function rolAl() { try { var r = localStorage.getItem(ROL_KEY); if (r && !ROL_SEKME[r]) localStorage.removeItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
   var rol = rolAl();
   function rolAd(k) { var r = ROLLER.filter(function (z) { return z[0] === k; })[0]; return r ? r[1] : ''; }
   function benAl() { try { return localStorage.getItem(BEN_KEY) || ''; } catch (e) { return ''; } }
@@ -406,7 +406,7 @@
       return benimMi(t.pers) || (t.slot >= 2 && t.slot <= 5 && x && x.sabahAksam && !DT.asiAyri(x, t.slot + 7) && benimMi(x.pers[t.slot + 7]));
     });
   }
-  /* rol kilidi: koordinatör şifre koyarsa Personel görünümünden çıkmak ve adı değiştirmek şifre ister. Şifre hiçbir yere yazılmaz;
+  /* rol kilidi: birim yöneticisi şifre koyarsa Personel görünümünden çıkmak ve adı değiştirmek şifre ister. Şifre hiçbir yere yazılmaz;
    * cihazda yalnız tuzlu ve çok turlu özeti durur (SHA-256, 16 bayt tuz, 4000 tur). Kurulumda bir kez gösterilen kurtarma kodu da açar.
    * 5 yanlış denemede 30 sn bekleme; her 5 yanlışta ikiye katlanır (en çok 15 dk). Kilit görünümü sınırlar, veriyi şifrelemez. */
   var KILIT_KEY = 'donorTakip.rolKilit', KILIT_TUR = 4000;
@@ -447,7 +447,7 @@
     return dogru;
   }
   function sekmeler() { return ROL_SEKME[rol] || TABS; }
-  // seçili alt sekme: koordinatörde bölüm; öbür rollerde sekmenin sayfası, geri kalan her yer Bölümler
+  // seçili alt sekme: Birim Yöneticisi’nde bölüm; Personel ve Genel Müdürlük’te sekmenin sayfası, geri kalan her yer ana sayfa
   function sekmeSec(yol, gk) {
     if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
     if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
@@ -462,11 +462,7 @@
       if (/^\/mesai(\/|$)/.test(yol)) return 'mesai';
       return 'home';
     }
-    if (yol === '/dash/raporlar') return 'raporlar';
-    var db = dashBaslik(yol);
-    if (gk === 'eslesme' || (db && db.k === 'eslesme')) return 'eslesme';   // Eşleşme sekmesi: eşleşme istatistikleri
-    if (gk === 'dashboard') return 'dashboard';
-    return 'bolumler';
+    return 'home';
   }
   function sekmeleriKur() {
     $('#tabs').innerHTML = '<div class="in">' + sekmeler().map(function (t) {
@@ -509,7 +505,8 @@
     var top = keepScroll ? view.scrollTop : null;
     try {
       if (!erisim('/' + p.join('/'))) out = scrKapali();
-      else if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'yonetici' ? scrOzet() : rol === 'genel' ? scrTurkiye('') : scrHome();
+      else if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'genel' ? scrTurkiye('') : scrHome();
+      else if (p[0] === 'dash' && p[1] === 'ozet') out = scrOzet();
       else if (p[0] === 'gorevlerim') out = scrGorevlerim();
       else if (p[0] === 'turkiye') out = scrTurkiye(p[1] || '', p[2]);
       else if (p[0] === 'bolumler') out = scrBolumler();
@@ -576,7 +573,7 @@
     $('#topActions').innerHTML = out.actions || '';
     ipucuGizle();
     view.innerHTML = out.html;
-    // vitrinli sayfa: üst çubuk vitrinin renginde düz olur (Özet'te vitrin Dashboard renginde, bölüm ise ana sayfa)
+    // vitrinli sayfa: üst çubuk vitrinin renginde düz olur (bölüm sayfasında vitrin bölümün renginde)
     var vt = view.querySelector('.page > .evbas:first-child, .page > .ghead:first-child');
     document.documentElement.classList.toggle('vitrin', !!vt);
     kst.setProperty('--vt', (vt && vt.style.getPropertyValue('--bc')) || '');
@@ -671,7 +668,7 @@
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
-  // Ana Sayfa'daki beş bölüm düğmesi (Personel ve Bölge Birim Yöneticisi rolünde Bölümler sekmesi). Sıra telefonda ve bilgisayarda aynı:
+  // Ana Sayfa'daki beş bölüm düğmesi (Bölümler sayfasında da). Sıra telefonda ve bilgisayarda aynı:
   // Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Dashboard (1.0.82; bilgisayar bu sırayı önceden CSS ile kuruyordu).
   function anaBtns() {
     var t = today;
@@ -698,7 +695,7 @@
       btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Bütün istatistikler ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
   }
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
-  /* ---------------- BÖLÜMLER: Personel ve Yönetici rolünde bütün bölümler (Koordinatör’ün Ana Sayfa’sı) ---------------- */
+  /* ---------------- BÖLÜMLER: bütün bölümler (Birim Yöneticisi’nin Ana Sayfa’sı); Personel’de yalnız açık bölümler ---------------- */
   function scrBolumler() {
     if (personelMi()) return scrPersBolumler();
     var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/turkiye"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
@@ -714,7 +711,7 @@
     var t = today, ben = benGecerli(), gi = DT.gunIci(state, D, pool, t, giSimdi()), giL = giUyarilar();
     giSonSay = giL.filter(function (it) { return it.sev >= 1; }).length;
     var html = '<div class="page home">' + gBaslik(MIH.renk, I.bugun, 'BUGÜN', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + (ben ? ' · ' + h(ben) : ''));
-    if (!state.donors.length && !esYuklu()) html += '<div class="card pad"><h2>Bu cihazda henüz veri yok</h2><div class="small muted">Verileri koordinatörünüz yükler (Personel görünümünde veri aktarma kapalıdır). Gelen Çalışma Programı’nı Görevlerim’den alabilirsiniz.</div></div>';
+    if (!state.donors.length && !esYuklu()) html += '<div class="card pad"><h2>Bu cihazda henüz veri yok</h2><div class="small muted">Verileri birim yöneticiniz yükler (Personel görünümünde veri aktarma kapalıdır). Gelen Çalışma Programı’nı Görevlerim’den alabilirsiniz.</div></div>';
     if (!ben) return { title: 'Bugün', html: html + benSecKart() + '</div>', actions: ayarDugmesi() };
     var ilkSaat = function (it) { var m = null; it.btn.forEach(function (b) { if (b.plan != null && (m == null || b.plan < m)) m = b.plan; }); return m; };
     // yalnız bu kişiye atanan işler, saat sırasıyla: aşı, sağlık kontrolü, toplama ve taşıma (düğmeleriyle), hastane yatış, son izlem
@@ -741,7 +738,7 @@
   // Personel adı seçilmemişse: işler ve mesai ada göre gösterildiği için önce ad
   function benSecKart() {
     var L = state.lists.personel || [];
-    if (!L.length) return '<div class="card pad"><b>Personel listesi boş.</b><div class="small muted" style="margin-top:6px">Koordinatörünüz verileri yükleyince adınızı seçebilirsiniz.</div></div>';
+    if (!L.length) return '<div class="card pad"><b>Personel listesi boş.</b><div class="small muted" style="margin-top:6px">Birim yöneticiniz verileri yükleyince adınızı seçebilirsiniz.</div></div>';
     return '<div class="card pad bensec"><h2>Adınızı seçin</h2><div class="small muted" style="margin-bottom:10px">Personel görünümünde size atanan işler, görevleriniz ve yalnız kendi mesainiz görünür; bunun için adınız gerekir. ' +
       (kilitVar() ? 'Seçtikten sonra değiştirmek rol şifresi ister.' : '') + '</div>' +
       '<select class="inp" data-act-change="benSec" aria-label="Adınız">' + persOptions('', '— adınızı seçin —') + '</select></div>';
@@ -750,7 +747,7 @@
   function scrKapali() {
     return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
       '<h2>Bu sayfa Personel görünümünde kapalı</h2><div class="small muted">Personel görünümünde eşleşme, donör kayıt ve arşiv, size atanan işler ve görevler ve kendi mesainiz açıktır. ' +
-      'Öbür sayfalar için koordinatörünüze başvurun.</div><div class="btns" style="margin-top:14px"><button class="btn pri" data-act="goto" data-h="/">Bugün</button>' +
+      'Öbür sayfalar için birim yöneticinize başvurun.</div><div class="btns" style="margin-top:14px"><button class="btn pri" data-act="goto" data-h="/">Bugün</button>' +
       '<button class="btn" data-act="goto" data-h="/gorevlerim">Görevlerim</button></div></div></div>' };
   }
   function scrPersBolumler() {
@@ -828,7 +825,7 @@
     html += '<div class="hint" style="margin:8px 4px">Liste Çalışma Programı’ndan hesaplanır: atama değişirse burası da değişir. Bugünün işlerini Bugün ekranında işaretleyin.</div></div>';
     return { title: 'Görevlerim', html: html, actions: ayarDugmesi() };
   }
-  /* ---------------- ÖZET: Yönetici rolünün ana sayfası ----------------
+  /* ---------------- AYIN ÖZETİ (Dashboard › Genel; 1.0.84’e dek Bölge Birim Yöneticisi rolünün ana sayfası) ----------------
    * Bu ayın Genel dashboard yönetici özeti (göstergeler geçen ayın aynı gün sayısıyla karşılaştırmalı, öne çıkanlar, grafikler),
    * dikkat isteyen işler ve tek dokunuşla bu ayın Genel dashboard PDF'i. Hesap, Raporlar’daki Genel dashboard’un aynısıdır. */
   var yoOnbellek = null;
@@ -841,7 +838,7 @@
     try { m = yoOnbellek || (yoOnbellek = yoModel()); } catch (e) { console.error(e); err = e; }
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
     giSonSay = giU;
-    var html = '<div class="page home">' + gBaslik(GROUPS.dashboard.renk, I.chart, 'ÖZET', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + ' · bu ay: ' + h(RP.donemAd(r.from, r.to))) + merkezUyari();
+    var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/ozet') + gBaslik(GROUPS.dashboard.renk, I.chart, 'AYIN ÖZETİ', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + ' · bu ay: ' + h(RP.donemAd(r.from, r.to))) + merkezUyari();
     if (!state.donors.length) html += noDataCard();
     if (err) html += '<div class="card pad"><b>Özet hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
     if (m) {
@@ -886,7 +883,7 @@
         kutu(ST.acikYuksek, 'Yüksek riskli · açık', ss.tipGirilen ? 'Düşük ' + num(ss.tip[0]) + ' · orta ' + num(ss.tip[1]) + ' · yüksek ' + num(ss.tip[2]) : 'Donör tipi girilmemiş', ST.acikYuksek ? 'warn' : '') + '</div>';
     }
     html += '<div class="note" style="margin:6px">Sayılar bu cihazdaki kayıtlardan hesaplanır ve Raporlar’daki Genel dashboard ile aynıdır. Karşılaştırma geçen ayın aynı gün sayısıyla yapılır.</div></div>';
-    return { title: 'Özet', html: html, actions: ayarDugmesi() };
+    return { title: 'Ayın Özeti', html: html };
   }
   /* ---------------- MİHMANDARLIK (önceki ana sayfa) ---------------- */
   function scrMihmandarlik() {
@@ -2111,7 +2108,7 @@
   window.receiveSharedText = function (subject, text) {
     if (/^\s*$/.test(String(text || '') + String(subject || ''))) return;
     if (window.PA && PA.programMi(text)) { paBaslat({ metin: String(text) }, 'Paylaşılan metin'); return; }
-    if (msWaVarMi(text)) { if (personelMi()) { toast('Mesai mesajları Koordinatör görünümünde alınır'); return; } msWaBaslat(text, subject || 'Paylaşılan mesajlar'); return; }
+    if (msWaVarMi(text)) { if (personelMi()) { toast('Mesai mesajları Birim Yöneticisi görünümünde alınır'); return; } msWaBaslat(text, subject || 'Paylaşılan mesajlar'); return; }
     durumSheet({ text: text, subject: subject, mail: true });
   };
   function readForm(form, base) {
@@ -3607,23 +3604,26 @@
   /* ---------------- Kılavuz ---------------- */
   function kilavuzMetni() { return [
     ['Türkiye geneli', 'Uygulama ve bilgisayar programı 18 bölge kan merkezinde kullanılır. Ayarlar › Merkez’de bu cihazın merkezi seçilir: kısa kod (ör. ' + DT.MERKEZ.kod + '), merkez ili (şehir içi / dışı: aşı yeri, uyarı günleri, harcama konumu), ilçeler ve bağlı KBM’ler (eşleşme). ' +
-      'Roller (Ayarlar › Kullanım): Koordinatör, Personel, Bölge Birim Yöneticisi ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
+      'Roller (Ayarlar › Kullanım): Birim Yöneticisi, Personel ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
-    ['Personel görünümü', 'Ayarlar › Kullanım’da Personel seçilince personelin adı sorulur; koordinatör isterse rol şifresi (4–8 rakam) koyar ve bir kez gösterilen kurtarma kodunu not eder. ' +
+    ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
+      'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
+      'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
+    ['Personel görünümü', 'Ayarlar › Kullanım’da Personel seçilince personelin adı sorulur; birim yöneticisi isterse rol şifresi (4–8 rakam) koyar ve bir kez gösterilen kurtarma kodunu not eder. ' +
       'Personel yalnız şunları görür: EŞLEŞME (kayıtlar, nakil planlama, izin belgesi, bekleyenler, veri kontrolü ve istatistikler; personel bazlısı hariç), MİHMANDARLIK’tan DONÖR KAYIT VE ARŞİV ' +
       '(donör kayıt, donör ve hasta kartları, donör raporu), kendine atanan işler ve görevler (Bugün: bugünün ve yarının işleri, işaretleme düğmeleriyle; Görevlerim: Çalışma Programı’ndan önümüzdeki iki hafta, ' +
       'şehir dışı görevlendirmeler, geçmiş) ve yalnız kendi mesaisi (Mesaim). Mali İşler, Dashboard, raporlar, planlama ve takip sayfaları, donör kartlarındaki harcama bilgisi, veri aktarma, yedek, ' +
       'sabah tablosu ve Power BI kapalıdır; görev ataması değiştirilemez. Kapalı bir sayfa açılırsa “Bu sayfa Personel görünümünde kapalı” yazar. Gelen Çalışma Programı Görevlerim’den alınabilir. ' +
       'Şifre konduysa Personel görünümünden çıkmak ve adı değiştirmek şifre ister; 5 yanlış denemede bekleme başlar. Kısıt görünümdedir: veriler bu cihazda olduğu gibi durur.'],
-    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi bu sırayla durur: EŞLEŞME, MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar); telefonda ve bilgisayarda sıra aynıdır, Personel ve Bölge Birim Yöneticisi rolünde Bölümler sekmesinde de. Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi bu sırayla durur: EŞLEŞME, MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar); telefonda ve bilgisayarda sıra aynıdır. Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
     ['Görünüm: renkler, kartlar ve sekmeler', 'Her bölümün kendi rengi vardır ve o bölümdeki üst çubuk, sekme şeridi, kartlar, düğmeler ve tablo başlıkları o renktedir ' +
       '(Mihmandarlık lacivert, Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv altın, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
       'Ana sayfada ve bölüm sayfalarında üstteki geniş renkli alan başlıktır; altındaki renkli kartlara dokununca sayfalar açılır. ' +
       'Bölümün sayfaları üst çubuğun altındaki renkli şerittedir; seçili sekme beyazdır, sığmayanlar için şeridi yana kaydırın. Altındaki yuvarlak düğmeler o sayfanın sekmeleri ya da süzgeçleridir; seçili olan bölümün rengindedir. ' +
       'Sayı kutularında kırmızı “bekleyen iş var”, yeşil “temiz”, bölümün rengi “bilgi” demektir. Listelerde satırın solundaki renkli kutuda ad ve soyadın baş harfleri durur; aynı kişi hep aynı renktedir. ' +
       'Yeşil düğme Excel ya da WhatsApp, mavi düğme Outlook işidir.'],
-    ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler), Süreç (aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
+    ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler; Ayın Özeti), Süreç (aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
       'Eşleşme (donör süreci ve tipi, yıllık eşleşme, bölge devirleri, hasta türü, aylık bekleyen, numune süresi, vazgeçme, devir vazgeçme, personel), Personel (iş yükü, gün içi saatler, ürün taşıma, fazla mesai, mesai dönemi), ' +
       'Harcama (donör harcaması, DLİ ödemeleri) ve Raporlar. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur. Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai bölümlerinde kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki bağlantıdan da gidilir.'],
     ['Eşleşme: nakil planlama', 'EŞLEŞME › Nakil Planlama, TÜRKÖK’teki NAKİL PLANLAMA tablosunun aynısıdır: İŞLEM YAPAN (aferez merkezi, bakanlık, Kızılay), MUAYENE TARİHİ, 1., 2. ve 3. MUAYENE TARİHİ, ' +
@@ -4573,7 +4573,7 @@
         '<button class="btn newdonor block" data-act="esYeni" style="margin-bottom:6px">' + I.plus + 'Yeni eşleşme ekle</button>';
     }
     html += '<div class="sec-title">Kayıt ve takip</div>' + cards(ES_SAYFA.kayit, g.renk) + dashBagi('eslesme');
-    if (esData.kayitlar.length && personelMi()) html += '<div class="small muted" style="margin:10px 4px 0">' + num(esData.kayitlar.length) + ' eşleşme kaydı' + (esData.kaynak ? ' · Excel: ' + h(esData.kaynak) : '') + '. Tabloyu koordinatörünüz günceller.</div>';
+    if (esData.kayitlar.length && personelMi()) html += '<div class="small muted" style="margin:10px 4px 0">' + num(esData.kayitlar.length) + ' eşleşme kaydı' + (esData.kaynak ? ' · Excel: ' + h(esData.kaynak) : '') + '. Tabloyu birim yöneticiniz günceller.</div>';
     else if (esData.kayitlar.length) {
       html += '<div class="sec-title">Tablo</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">' + num(esData.kayitlar.length) + ' eşleşme kaydı' + (esData.kaynak ? ' · Excel: ' + h(esData.kaynak) : '') + '</div>' +
         '<div class="row" style="gap:8px;margin-bottom:10px"><span class="small grow">İstatistik başlangıç yılı</span><select class="inp" style="width:110px" data-act-change="esBas">' +
@@ -5538,7 +5538,7 @@
   function msBenYokKart() {
     var ben = benGecerli();
     return '<div class="card pad"><b>' + (ben ? h(ben) + ' mesai listesinde yok.' : 'Adınız seçilmedi.') + '</b><div class="small muted" style="margin-top:6px">' +
-      (ben ? 'Koordinatörünüz Personel Mesai › Ayarlar’dan adınızı eklemeli; sonra mesainiz burada görünür.' : 'Bugün ekranından adınızı seçin.') + '</div></div>';
+      (ben ? 'Birim yöneticiniz Personel Mesai › Ayarlar’dan adınızı eklemeli; sonra mesainiz burada görünür.' : 'Bugün ekranından adınızı seçin.') + '</div></div>';
   }
   function msSa(min, bos) { return MS.saat(min, bos); }
   function msHinp(v) { return v == null ? '' : MS.hhmm(v); }
@@ -5899,7 +5899,7 @@
     var c = msCtx(), fp = ui.msGorevP || '', L = c.m.gorev.slice().sort(function (a, b) { return (b.bas || 0) - (a.bas || 0); });
     if (fp) L = L.filter(function (g) { return eqi(g.p, fp); });
     var pm = personelMi();
-    var html = pm ? (c.benYok ? msBenYokKart() : '<div class="small muted" style="margin:0 4px 10px">Şehir dışı görevlendirmeleriniz. Görevlendirmeyi koordinatörünüz girer.</div>') :
+    var html = pm ? (c.benYok ? msBenYokKart() : '<div class="small muted" style="margin:0 4px 10px">Şehir dışı görevlendirmeleriniz. Görevlendirmeyi birim yöneticiniz girer.</div>') :
       '<button class="btn msana block" data-act="msGorevYeni" style="margin-bottom:10px">' + I.plus + 'Görevlendirme ekle</button>' +
       '<div class="chips" style="margin-bottom:10px"><button class="chip' + (!fp ? ' on' : '') + '" data-act="msGorevP" data-v="">Tümü</button>' + c.m.personel.map(function (p) { return '<button class="chip' + (eqi(fp, p) ? ' on' : '') + '" data-act="msGorevP" data-v="' + h(p) + '">' + h(p) + '</button>'; }).join('') + '</div>';
     if (!L.length) html += '<div class="card">' + emptyBox('Görevlendirme yok', 'Şehir dışı görevleri buraya yazın; o günlerde yemek hakkı verilmez.') + '</div>';
@@ -6755,7 +6755,7 @@
     try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
     rol = rolAl(); sekmeleriKur(); syncReminder(); giBildirimGuncelle(true);
     if (!erisim('/' + route().join('/'))) go('/', true); else render(true);
-    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'yonetici' ? 'Özet' : rol === 'genel' ? 'Türkiye Geneli' : 'bölümler') + ' oldu');
+    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'genel' ? 'Türkiye Geneli' : 'bölümler') + ' oldu');
     tgKendi = null; tgOnbellek = {};
     try { window.dispatchEvent(new CustomEvent('dt-rol', { detail: rol })); } catch (e) { /* yok */ }
   }
@@ -6778,7 +6778,7 @@
       uy.textContent = b ? 'Yanlış. Çok fazla deneme: ' + b + ' sn bekleyin.' : 'Şifre ya da kurtarma kodu yanlış.';
     });
   }
-  // Personel görünümüne geçiş: personelin adı (zorunlu) ve rol şifresi (koordinatör koyar; şifresiz de geçilebilir)
+  // Personel görünümüne geçiş: personelin adı (zorunlu) ve rol şifresi (birim yöneticisi koyar; şifresiz de geçilebilir)
   function personelKurSheet() {
     var L = state.lists.personel || [], mevcut = kilitVar();
     if (!L.length) { toast('Personel listesi boş: önce verileri aktarın ya da Listeler’den personel ekleyin'); return; }
@@ -6788,7 +6788,7 @@
       (mevcut ? '<div class="small" style="margin:0 2px 10px">Rol şifresi var: Personel görünümünden çıkmak ve adı değiştirmek için gerekir.</div>' :
         '<div class="grid2"><div class="field"><label for="pkPin">Rol şifresi (4–8 rakam)</label><input class="inp" id="pkPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>' +
         '<div class="field"><label for="pkPin2">Şifre (tekrar)</label><input class="inp" id="pkPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
-        '<div class="hint" style="margin:-4px 2px 10px">Şifreyi koordinatör koyar ve personelle paylaşmaz. Boş bırakılırsa görünümü herkes değiştirebilir.</div>') +
+        '<div class="hint" style="margin:-4px 2px 10px">Şifreyi birim yöneticisi koyar ve personelle paylaşmaz. Boş bırakılırsa görünümü herkes değiştirebilir.</div>') +
       '<div class="small kluy" id="pkUy" role="alert"></div><div class="btns"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri">Personel görünümüne geç</button></div></form>');
     $('#pkf').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -6836,8 +6836,8 @@
     var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
     var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
     var html = '<div class="page"><div class="sec-title">Kullanım</div><div class="note" style="margin:-2px 6px 8px">Bu cihazda uygulama kime göre açılsın? ' +
-      'Koordinatör, Bölge Birim Yöneticisi ve Genel Müdürlük rolü ana sayfayı ve alt sekmeleri değiştirir; veriler aynı kalır, hiçbir sayfa gizlenmez. ' +
-      'Personel rolü kısıtlıdır: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi görünür.</div>' +
+      'Birim Yöneticisi bütün bölümleri görür; Genel Müdürlük Türkiye geneli ekranlarıyla açılır. ' +
+      'Personel rolü kısıtlıdır: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi görünür. Ayın özeti Dashboard › Genel’de.</div>' +
       '<div class="card rpturler rolsec">' + ROLLER.map(function (r) {
         return '<button class="rptur' + (rol === r[0] ? ' on' : '') + '" data-act="rolSec" data-v="' + r[0] + '"><span class="dot"></span><span class="grow"><b>' + h(r[1]) + '</b><span>' + h(r[2]) + '</span></span></button>';
       }).join('') + '</div>' +
@@ -7028,7 +7028,7 @@
       paBaslat({ goruntuler: iyi }, iyi.length > 1 ? iyi.length + ' ekran görüntüsü' : 'Ekran görüntüsü', iyi.length < G.length ? (G.length - iyi.length) + ' görüntü okunamadı' : null);
       return;
     }
-    if (personelMi()) { toast('Bu ekran görüntüsünde Çalışma Programı bulunamadı. Mesai ekran görüntüleri Koordinatör görünümünde alınır.'); return; }
+    if (personelMi()) { toast('Bu ekran görüntüsünde Çalışma Programı bulunamadı. Mesai ekran görüntüleri Birim Yöneticisi görünümünde alınır.'); return; }
     MS.hazirla(state);
     ui.msWa = { kaynak: 'ekran', goruntuler: G, ad: G.length > 1 ? G.length + ' ekran görüntüsü' : 'Ekran görüntüsü', harita: {}, sec: {}, tarih: {} };
     if (route()[0] === 'mesai' && route()[1] === 'wa') render(); else go('/mesai/wa');
@@ -7040,8 +7040,8 @@
       return r.arrayBuffer();
     }).then(function (buf) {
       var nm = name || 'dosya';
-      // Personel görünümünde yalnız PDF (donör kaydı) alınır; Excel, yedek ve WhatsApp dosyası koordinatör işidir
-      if (personelMi() && !/\.pdf$/i.test(nm) && !/pdf/.test(mime || '')) { busy(false); toast('Bu dosya Koordinatör görünümünde alınır'); return; }
+      // Personel görünümünde yalnız PDF (donör kaydı) alınır; Excel, yedek ve WhatsApp dosyası birim yöneticisinin işidir
+      if (personelMi() && !/\.pdf$/i.test(nm) && !/pdf/.test(mime || '')) { busy(false); toast('Bu dosya Birim Yöneticisi görünümünde alınır'); return; }
       // WhatsApp "Sohbeti dışa aktar" (.txt / .zip): personel mesai saatleri
       if (/\.(txt|zip)$/i.test(nm) || /^text\/plain|\/zip\b|x-zip/.test(mime || '')) { msWaImport(buf, nm); return; }
       if (!/\.(pdf|xlsx|xlsm|json)$/i.test(nm)) nm += /pdf/.test(mime) ? '.pdf' : /json/.test(mime) ? '.json' : '.xlsx';

@@ -64,7 +64,7 @@ kendi cihazındadır.
   `DT.merkezAyarla` (logic.js) eskiden sabit olan değerleri buradan verir: “Ankara içi / dışı” artık “merkez ili içi / dışı”,
   eşleşmedeki `ES.KBM` ve bizim GVM, harcamada şehir içi, rapor başlıkları. Merkezi olmayan eski kurulum (veri var) kendiliğinden
   Orta Anadolu BKM olur; OABKM için hesaplar önceki sürümle birebir aynıdır. Yeni kurulumda ana sayfada “Merkezinizi seçin” çıkar.
-- **Roller**: Koordinatör, Personel, Bölge Birim Yöneticisi, Genel Müdürlük. Rol cihazda saklanır, yetki değildir: verinin kime
+- **Roller** (1.0.84’ten beri üç): Birim Yöneticisi, Personel, Genel Müdürlük. Rol cihazda saklanır, yetki değildir: verinin kime
   gideceğini ortak klasörün SharePoint izinleri belirler.
 - **Merkez paketi** (`js/turkiye.js`, `TG.paket`): `DT_Merkez_<KOD>.json`. Kişisel bilgi yoktur (ad, telefon, açıklama, not,
   görüş, donör no, hasta kodu, unit no, kilo çıkarılır; personel takma adla). Bilgisayar programı ortak klasöre kendiliğinden yazar
@@ -129,26 +129,22 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında beş bölüm, bu sırayla: Eşleşme (eşleşme tablosu),
 Mihmandarlık (Planlama, Takip, Donör Kayıt ve Arşiv, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Mali İşler (donör harcaması,
 yemek kartı), Personel Mesai (fazla mesai takibi) ve Dashboard (bütün istatistikler ve raporlar). Sıra telefonda ve bilgisayarda aynıdır
-(1.0.82; `anaBtns`), Personel ve Bölge Birim Yöneticisi rolünün Bölümler sekmesinde de; bilgisayarda Eşleşme ile Mihmandarlık üst sırada eşit genişlikte. Her bölüm kendi renginde bir düğme: simge,
+(1.0.82; `anaBtns`), Bölümler sayfasında da; bilgisayarda Eşleşme ile Mihmandarlık üst sırada eşit genişlikte. Her bölüm kendi renginde bir düğme: simge,
 kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
 
-### Roller: Koordinatör, Personel, Yönetici (1.0.70)
+### Roller: Birim Yöneticisi, Personel, Genel Müdürlük (1.0.84)
 
-Ayarlar › Kullanım’dan bu cihazda uygulamanın kime göre açılacağı seçilir. Rol yalnız ana sayfayı, alt sekmeleri ve bilgisayarda sol
-menünün üstünü değiştirir: veriler, yedek ve yetkiler aynı kalır, hiçbir sayfa gizlenmez. Rol ve personelin adı yalnız o cihazda
-saklanır, yedeğe girmez.
+Ayarlar › Kullanım’dan bu cihazda uygulamanın kime göre açılacağı seçilir. Rol ve personelin adı yalnız o cihazda saklanır, yedeğe
+girmez. 1.0.70’te Koordinatör, Personel ve Yönetici olarak başladı; 1.0.84’te üç role indi:
 
-- **Koordinatör** (varsayılan): bugünkü düzen, değişiklik yok.
-- **Personel**: 1.0.83’ten beri kısıtlı ve kişisel görünüm; aşağıda “Personel görünümü”.
-- **Yönetici**: alt sekmeler Özet · Raporlar · Dashboard · Eşleşme · Bölümler. **Özet** ekranı bu ayın Genel dashboard göstergelerini
-  geçen ayın aynı gün sayısıyla karşılaştırır, öne çıkanları yazar; altı kutuda dikkat isteyen işler (gün içi uyarı, yarın atanmamış
-  görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü), altı aşamalık şeritte bugün her aşamadaki donör sayısı (Eşleşme,
-  Sağlık kontrolü, Aşı, Toplama, Son izlem, Paylaşım ve arşiv), dört kutuda eşleşmedeki donör süreci ve tipi (beklemede, donör
-  randevu alındı, DTL teslim edildi, yüksek riskli açık kayıt) ve tek dokunuşla bu ayın PDF raporu.
-- **Bölümler** sekmesi bütün bölümleri (Koordinatör’ün Ana Sayfası) gösterir. Bilgisayarda sol menünün üstünde rolün sayfaları,
-  altında bütün bölümler durur; rol değişince menü yeniden kurulur.
+- **Birim Yöneticisi** (varsayılan; iç adı `koordinator`, eski adı Koordinatör): bütün bölümler ve sayfalar. Verileri yükler, Personel
+  görünümünü ve rol şifresini yönetir.
+- **Personel**: kısıtlı ve kişisel görünüm; aşağıda “Personel görünümü” (1.0.83).
+- **Genel Müdürlük**: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden; yukarıda “Türkiye geneli”).
 
-Yöneticinin cihazında veri, koordinatörün yedeği yüklenerek görülür.
+Eski **Bölge Birim Yöneticisi** (Yönetici) rolü kaldırıldı: o rolle kaydedilmiş cihaz Birim Yöneticisi olarak açılır (`rolAl`). Onun
+ana sayfası olan **ayın özeti** (bu ayın Genel dashboard göstergeleri geçen ayın aynı gün sayısıyla, öne çıkanlar, dikkat isteyen işler,
+aşama şeridi, eşleşmede donör süreci ve tipi, tek dokunuşla bu ayın PDF raporu) Dashboard › Genel › **Ayın Özeti**’ndedir (`/dash/ozet`).
 
 ### Dashboard: bütün istatistikler (1.0.71)
 
@@ -157,7 +153,7 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 
 | Başlık | Sayfalar |
 | --- | --- |
-| Genel | Donör ve görev istatistikleri, grafikler (`/dashboard`) |
+| Genel | Genel (donör ve görev istatistikleri, grafikler; `/dashboard`), Ayın Özeti (`/dash/ozet`, 1.0.84) |
 | Süreç | Aşamalar, İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
 | Eşleşme | Özet, Süreç ve Tip, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
 | Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |
@@ -165,7 +161,7 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 | Raporlar | Tarih aralığına göre PDF ve Excel rapor |
 
 Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai’de kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki
-“Dashboard › …” bağlantısından da gidilir. Yönetici rolünde Eşleşme sekmesi eşleşme istatistiklerini (Dashboard › Eşleşme) açar.
+“Dashboard › …” bağlantısından da gidilir.
 
 ### Dashboard › Süreç › Aşamalar (1.0.75)
 
@@ -411,7 +407,7 @@ sayfalarıyla .xlsx üretir.
 
 ### Personel görünümü (1.0.83)
 
-Ayarlar › Kullanım’da **Personel** seçilince personelin adı sorulur (zorunlu) ve koordinatör isterse **rol şifresi** (4–8 rakam) koyar.
+Ayarlar › Kullanım’da **Personel** seçilince personelin adı sorulur (zorunlu) ve birim yöneticisi isterse **rol şifresi** (4–8 rakam) koyar.
 Personel yalnız şunları görür:
 
 - **EŞLEŞME**: kayıtlar, nakil planlama, izin belgesi, bekleyen listesi, veri kontrolü ve eşleşme istatistikleri (personel bazlısı hariç).
@@ -435,7 +431,7 @@ kaydında kullanıcı adı yazılmamışsa personelin adı geçer.
 
 **Rol kilidi**: şifre konduysa Personel görünümünden çıkmak ve personelin adını değiştirmek şifre ister. Şifre hiçbir yere yazılmaz;
 cihazda yalnız tuzlu ve çok turlu özeti durur (`donorTakip.rolKilit`: SHA-256, 16 bayt tuz, 4000 tur). Kurulumda bir kez gösterilen
-**kurtarma kodu** (XXXX-XXXX-XXXX) da açar. 5 yanlış denemede 30 sn bekleme; her 5 yanlışta ikiye katlanır (en çok 15 dk). Koordinatör
+**kurtarma kodu** (XXXX-XXXX-XXXX) da açar. 5 yanlış denemede 30 sn bekleme; her 5 yanlışta ikiye katlanır (en çok 15 dk). Birim Yöneticisi
 Ayarlar’ında şifre değiştirilir ya da kaldırılır. Kilit görünümü sınırlar, veriyi şifrelemez: veriler bu cihazda olduğu gibi durur.
 
 ### Donör süreci: Numune Alındı adımı (1.0.80)
