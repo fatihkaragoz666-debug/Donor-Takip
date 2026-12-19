@@ -55,6 +55,24 @@ yalnız bir kereliğine: Ayarlar › **Yedek al** (dosyayı İndirilenler'e kayd
 Ayarlar › **Yedekten yükle**. Yedek donörleri, programı, harcama, yemek kartı, mesai ve eşleşme kayıtlarını taşır; uygulama
 isterse Excel tablosunu bir kez yeniden seçin ve bildirim iznini yeniden verin.
 
+## Türkiye geneli kullanım (Aralık 2026)
+
+Uygulama ve bilgisayar programı 18 bölge kan merkezinde kullanılacak biçimde düzenlendi; sunucu yoktur, veriler yine her merkezin
+kendi cihazındadır.
+
+- **Merkez ayarı** (`Ayarlar › Merkez`, `state.settings.merkez`, yedeğe girer): kod, ad, birim, merkez ili, ilçeler, GVM, bağlı KBM'ler.
+  `DT.merkezAyarla` (logic.js) eskiden sabit olan değerleri buradan verir: “Ankara içi / dışı” artık “merkez ili içi / dışı”,
+  eşleşmedeki `ES.KBM` ve bizim GVM, harcamada şehir içi, rapor başlıkları. Merkezi olmayan eski kurulum (veri var) kendiliğinden
+  Orta Anadolu BKM olur; OABKM için hesaplar önceki sürümle birebir aynıdır. Yeni kurulumda ana sayfada “Merkezinizi seçin” çıkar.
+- **Roller**: Koordinatör, Personel, Bölge Birim Yöneticisi, Genel Müdürlük. Rol cihazda saklanır, yetki değildir: verinin kime
+  gideceğini ortak klasörün SharePoint izinleri belirler.
+- **Merkez paketi** (`js/turkiye.js`, `TG.paket`): `DT_Merkez_<KOD>.json`. Kişisel bilgi yoktur (ad, telefon, açıklama, not,
+  görüş, donör no, hasta kodu, unit no, kilo çıkarılır; personel takma adla). Bilgisayar programı ortak klasöre kendiliğinden yazar
+  (`tgYaz`, önce geçici dosya); telefon Paylaş ile gönderir.
+- **Genel Müdürlük**: ortak klasördeki paketleri okur (`tgListe`, `tgOku`; yalnız bu adlar, klasör dışına çıkılamaz). Türkiye Geneli
+  ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
+- Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
+
 ## Bilgisayar sürümü (Windows)
 
 `masaustu/` klasörü aynı sayfaları Windows programı olarak açar (Electron). `.github/workflows/masaustu.yml`

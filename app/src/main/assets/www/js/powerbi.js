@@ -51,7 +51,7 @@
       ['Kişi No', 'm', 'Aynı kişinin bütün süreçlerinde aynı (donör numarasının ilk 12 rakamı). Kişi sayısı için Ayrı say (DISTINCTCOUNT)'], ['Kişinin Süreç Sırası', 's', '1 = kişinin ilk süreci']]
       .concat(adlar ? [['Ad Soyad', 'm', 'Donörün adı soyadı (kişisel veri)'], ['Telefon', 'm', 'Telefon (kişisel veri)'], ['Açıklama', 'm', 'Kayıttaki açıklama (kişisel veri içerebilir)']] : [])
       .concat([
-        ['İkamet İl', 'm', 'İkamet ili'], ['Ankara İçi', 'e', 'İkamet Ankara mı'], ['Hastane', 'm', 'Sağlık kontrolü / toplama hastanesi'], ['Yöntem', 'm', 'Periferik / kemik iliği'],
+        ['İkamet İl', 'm', 'İkamet ili'], ['Ankara İçi', 'e', 'İkamette Ankara geçiyor mu (eski sütun; merkezden bağımsız şehir içi bilgisi: Şehir İçi)'], ['Hastane', 'm', 'Sağlık kontrolü / toplama hastanesi'], ['Yöntem', 'm', 'Periferik / kemik iliği'],
         ['Durum', 'm', 'Uygulamadaki durum'], ['Aşama', 'm', 'Süreçteki aşama (eşleşme, sağlık kontrolü, aşı, toplama, son izlem, paylaşım ve arşiv, tamamlandı, süreç durdu)'],
         ['Süreç Durdu', 'e', 'İptal, red, erteleme, vazgeçme ya da hasta ex'], ['Durma Nedeni', 'm', 'Süreç durduysa nedeni'], ['Durma Tarihi', 't', 'Süreç durduysa tarihi (girildiyse)'],
         ['Sağlık Kontrolü Tarihi', 't', ''], ['Aşı Başlangıç Tarihi', 't', 'Hesaplanan ya da elle girilen'], ['Aşı Gün Sayısı', 's', ''], ['Aşı Yok', 'e', 'Kemik iliği ya da elle "aşı yok"'],
@@ -64,7 +64,7 @@
         ['Talepten Sağlık Kontrolüne Gün', 's', ''], ['Sağlık Kontrolünden Toplamaya Gün', 's', ''], ['Talepten Toplamaya Gün', 's', ''],
         ['Süreç Süresi Gün', 's', 'Süreç başından sonuna (sürüyorsa bugüne)'], ['Süreç Sürüyor', 'e', ''],
         ['Harcama Toplamı', 'p', 'Bu kayda bağlı harcamalar (₺)'], ['Yemek Kartı Toplamı', 'p', 'Bu kayda bağlı yemek kartı yüklemeleri (₺)'],
-        ['Kontrol Notu', 'm', 'Uygulamanın bulduğu eksik / tutarsız bilgi']]));
+        ['Kontrol Notu', 'm', 'Uygulamanın bulduğu eksik / tutarsız bilgi'], ['Şehir İçi', 'e', 'İkamet merkez ilinde mi (merkez ili: Ayarlar › Merkez)']]));
     kayitli.forEach(function (x) {
       var d = x.d, r = null;
       try { r = DT.surec ? DT.surec(st, x, t, esOf(x), { esYuklu: !!es }) : null; } catch (e) { r = null; }
@@ -76,7 +76,7 @@
       dn.satirlar.push([d.id, S(d.dno), S(d.hk), /^n:/.test(kk) ? kk.slice(2) : kk ? kk.charAt(0).toUpperCase() + kk.slice(1) : 'D:' + d.id, x.kisiSira || 1]
         .concat(adlar ? [S(d.ad), S(d.tel), S(d.aciklama)] : [])
         .concat([
-          S(x.il), x.ankara === '' ? '' : evet(x.ankara === 1), S(d.hastane), S(d.yontem),
+          S(x.il), x.ankara === '' ? '' : evet(DT.has(d.ikamet, 'ankara')), S(d.hastane), S(d.yontem),
           S(x.durum), x.stopped ? 'Süreç durdu' : r ? S(r.asamaAd) : '', evet(x.stopped), neden, tarihEkle(d.durTarih != null ? d.durTarih : null),
           tarihEkle(d.sk), tarihEkle(x.asi), x.asi != null ? x.asiGun : null, evet(x.asiYok), evet(x.asiDisVar),
           tarihEkle(d.top), evet(d.top != null && d.top <= t && !x.stopped), p ? p.y : null, p ? p.y + '-' + (p.m < 10 ? '0' : '') + p.m : '', tarihEkle(x.sonIzlem),
@@ -86,7 +86,7 @@
           tarihEkle(e && e.talep != null ? e.talep : null), e ? esV(e.oran).replace('\\', '/') : '', e ? esV(e.tur) : '', e ? esV(e.yas) : '',
           z.talepSk != null ? z.talepSk : null, z.skTop != null ? z.skTop : null, z.talepTop != null ? z.talepTop : null,
           z.toplam != null ? z.toplam : null, evet(!!z.suruyor),
-          x.h ? x.h.toplam : null, x.yk ? x.yk.toplam : null, S(x.kontrol)]));
+          x.h ? x.h.toplam : null, x.yk ? x.yk.toplam : null, S(x.kontrol), x.ankara === '' ? '' : evet(x.ankara === 1)]));
     });
 
     /* --- Gorevler --- */
@@ -144,7 +144,7 @@
     var esT = tablo('Eslesme', 'Eşleşme', 'Eşleşme tablosundaki kayıtlar. Donör kaydıyla eşleşenlerde Kayıt No dolu.', [
       ['Eşleşme No', 'm', 'Benzersiz'], ['Kayıt No', 'm', 'Donorler tablosuna bağlantı (donör no ile)'], ['Bağışçı Unit No', 'm', '']]
       .concat(adlar ? [['Bağışçı Adı', 'm', 'Kişisel veri']] : [])
-      .concat([['Cinsiyet', 'm', ''], ['GVM', 'm', 'Bağışta bulunulan GVM'], ['KBM', 'm', 'OABKM bağlıları'], ['Devir Durumu', 'm', ''], ['Devreden KHBM', 'm', ''], ['Devir Yapılan KHBM', 'm', ''],
+      .concat([['Cinsiyet', 'm', ''], ['GVM', 'm', 'Bağışta bulunulan GVM'], ['KBM', 'm', 'Merkeze bağlı kan bağış merkezi'], ['Devir Durumu', 'm', ''], ['Devreden KHBM', 'm', ''], ['Devir Yapılan KHBM', 'm', ''],
         ['Alım Yeri', 'm', 'Ekip / sabit'], ['Oran', 'm', 'Eşleşme oranı'], ['Hasta Yaşı', 'm', 'Erişkin / pediatrik'], ['Hasta Tipi', 'm', 'TC vatandaşı, yurt dışı, sağlık turizmi'], ['Talep Tarihi', 't', ''], ['Talep Yılı', 's', ''],
         ['Devir Tarihi', 't', ''], ['Numune Tarihi', 't', 'Konfirmasyon numunesi'], ['Numune Durumu', 'm', ''], ['Sonuç', 'm', 'Eşleşme sonucu (nakil, serbest, vazgeçti…)'], ['Neden', 'm', 'Vazgeçme / inaktivasyon nedeni'],
         ['Eşleşme Personeli', 'm', 'İlgilenen personel'], ['Donör Süreci', 'm', 'Beklemede, Donör Randevu Alındı, Numune Alındı, DTL Teslim Edildi (numune alındı tarihi: Numune Tarihi)'], ['Randevu Alındı Tarihi', 't', ''], ['DTL Teslim Tarihi', 't', ''],
@@ -205,6 +205,13 @@
         evet(wd <= 5), S(hol[g]), evet(DT.haftaIci ? DT.haftaIci(L, g) : wd <= 5 && !hol[g]), g - t]);
     }
 
+    /* --- Merkez Kodu: Türkiye geneli birleştirme için her olay tablosunun sonunda (sütun yalnız sona eklenir) --- */
+    var mk = S(c.merkezKod || (DT.MERKEZ && DT.MERKEZ.kod));
+    [dn, gv, hr, yk, ms, esT, npT].forEach(function (tb) {
+      tb.sutunlar.push({ ad: 'Merkez Kodu', tur: 'm', aciklama: 'Bölge kan merkezinin kodu (Türkiye geneli dosyalar birleştirilirken)' });
+      tb.satirlar.forEach(function (r) { r.push(mk); });
+    });
+
     /* --- Bilgi ve Sözlük --- */
     var T = [dn, gv, hr, yk, ms, esT, npT, tk, pr];
     var bi = tablo('Bilgi', 'Bilgi', 'Dosyanın kaynağı ve oluşturma zamanı.', [['Bilgi', 'm', ''], ['Değer', 'm', '']]);
@@ -212,6 +219,7 @@
     bi.satirlar.push(['Oluşturma zamanı', iki(simdi.getDate()) + '.' + iki(simdi.getMonth() + 1) + '.' + simdi.getFullYear() + ' ' + iki(simdi.getHours()) + ':' + iki(simdi.getMinutes())]);
     bi.satirlar.push(['Veri günü', DT.fmt(t)]);
     bi.satirlar.push(['Kaynak', S(c.kaynak) || 'Donör Takip']);
+    if (DT.MERKEZ) { bi.satirlar.push(['Merkez kodu', mk]); bi.satirlar.push(['Merkez', S(DT.MERKEZ.ad) + ' · ' + S(DT.MERKEZ.birim)]); }
     bi.satirlar.push(['Uygulama sürümü', S(c.surum)]);
     bi.satirlar.push(['Dosya düzeni', String(PB.DUZEN)]);
     bi.satirlar.push(['Kişisel bilgiler', adlar ? 'Eklendi (ad soyad, telefon, açıklama)' : 'Eklenmedi (yalnız donör no ve hasta kodu)']);

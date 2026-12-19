@@ -1451,7 +1451,7 @@
       // bağlı merkezler ve devir
       var kbR = grup(Kb, function (r) { return ad(r.kbm, ES.KBM, 'Girilmemiş'); }).map(function (g) { return [g.ad, g.L.length, g.L.filter(alindi).length, div(g.L.filter(alindi).length, g.L.length), g.L.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ortS(g.L)]; });
       B.push(H('Merkez ve devir'));
-      B.push(T({ title: 'OABKM bağlıları', cols: [col('Merkez'), col('Talep', 'int'), col('Numune alındı', 'intz'), col('Numune %', 'pct'), col('Vazgeçti', 'intz'), col('Talep → numune (gün)', 'dec1')], rows: kbR,
+      B.push(T({ title: ES.KOD + ' bağlıları', cols: [col('Merkez'), col('Talep', 'int'), col('Numune alındı', 'intz'), col('Numune %', 'pct'), col('Vazgeçti', 'intz'), col('Talep → numune (gün)', 'dec1')], rows: kbR,
         tot: ['Toplam', Kb.length, nAl, div(nAl, Kb.length), vaz, ortS(Kb)] }));
       var gel = grup(K.filter(gelen), function (r) { return ad(r.devreden, ES.GVM, 'Bölge girilmemiş'); }).map(function (g) { return [g.ad, g.L.length]; });
       var git = grup(K.filter(giden), function (r) { return ad(r.devirYapilan, ES.GVM, 'Bölge girilmemiş'); }).map(function (g) { return [g.ad, g.L.length]; });
@@ -1597,8 +1597,8 @@
       var a = typeof bas === 'number' ? bas : bit, b = typeof bit === 'number' ? bit : bas, g = ES.izinGun(a, b);
       return [ad, tarih(a), tarih(b), g == null ? '' : g + ' gün'];
     };
-    var imza = [R.onaylayan ? v(R.onaylayan) : R.hazirlayan ? v(R.hazirlayan) : 'Türk Kızılay', R.onaylayan ? v(R.oUnvan) : R.hazirlayan ? v(R.hUnvan) : 'OABKM Kök Hücre Birimi']
-      .concat(R.onaylayan || R.hazirlayan ? ['Türk Kızılay · OABKM Kök Hücre Birimi'] : []).filter(Boolean);
+    var imza = [R.onaylayan ? v(R.onaylayan) : R.hazirlayan ? v(R.hazirlayan) : 'Türk Kızılay', R.onaylayan ? v(R.oUnvan) : R.hazirlayan ? v(R.hUnvan) : DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim]
+      .concat(R.onaylayan || R.hazirlayan ? ['Türk Kızılay · ' + DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim] : []).filter(Boolean);
     var sayfa = function (o, kim) {
       var kime = [up(o.makam) || 'İLGİLİ MAKAMA', v(o.yer), v(o.adres), v(o.tel) ? 'Tel: ' + v(o.tel) : ''].filter(Boolean);
       var ad = kim === 'd' ? donorAd : up(o.ad);
@@ -1609,7 +1609,7 @@
         [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + ', gönüllü kök hücre bağışçısı ' + donorAd + ' adlı kişiye bağış sürecinde refakat edecektir.',
           'Adı geçenin aşağıda belirtilen tarihlerde izinli sayılması hususunda gereğini bilgilerinize rica ederiz.'];
       var rows = [satir('Muayene', o.mBas, o.mBit), satir('G-CSF ve ürün toplama', o.gBas, o.gBit)].filter(Boolean);
-      return { type: 'belge', antet: 'TÜRK KIZILAY', birim: 'OABKM Kök Hücre Birimi', tarih: DT.fmt(c.today), baslik: 'İZİN BELGESİ', alt: kim === 'd' ? 'Kök hücre bağışçısı' : 'Refakatçi',
+      return { type: 'belge', antet: 'TÜRK KIZILAY', birim: DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim, tarih: DT.fmt(c.today), baslik: 'İZİN BELGESİ', alt: kim === 'd' ? 'Kök hücre bağışçısı' : 'Refakatçi',
         kime: kime, govde: govde, tablo: { cols: ['İzin', 'Başlama', 'Bitiş', 'Süre'], rows: rows, w: [40, 20, 20, 20] }, imza: imza };
     };
     var B = [sayfa(iz.d || {}, 'd')];

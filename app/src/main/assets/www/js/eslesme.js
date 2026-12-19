@@ -8,11 +8,23 @@
   var S = function (v) { return v == null ? '' : String(v); };
 
   /* ---------------- listeler (Excel'deki açılır listeler) ---------------- */
-  ES.KBM = ['Ankara KBM', 'Ankara Batı KBM', 'Çorum KBM', 'Kastamonu KBM', 'Kırıkkale KBM', 'Konya KBM'];
+  // KBM: merkeze bağlı kan bağış merkezleri; BIZIM: merkezin GVM'si. İkisi de merkez ayarından gelir (ES.merkezAyarla); varsayılan Orta Anadolu BKM.
+  ES.KBM = DT.OABKM_KBM.slice();
+  ES.KOD = 'OABKM';
   ES.GVM = ['Avrupa GVM', 'Batı Akdeniz GVM', 'Batı Anadolu GVM', 'Batı Karadeniz GVM', 'Doğu Akdeniz GVM', 'Doğu Anadolu GVM', 'Doğu Karadeniz GVM', 'Ege GVM',
     'Güney Anadolu GVM', 'Güney Batı Anadolu GVM', 'Güney Doğu GVM', 'Güney Ege GVM', 'Güney Marmara GVM', 'İç Anadolu GVM', 'Kuzey Marmara GVM', 'Orta Akdeniz GVM',
     'Orta Anadolu GVM', 'Orta Karadeniz GVM'];
-  ES.BOLGE = ES.GVM.filter(function (g) { return g !== 'Orta Anadolu GVM'; });   // devir bölgeleri (bizim bölge hariç)
+  ES.BIZIM = 'Orta Anadolu GVM';
+  ES.BOLGE = ES.GVM.filter(function (g) { return g !== ES.BIZIM; });   // devir bölgeleri (bizim bölge hariç)
+  /** merkez ayarı: bağlı KBM'ler, GVM, kod (sütun ve başlık adlarında) */
+  ES.merkezAyarla = function (m) {
+    if (!m) return;
+    ES.KBM = (m.kbm || []).slice();
+    ES.BIZIM = m.gvm || ES.BIZIM;
+    ES.KOD = m.kod || ES.KOD;
+    ES.BOLGE = ES.GVM.filter(function (g) { return g !== ES.BIZIM; });
+    ES.ALANLAR.forEach(function (a) { if (a[0] === 'kbm') a[1] = ES.KOD + ' Bağlıları'; });
+  };
   ES.CINSIYET = ['Erkek', 'Kadın'];
   ES.DEVIR = ['Devir Yok', 'Devreden GVM', 'Devir Yapılan GVM'];
   ES.ALIM = ['Ekip', 'Sabit'];
@@ -180,7 +192,7 @@
       var col = {};
       Object.keys(sh[hr] || {}).forEach(function (c) {
         var t = DT.fold(X.cellText(sh[hr][c])).replace(/\s+/g, ' ').trim();
-        ES.ALANLAR.forEach(function (a) { if (col[a[0]] == null && DT.fold(a[1]) === t) col[a[0]] = +c; });
+        ES.ALANLAR.forEach(function (a) { if (col[a[0]] == null && (DT.fold(a[1]) === t || (a[0] === 'kbm' && /ba[gğ]l[iı]lar[iı]$/.test(t)))) col[a[0]] = +c; });
       });
       ES.ALANLAR.forEach(function (a, i) { if (col[a[0]] == null && !EK[a[0]]) col[a[0]] = i + 2; });   // B..U; ek alanlar yalnız başlığıyla
       var ekVar = {}; ES.EK.forEach(function (k) { ekVar[k] = col[k] != null; });
@@ -315,7 +327,7 @@
     var topla = function (rs, ad) { var v = Y.map(function (y, j) { return rs.reduce(function (a, r) { return a + r.v[j]; }, 0); }); return { ad: ad, v: v, top: sum(v) }; };
     var fark = function (tot, rs) { var v = tot.map(function (x, j) { return x - rs.reduce(function (a, r) { return a + r.v[j]; }, 0); }); return { ad: 'Bölge seçilmemiş', v: v, top: sum(v) }; };
     var R = { Y: Y, son: son };
-    R.yillik = rows(ES.KBM, yil); R.yillikTop = topla(R.yillik, 'OABKM (BKM toplamı)');
+    R.yillik = rows(ES.KBM, yil); R.yillikTop = topla(R.yillik, ES.KOD + ' (BKM toplamı)');
     R.gelen = rows(ES.BOLGE, gel); R.gelenSecilmemis = fark(gelTop, R.gelen); R.gelenTop = { ad: 'TOPLAM', v: gelTop, top: sum(gelTop) };
     R.giden = rows(ES.BOLGE, git); R.gidenSecilmemis = fark(gitTop, R.giden); R.gidenTop = { ad: 'TOPLAM', v: gitTop, top: sum(gitTop) };
     R.tur = rows(ES.TUR, tur); R.turTop = topla(R.tur, 'TOPLAM');
@@ -325,9 +337,9 @@
     R.bekleyen = rows(DT.AYLAR, bek); R.bekleyenTop = topla(R.bekleyen, 'TOPLAM BEKLEYEN');
     var ort = function (s2, n) { return n ? s2 / n : null; };
     R.numune = ES.KBM.map(function (ad, i) { return { ad: ad, v: Y.map(function (y, j) { return ort(nsS[i][j], nsN[i][j]); }), top: ort(nsKS[i], nsKN[i]), n: nsN[i] }; });
-    R.numuneTop = { ad: 'OABKM (BKM geneli)', v: Y.map(function (y, j) { return ort(nsYS[j], nsYN[j]); }), top: ort(nsT, nsC), n: nsYN };
-    R.vazgecme = rows(ES.KBM, vaz); R.vazgecmeTop = topla(R.vazgecme, 'OABKM (BKM toplamı)');
-    R.inaktivasyon = rows(ES.KBM, ina); R.inaktivasyonTop = topla(R.inaktivasyon, 'OABKM (BKM toplamı)');
+    R.numuneTop = { ad: ES.KOD + ' (BKM geneli)', v: Y.map(function (y, j) { return ort(nsYS[j], nsYN[j]); }), top: ort(nsT, nsC), n: nsYN };
+    R.vazgecme = rows(ES.KBM, vaz); R.vazgecmeTop = topla(R.vazgecme, ES.KOD + ' (BKM toplamı)');
+    R.inaktivasyon = rows(ES.KBM, ina); R.inaktivasyonTop = topla(R.inaktivasyon, ES.KOD + ' (BKM toplamı)');
     R.nedenler = Object.keys(ned).map(function (k2) { return { ad: k2, n: ned[k2] }; }).sort(function (a, b) { return b.n - a.n; });
     // devir aldığımız bağışçılar: oranlar o yıl devir aldığımız eşleşmelere göre
     var oran = function (a, b) { return b ? a / b : null; };
@@ -443,7 +455,7 @@
     return o;
   };
   ES.KONTROLLER = [
-    ['kbm', 'Talep tarihi olan ama KBM (OABKM Bağlıları) seçilmemiş / listede olmayan eşleşme', 'OABKM Bağlıları’ndan KBM seçin'],
+    ['kbm', 'Talep tarihi olan ama KBM (' + ES.KOD + ' Bağlıları) seçilmemiş / listede olmayan eşleşme', ES.KOD + ' Bağlıları’ndan KBM seçin'],
     ['cins', 'Cinsiyeti boş ya da “Erkek” / “Kadın” dışında yazılmış eşleşme', 'Cinsiyeti listeden seçin'],
     ['tur', 'Hasta Türü seçilmemiş eşleşme', 'Hasta Türü’nü listeden seçin'],
     ['metin', 'Talep ya da numune tarihi tarih değil, metin olarak yazılmış kayıt', 'Tarihi yeniden girin'],

@@ -56,6 +56,69 @@
   }
   DT.S = S; DT.fold = fold; DT.has = has; DT.xtrim = xtrim; DT.eqi = eqi; DT.normKey = normKey;
 
+  /* ---------------- Merkez (Türkiye geneli kullanım) ----------------
+   * Uygulama her bölge kan merkezinde kullanılır. Merkeze özgü bilgiler (kod, ad, birim, merkez ili, ilçeler, GVM, bağlı KBM'ler)
+   * state.settings.merkez'de durur ve DT.merkezAyarla ile DT.MERKEZ olur. Hesaplar “merkez ili” üzerinden yapılır:
+   * eskiden sabit olan “Ankara içi / dışı” artık “<merkez ili> içi / dışı”dır. Orta Anadolu BKM (OABKM) için sonuçlar aynıdır.
+   * Merkez listesi TÜRKÖK GVM'leridir (18 bölge kan merkezi); il ancak kaynakla doğrulandıysa dolu gelir, gerisini merkez yazar. */
+  DT.MERKEZLER = [
+    ['Avrupa GVM', 'Avrupa Bölge Kan Merkezi', 'ABKM', 'İSTANBUL'], ['Batı Akdeniz GVM', 'Batı Akdeniz Bölge Kan Merkezi', 'BAKBKM', 'ANTALYA'],
+    ['Batı Anadolu GVM', 'Batı Anadolu Bölge Kan Merkezi', 'BANBKM', 'ESKİŞEHİR'], ['Batı Karadeniz GVM', 'Batı Karadeniz Bölge Kan Merkezi', 'BKBKM', 'DÜZCE'],
+    ['Doğu Akdeniz GVM', 'Doğu Akdeniz Bölge Kan Merkezi', 'DAKBKM', 'GAZİANTEP'], ['Doğu Anadolu GVM', 'Doğu Anadolu Bölge Kan Merkezi', 'DANBKM', 'ERZURUM'],
+    ['Doğu Karadeniz GVM', 'Doğu Karadeniz Bölge Kan Merkezi', 'DKBKM', 'TRABZON'], ['Ege GVM', 'Ege Bölge Kan Merkezi', 'EBKM', 'İZMİR'],
+    ['Güney Anadolu GVM', 'Güney Anadolu Bölge Kan Merkezi', 'GABKM', 'DİYARBAKIR'], ['Güney Batı Anadolu GVM', 'Güney Batı Anadolu Bölge Kan Merkezi', 'GBABKM', 'MALATYA'],
+    ['Güney Doğu GVM', 'Güney Doğu Bölge Kan Merkezi', 'GDBKM', ''], ['Güney Ege GVM', 'Güney Ege Bölge Kan Merkezi', 'GEBKM', ''],
+    ['Güney Marmara GVM', 'Güney Marmara Bölge Kan Merkezi', 'GMBKM', 'BURSA'], ['İç Anadolu GVM', 'İç Anadolu Bölge Kan Merkezi', 'IABKM', ''],
+    ['Kuzey Marmara GVM', 'Kuzey Marmara Bölge Kan Merkezi', 'KMBKM', 'İSTANBUL'], ['Orta Akdeniz GVM', 'Orta Akdeniz Bölge Kan Merkezi', 'OAKBKM', 'ADANA'],
+    ['Orta Anadolu GVM', 'Orta Anadolu Bölge Kan Merkezi', 'OABKM', 'ANKARA'], ['Orta Karadeniz GVM', 'Orta Karadeniz Bölge Kan Merkezi', 'OKBKM', 'SAMSUN']];
+  DT.ANKARA_ILCE = ['ALTINDAĞ', 'AYAŞ', 'BALA', 'BEYPAZARI', 'ÇAMLIDERE', 'ÇANKAYA', 'ÇUBUK', 'ELMADAĞ', 'ETİMESGUT', 'EVREN', 'GÖLBAŞI', 'GÜDÜL', 'HAYMANA',
+    'KAHRAMANKAZAN', 'KAZAN', 'KALECİK', 'KEÇİÖREN', 'KIZILCAHAMAM', 'MAMAK', 'NALLIHAN', 'POLATLI', 'PURSAKLAR', 'SİNCAN', 'ŞEREFLİKOÇHİSAR', 'YENİMAHALLE', 'AKYURT'];
+  DT.OABKM_KBM = ['Ankara KBM', 'Ankara Batı KBM', 'Çorum KBM', 'Kastamonu KBM', 'Kırıkkale KBM', 'Konya KBM'];
+  function ilBuyuk(v) { return xtrim(v).toLocaleUpperCase('tr-TR'); }
+  // “İSTANBUL” → “İstanbul” (yazılarda)
+  function ilBaslik(v) { return xtrim(v).toLocaleLowerCase('tr-TR').replace(/(^|[\s\-\/])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('tr-TR'); }); }
+  DT.ilBaslik = ilBaslik;
+  /** listedeki bir merkezin varsayılan profili (gvm adıyla ya da koduyla) */
+  DT.merkezVarsayilan = function (anahtar) {
+    var m = DT.MERKEZLER.filter(function (r) { return eqi(r[0], anahtar) || eqi(r[2], anahtar); })[0] || DT.MERKEZLER[16];
+    var oa = m[2] === 'OABKM';
+    return { kod: m[2], ad: m[1], birim: 'Kök Hücre Birimi', il: m[3], ilceler: oa ? DT.ANKARA_ILCE.slice() : [], gvm: m[0], kbm: oa ? DT.OABKM_KBM.slice() : [] };
+  };
+  /** eksik alanları tamamlar, yazımları düzeltir; kurulmamışsa null */
+  DT.merkezNormal = function (m) {
+    if (!m || typeof m !== 'object' || !xtrim(m.gvm)) return null;
+    var v = DT.merkezVarsayilan(m.gvm);
+    var liste = function (a) { return (Array.isArray(a) ? a : S(a).split(/[\n,;]+/)).map(xtrim).filter(Boolean); };
+    var kod = xtrim(m.kod).toLocaleUpperCase('tr-TR').replace(/[^A-ZÇĞİÖŞÜ0-9]/g, '').replace(/[ÇĞİÖŞÜ]/g, function (c) { return { Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' }[c]; }).slice(0, 12);
+    return { kod: kod || v.kod, ad: xtrim(m.ad) || v.ad, birim: xtrim(m.birim) || v.birim, il: ilBuyuk(m.il != null ? m.il : v.il),
+      ilceler: liste(m.ilceler).map(ilBuyuk), gvm: v.gvm, kbm: liste(m.kbm) };
+  };
+  DT.MERKEZ = DT.merkezVarsayilan('OABKM');
+  /** kemik iliğinde toplamadan bir gün önce hastane yatışı olan hastane mi (Listeler › Yatış hastaneleri; liste yoksa eski kural: BİLKENT PEDİATRİ) */
+  DT.yatisMi = function (L, hastane) { return (L && Array.isArray(L.yatis) ? L.yatis : ['BİLKENT PEDİATRİ']).some(function (y) { return eqi(y, hastane); }); };
+  /** etkin merkezi ayarlar (eşleşme ve harcama modülleri de güncellenir) */
+  DT.merkezAyarla = function (m) {
+    DT.MERKEZ = DT.merkezNormal(m) || DT.merkezVarsayilan('OABKM');
+    var R = typeof window !== 'undefined' ? window : {};
+    if (R.ES && R.ES.merkezAyarla) R.ES.merkezAyarla(DT.MERKEZ);
+    if (R.HR && R.HR.merkezAyarla) R.HR.merkezAyarla(DT.MERKEZ);
+    return DT.MERKEZ;
+  };
+  /** merkez ilinin yazıdaki adı: “Ankara”; il girilmemişse “Merkez ili” */
+  /** Türkçe ek: ilAd + ’da/’de/’ta/’te (tur 'de') ya da ’dan/’den/’tan/’ten (tur 'den'); ünlü uyumu ve sertleşme */
+  DT.ilEk = function (ad, tur) {
+    var k = S(ad).toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşüâîû]/g, '');
+    var v = (k.match(/[aıoueiöüâîû]/g) || ['a']).pop(), son = k.slice(-1);
+    var e = (/[aıouâû]/.test(v) ? 'a' : 'e'), d = /[fstkçşhp]/.test(son) ? 't' : 'd';
+    return S(ad) + '’' + d + e + (tur === 'den' ? 'n' : '');
+  };
+  DT.ilDe = function () { return DT.ilEk(DT.ilAd(), 'de'); };
+  DT.ilAd = function () { return DT.MERKEZ.il ? ilBaslik(DT.MERKEZ.il) : 'Merkez ili'; };
+  /** ikamet merkez ilinde mi (eskiden: ikamette “ankara” geçiyor mu). İl girilmemişse hiçbiri içeride sayılmaz. */
+  DT.ilIci = function (ikamet) { return !!DT.MERKEZ.il && has(ikamet, DT.MERKEZ.il); };
+  /** nakil merkezinin şehri merkez ili mi (taşıma listesindeki şehir adı) */
+  DT.sehirIci = function (sehir) { return !!DT.MERKEZ.il && eqi(sehir, DT.MERKEZ.il); };
+
   function excelValue(s) {
     if (/^[+-]?\d+$/.test(s)) return parseInt(s, 10);
     if (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return parseFloat(s);
@@ -389,7 +452,7 @@
     x.sonIzlem = d.sonIzlemManual != null ? d.sonIzlemManual : (d.top != null ? d.top + 20 : null);
 
     var ik = S(d.ikamet);
-    x.ankara = ik.length === 0 ? '' : (has(ik, 'ankara') ? 1 : 0);
+    x.ankara = ik.length === 0 ? '' : (DT.ilIci(ik) ? 1 : 0);   // merkez ili içi (adı eski: Ankara)
     var b = S(d.bolge);
     x.yd = b.length === 0 ? '' : (has(b, 'DIŞI', 'dışı', 'yurt dis', 'yurtdis') ? 1 : 0);
     var ea = xtrim(b) === '' ? '' : normKey(b);
@@ -397,8 +460,8 @@
     else if (x.yd === 1) { x.sehir = 'Yurt dışı'; x.baslik = xtrim(b); }
     else {
       var s1 = lastMatch(c.tas, ea); x.sehir = s1 == null ? 'Diğer' : s1;
-      // Başlık ANKARA çıkan (Ankara'daki) merkezler başlık yerine NAKİL MERKEZİ adıyla yazar
-      var s2 = lastMatch(c.bas, ea); x.baslik = s2 == null || fold(xtrim(s2)) === 'ankara' ? xtrim(b) : s2;
+      // Başlığı merkez ili çıkan (merkez ilindeki) nakil merkezleri başlık yerine NAKİL MERKEZİ adıyla yazar
+      var s2 = lastMatch(c.bas, ea); x.baslik = s2 == null || DT.sehirIci(s2) ? xtrim(b) : s2;
     }
     x.sabahAksam = (L.asiCift || []).some(function (h) { return eqi(h, d.hastane); });
     // Şehir dışında aşı (donör kendi ilinde aşılanır): d.asiDis = true (varsayılan dozlar) ya da [slot…] (seçilen dozlar).
@@ -559,7 +622,7 @@
       if (d.top != null) {
         T(6, d.top, 'TOPLAMA', 3, 0, x.kem ? 1 : 2);
         if (S(d.bolge) !== '') T(7, d.top, S(d.hastane) + '-' + x.baslik, 3, 1, x.kem ? 1 : 2, { yd: x.yd === 1 });
-        if (x.kem && eqi(d.hastane, 'BİLKENT PEDİATRİ')) T(8, d.top - 1, 'HASTANE YATIŞ', 3, 2, 3);
+        if (x.kem && DT.yatisMi(state.lists, d.hastane)) T(8, d.top - 1, 'HASTANE YATIŞ', 3, 2, 3);
       }
       if (x.sabahAksam && x.asi != null && !x.kem) {
         for (var m = 0; m < x.asiGun; m++) T(9 + m, x.asi + m, dis[9 + m] ? takipAd(m + 1, true) : 'AŞI (' + (m + 1) + '. gün) · AKŞAM', 2, 1, 5, asiEk({ aksam: true, gun: m + 1 }, 9 + m));
@@ -600,9 +663,9 @@
     var rows = [];
     D.forEach(function (x) {
       if (x.stopped) return;
-      var d = x.d, ik = S(d.ikamet), ank = has(ik, 'ankara');
+      var d = x.d, ik = S(d.ikamet), ank = DT.ilIci(ik), ilA = DT.ilAd();
       var ok = function (ao) { return (ik !== '' && !ank && ao >= 1 && ao <= 10) || (ank && ao >= 1 && ao <= 5); };
-      var where = ank ? 'Ankara içi' : 'Ankara dışı';
+      var where = ank ? ilA + ' içi' : ilA + ' dışı';
       function add(ah, grp, ao, text, onem, pers) {
         rows.push({ x: x, i: x.i, ah: ah, grp: grp, ao: ao, date: base + ao, text: text, onem: onem, pers: pers,
           key: grp * 1e10 + ao * 1e6 + x.idx * 10 + (ah - 1) });
@@ -613,9 +676,9 @@
       if (d.top != null) { ao = d.top - base; if (ok(ao)) add(3, 3, ao, 'Toplamaya ' + ao + ' gün kaldı  ·  ' + where, ank ? 2 : 1, x.pers[6]); }
       if (d.top != null && x.yd !== 1) {
         ao = d.top - base;
-        var c = x.sehir, near = c === 'Ankara' || c === 'Yurt dışı' || c === '';
+        var c = x.sehir, near = DT.sehirIci(c) || c === 'Yurt dışı' || c === '';
         if ((!near && ao >= 1 && ao <= 10) || (near && ao >= 1 && ao <= 5)) {
-          var w = c === 'Yurt dışı' ? 'Yurt dışı' : c === 'Ankara' ? 'Ankara içi' : c === '' ? 'Nakil merkezi yok' : 'Şehir dışı: ' + c;
+          var w = c === 'Yurt dışı' ? 'Yurt dışı' : DT.sehirIci(c) ? ilA + ' içi' : c === '' ? 'Nakil merkezi yok' : 'Şehir dışı: ' + c;
           add(4, 4, ao, 'Ürün taşımaya ' + ao + ' gün kaldı  ·  ' + w, near ? 2 : 1, x.pers[7]);
         }
       }
@@ -828,7 +891,7 @@
     }
     // 3 · aşı ya da hastane yatış
     var hzVar = false, hzSon = null;
-    var yatis = x.kem && d.top != null && eqi(d.hastane, 'BİLKENT PEDİATRİ');
+    var yatis = x.kem && d.top != null && DT.yatisMi(state && state.lists, d.hastane);
     if (x.kem) {
       if (yatis) { hzVar = true; hzSon = d.top - 1; adim('hz', 'Hastane yatış', d.top - 1, dz(d.top - 1), 'kemik iliği'); }
       else adim('hz', 'Aşı yok', null, 'yok', 'kemik iliği');
@@ -1312,7 +1375,7 @@
     R.gunler = DT.GUNLER.map(function (g, k) {
       return { ad: g, sk: cnt(function (x) { return x._skYap && DT.weekday(x.d.sk) === k + 1; }), top: cnt(function (x) { return x._topGer && DT.weekday(x.d.top) === k + 1; }) };
     });
-    R.ikamet = [['Ankara içi', 1], ['Ankara dışı', 0], ['İkamet girilmemiş', '']].map(function (e) {
+    R.ikamet = [[DT.ilAd() + ' içi', 1], [DT.ilAd() + ' dışı', 0], ['İkamet girilmemiş', '']].map(function (e) {
       return { ad: e[0], donor: cnt(function (x) { return x.ankara === e[1] && x._surecOK; }), sk: cnt(function (x) { return x.ankara === e[1] && x._skYap; }), top: cnt(function (x) { return x.ankara === e[1] && x._topGer; }) };
     });
     // Personel iş yükü
@@ -1431,9 +1494,9 @@
       else if (t.slot === 6) r.tur = 'Toplama';
       else if (t.slot === 8) r.tur = 'Ek test / izlem / diğer bağışçı işi';
       else {
-        var ic = x.sehir === 'Ankara';
+        var ic = DT.sehirIci(x.sehir);
         r.tur = ic ? 'Ürün taşıma – şehir içi' : 'Ürün taşıma – şehir dışı';
-        r.nereden = S(d.hastane); r.nereye = S(d.bolge); r.yon = ic ? 'Ankara içi' : "Ankara'dan çıkış"; r.sehir = x.sehir || 'Diğer';
+        r.nereden = S(d.hastane); r.nereye = S(d.bolge); r.yon = ic ? DT.ilAd() + ' içi' : DT.ilAd() + '’dan çıkış'; r.sehir = x.sehir || 'Diğer';
         r.yontem = ic ? 'Şehir içi' : (has(d.aciklama, 'kurye') ? 'Kurye karşılama / teslim' : 'Bizzat gitti');
       }
       out.push(r);
@@ -2085,7 +2148,7 @@
         if (it.tur === 'sk') { k.plan = A.plan; k.fark = A.dk != null ? A.fark : null; k.durum = A.dk == null ? (B.dk == null ? 'İşaretlenmedi' : 'Başlangıç işaretlenmedi') : durum(k.fark) + (B.dk == null ? (bugun ? ' · sürüyor' : ' · bitiş yok') : ''); }
         else if (it.tur === 'top') { k.yontem = S(d.yontem); k.durum = k.sure != null ? 'Tamam' : A.dk == null && B.dk == null ? 'İşaretlenmedi' : B.dk == null ? (bugun ? 'Sürüyor' : 'Bitiş işaretlenmedi') : 'Başlangıç işaretlenmedi'; }
         else {
-          k.nereye = x.baslik || S(d.bolge); k.sehir = x.sehir || ''; k.ic = x.sehir === 'Ankara';
+          k.nereye = x.baslik || S(d.bolge); k.sehir = x.sehir || ''; k.ic = DT.sehirIci(x.sehir);
           k.bekleme = A.dk != null && it.topBitis != null ? A.dk - it.topBitis : null;
           k.durum = B.dk != null ? 'Teslim edildi' : A.dk != null ? (bugun ? 'Yolda' : 'Teslim işaretlenmedi') : 'İşaretlenmedi';
         }

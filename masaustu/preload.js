@@ -10,7 +10,8 @@ const ISLER = [
   'fileBegin', 'fileAppend', 'sonHata', 'sonDosyayiPaylas', 'whatsappUygulamalari', 'cihazBilgisi', 'fileFinish',
   'hatirlatmaKur', 'hatirlatmaDurum', 'hatirlatmaDene', 'giBildirimKur', 'giBildirimDurum', 'bildirimIzniIste', 'ayarAc',
   'copyText', 'panoOku', 'saveFile', 'toast', 'appVersion', 'ocrSec', 'guncellemeDenetle',
-  'pbDurum', 'pbAyarla', 'pbKlasorSec', 'pbKlasorAc', 'pbBasla', 'pbEkle', 'pbBitir', 'pbHata'
+  'pbDurum', 'pbAyarla', 'pbKlasorSec', 'pbKlasorAc', 'pbBasla', 'pbEkle', 'pbBitir', 'pbHata',
+  'tgDurum', 'tgAyarla', 'tgKlasorSec', 'tgKlasorAc', 'tgYaz', 'tgListe', 'tgOku'
 ];
 const kopru = {};
 ISLER.forEach((ad) => {

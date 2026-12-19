@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler', 'ayarlar/merkez', 'turkiye', 'turkiye/merkezler', 'turkiye/merkez/OABKM', 'turkiye/eslesme', 'turkiye/mali', 'turkiye/veri'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook',
   'Power BI: dosya açıkken önceki sürüm korunuyor', 'Power BI: dosya kapanınca yeniden yazılıyor']);
@@ -44,7 +44,7 @@ module.exports = async function oztest(ctx) {
     await resim('ilk_acilis');
     // deneme verisi (uydurma isimler): sayfalar dolu görünsün; geçici veri klasöründe kalır
     await js('(function(){ var s = JSON.parse(JSON.stringify(DTApp.state())), t = DT.today(), ad = ["AHMET KAYA", "FATMA DEMİR", "MUSTAFA ÇELİK", "EMİNE ŞAHİN", "ALİ YILDIZ", "ZEHRA ÖZTÜRK"]; ' +
-      's.lists.personel = ["AYŞE", "MEHMET", "EMRE", "ZEYNEP"]; s.donors = ad.map(function (a, i) { return { id: "OZ" + i, dno: "T48" + (2300 + i), hk: "KK9" + (2100 + i) + "P", ad: a, tel: "0 53" + i + " 100 10 1" + i, ' +
+      's.lists.personel = ["AYŞE", "MEHMET", "EMRE", "ZEYNEP"]; s.settings.merkez = DT.merkezVarsayilan("OABKM"); s.donors = ad.map(function (a, i) { return { id: "OZ" + i, dno: "T48" + (2300 + i), hk: "KK9" + (2100 + i) + "P", ad: a, tel: "0 53" + i + " 100 10 1" + i, ' +
       'ikamet: i % 2 ? "MELİKGAZİ/KAYSERİ" : "ÇANKAYA/ANKARA", hastane: ["BİLKENT ERİŞKİN", "ONKOLOJİ", "ETLİK"][i % 3], yontem: "PERİFERİK", sk: t - 14 + i * 3, top: t - 4 + i * 3, bolge: "ANKARA HACETTEPE", ' +
       'personel: s.lists.personel[i % 4], tasiyan: s.lists.personel[(i + 1) % 4], aciklama: "" }; }); DTApp.replaceState(s, ""); return s.donors.length; })()');
     await bekle(800);
@@ -240,6 +240,29 @@ module.exports = async function oztest(ctx) {
       }
       NB.pbAyarla(JSON.stringify({ oto: false }));
     } catch (e) { adim('Power BI dosyası yazılıyor', false, e && e.stack); }
+
+    // Türkiye geneli: merkez paketi ortak klasöre yazılıyor, geri okunuyor; pakette donör adı yok (KVKK)
+    try {
+      const tgk = path.join(dizin, 'ortak');
+      fs.mkdirSync(tgk, { recursive: true });
+      ctx.tgKlasorAyarla(tgk);
+      await js('(function(){ var s = DTApp.state(); if (!s.settings.merkez) s.settings.merkez = DT.merkezVarsayilan("OABKM"); DTApp.recompute(); return 1; })()');
+      const r = JSON.parse(await js('DTApp.tgYaz().then(function (r) { return JSON.stringify(r); })'));
+      const f = path.join(tgk, 'DT_Merkez_OABKM.json');
+      const metin = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+      let p = null;
+      try { p = JSON.parse(metin); } catch (e) { /* bozuk */ }
+      const adlar = JSON.parse(await js('JSON.stringify(DTApp.state().donors.map(function (d) { return d.ad; }).filter(Boolean))'));
+      const sizinti = adlar.filter((a) => a && metin.indexOf(a) >= 0);
+      adim('Türkiye geneli: merkez paketi ortak klasöre yazılıyor', r.ok && !!p && p.tur === 'DonorTakip.MerkezPaketi' && p.merkez.kod === 'OABKM' && p.tablolar.Donorler.satirlar.length > 0,
+        JSON.stringify(r) + ' · ' + metin.length + ' bayt');
+      adim('Türkiye geneli: pakette donör adı yok', !!p && sizinti.length === 0, sizinti.slice(0, 3).join(', '));
+      const liste = JSON.parse(NB.tgListe());
+      adim('Türkiye geneli: klasör okunuyor, klasör dışı okunmuyor', liste.length === 1 && NB.tgOku('DT_Merkez_OABKM.json') === metin && NB.tgOku('..\\sonuc.json') === '' && NB.tgOku('../sonuc.json') === '',
+        JSON.stringify(liste));
+      adim('Türkiye geneli: geçici dosya kalmıyor', !fs.readdirSync(tgk).some((n) => /yaziliyor/.test(n)), fs.readdirSync(tgk).join(', '));
+      NB.tgAyarla(JSON.stringify({ oto: false }));
+    } catch (e) { adim('Türkiye geneli: merkez paketi ortak klasöre yazılıyor', false, e && e.stack); }
 
     NB.hatirlatmaKur(JSON.stringify({ on: true, saat: 8, dakika: 30, tatil: '', hergun: false }));
     const d = JSON.parse(NB.hatirlatmaDurum());

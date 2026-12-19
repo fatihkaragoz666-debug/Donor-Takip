@@ -91,12 +91,16 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val callback = filePathCallback
             filePathCallback = null
-            val uri = result.data?.data
-            if (result.resultCode == RESULT_OK && uri != null) {
-                callback?.onReceiveValue(arrayOf(uri))
-            } else {
-                callback?.onReceiveValue(null)
+            // birden çok dosya (Türkiye geneli merkez paketleri) ClipData'da gelir; tek dosya data'da
+            val data = result.data
+            val clip = data?.clipData
+            val uris: Array<Uri>? = when {
+                result.resultCode != RESULT_OK -> null
+                clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { clip.getItemAt(it).uri }
+                data?.data != null -> arrayOf(data.data!!)
+                else -> null
             }
+            callback?.onReceiveValue(uris)
         }
 
     /** Dışa aktarılan Excel / yedek dosyasının kaydedileceği yer */
@@ -209,6 +213,7 @@ class MainActivity : ComponentActivity() {
                 filePathCallback = callback
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
+                    if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     type = "*/*"
                     putExtra(
                         Intent.EXTRA_MIME_TYPES, arrayOf(

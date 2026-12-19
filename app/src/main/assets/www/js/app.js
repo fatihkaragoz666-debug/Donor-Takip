@@ -130,6 +130,8 @@
     s.lists = Object.assign({}, base.lists, s.lists || {});
     s.lists.prog = Object.assign({}, base.lists.prog, s.lists.prog || {});
     s.donors.forEach(function (d) { if (!d.id) d.id = DT.uid(); });
+    // Türkiye geneli öncesi kurulum (veri var, merkez yok): Orta Anadolu BKM; bugünkü hesaplar aynen sürer
+    if (!s.settings.merkez && (s.donors.length || (s.lists.personel || []).length || (s.harcama || []).length)) s.settings.merkez = DT.merkezVarsayilan('OABKM');
     if (window.MS) MS.hazirla(s);
     return s;
   }
@@ -143,9 +145,12 @@
     if (ok) dkKaydet(an);   // değişiklik kaydı: yalnız saklanan değişiklik yazılır
     giBildirimGuncelle();
     pbPlanla();   // bilgisayarda Power BI dosyası kısa süre sonra yeniden yazılır
+    tgPlanla();   // bilgisayarda merkez paketi ortak klasöre (Türkiye geneli)
   }
   var hrows = [], yrows = [];
   function recompute() {
+    DT.merkezAyarla(state.settings && state.settings.merkez);   // merkez ili, bağlı KBM'ler, kod
+    tgKendi = null; tgOnbellek = {};
     today = DT.today();
     D = DT.derive(state, today);
     pool = DT.buildPool(state, D);
@@ -309,7 +314,7 @@
   var BIR_YOL = {};
   BIRLESIK.forEach(function (b) { b.sayfalar.forEach(function (s) { BIR_YOL[s[0]] = b; }); });
   function birlesikOf(yol) { return BIR_YOL[yol] || null; }
-  var AYAR_SAYFA = { '/arsiv/kilavuz': 1, '/ayarlar/listeler': 1 };   // menüden Ayarlar'a geçen sayfalar
+  var AYAR_SAYFA = { '/arsiv/kilavuz': 1, '/ayarlar/listeler': 1, '/ayarlar/merkez': 1 };   // menüden Ayarlar'a geçen sayfalar
   (function () {
     var cik = {};
     BIRLESIK.forEach(function (b) { b.sayfalar.slice(1).forEach(function (s) { cik[s[0]] = 1; }); });
@@ -354,10 +359,12 @@
    * gizlenmez (bütün bölümler Bölümler sekmesinde). Koordinatör bugünkü düzendir. Rol ve personelin adı bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
   var ROLLER = [['koordinator', 'Koordinatör', 'Bütün bölümler ve sayfalar: bugünkü düzen'], ['personel', 'Personel', 'Bugünün işleri, takvim, donörler ve mesai'],
-    ['yonetici', 'Yönetici', 'Ayın özeti, raporlar, dashboard ve eşleşme']];
+    ['yonetici', 'Bölge Birim Yöneticisi', 'Merkezin ayın özeti, raporlar, dashboard ve eşleşme'],
+    ['genel', 'Genel Müdürlük', 'Bütün bölge kan merkezleri: Türkiye geneli özet, karşılaştırma ve Power BI (ortak klasörden)']];
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['takvim', '/plan/takvim', 'Takvim', I.cal], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesai', I.clock], ['bolumler', '/bolumler', 'Bölümler', I.grid]],
-    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/es/dashboard', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]]
+    yonetici: [['home', '/', 'Özet', I.home], ['raporlar', '/dash/raporlar', 'Raporlar', I.doc], ['dashboard', '/g/dashboard', 'Dashboard', I.chart], ['eslesme', '/es/dashboard', 'Eşleşme', I.link], ['bolumler', '/bolumler', 'Bölümler', I.grid]],
+    genel: [['home', '/', 'Türkiye', I.chart], ['merkezler', '/turkiye/merkezler', 'Merkezler', I.grid], ['eslesme', '/turkiye/eslesme', 'Eşleşme', I.link], ['mali', '/turkiye/mali', 'Mali', I.tl], ['veri', '/turkiye/veri', 'Veri', I.down]]
   };
   function rolAl() { try { var r = localStorage.getItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
   var rol = rolAl();
@@ -370,6 +377,10 @@
   function sekmeSec(yol, gk) {
     if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
     if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
+    if (rol === 'genel') {
+      var tp = yol.split('/')[2] || '';
+      return tp === 'merkez' ? 'merkezler' : ['merkezler', 'eslesme', 'mali', 'veri'].indexOf(tp) >= 0 ? tp : 'home';
+    }
     if (rol === 'personel') {
       if (/^\/plan\/takvim(\/|$)/.test(yol)) return 'takvim';
       if (/^\/(donorler|donor|kartlar|kart|kartno|hastalar|hasta)(\/|$)/.test(yol)) return 'donorler';
@@ -420,7 +431,8 @@
     var p = route(), out;
     var top = keepScroll ? view.scrollTop : null;
     try {
-      if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'yonetici' ? scrOzet() : scrHome();
+      if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'yonetici' ? scrOzet() : rol === 'genel' ? scrTurkiye('') : scrHome();
+      else if (p[0] === 'turkiye') out = scrTurkiye(p[1] || '', p[2]);
       else if (p[0] === 'bolumler') out = scrBolumler();
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
       else if (p[0] === 'gunici') out = p[1] === 'istatistik' ? scrGiIstatistik() : scrGunIci();
@@ -463,6 +475,7 @@
       else if (p[0] === 'takip') out = scrTakip(p[1] || 'saglik');
       else if (p[0] === 'dashboard') out = scrDash();
       else if (p[0] === 'ayarlar' && p[1] === 'listeler') out = scrLists();
+      else if (p[0] === 'ayarlar' && p[1] === 'merkez') out = scrMerkez();
       else if (p[0] === 'ayarlar') out = scrSettings();
       else out = scrHome();
     } catch (e) {
@@ -533,7 +546,7 @@
       var on = !!a[z.slot];
       return '<label class="doz' + (on ? ' on' : '') + '"><input type="checkbox" data-doz="' + z.slot + '"' + (on ? ' checked' : '') + '><span>' + h((z.gun ? z.gun + '. gün · ' : '') + DT.fmtShort(z.date)) + '</span><b>' + h(z.ad) + '</b></label>';
     }).join('') + '</div><div class="hint">İşaretli dozlar şehir dışında yapılır: Çalışma Programı’nda sağlık kontrolüne bakan personelin (' + h(sk || 'atanmamış') + ') altında günde tek satır “' + h(ifade) + '” yazılır. ' +
-      'İşaretsizler Ankara’da yapılır.' + (x.sabahAksam ? ' Bilkent ve Etlik’te toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez.' : '') + '</div>';
+      'İşaretsizler ' + h(DT.ilDe()) + ' yapılır.' + (x.sabahAksam ? ' Sabah-akşam hastanelerinde toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez.' : '') + '</div>';
   }
   function asiBirlesik(x, t) { return t.slot >= 2 && t.slot <= 5 && x.sabahAksam && !DT.asiAyri(x, t.slot + 7); }
   function taskTitle(x, t) {
@@ -571,8 +584,9 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today;
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">OABKM KÖK HÜCRE BİRİMİ</div>' +
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
+    html += merkezUyari();
     if (!state.donors.length) html += noDataCard();
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
@@ -605,7 +619,9 @@
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
   /* ---------------- BÖLÜMLER: Personel ve Yönetici rolünde bütün bölümler (Koordinatör’ün Ana Sayfa’sı) ---------------- */
   function scrBolumler() {
-    var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + anaBtns() +
+    var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/turkiye"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
+      '<span class="grow"><span class="gt">TÜRKİYE GENELİ</span><span class="gs">Bütün bölge kan merkezleri: özet, karşılaştırma, Power BI</span></span><span class="ar">' + I.right + '</span></button></div>';
+    var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + merkezUyari() + anaBtns() + tgb +
       '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar › Kullanım’dan değiştirebilirsiniz.</div></div>';
     return { title: 'Bölümler', html: html, actions: ayarDugmesi() };
   }
@@ -662,7 +678,7 @@
     try { m = yoOnbellek || (yoOnbellek = yoModel()); } catch (e) { console.error(e); err = e; }
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
     giSonSay = giU;
-    var html = '<div class="page home">' + gBaslik(GROUPS.dashboard.renk, I.chart, 'ÖZET', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + ' · bu ay: ' + h(RP.donemAd(r.from, r.to)));
+    var html = '<div class="page home">' + gBaslik(GROUPS.dashboard.renk, I.chart, 'ÖZET', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + ' · bu ay: ' + h(RP.donemAd(r.from, r.to))) + merkezUyari();
     if (!state.donors.length) html += noDataCard();
     if (err) html += '<div class="card pad"><b>Özet hazırlanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
     if (m) {
@@ -1022,7 +1038,7 @@
         '<div class="field" style="margin:0"><label>Bitiş</label><input class="inp" type="date" data-ui="adBit" data-type="date" value="' + DT.iso(r.to) + '"></div></div>') +
       '<div class="rpdonem"><b>' + h(m ? m.period : RP.donemAd(r.from, r.to)) + '</b> · aşı başlangıcına göre</div></div>' +
       '<button class="btn block" data-act="adIsaretAc" style="margin:0 0 10px">' + I.edit + 'Şehir dışında aşılananları işaretle</button>' +
-      '<div class="small muted" style="margin:-4px 4px 10px">Bu dönemde aşıya başlayan Ankara dışı ' + ad.length + ' donörden ' + isa + ' tanesi işaretli. Geçmiş donörleri buradan işaretleyebilirsiniz.</div>';
+      '<div class="small muted" style="margin:-4px 4px 10px">Bu dönemde aşıya başlayan ' + h(DT.ilAd()) + ' dışı ' + ad.length + ' donörden ' + isa + ' tanesi işaretli. Geçmiş donörleri buradan işaretleyebilirsiniz.</div>';
     if (m && m.ayrinti) {
       html += '<label class="opt rpayr"><input type="checkbox" data-act-change="adAyr"' + (ui.rpAyr.asidis ? ' checked' : '') + '><span>' + h(m.ayrinti.ad) + ' PDF’te de olsun<div class="s">' +
         num(m.ayrinti.n) + ' satır. Excel’de her zaman vardır.</div></span></label>';
@@ -1036,12 +1052,12 @@
   // geçmiş donörleri işaretleme: kutucuk işaretlenince donör şehir dışı olur (varsayılan dozlar), kaldırılınca Ankara’da
   function adIsaretSheet() {
     var r = adDonem(), L = adAdaylar();
-    openSheet('<h3>Şehir dışında aşılananları işaretle</h3><div class="sub">' + h(RP.donemAd(r.from, r.to)) + ' · aşıya başlayan, Ankara dışında oturan ' + L.length + ' donör</div>' +
-      '<div class="small muted" style="margin:-4px 0 10px">İşaretlenen donörün aşı dozları şehir dışı sayılır (Bilkent ve Etlik’te toplamadan önceki akşam ve toplama günü Ankara’da). Dozları donör formunda değiştirebilirsiniz.</div>' +
+    openSheet('<h3>Şehir dışında aşılananları işaretle</h3><div class="sub">' + h(RP.donemAd(r.from, r.to)) + ' · aşıya başlayan, ' + h(DT.ilAd()) + ' dışında oturan ' + L.length + ' donör</div>' +
+      '<div class="small muted" style="margin:-4px 0 10px">İşaretlenen donörün aşı dozları şehir dışı sayılır (sabah-akşam hastanelerinde toplamadan önceki akşam ve toplama günü ' + h(DT.ilDe()) + '). Dozları donör formunda değiştirebilirsiniz.</div>' +
       (L.length ? '<div class="adlist">' + L.map(function (x) {
         return '<label class="opt' + (x.asiDisVar ? ' on' : '') + '"><input type="checkbox" data-act-change="adIsaret" data-id="' + h(x.d.id) + '"' + (x.asiDisVar ? ' checked' : '') + '><span><b>' + h(x.d.ad) + '</b> · ' + h(x.il || 'il yok') +
           '<div class="s">' + h([x.d.hk, x.d.hastane, 'aşı ' + DT.fmtShort(x.asi) + (x.asiGun > 1 ? '–' + DT.fmtShort(x.asi + x.asiGun - 1) : '')].filter(Boolean).join(' · ')) + '</div></span></label>';
-      }).join('') + '</div>' : '<div class="small muted" style="padding:8px 2px">Bu dönemde Ankara dışında oturan, aşıya başlayan donör yok.</div>') +
+      }).join('') + '</div>' : '<div class="small muted" style="padding:8px 2px">Bu dönemde ' + h(DT.ilAd()) + ' dışında oturan, aşıya başlayan donör yok.</div>') +
       '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="closeSheet">Tamam</button></div>');
   }
   // Excel'den içe aktarınca donör kimlikleri değişir: işaretler ve donöre özel saatler yeni kayıtlara bağlanır
@@ -1247,7 +1263,7 @@
       html += '<div class="sec-title">Görevler ve personel</div><div class="card">' + mine.map(function (t) { return taskCard(t, true); }).join('') + '</div>' +
         '<div class="note" style="margin:-4px 6px 8px">Personel düğmesine dokunarak göreve kişi atayın. Atama Takvim, Çalışma Programı ve takip listelerine yansır.</div>';
     }
-    var rows = [['Hasta kodu', d.hk, hkBag([d.hk])], ['Donör numarası', d.dno], ['Ad soyad', d.ad], ['Telefon', d.tel], ['İkameti', d.ikamet + (x.ankara === 1 ? ' (Ankara içi)' : x.ankara === 0 ? ' (Ankara dışı)' : '')],
+    var rows = [['Hasta kodu', d.hk, hkBag([d.hk])], ['Donör numarası', d.dno], ['Ad soyad', d.ad], ['Telefon', d.tel], ['İkameti', d.ikamet + (x.ankara === 1 ? ' (' + DT.ilAd() + ' içi)' : x.ankara === 0 ? ' (' + DT.ilAd() + ' dışı)' : '')],
       ['Yöntemi', d.yontem], ['Hastane', d.hastane], ['Açıklama', d.aciklama]].concat(x.stopped ? [['Süreç durma tarihi', d.durTarih != null ? DT.fmt(d.durTarih) : 'kayıtlı değil']] : []).concat([['Nakil merkezi', S(d.bolge) + (x.sehir ? ' · ' + x.sehir : '')],
       ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Diğer bölge personeli', DT.bolgePersYazi(d.bolgePers)], ['Ulaşım', d.ulasim], ['Konaklama', d.konaklama], ['IDM', d.idm ? '✓' : '']]);
     html += '<div class="sec-title">Bilgiler</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + (r[2] || (r[1] ? h(r[1]) : '<span class="muted">—</span>')) + '</div>'; }).join('') + '</div>' +
@@ -1763,7 +1779,7 @@
       '<div class="field"><label>Aşı başlama tarihi</label>' + radios('asiMode', asiMode, [['auto', 'Otomatik'], ['manual', 'Elle tarih'], ['yok', 'Aşı yok']]) +
       '<input class="inp" name="asiManual" type="date" value="' + h(typeof d.asiManual === 'number' ? DT.iso(d.asiManual) : '') + '"' + (asiMode === 'manual' ? '' : ' hidden') + '>' +
       '<div class="calc" id="asiCalc"></div></div>' +
-      '<div class="field"><label>Aşı yeri</label>' + radios('asiYer', d.asiDis ? 'dis' : 'ank', [['ank', 'Ankara’da (hastanede)'], ['dis', 'Şehir dışında (kendi ilinde)']]) +
+      '<div class="field"><label>Aşı yeri</label>' + radios('asiYer', d.asiDis ? 'dis' : 'ank', [['ank', DT.ilDe() + ' (hastanede)'], ['dis', 'Şehir dışında (kendi ilinde)']]) +
       '<input type="hidden" name="asiDisSec" value="' + h(Array.isArray(d.asiDis) ? (d.asiDis.length ? d.asiDis.join(',') : '-') : '') + '"><div id="asiDisBox"></div></div>' +
       '<div class="field"><label>Nakil merkezi bölge</label><input class="inp" name="bolge" list="bolgeler" value="' + h(d.bolge) + '" autocapitalize="characters" placeholder="ör. KOÇ ÜNİVERSİTESİ HASTANESİ İST. · YURT DIŞI (ALMANYA - ZKRD)">' +
       '<datalist id="bolgeler">' + Object.keys(bolgeList).sort().map(function (b) { return '<option value="' + h(b) + '">'; }).join('') + '</datalist><div class="calc" id="bolgeCalc" style="margin-top:6px"></div></div>' +
@@ -2180,7 +2196,7 @@
       '<div class="sec-title">Ek görevler (' + ek.length + ')</div><div class="card">' + (ek.length ? ek.map(ekRow).join('') : emptyBox('Ek görev yok', 'Takvimde olmayan işler (ek konsültasyon vb.) için ekleyin.')) + '</div>' +
       '<div class="btns"><button class="btn" data-act="ekNew" data-v="' + s + '">' + I.plus + 'Ek görev ekle</button><button class="btn" data-act="goto" data-h="/plan/ek">Tüm ek görevler</button></div>' +
       '<div class="note" style="margin:8px 4px">Ek konsültasyonlar Takip › Ek Konsültasyon’dan, saatli notlar Ajanda’dan (DURUM: PROGRAMA EKLE) programa yazılır. ' +
-      'Hafta içi OABKM’nin altına o gün işi olmayan personel kendiliğinden yazılır (Personel Mesai’de tam gün izinli ya da görevlendirmede olanlar hariç), sonra personel atanmamış işler.</div>';
+      'Hafta içi “' + h(state.lists.prog.Sabit1 || DT.MERKEZ.kod) + '” başlığının altına o gün işi olmayan personel kendiliğinden yazılır (Personel Mesai’de tam gün izinli ya da görevlendirmede olanlar hariç), sonra personel atanmamış işler.</div>';
     return html;
   }
   /* ---------------- Gelen programı al (ikinci telefon) ----------------
@@ -2262,7 +2278,7 @@
     if (o.asiDis && o.asiDis.length) {
       html += '<div class="sec-title">Şehir dışında aşı (' + o.asiDis.length + ')</div><div class="card list">' + o.asiDis.map(function (r) {
         return '<label class="item pa"><div class="t1"><span class="name">' + paCb(r.id, on('asiDis', r)) + h(r.ad) + '</span><span class="pillx p-or">işaretlenecek</span></div>' +
-          '<div class="t2">Programda “AŞI TAKİP”: aşı yeri <span class="eski">Ankara’da</span> → <b>şehir dışında</b></div>' +
+          '<div class="t2">Programda “AŞI TAKİP”: aşı yeri <span class="eski">' + h(DT.ilDe()) + '</span> → <b>şehir dışında</b></div>' +
           '<div class="t2 muted">Bu telefonda da işaretlenir; şehir dışı dozlar varsayılan seçilir, donör formundan değiştirilebilir</div></label>';
       }).join('') + '</div>';
     }
@@ -2388,7 +2404,7 @@
     var al = DT.alerts(D, base, ui.alP);
     var groups = [[1, 'Aşı başlangıcı'], [2, 'Sağlık kontrolü'], [3, 'Toplama ve ürün taşıma']];
     var html = '<div class="toolbar"><input class="inp" type="date" value="' + DT.iso(base) + '" data-ui="alBase" data-type="date" style="flex:1"><select class="inp" data-ui="alP">' + persOptions(ui.alP, 'Herkes') + '</select></div>' +
-      '<div class="summary">Geri sayım uyarıları · ' + al.length + ' uyarı · ' + (base === today ? 'bugün' : DT.fmt(base)) + ' itibarıyla. Ankara dışı donörde 10 gün, Ankara içinde 5 gün önceden.</div>';
+      '<div class="summary">Geri sayım uyarıları · ' + al.length + ' uyarı · ' + (base === today ? 'bugün' : DT.fmt(base)) + ' itibarıyla. ' + h(DT.ilAd()) + ' dışı donörde 10 gün, ' + h(DT.ilAd()) + ' içinde 5 gün önceden.</div>';
     if (!al.length) return html + '<div class="card">' + emptyBox('Şu an uyarı yok') + '</div>';
     groups.forEach(function (g) {
       var list = al.filter(function (a) { return g[0] === 3 ? a.grp >= 3 : a.grp === g[0]; });
@@ -2459,7 +2475,7 @@
         var txt = r.durum === 2 ? 'BUGÜN SAĞLIK KONTROLÜ' : diff === 1 ? 'Yarın' : diff + ' gün sonra';
         return '<div class="trow" data-act="donor" data-id="' + h(x.d.id) + '">' + name(x) + '<span class="pillx ' + cls + '">' + txt + '</span></div><dl class="kv">' +
           '<dt>Tarih</dt><dd' + (isOffDay(r.date) ? ' style="color:var(--orange);font-weight:600"' : '') + '>' + h(dateLong(r.date)) + (holMap[r.date] ? ' · ' + h(holMap[r.date]) : '') + '</dd>' + tail(x) +
-          '<dt>Hastane</dt><dd>' + h(x.d.hastane) + '</dd><dt>İkamet</dt><dd>' + h(x.d.ikamet) + (x.ankara === 1 ? ' · Ankara içi' : x.ankara === 0 ? ' · Ankara dışı' : '') + '</dd>' + tel(x) +
+          '<dt>Hastane</dt><dd>' + h(x.d.hastane) + '</dd><dt>İkamet</dt><dd>' + h(x.d.ikamet) + (x.ankara === 1 ? ' · ' + DT.ilAd() + ' içi' : x.ankara === 0 ? ' · ' + DT.ilAd() + ' dışı' : '') + '</dd>' + tel(x) +
           ((x.d.ulasim || x.d.konaklama) ? '<dt>Ulaşım</dt><dd>' + h([x.d.ulasim, x.d.konaklama].filter(Boolean).join(' · ')) + '</dd>' : '') +
           (r.kargo ? '<dt>Kargo</dt><dd>' + h(r.kargo) + '</dd>' : '') + '<dt>Personel</dt><dd>' + h(r.pers || '—') + '</dd></dl></div>';
       }).join('');
@@ -3220,7 +3236,7 @@
       '<div class="summary">Dönem: ' + (Y || 'tüm yıllar') + ' · Toplama sayılarına süreci durmuş (iptal, erteleme, red, vazgeç, hasta ex) kayıtlar dahil değildir.</div>' +
       '<div class="kpis">' + kpi(num(R.kayitli), 'Kayıtlı donör') + kpi(num(R.skYap), 'Sağlık kontrolü yapılan') + kpi(num(R.topGer), 'Toplama gerçekleşen') +
       kpi(num(R.topPlan), 'Planlanan toplama') + kpi(num(R.durdu), 'Süreç durdu') + kpi(pct(R.oran), 'Gerçekleşme oranı') + '</div>';
-    html += card('Şehir içi / şehir dışı', tbl(['', 'Sağlık kontrolü', 'Toplama'], [['Ankara içi', R.skAnk, R.topAnk], ['Ankara dışı', R.skDis, R.topDis]]), 'İKAMETİ’nde “Ankara” geçen donör şehir içi sayılır.');
+    html += card('Şehir içi / şehir dışı', tbl(['', 'Sağlık kontrolü', 'Toplama'], [[DT.ilAd() + ' içi', R.skAnk, R.topAnk], [DT.ilAd() + ' dışı', R.skDis, R.topDis]]), 'İKAMETİ’nde “' + DT.ilAd() + '” geçen donör şehir içi sayılır.');
     html += card('Toplama gerçekleşme', tbl(['Durum', 'Donör'], [['Gerçekleşen', R.topGer], ['Planlanan', R.topPlan], ['İptal · hasta ex', R.iptal], ['Erteleme', R.ertele], ['Red', R.red], ['Vazgeçme', R.vazgec], ['Gerçekleşme oranı', pct(R.oran)]]), 'Bir açıklamada birden fazla kelime varsa her biri ayrı sayılır.');
     html += card('Aylık toplama · ' + R.gy, barChart(DT.AYLAR, [R.aylik.map(function (m) { return m.ger; }), R.aylik.map(function (m) { return m.plan; })], ['#15803d', '#86c79c'], ['Gerçekleşen', 'Planlanan']) +
       tbl(['Ay', 'Gerçekleşen', 'Planlanan'], R.aylik.map(function (m) { return [m.ad, m.ger, m.plan]; })));
@@ -3254,7 +3270,7 @@
       '• bu hafta. Hafta başlangıcı (pazartesi) yazılıdır. Süreci durmuş donörler sayılmaz. Aşı başlangıcı = aşının 1. günü. Yurt dışı ürünleri sayılmaz.');
     html += card('Haftanın günlerine göre', tbl(['Gün', 'Sağlık kontrolü', 'Toplama'], R.gunler.map(function (g) { return [g.ad, g.sk, g.top]; })));
     var ikT = R.ikamet.reduce(function (a, r) { return a + r.donor; }, 0);
-    html += card('İkamet · Ankara içi / dışı', tbl(['İkamet', 'Donör', 'Sağlık k.', 'Toplama', 'Pay'], R.ikamet.map(function (r) { return [r.ad, r.donor, r.sk, r.top, pct(ikT ? r.donor / ikT : null)]; })));
+    html += card('İkamet · ' + DT.ilAd() + ' içi / dışı', tbl(['İkamet', 'Donör', 'Sağlık k.', 'Toplama', 'Pay'], R.ikamet.map(function (r) { return [r.ad, r.donor, r.sk, r.top, pct(ikT ? r.donor / ikT : null)]; })));
     var pa = R.persAy;
     var ayOpts = '<option value="">Bu ay</option>' + DT.AYLAR.map(function (a, i) { return '<option value="' + (i + 1) + '"' + (String(ui.dashAy) === String(i + 1) ? ' selected' : '') + '>' + a + '</option>'; }).join('');
     html += card('Personel iş yükü · ' + DT.AYLAR[pa.m - 1] + ' ' + pa.y, '<div class="toolbar"><select class="inp" data-ui="dashAy">' + ayOpts + '</select></div>' +
@@ -3422,7 +3438,11 @@
   }
 
   /* ---------------- Kılavuz ---------------- */
-  var KILAVUZ = [
+  function kilavuzMetni() { return [
+    ['Türkiye geneli', 'Uygulama ve bilgisayar programı 18 bölge kan merkezinde kullanılır. Ayarlar › Merkez’de bu cihazın merkezi seçilir: kısa kod (ör. ' + DT.MERKEZ.kod + '), merkez ili (şehir içi / dışı: aşı yeri, uyarı günleri, harcama konumu), ilçeler ve bağlı KBM’ler (eşleşme). ' +
+      'Roller (Ayarlar › Kullanım): Koordinatör, Personel, Bölge Birim Yöneticisi ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
+      'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
+      'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
     ['Görünüm: renkler, kartlar ve sekmeler', 'Her bölümün kendi rengi vardır ve o bölümdeki üst çubuk, sekme şeridi, kartlar, düğmeler ve tablo başlıkları o renktedir ' +
       '(Mihmandarlık lacivert, Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv altın, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
@@ -3462,21 +3482,21 @@
     ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır; görevleri TAKİP › Son İzlem Takip’te.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
-    ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) üç sayfa var: Harcama Kayıtları, Donör Harcama ve Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’dadır. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili Ankara) / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
+    ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) üç sayfa var: Harcama Kayıtları, Donör Harcama ve Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’dadır. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili ' + DT.ilAd() + ') / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
     ['DLİ ödemeleri', 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ yazan kayıt. DASHBOARD › DLİ Ödemeleri bu bağışçılara yapılan ödemeleri gösterir: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ve yemek kartı yüklemeleri; dönem ödeme tarihine göre (varsayılan bu yıl). ' +
       'Göstergeler: toplam ödeme, ödeme yapılan DLİ bağışçısı, bağışçı başına ortalama, bütün bağışçı ödemeleri içindeki payı, ulaşım, konaklama, yemek ve yemek kartı, diğer bağışçılarda bağışçı başına ortalama. ' +
       'Tablolar: ödeme türü ve harcama kalemi, aylara göre, DLİ ve diğer bağışçılar karşılaştırması, hastane ve ikamet, bağışçı listesi (aynı hasta kodlu ilk bağıştaki ödemeyle) ve ödeme satırları; PDF ve Excel (Raporlar’da da var). ' +
       'Donöre bağlanmamış harcama satırları sayılmaz. Dashboard’daki ve Harcama Dashboard’daki DLİ kartında seçilen yılın kısa özeti vardır.'],
     ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca tablo uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Sabah gönderilen tablo varsayılan olarak sade tablodur: Ana Sayfa’da yalnız PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (bütün takip sayfaları) ve DONÖR KAYIT VE ARŞİV (Donör Kayıt, Donör Raporu) düğmeleri vardır; görünen sayfaların kullanmadığı hesaplar ve boş satırlar atılır, öteki sayfalar gizlenir; böylece tablo tam tablonun beşte biri kadardır ve hızlı açılır. Sade tabloda donör listesinin altında yeni donör için yalnız birkaç düzine satırlık hesap yeri vardır; asıl kayıt uygulamadan yapılır. İlk sade gönderimde tablo bir kez hazırlanır (biraz sürer). Bütün sayfaları içeren tam tablo (Excel tablonuzun aynısı) “Şimdi gönder › Tam tablo” ile istediğiniz an gelir; sabah da tam tablo istenirse “Sabah gönderilen tablo”dan seçilir. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an (sade ya da tam), Donör Raporu sayfasından da (tam) gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
-    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); Ankara’daki merkezler (BAŞLIK ANKARA) başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ ve BİLKENT PEDİATRİ olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
+    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); merkez ilindeki nakil merkezleri (BAŞLIK ' + upperTR(DT.ilAd()) + ') başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ olan ve hastanesi Listeler › Yatış hastaneleri’nde (ör. BİLKENT PEDİATRİ) olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
     ['Şehir dışında aşı', 'Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör formunda Aşı yeri › “Şehir dışında (kendi ilinde)” seçin. Altında aşı dozları tarihleriyle listelenir; işaretli olanlar şehir dışında yapılır. ' +
-      'Varsayılan: aşı günlerinin hepsi; Bilkent ve Etlik’te (sabah-akşam hastaneleri) toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez, çünkü donör o akşam Ankara’dadır. Kutucuklara dokunarak değiştirebilirsiniz. ' +
-      'Şehir dışındaki dozlar sağlık kontrolüne bakan personele gider: Çalışma Programı’nda onun altında günde tek satır “AŞI TAKİP” yazılır (yazı Ayarlar › Listeler’den değiştirilebilir); Ankara’da yapılan dozlar her zamanki gibi ilgilenen personelde. ' +
-      'Takvim ve Haftalık Plan’da AŞI TAKİP görünür; aynı gün sabahı şehir dışında, akşamı Ankara’da olan dozlar ayrı satırdır. Personel düğmesinden başka kişi atanabilir. ' +
+      'Varsayılan: aşı günlerinin hepsi; sabah-akşam hastanelerinde (Listeler › Sabah-akşam aşı hastaneleri) toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez, çünkü donör o akşam merkez ilindedir (' + DT.ilAd() + '). Kutucuklara dokunarak değiştirebilirsiniz. ' +
+      'Şehir dışındaki dozlar sağlık kontrolüne bakan personele gider: Çalışma Programı’nda onun altında günde tek satır “AŞI TAKİP” yazılır (yazı Ayarlar › Listeler’den değiştirilebilir); ' + DT.ilDe() + ' yapılan dozlar her zamanki gibi ilgilenen personelde. ' +
+      'Takvim ve Haftalık Plan’da AŞI TAKİP görünür; aynı gün sabahı şehir dışında, akşamı ' + DT.ilDe() + ' olan dozlar ayrı satırdır. Personel düğmesinden başka kişi atanabilir. ' +
       'Gün İçi Takip’te şehir dışındaki doz saatsizdir: uyarı ve bildirim vermez, personel donörle görüşüp “Yapıldı” işaretler (teyit); istatistikte saate uyuma katılmaz, ayrıca sayılır. ' +
       'İkinci telefon programı alınca AŞI TAKİP satırları eşleşir ve donörü orada da şehir dışı işaretlemeyi önerir. ' +
-      'İstatistik: DASHBOARD › Şehir Dışı Aşı (aşı başlangıcına göre dönem; il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; PDF ve Excel; Raporlar’da da var). ' +
+      'İstatistik: DASHBOARD › Şehir Dışı Aşı (aşı başlangıcına göre dönem; il, hastane, takip personeli, ' + DT.ilDe() + ' yapılan dozlar, teyit; PDF ve Excel; Raporlar’da da var). ' +
       'Geçmiş donörleri oradaki “Şehir dışında aşılananları işaretle” listesinden tek dokunuşla işaretleyebilirsiniz.'],
     ['Donör süreci (eşleşmeden sona)', 'TAKİP › Donör Süreci her donörün hangi aşamada olduğunu gösterir: eşleşme → sağlık kontrolü → aşı (kemik iliğinde hastane yatış) → toplama → son izlem → sonuç paylaşımı ve evrak arşivi. ' +
       'Üstteki kutular aşamalardaki donör sayısıdır; kutuya dokununca o aşamadakiler listelenir. Her satırdaki çubuk altı aşamayı gösterir (dolu: bitti, çerçeveli: şu an, çizgili: süreç durdu, kesik çizgi: bu donörde yok). ' +
@@ -3502,7 +3522,7 @@
     ['Gelen programı al (2. telefon)', 'Programı diğer telefon hazırlıyorsa: Çalışma Programı › “Gelen programı al”. WhatsApp’ta gelen program mesajının ekran görüntülerini seçin (mesaj uzunsa önce “Devamını oku”ya dokunun; başlıktan İYİ ÇALIŞMALAR’a kadar 2–3 görüntü, hepsini birlikte) ya da mesajı basılı tutup Kopyala’ya dokunun, sonra “Kopyalanan mesajı al”. Galeriden program görüntüsünü Paylaş › Donör Takip ile göndermek de olur. Personel atamaları, ek görev ve ek konsültasyonlar ve notlar bu telefondaki görevlerle eşleştirilir; neyin değişeceği gösterilir, yalnız işaretli satırlar yazılır. Bu telefonda olmayan donörler ve personel listesinde olmayan kişiler ayrıca gösterilir (işaretsiz gelir). Aynı programı yeniden alırsanız yalnız farklar gelir; önceki aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Uyguladıktan sonra “Geri al” ile önceki hâle dönülür. Ekran görüntüsü telefonda okunur, hiçbir yere gönderilmez.'],
     ['Haftalık Program', 'Haftanın 7 günü alt alta, her günün görevleri ve atanmış personel. Görevlere buradan da kişi atanabilir.'],
     ['Ajanda', 'Her gün 08:00–18:00 saatleri ve serbest satır. Programa girmesini istediğiniz notta DURUM: PROGRAMA EKLE seçin; personel seçerseniz onun altına, seçmezseniz NOTLAR başlığı altına yazılır.'],
-    ['Görev Listesi', 'Geri sayım uyarıları: aşı başlangıcı, sağlık kontrolü, toplama ve ürün taşıma. İKAMETİ’nde “Ankara” yazmayanlarda 10 gün (YÜKSEK), yazanlarda 5 gün (ORTA) önceden; ürün taşımada şehir dışı 10, Ankara içi 5 gün önceden.'],
+    ['Görev Listesi', 'Geri sayım uyarıları: aşı başlangıcı, sağlık kontrolü, toplama ve ürün taşıma. İKAMETİ’nde “' + DT.ilAd() + '” yazmayanlarda 10 gün (YÜKSEK), yazanlarda 5 gün (ORTA) önceden; ürün taşımada şehir dışı 10, ' + DT.ilAd() + ' içi 5 gün önceden.'],
     ['Gün İçi Takip', 'MİHMANDARLIK › GÜN İÇİ TAKİP: yönetici gün içinde yapılan işleri işaretler. Aşı: personel aşıyı yapınca “Yapıldı” (sabah-akşam hastanelerinde sabah ve akşam ayrı düğme; toplama günü sabahı da aşı satırı vardır, programa yazılmaz). Sağlık kontrolü ve toplama: “Başladı” ve “Bitti”; süre yazılır. Ürün taşıma: “Ürün alındı” ve “Teslim edildi”; yoldaki süre yazılır. Düğmeye dokununca o anın saati kaydedilir; geçmiş bir günü işaretlerken saat sorulur. İşaretli düğmeye dokunarak saati düzeltebilir ya da işareti kaldırabilirsiniz; teslim saati alınış saatinden önceyse ertesi gün sayılır. Saatler: aşı (sabah ya da tek doz, akşam, toplama günü) ve sağlık kontrolü için planlanan saat; donöre özel saat satırdaki saat düğmesinden. Saati yaklaşınca (varsayılan 30 dk önce) mavi, saati gelince turuncu, pay (varsayılan 30 dk) geçince kırmızı “gecikti” uyarısı çıkar; işaretlenen doz planlanan saate göre zamanında, geç ya da erken yazılır. Taşıma uyarıları: toplama bitti ama ürün alınmadı, ürün yolda, geçmiş günde ürün alındı ya da teslim edildi işaretlenmedi (son 7 gün). Uyarılar MİHMANDARLIK sayfasının üstünde ve Ana Sayfa’da da görünür (Saatler’de otomatik: bu telefonda son 14 günde işaret varsa). Saatler’de “Telefona bildirim” açılırsa aşı ve sağlık kontrolü saatinden önce ve saati geçip işaretlenmeyince telefona bildirim gelir; işaretleri tutan telefonda açın. İSTATİSTİK sekmesi (Dashboard › Raporlar’da da “Gün içi takip raporu”): saate uyum, gecikmeler, doz, personel, hastane ve donör bazında; sağlık kontrolü, toplama ve taşıma süreleri; PDF ve Excel. Yurt dışı ürünleri kuryeyle gittiği için listede yoktur. İşaretler yalnızca bu telefonda saklanır, yedeğe girer.'],
     ['Takip sayfaları', 'Sağlık Kontrolü, Aşı, Toplama, Ürün Taşıma, Son İzlem ve IDM sayfaları bugün ya da sonrasındaki kayıtları en yakın tarih üstte olacak şekilde listeler. Hafta sonu ya da resmi tatile denk gelen tarih turuncu görünür.'],
     ['Ek Konsültasyon', 'HASTA KODU ve KONSÜLTASYON TARİHİ girin; donör bilgileri ve sağlık kontrolüne bakan personel kendiliğinden gelir. Başka biri gidecekse PERSONEL (DEĞİŞTİR) seçin. Konsültasyon günü programa yazılır.'],
@@ -3517,7 +3537,7 @@
       'PDF ve Excel oluşturulur (Raporlar › İptal · red · erteleme raporu ile aynı); Genel dashboard raporunda da özeti vardır.'],
     ['KONTROL', 'Donör kaydındaki eksik ya da uyumsuz bilgiler (yöntem, hastane, nakil merkezi yok; personel listede yok; sağlık kontrolü aşıdan ya da toplamadan sonra; aşı toplamadan sonra; son izlem toplamadan önce) kaydın üstünde turuncu kutuda yazar.'],
     ['Donör Raporu', 'Yöneticiye göndermek için temiz kopya: DURUM sütunuyla birlikte. Süzüp “Excel’e aktar” ile .xlsx olarak kaydedebilirsiniz.'],
-    ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür; Toplama süreci Ankara içi ve Ankara dışı (kemik iliği, aşı kendi ilinde) olarak ayrıca yazılır. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
+    ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür; Toplama süreci ' + DT.ilAd() + ' içi ve ' + DT.ilAd() + ' dışı (kemik iliği, aşı kendi ilinde) olarak ayrıca yazılır. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
     ['Personel Mesai', 'Ana Sayfa › PERSONEL MESAİ. Personel_Mesai_Takip.xlsx’in uygulamadaki hâli. Günlük giriş: her personelin giriş–çıkış saatleri (günde 4 aralığa kadar; “0830” ya da “8.30” yazılabilir), izin (tam gün ya da saatlik) ve not; saat yazıldıkça kaydedilir. ' +
       'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
       'Haftalık sayfası vardır; Aylık fazla mesai ve Dönem özeti DASHBOARD › Personel’dedir. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
@@ -3542,9 +3562,9 @@
       'Formda numara yazılınca kayıtlı donör (adı, süreç sayısı, son süreci) ve eşleşme kaydı gösterilir; yeni kayıtta boş ad, telefon ve ikamet kayıtlı donörden doldurulur. Aynı süreç (aynı numara, hasta kodu ve tarihler) ikinci kez kaydedilemez. Numara başka adla kayıtlıysa, aynı ad soyad başka numarayla varsa, numara biçimi yanlışsa ya da boşsa formda uyarı çıkar ve Veri Denetimi’nde görünür. ' +
       'Aynı ad soyadlı ama başka numaralı kayıtlar farklı kişidir: donör sayfasındaki “Kayıtları gör” ile karşılaştırılır, “Farklı kişiler, uyarıyı kapat” ile uyarı kapanır. Karar yalnız uygulamada tutulur, Excel’den içe aktarmada yeni kayıtlara taşınır. Kayıtlar birleştirilmez, silinmez. Veri Denetimi › Düzeltme dosyası yükle ile hazır kararlar (ve açıklama, yöntem, süreç durma tarihi düzeltmeleri) toplu uygulanır: önce gösterilir, onaylayınca uygulanır.'],
     ['Hesap Doğrulama', 'Öz-test: uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları (aşı ve son izlem tarihleri, donör durumu, iptal·red·erteleme, kontrol notları, harcama toplamları, mesai süreleri, tarih ve biçimler, bütünlük özeti) bu cihazda çalıştırılır; sonuçlar yazılı kurallardan elle çıkarılmış beklenen değerlerle karşılaştırılır. Kayıtlı veriler kullanılmaz. PDF tutanak imza alanlarıyla alınabilir (kurulum doğrulaması).']
-  ];
+  ]; }
   function scrKilavuz() {
-    return { title: 'Kılavuz', html: '<div class="page flush">' + groupSeg('arsiv', '/arsiv/kilavuz') + '<div class="card">' + KILAVUZ.map(function (k) {
+    return { title: 'Kılavuz', html: '<div class="page flush">' + groupSeg('arsiv', '/arsiv/kilavuz') + '<div class="card">' + kilavuzMetni().map(function (k) {
       return '<details class="kl"><summary>' + h(k[0]) + '</summary><div>' + h(k[1]) + '</div></details>';
     }).join('') + '</div></div>' };
   }
@@ -3604,7 +3624,7 @@
   /* ---------------- Haftalık Kapanış ---------------- */
   function recRow(r) {
     return '<div class="trow"' + (r.id && r.kaynak !== 'Belge' ? ' data-act="gkEdit" data-id="' + h(r.id) + '"' : '') + '><div class="h"><span class="name">' + h(r.personel) + ' · ' + h(r.tur) + '</span><span class="pillx ' +
-      (r.kaynak === 'Belge' ? 'p-grey' : r.kaynak === 'Elle' ? 'p-or' : 'p-pri') + '">' + h(DT.fmt(r.tarih)) + '</span></div><div class="small muted">' + h([r.aciklama, r.sehir && r.sehir !== 'Ankara' ? r.sehir : '', r.yontem && r.yontem !== 'Şehir içi' ? r.yontem : '', r.kaynak].filter(Boolean).join(' · ')) + '</div></div>';
+      (r.kaynak === 'Belge' ? 'p-grey' : r.kaynak === 'Elle' ? 'p-or' : 'p-pri') + '">' + h(DT.fmt(r.tarih)) + '</span></div><div class="small muted">' + h([r.aciklama, r.sehir && !DT.sehirIci(r.sehir) ? r.sehir : '', r.yontem && r.yontem !== 'Şehir içi' ? r.yontem : '', r.kaynak].filter(Boolean).join(' · ')) + '</div></div>';
   }
   function scrKapanis() {
     var k = DT.kesimOf(state), pend = DT.pendingWeeks(state, today);
@@ -3868,11 +3888,11 @@
           (x.h.ulasim ? ' · ' + h(x.h.ulasim) : '') + (x.h.refakatci === 'Var' ? ' · refakatçili' : '') + '</span></span><b class="amt">' + tl(x.h.toplam) + '</b></button>'; }).join(''));
       html += '<button class="btn block" data-act="goto" data-h="/harcama/donorler" style="margin:0 12px 12px">Bütün donörlerin harcaması</button>';
     } else if (tab === 'sehir') {
-      html += card('Şehir içi (Ankara) ve şehir dışı', tbl(['Konum', 'Donör', 'Toplama', 'Başarı', 'Harcamalı', 'Toplam', 'Donör başı', 'Refakatçili', 'Pay'], R.konum.map(function (k) {
+      html += card('Şehir içi (' + DT.ilAd() + ') ve şehir dışı', tbl(['Konum', 'Donör', 'Toplama', 'Başarı', 'Harcamalı', 'Toplam', 'Donör başı', 'Refakatçili', 'Pay'], R.konum.map(function (k) {
         return [k.ad, k.n, k.top, pct(k.basari), k.harcamali, tl(k.tutar), tl(k.ort), k.refakatcili, pct(k.pay)]; })) +
         tbl(['Konum', 'Ort. ulaşım', 'Ort. konaklama', 'Ort. yemek', 'Ort. akaryakıt', 'Ort. gece'], R.konum.map(function (k) {
           return [k.ad, tl(k.ortUlasim), tl(k.ortKonaklama), tl(k.ortYemek), tl(k.ortAkaryakit), (Math.round(k.ortGece * 100) / 100).toLocaleString('tr-TR')]; })),
-        'Şehir içi = ikamet ili Ankara. ' + (R.konum[0].ort ? 'Şehir dışı bağışçının ortalama harcaması şehir içine göre ' + (R.konum[1].ort / R.konum[0].ort).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' kat.' : ''));
+        'Şehir içi = ikamet ili ' + DT.ilAd() + '. ' + (R.konum[0].ort ? 'Şehir dışı bağışçının ortalama harcaması şehir içine göre ' + (R.konum[1].ort / R.konum[0].ort).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' kat.' : ''));
       html += '<div class="kpis">' + kpi(tl(R.disUlasim), 'Şehir dışı ulaşım*') + kpi(tl(R.disKonaklama), 'Şehir dışı konaklama') + kpi(num(R.disHarcamali), 'Harcamalı şehir dışı donör') + '</div>';
       html += card('Şehir dışı · yıllara göre', tbl(['Yıl', 'Harcamalı donör', 'Ulaşım', 'Akaryakıt / otopark'], R.disYil.map(function (y) { return [String(y.yil), y.donor, tl(y.ulasim), tl(y.akaryakit)]; })) + ulTbl(R.disUlasimTur),
         '* Ulaşım toplamına şahsi araç (akaryakıt / otopark) giderleri dahildir.');
@@ -4356,7 +4376,7 @@
   }
   function esDurumAd(r) { return esV(r.durum) || (ES.eqx(r.nDurum, 'Alındı') ? 'Sonuç girilmemiş' : esV(r.nDurum) || 'Durum yok'); }
   function esBos(baslik) {
-    return '<div class="card pad"><h2>' + h(baslik || 'Eşleşme tablosunu yükleyin') + '</h2><div class="small muted" style="margin-bottom:12px">YENİ EŞLEŞME TABLOSU OABKM Excel dosyanızı seçin; ANA TABLO’daki bütün eşleşmeler uygulamaya alınır, istatistikler Excel’deki gibi hesaplanır. Veriler yalnızca bu telefonda saklanır.</div>' +
+    return '<div class="card pad"><h2>' + h(baslik || 'Eşleşme tablosunu yükleyin') + '</h2><div class="small muted" style="margin-bottom:12px">YENİ EŞLEŞME TABLOSU ' + h(ES.KOD) + ' Excel dosyanızı seçin; ANA TABLO’daki bütün eşleşmeler uygulamaya alınır, istatistikler Excel’deki gibi hesaplanır. Veriler yalnızca bu telefonda saklanır.</div>' +
       '<div class="btns"><button class="btn pri" data-act="esPick">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="esYeni">' + I.plus + 'Elle ekle</button></div></div>';
   }
   function esYukleniyor(t) { return { title: t || 'Eşleşme', back: true, html: '<div class="page">' + emptyBox('Eşleşme kayıtları yükleniyor…') + '</div>' }; }
@@ -4495,7 +4515,7 @@
     var html = '<div class="page">' + (yeni ? '' : esDonorBag(r) + npKayitKart(r) + npIlListe()) + '<form id="esform" autocomplete="off"><div class="card pad">' +
       '<div class="formsec">Bağışçı</div>' +
       txt('unit', 'Bağışçı Unit No', r.unit, ' autocapitalize="characters" placeholder="T00…"') + txt('ad', 'Bağışçının adı soyadı', r.ad) +
-      '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', 'OABKM Bağlıları', ES.KBM, r.kbm) + '</div>' +
+      '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', ES.KOD + ' Bağlıları', ES.KBM, r.kbm) + '</div>' +
       sel('gvm', 'Bağışta bulunulan GVM', ES.GVM, r.gvm) +
       '<div class="formsec">Devir</div>' +
       sel('devir', 'Devir durumu', ES.DEVIR, r.devir, 'Devreden GVM: başka bölgeden bize gelen · Devir Yapılan GVM: bizim başka bölgeye devrettiğimiz (istatistiklere girmez).') +
@@ -4961,7 +4981,7 @@
   function scrEsYillik() {
     return esSayfa('/es/yillik', 'Yıllık Eşleşme', function () {
       var R = esStats();
-      return esKart('OABKM yıllık eşleşme', esGrafik(R, [R.yillikTop.v], ['#008F99'], ['OABKM'])) +
+      return esKart(ES.KOD + ' yıllık eşleşme', esGrafik(R, [R.yillikTop.v], ['#008F99'], [ES.KOD])) +
         esKart('KBM / BKM bazlı yıllık eşleşme sayıları', esTablo(R, R.yillik, R.yillikTop, { bas: 'KBM / BKM' }), ES_NOT);
     });
   }
@@ -4999,7 +5019,7 @@
   function scrEsNumune() {
     return esSayfa('/es/numune', 'Numune Alım Süresi', function () {
       var R = esStats();
-      return esKart('Ortalama numune alım süresi (gün) · OABKM', esGrafik(R, [R.numuneTop.v.map(function (v) { return v == null ? 0 : Math.round(v * 10) / 10; })], ['#008F99'], ['Ortalama gün'], { fmt: function (v) { return RP.fmt(v, 'dec1'); } })) +
+      return esKart('Ortalama numune alım süresi (gün) · ' + ES.KOD, esGrafik(R, [R.numuneTop.v.map(function (v) { return v == null ? 0 : Math.round(v * 10) / 10; })], ['#008F99'], ['Ortalama gün'], { fmt: function (v) { return RP.fmt(v, 'dec1'); } })) +
         esKart('KBM / BKM bazlı yıllık ortalama (gün)', esTablo(R, R.numune, R.numuneTop, { bas: 'KBM / BKM', top: 'GENEL ORT.', dec: true }),
           'Talep tarihi ile konfirmasyon numunesi alındı tarihi arasındaki gün; yalnız “Alındı” kayıtlar. Tarihi metin olan ya da numune tarihi talepten önce girilmiş kayıtlar hesaba girmez (Veri Kontrolü).');
     });
@@ -5255,7 +5275,7 @@
           '<div class="small muted" style="margin-top:8px">Açık kayıt: ' + num(ST.acik.length) + (ST.acikYuksek ? ' · yüksek riskli açık: ' + num(ST.acikYuksek) : '') + '.</div>' +
           '<button class="btn ghost block" data-act="goto" data-h="/es/surec" style="margin-top:8px">Ayrıntı</button>');
       }
-      html += esKart('Yıllık eşleşme sayısı (OABKM)', esGrafik(R, [R.yillikTop.v], ['#008F99'], ['OABKM']));
+      html += esKart('Yıllık eşleşme sayısı (' + ES.KOD + ')', esGrafik(R, [R.yillikTop.v], ['#008F99'], [ES.KOD]));
       if (j >= 0) {
         var kb = R.yillik.map(function (r) { return r.ad.replace(' KBM', '').replace('Ankara Batı', 'Ank. Batı'); });
         html += esKart('KBM bazlı eşleşme · ' + (p >= 0 ? R.Y[p] + ' ve ' : '') + Y, barChart(kb, (p >= 0 ? [R.yillik.map(function (r) { return r.v[p]; })] : []).concat([R.yillik.map(function (r) { return r.v[j]; })]),
@@ -6543,6 +6563,7 @@
       }).join('') + '</div>' +
       (rol === 'personel' ? '<div class="card pad"><div class="field" style="margin:0"><label>Adınız</label><select class="inp" data-act-change="benSec">' + persOptions(benAl(), '— seçin —') + '</select>' +
         '<div class="small muted" style="margin-top:4px">Size atanan işler Bugün ekranında ayrı ve en üstte görünür. Ad bu cihazda saklanır.</div></div></div>' : '') +
+      merkezKarti() +
       '<div class="sec-title">Veri</div><div class="card pad">' +
       '<div class="small muted" style="margin-bottom:12px">' + state.donors.length + ' donör · ' + Object.keys(state.overrides).length + ' personel ataması · ' + state.ekGorevler.length + ' ek görev · ' + state.ekKons.length + ' ek konsültasyon · ' + state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB. Veriler yalnızca bu telefonda saklanır; düzenli yedek alın.</div>' +
       '<button class="btn pri block" data-act="import" style="margin-bottom:8px">' + I.up + 'Excel’den içe aktar (.xlsx)</button>' +
@@ -6563,7 +6584,7 @@
       '<button class="btn block" data-act="goto" data-h="/arsiv/oztest">Hesap doğrulama (öz-test)</button></div>' +
       '<div class="sec-title">Nasıl çalışır?</div><div class="card pad small" style="line-height:1.55">' +
       'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
-      'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve BİLKENT PEDİATRİ kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
+      'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve yatış hastanelerinde (Listeler) kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
       'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
       '<div class="sec-title">Tehlikeli bölge</div><div class="card pad"><button class="btn danger block" data-act="wipe">Tüm verileri sil</button></div>' +
       (window.DTMasaustu && NB && NB.guncellemeDenetle ? '<div class="sec-title">Güncelleme</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Program açılınca ve pencere öne gelince yeni sürüme kendiliğinden bakar; indirilen güncelleme pencere kapanınca kurulur. Hemen bakmak için:</div>' +
@@ -6633,7 +6654,8 @@
   function pickFile(mode) {
     fileMode = mode;
     var inp = $('#fileInput'); inp.value = '';
-    inp.setAttribute('accept', mode === 'json' || mode === 'duzeltme' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
+    inp.multiple = mode === 'paket';
+    inp.setAttribute('accept', mode === 'json' || mode === 'duzeltme' || mode === 'paket' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
       '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     inp.click();
   }
@@ -6659,6 +6681,8 @@
         busy(false);
         try {
           var s = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf)));
+          // Türkiye geneli merkez paketi (DT_Merkez_KOD.json): Türkiye Geneli ekranına eklenir, verilere dokunmaz
+          if (window.TG && s && s.tur === TG.TUR) { var tr = tgPaketEkle([{ ad: file.name, paket: s }], 'dosya'); tgKaydet().then(function () { tgPaketSonuc(tr); }); return; }
           // düzeltme dosyası: kayıtların yerine geçmez; önizlenir, seçilenler uygulanır
           if (DT.duzeltmeMi(s)) { duzeltmeSheet(s); return; }
           if (fileMode === 'duzeltme') { toast('Bu dosya bir düzeltme dosyası değil'); return; }
@@ -7166,6 +7190,11 @@
       return r;
     });
   }
+  window.onTgKlasor = function (secildi) {
+    if (!secildi) return;
+    if (rol === 'genel') tgKlasordenOku(false).then(function () { render(true); });
+    else tgYaz(true).then(function () { return tgKlasordenOku(true); }).then(function () { render(true); });
+  };
   window.onPbKlasor = function (secildi) {
     if (route()[0] === 'ayarlar') render(true);
     if (secildi) pbYaz(true);
@@ -7216,11 +7245,485 @@
       }).catch(function (e) { busy(false); GL.bitir(false, e && e.message); toast('Power BI dosyası hazırlanamadı: ' + ((e && e.message) || e), 6000); });
     }, 30);
   }
+  /* ================= TÜRKİYE GENELİ (ortak klasör) =================
+   * Merkez cihazı: kendi merkez paketini (TG.paket) ortak klasöre yazar (bilgisayar programı, kendiliğinden) ya da paylaşır (telefon).
+   * Genel Müdürlük: ortak klasördeki (bilgisayar) ya da seçilen / paylaşılan (telefon) paketleri okur; Türkiye Geneli ekranları ve
+   * birleşik Power BI dosyası. Okunan paketler bu cihazda IndexedDB'de (anahtar 'turkiye') durur. Merkez cihazında bu merkezin
+   * güncel verisi de (canlı paket) ekranlara katılır. */
+  var TG_RENK = '#A3122A', TG_AYAR = 'dt.turkiye';
+  var TG_SUREC_RENK = ES_SUREC_RENK.concat([ES_BOS_RENK]), TG_TIP_RENK = ES_TIP_RENK.concat([ES_BOS_RENK]);
+  var TG_KAT_RENK = ['#2563EB', '#7C3AED', '#D97706', '#0D9488', '#94A3B8'];
+  var tgData = null, tgKendi = null, tgOnbellek = {}, tgZaman = null, tgCalisiyor = false, tgSonHata = [];
+  function tgAyar() { try { return JSON.parse(localStorage.getItem(TG_AYAR) || '{}') || {}; } catch (e) { return {}; } }
+  function tgAyarYaz(o) { try { localStorage.setItem(TG_AYAR, JSON.stringify(o)); } catch (e) { /* yer yok */ } }
+  function tgMasaustu() { return !!(window.DTMasaustu && window.TG && NB && NB.tgDurum && NB.tgYaz); }
+  function tgDurum() { if (!tgMasaustu()) return null; try { return JSON.parse(NB.tgDurum() || '{}'); } catch (e) { return null; } }
+  function tgMerkezHazir() { return !!(state.settings && state.settings.merkez); }
+  function tgBaglam() {
+    return { state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, es: esYuklu() ? esData : null, today: today,
+      kaynak: window.DTMasaustu ? 'Bilgisayar programı' : 'Telefon uygulaması', surum: NB && NB.appVersion ? NB.appVersion() : 'web' };
+  }
+  // bu merkezin güncel paketi (kayıt değişince yeniden hazırlanır)
+  function tgKendiPaket() {
+    if (!window.TG || rol === 'genel' || !tgMerkezHazir() || (!state.donors.length && !esYuklu())) return null;
+    if (!tgKendi) tgKendi = TG.paket(tgBaglam(), { personelAdlari: !!tgAyar().personelAdlari });
+    return tgKendi;
+  }
+  function tgYukle() {
+    IDB.get('turkiye').then(function (d) { tgData = d && d.paketler ? d : { paketler: {} }; }, function () { tgData = { paketler: {} }; })
+      .then(function () { tgOnbellek = {}; var p = route(); if (p[0] === 'turkiye' || (!p.length && rol === 'genel')) render(true); });
+  }
+  function tgKaydet() { tgOnbellek = {}; return IDB.put('turkiye', tgData).catch(function (e) { toast('Türkiye verisi saklanamadı: ' + ((e && e.message) || e)); }); }
+  // ekrandaki paketler: saklananlar ve (merkez cihazında) bu merkezin canlı paketi
+  function tgPaketler() {
+    var m = {};
+    if (tgData) Object.keys(tgData.paketler).forEach(function (k) { m[k] = tgData.paketler[k]; });
+    var kp = tgKendiPaket();
+    if (kp) m[kp.merkez.kod] = kp;
+    return Object.keys(m).map(function (k) { return m[k]; });
+  }
+  /** dosyalar: [{ ad, metin } ya da { ad, paket }] → { eklenen, hata } (aynı merkezin daha eski paketi yenisinin yerine geçmez) */
+  function tgPaketEkle(dosyalar, kaynak) {
+    if (!tgData) tgData = { paketler: {} };
+    var ekl = [], hata = [];
+    dosyalar.forEach(function (f) {
+      var r = f.paket ? (TG.dogrula(f.paket).ok ? { paket: f.paket } : { hata: TG.dogrula(f.paket).hata }) : TG.oku(f.metin);
+      if (r.hata) { hata.push(f.ad + ': ' + r.hata); return; }
+      var p = r.paket, eski = tgData.paketler[p.merkez.kod];
+      if (eski && String(eski.olusturma) > String(p.olusturma)) { hata.push(f.ad + ': elde daha yeni paket var'); return; }
+      p.kaynakDosya = kaynak;
+      tgData.paketler[p.merkez.kod] = p; ekl.push(p.merkez.kod);
+    });
+    tgData.zaman = Date.now();
+    return { eklenen: ekl, hata: hata };
+  }
+  /* ---- bilgisayar: ortak klasör ---- */
+  function tgKlasordenOku(sessiz) {
+    if (!tgMasaustu()) return Promise.resolve(null);
+    var d = tgDurum() || {};
+    if (!d.secildi) { if (!sessiz) toast('Önce ortak klasörü seçin'); return Promise.resolve(null); }
+    var liste = [];
+    try { liste = JSON.parse(NB.tgListe() || '[]'); } catch (e) { liste = []; }
+    var dosyalar = liste.filter(function (f) { return TG.DOSYA_RE.test(f.ad); }).map(function (f) { return { ad: f.ad, metin: NB.tgOku(f.ad) || '' }; });
+    var onceki = tgData && tgData.paketler ? tgData.paketler : {};
+    tgData = { paketler: {} };   // klasör tek kaynaktır: klasörden kaldırılan merkez listeden de çıkar
+    Object.keys(onceki).forEach(function (k) { if (onceki[k].kaynakDosya === 'dosya') tgData.paketler[k] = onceki[k]; });   // elle eklenenler kalır
+    var r = tgPaketEkle(dosyalar, 'klasor');
+    tgData.okunma = Date.now(); tgSonHata = r.hata;
+    return tgKaydet().then(function () {
+      if (!sessiz) toast(r.eklenen.length + ' merkez paketi okundu' + (r.hata.length ? ' · ' + r.hata.length + ' dosya okunamadı' : ''), r.hata.length ? 6000 : 3000);
+      if (rol === 'genel' && tgAyar().pbOto !== false) tgPbYaz(true);
+      return r;
+    });
+  }
+  // Türkiye ekranı açılınca: klasör seçiliyse ve son okumadan 3 dakika geçtiyse sessizce yeniden okunur
+  function tgOtomatikOku() {
+    if (!tgMasaustu() || !tgData || tgCalisiyor) return;
+    if (tgData.okunma && Date.now() - tgData.okunma < 180000) return;
+    var d = tgDurum(); if (!d || !d.secildi) return;
+    tgData.okunma = Date.now();
+    setTimeout(function () { tgKlasordenOku(true).then(function () { if (route()[0] === 'turkiye' || (!route().length && rol === 'genel')) render(true); }); }, 50);
+  }
+  function tgPlanla(ms) {
+    if (!tgMasaustu() || rol === 'genel' || !tgMerkezHazir()) return;
+    var d = tgDurum();
+    if (!d || !d.secildi || !d.oto) return;
+    clearTimeout(tgZaman);
+    tgZaman = setTimeout(function () {
+      if (window.requestIdleCallback) requestIdleCallback(function () { tgYaz(false); }, { timeout: 15000 }); else tgYaz(false);
+    }, ms == null ? 15000 : ms);
+  }
+  /** bilgisayar: bu merkezin paketini ortak klasöre yazar (önce geçici dosya, sonra tek adımda yerine) */
+  function tgYaz(elle) {
+    if (!tgMasaustu()) return Promise.resolve({ ok: false, mesaj: 'Bu cihazda yok' });
+    if (tgCalisiyor) return Promise.resolve({ ok: false, mesaj: 'Yazılıyor' });
+    tgCalisiyor = true;
+    return Promise.resolve().then(function () {
+      if (DT.today() !== today) recompute();
+      tgKendi = null;
+      var p = tgKendiPaket();
+      if (!p) throw new Error(tgMerkezHazir() ? 'Bu cihazda merkez verisi yok' : 'Önce merkezinizi seçin (Ayarlar › Merkez)');
+      var r = JSON.parse(NB.tgYaz(TG.dosyaAdi(p.merkez.kod), JSON.stringify(p), '') || '{}');
+      if (!r.ok) throw new Error((r.mesaj || 'Yazılamadı') + nbHata());
+      if (elle) toast('Merkez paketi ortak klasöre yazıldı');
+      return r;
+    }).catch(function (e) {
+      var m = (e && e.message) || String(e);
+      if (elle) toast('Merkez paketi yazılamadı: ' + m, 6000);
+      return { ok: false, mesaj: m };
+    }).then(function (r) {
+      tgCalisiyor = false;
+      var el = $('#tgDurum'); if (el) el.innerHTML = tgDurumHtml(tgDurum());
+      return r;
+    });
+  }
+  function tgDurumHtml(d) {
+    d = d || {};
+    var s = '<b>Ortak klasör:</b> ' + (d.secildi ? h(d.klasor) : '<span class="muted">seçilmedi</span>') + '<br>';
+    if (d.secildi) s += d.bulut ? 'OneDrive / SharePoint ile eşitleniyor: dosyalar Genel Müdürlüğe kendiliğinden ulaşır.<br>'
+      : '<span style="color:var(--red)">Bu klasör yalnız bu bilgisayarda. Kızılay’ın SharePoint / OneDrive ortak klasörünü seçin.</span><br>';
+    if (rol !== 'genel') {
+      if (d.son) s += d.ok ? '<b>Son yazım:</b> ' + pbZamanYazi(d.son) + ' · ' + h(d.dosya || '') : '<b style="color:var(--red)">Son deneme yazılamadı (' + pbZamanYazi(d.son) + '):</b> ' + h(d.sonuc || '');
+      else if (d.secildi) s += 'Merkez paketi henüz yazılmadı.';
+      if (d.secildi && !d.oto) s += '<br><b>Kendiliğinden yazma kapalı.</b>';
+    } else if (d.secildi) s += (d.paket || 0) + ' merkez paketi var' + (tgData && tgData.okunma ? ' · son okuma ' + pbZamanYazi(tgData.okunma) : '');
+    return s;
+  }
+  /* ---- Türkiye Power BI dosyası ---- */
+  function tgPbYaz(sessiz) {
+    if (!tgMasaustu()) return Promise.resolve(null);
+    var P = tgPaketler();
+    if (!P.length) { if (!sessiz) toast('Henüz merkez paketi yok'); return Promise.resolve(null); }
+    return TG.pbOlustur(P, today).then(function (u8) {
+      var r = JSON.parse(NB.tgYaz(TG.PB_DOSYA, b64(u8), '1') || '{}');
+      if (!r.ok) throw new Error(r.mesaj || 'Yazılamadı');
+      if (!sessiz) toast('Türkiye Power BI dosyası ortak klasöre yazıldı');
+      return r;
+    }).catch(function (e) { if (!sessiz) toast('Türkiye Power BI dosyası yazılamadı: ' + ((e && e.message) || e), 6000); return null; });
+  }
+  function tgPbGonder(target) {
+    var P = tgPaketler();
+    if (!P.length) { toast('Henüz merkez paketi yok'); return; }
+    busy(true, 'Türkiye Power BI dosyası hazırlanıyor…');
+    setTimeout(function () {
+      TG.pbOlustur(P, today).then(function (u8) {
+        sendBigFile(u8, TG.PB_DOSYA, XLSX_MIME, target, 'Donör Takip · Türkiye geneli Power BI veri dosyası · ' + P.length + ' merkez · ' + DT.fmt(today),
+          { label: 'Power BI dosyası', subject: 'Donör Takip Türkiye geneli ' + DT.fmt(today) });
+      }).catch(function (e) { busy(false); toast('Hazırlanamadı: ' + ((e && e.message) || e), 6000); });
+    }, 30);
+  }
+  /* ---- telefon: paketi paylaş, paket dosyası ekle ---- */
+  function tgPaketGonder(target) {
+    if (!tgMerkezHazir()) { toast('Önce merkezinizi seçin (Ayarlar › Merkez)'); return; }
+    busy(true, 'Merkez paketi hazırlanıyor…');
+    setTimeout(function () {
+      try {
+        tgKendi = null;
+        var p = tgKendiPaket();
+        if (!p) throw new Error('Bu cihazda merkez verisi yok');
+        var u8 = new TextEncoder().encode(JSON.stringify(p));
+        sendBigFile(u8, TG.dosyaAdi(p.merkez.kod), 'application/json', target, 'Donör Takip · ' + p.merkez.ad + ' merkez paketi · ' + DT.fmt(today) + '\nTürkiye geneli ortak klasöre kaydedin.',
+          { label: 'Merkez paketi', subject: 'Donör Takip merkez paketi ' + p.merkez.kod + ' ' + DT.fmt(today) });
+      } catch (e) { busy(false); toast('Merkez paketi hazırlanamadı: ' + ((e && e.message) || e), 6000); }
+    }, 30);
+  }
+  function tgDosyalar(files) {
+    var L = Array.prototype.slice.call(files || []);
+    if (!L.length) return;
+    busy(true, 'Merkez paketleri okunuyor…');
+    var oku = function (f) {
+      return new Promise(function (res) {
+        var r = new FileReader();
+        r.onload = function () { res({ ad: f.name, metin: String(r.result || '') }); };
+        r.onerror = function () { res({ ad: f.name, metin: '' }); };
+        r.readAsText(f, 'utf-8');
+      });
+    };
+    Promise.all(L.map(oku)).then(function (dos) {
+      var r = tgPaketEkle(dos, 'dosya');
+      return tgKaydet().then(function () { return r; });
+    }).then(function (r) { tgPaketSonuc(r); });
+  }
+  function tgPaketSonuc(r) {
+    busy(false);
+    tgSonHata = r.hata;
+    toast(r.eklenen.length ? r.eklenen.length + ' merkez paketi eklendi: ' + r.eklenen.join(', ') + (r.hata.length ? ' · ' + r.hata.length + ' dosya alınmadı' : '') : 'Paket eklenmedi: ' + r.hata.join(' · '), r.hata.length ? 7000 : 3500);
+    if (route()[0] !== 'turkiye') go('/turkiye'); else render(true);
+  }
+
+  /* ---- model ve ekranlar ---- */
+  function tgDonem() { var k = ui.tgHz || 'buyil'; return k === 'tumu' ? { from: null, to: null } : RP.hazir(k, today); }
+  function tgModel() {
+    var r = tgDonem(), P = tgPaketler();
+    var key = (ui.tgHz || 'buyil') + '|' + today + '|' + P.map(function (p) { return p.merkez.kod + '@' + p.olusturma; }).join(',');
+    if (tgOnbellek.key !== key) tgOnbellek = { key: key, m: TG.model(P, r.from == null ? -1e9 : r.from, r.to == null ? 1e9 : r.to, today) };
+    return tgOnbellek.m;
+  }
+  var TG_SAYFA = [['', 'Özet'], ['merkezler', 'Merkezler'], ['eslesme', 'Eşleşme'], ['mali', 'Mali ve Mesai'], ['veri', 'Veri ve Power BI']];
+  function tgGun(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('tr-TR') + ' gün'; }
+  function tgSaat(v) { return v == null ? '–' : Math.round(v).toLocaleString('tr-TR') + ' sa'; }
+  function tgKpi(n, l, s2, renk) {
+    return '<div class="kpi" style="--kc:' + renk + '"><div class="n" style="color:' + renk + '">' + h(n) + '</div><div class="l">' + h(l) + '</div>' + (s2 ? '<div class="l" style="margin-top:4px">' + h(s2) + '</div>' : '') + '</div>';
+  }
+  function tgKart(baslik, ic, not) { return '<div class="card pad"><h2>' + h(baslik) + '</h2>' + ic + (not ? '<div class="note">' + h(not) + '</div>' : '') + '</div>'; }
+  function tgEskiMi(o) { return o.gecikme != null && o.gecikme > 2; }
+  function tgUst(sub, M) {
+    var r = tgDonem(), n = M ? M.merkezler.length : 0;
+    var alt = (n ? n + ' / ' + DT.MERKEZLER.length + ' bölge kan merkezi' : 'Henüz merkez paketi yok') + (sub === 'veri' ? '' : ' · ' + h(RP.donemAd(r.from, r.to)));
+    var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', alt);
+    if (rol !== 'genel') o += '<div class="seg">' + TG_SAYFA.map(function (s) {
+      var on = s[0] === sub || (sub === 'merkez' && s[0] === 'merkezler');
+      return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="/turkiye' + (s[0] ? '/' + s[0] : '') + '" data-replace="1">' + h(s[1]) + '</button>';
+    }).join('') + '</div>';
+    if (sub !== 'veri' && n) o += '<div class="chips" style="margin:2px 2px 12px">' + RP.HAZIR.map(function (z) {
+      return '<button class="chip' + ((ui.tgHz || 'buyil') === z[0] ? ' on' : '') + '" data-act="tgHz" data-v="' + z[0] + '">' + h(z[1]) + '</button>';
+    }).join('') + '</div>';
+    return o;
+  }
+  function tgBosHtml() {
+    var m = tgMasaustu(), d = m ? tgDurum() || {} : null;
+    return '<div class="card pad"><h2>Merkez paketlerini toplayın</h2><div class="small" style="line-height:1.6">' +
+      'Her bölge kan merkezi Donör Takip’te <b>Ayarlar › Merkez</b>’den merkezini seçer; bilgisayar programı merkez paketini (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ' +
+      'ortak klasörüne kendiliğinden yazar. Telefon kullanan merkez paketi aynı klasöre Paylaş ile gönderir.<br><br>' +
+      (m ? (d.secildi ? 'Ortak klasör seçili, ama içinde paket yok. Merkezler paket yazınca burada görünür.' : 'Bu bilgisayarda ortak klasörü seçin; paketler oradan okunur.')
+        : 'Bu telefonda paket dosyalarını seçerek ekleyin (OneDrive uygulamasındaki ortak klasörden).') + '</div>' +
+      '<div class="btns" style="margin-top:12px">' + (m ? '<button class="btn pri" data-act="tgKlasor">' + (d.secildi ? 'Klasörü değiştir' : 'Ortak klasörü seç') + '</button>' +
+        (d.secildi ? '<button class="btn" data-act="tgOku">' + I.down + 'Klasörden yenile</button>' : '') : '<button class="btn pri" data-act="tgEkle">' + I.up + 'Paket dosyası ekle</button>') + '</div>' +
+      (!tgMerkezHazir() && rol !== 'genel' ? '<div class="hint" style="margin-top:10px">Bu cihazın merkezi seçilmedi: Ayarlar › Merkez.</div>' : '') + '</div>';
+  }
+  function tgEskiUyari(M) {
+    if (!M.eski.length) return '';
+    return '<div class="card pad" style="border-left:5px solid #D97706"><b>' + M.eski.length + ' merkezin verisi güncel değil</b><div class="small muted" style="margin-top:4px">' +
+      M.eski.map(function (o) { return h(o.kod) + ' (' + o.gecikme + ' gün önce)'; }).join(' · ') + '. Paket o merkezin bilgisayar programı açılınca ya da telefondan gönderilince güncellenir.</div></div>';
+  }
+  // merkez sırası (çok olandan aza) ve yatay grafik
+  function tgSirali(M, alan) { return M.merkezler.slice().sort(function (a, b) { return (b[alan] || 0) - (a[alan] || 0) || a.ad.localeCompare(b.ad, 'tr'); }); }
+  function tgYatay(M, alan, renk, ad, fmt) {
+    var L = tgSirali(M, alan);
+    return barChart(L.map(function (o) { return o.kod; }), [L.map(function (o) { return o[alan] || 0; })], [renk], [ad], { cr: L.map(function () { return renk; }), full: true, tip: fmt });
+  }
+  // merkez başına parçalı yatay çubuk (her satır bir merkez; çubuk boyu toplamla, parçalar dağılımla orantılı): telefonda da okunur
+  function tgYigin(M, alan, adlar, renkler, fmt) {
+    fmt = fmt || num;
+    var L = M.merkezler.map(function (o) { return { o: o, v: o[alan] || [], t: (o[alan] || []).reduce(function (a, x) { return a + (x || 0); }, 0) }; })
+      .sort(function (a, b) { return b.t - a.t || a.o.ad.localeCompare(b.o.ad, 'tr'); });
+    var mx = Math.max.apply(null, L.map(function (z) { return z.t; }).concat([1]));
+    return '<div class="tgsr-l">' + L.map(function (z) {
+      var ip = adlar.map(function (ad, i) { return ad + ': ' + fmt(z.v[i] || 0); }).join(' · ');
+      return '<div class="tgsr" title="' + h(z.o.ad + ' · ' + ip) + '"><b>' + h(z.o.kod) + '</b><span class="b" style="width:' + (z.t / mx * 100).toFixed(1) + '%">' +
+        z.v.map(function (x, i) { return x > 0 ? '<i style="flex:' + x + ';background:' + renkler[i] + '"></i>' : ''; }).join('') + '</span><span class="n">' + h(fmt(z.t)) + '</span></div>';
+    }).join('') + '</div><div class="tgsr-a">' + adlar.map(function (ad, i) { return '<span><i style="background:' + renkler[i] + '"></i>' + h(ad) + '</span>'; }).join('') + '</div>';
+  }
+  function tgOneCikan(M) {
+    var L = M.merkezler, B = [];
+    var en = function (alan, buyuk, kosul) {
+      var x = L.filter(function (o) { return o[alan] != null && (!kosul || kosul(o)); }).sort(function (a, b) { return buyuk ? b[alan] - a[alan] : a[alan] - b[alan]; });
+      return x.length ? x[0] : null;
+    };
+    var a = en('toplama', true); if (a && a.toplama) B.push('<b>' + h(a.ad) + '</b> dönemin en çok toplama yapan merkezi: ' + num(a.toplama) + ' toplama (Türkiye’nin %' + Math.round(a.toplama / Math.max(1, M.top.toplama) * 100) + '’i).');
+    var b = en('talepTopOrt', false, function (o) { return o.toplama >= 3; }); if (b) B.push('Talepten toplamaya en kısa süre <b>' + h(b.ad) + '</b>: ' + tgGun(b.talepTopOrt) + ' (Türkiye ortalaması ' + tgGun(M.top.talepTopOrt) + ').');
+    var c = en('vazOran', true, function (o) { return o.talep >= 10; }); if (c && c.vazOran) B.push('Bağışçı vazgeçme oranı en yüksek <b>' + h(c.ad) + '</b>: ' + pct(c.vazOran) + ' (Türkiye ' + pct(M.top.vazOran) + ').');
+    var d2 = en('acikYuksek', true); if (d2 && d2.acikYuksek) B.push('Yüksek riskli açık eşleşme en çok <b>' + h(d2.ad) + '</b>’nde: ' + num(d2.acikYuksek) + ' kayıt.');
+    var e = en('donorBasi', true, function (o) { return o.harcamaDonor >= 3; }); if (e) B.push('Donör başına harcama en yüksek <b>' + h(e.ad) + '</b>: ' + tl(e.donorBasi) + ' (Türkiye ' + tl(M.top.donorBasi) + ').');
+    var esk = M.merkezler.filter(function (o) { return !o.esYuklu; }); if (esk.length) B.push('Eşleşme tablosu yüklü olmayan merkez: ' + esk.map(function (o) { return h(o.kod); }).join(', ') + '.');
+    return B.length ? '<div class="card pad"><h2>Öne çıkanlar</h2><ul class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">' + B.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : '';
+  }
+  function tgOzetHtml(M) {
+    var T = M.top, A = M.aylik;
+    var html = tgEskiUyari(M) + '<div class="kpis">' +
+      tgKpi(num(T.toplama), 'Kök hücre toplama', (T.yurtDisi ? num(T.yurtDisi) + ' yurt dışına · ' : '') + num(T.kemik) + ' kemik iliği', '#B3122E') +
+      tgKpi(num(T.aktif), 'Süreçteki donör', 'Bugün', '#1D4ED8') +
+      tgKpi(num(T.sk), 'Sağlık kontrolü', 'Dönemde yapılan', '#0F766E') +
+      tgKpi(num(T.talep), 'Eşleşme talebi', num(T.dtl) + ' DTL teslimi', ES_SUREC_RENK[3]) +
+      tgKpi(num(T.acikYuksek), 'Yüksek riskli açık', num(T.acik) + ' açık eşleşme', ES_TIP_RENK[2]) +
+      tgKpi(tgGun(T.talepTopOrt), 'Talepten toplamaya', 'Ortalama', '#7C3AED') +
+      tgKpi(kisaTL(T.harcama) + ' ₺', 'Donör harcaması', 'Donör başı ' + tl(T.donorBasi), '#D97706') +
+      tgKpi(kisaTL(T.yemek) + ' ₺', 'Yemek kartı', 'MetropolCard yüklemesi', '#B45309') +
+      tgKpi(tgSaat(T.fazlaSaat), 'Fazla mesai', num(T.personel) + ' personel', '#475569') + '</div>';
+    html += tgOneCikan(M);
+    html += tgKart('Kök hücre toplama · merkezlere göre', tgYatay(M, 'toplama', '#B3122E', 'Toplama'), 'Dönemde toplaması yapılan donör sayısı (süreci duranlar hariç).');
+    html += tgKart('Eşleşme · donör süreci', tgYigin(M, 'surec', ['Beklemede', 'Randevu', 'Numune', 'DTL teslim', 'Girilmemiş'], TG_SUREC_RENK), 'Dönemde talebi gelen eşleşmelerin şu anki adımı (devir yapılanlar hariç).');
+    html += tgKart('Son 12 ay · Türkiye geneli', barChart(A.ad, [A.toplama, A.talep, A.dtl], ['#B3122E', ES_SUREC_RENK[1], ES_SUREC_RENK[3]], ['Toplama', 'Eşleşme talebi', 'DTL teslimi'], { full: true }));
+    html += tgKart('Donör harcaması · merkezlere göre', tgYatay(M, 'harcama', '#D97706', 'Harcama', function (v) { return tl(v); }));
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="goto" data-h="/turkiye/merkezler">' + I.grid + 'Merkez karşılaştırması</button><button class="btn" data-act="goto" data-h="/turkiye/veri">' + I.down + 'Power BI dosyası</button></div>';
+    return html;
+  }
+  var TG_SIRA = [['toplama', 'Toplama'], ['talep', 'Eşleşme'], ['harcama', 'Harcama'], ['fazlaSaat', 'Fazla mesai'], ['ad', 'Ad']];
+  function tgMerkezlerHtml(M) {
+    var sira = ui.tgSira || 'toplama';
+    var L = sira === 'ad' ? M.merkezler.slice() : tgSirali(M, sira), T = M.top;
+    var kol = [['Merkez', 'l'], ['Toplama'], ['Süreçte'], ['Talep → toplama'], ['Eşleşme talebi'], ['DTL teslim'], ['Vazgeçme'], ['Yüksek riskli açık'], ['Harcama'], ['Donör başı'], ['Yemek kartı'], ['Fazla mesai'], ['Veri günü']];
+    var satir = function (o, tot) {
+      var v = [num(o.toplama), num(o.aktif), tgGun(o.talepTopOrt), num(o.talep), num(o.dtl), pct(o.vazOran), num(o.acikYuksek), tl(o.harcama), tl(o.donorBasi), tl(o.yemek), tgSaat(o.fazlaSaat),
+        tot ? '' : DT.fmt(o.veriGunu) + (tgEskiMi(o) ? ' ⚠' : '')];
+      return '<tr' + (tot ? ' class="tot"' : ' class="tik" data-act="goto" data-h="/turkiye/merkez/' + h(o.kod) + '"') + '><td><b>' + h(o.kod) + '</b>' + (tot ? '' : '<div class="small muted">' + h(o.ad.replace(/ Bölge Kan Merkezi$/, '')) + '</div>') + '</td>' +
+        v.map(function (x) { return '<td>' + h(x) + '</td>'; }).join('') + '</tr>';
+    };
+    return tgEskiUyari(M) + '<div class="chips" style="margin:0 2px 10px">' + TG_SIRA.map(function (z) {
+      return '<button class="chip' + (sira === z[0] ? ' on' : '') + '" data-act="tgSira" data-v="' + z[0] + '">Sıra: ' + h(z[1]) + '</button>';
+    }).join('') + '</div>' +
+      '<div class="card"><div class="tscroll"><table class="t tgt"><tr>' + kol.map(function (k) { return '<th>' + h(k[0]) + '</th>'; }).join('') + '</tr>' +
+      L.map(function (o) { return satir(o, false); }).join('') + satir(T, true) + '</table></div></div>' +
+      '<div class="note" style="margin:6px">Satıra dokununca merkezin ayrıntısı açılır. Süreçte: bugün süreci süren donör. Vazgeçme: dönemde talebi gelen eşleşmelerde bağışçının vazgeçme oranı. ' +
+      'Fazla mesai: her personelin dönem toplamında zorunlu saati aşan çalışması. ⚠ veri 2 günden eski.</div>';
+  }
+  function tgMerkezHtml(M, kod) {
+    var o = M.merkezler.filter(function (z) { return z.kod === kod; })[0];
+    if (!o) return '<div class="card">' + emptyBox('Merkez bulunamadı', 'Bu merkezin paketi yok ya da kaldırıldı.') + '</div>';
+    var T = M.top, A = M.aylik.merkez[kod] || { toplama: [], talep: [], dtl: [], harcama: [] };
+    var pay = function (a, b) { return b ? 'Türkiye’nin %' + Math.round(a / b * 100) + '’i' : ''; };
+    var html = '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0">' + h(o.ad) + '</h2><div class="small muted" style="margin-top:4px">' +
+      h([o.kod, o.il ? DT.ilBaslik(o.il) : '', o.gvm].filter(Boolean).join(' · ')) + '<br>Veri günü ' + h(DT.fmt(o.veriGunu)) + (o.gecikme ? ' · ' + o.gecikme + ' gün önce' : ' · bugün') +
+      (o.uygulama ? ' · sürüm ' + h(o.uygulama) : '') + '</div>' + (tgEskiMi(o) ? '<div class="small" style="color:#B45309;margin-top:6px"><b>Veri güncel değil.</b></div>' : '') + '</div>';
+    html += '<div class="kpis">' +
+      tgKpi(num(o.toplama), 'Toplama', pay(o.toplama, T.toplama), '#B3122E') + tgKpi(num(o.aktif), 'Süreçteki donör', 'Bugün', '#1D4ED8') +
+      tgKpi(tgGun(o.talepTopOrt), 'Talepten toplamaya', 'Türkiye ' + tgGun(T.talepTopOrt), '#7C3AED') +
+      tgKpi(num(o.talep), 'Eşleşme talebi', num(o.dtl) + ' DTL teslimi', ES_SUREC_RENK[3]) + tgKpi(pct(o.vazOran), 'Vazgeçme oranı', 'Türkiye ' + pct(T.vazOran), ES_TIP_RENK[1]) +
+      tgKpi(num(o.acikYuksek), 'Yüksek riskli açık', num(o.acik) + ' açık eşleşme', ES_TIP_RENK[2]) +
+      tgKpi(kisaTL(o.harcama) + ' ₺', 'Donör harcaması', 'Donör başı ' + tl(o.donorBasi), '#D97706') + tgKpi(kisaTL(o.yemek) + ' ₺', 'Yemek kartı', '', '#B45309') +
+      tgKpi(tgSaat(o.fazlaSaat), 'Fazla mesai', num(o.personel) + ' personel', '#475569') + '</div>';
+    html += tgKart('Son 12 ay', barChart(M.aylik.ad, [A.toplama, A.talep, A.dtl], ['#B3122E', ES_SUREC_RENK[1], ES_SUREC_RENK[3]], ['Toplama', 'Eşleşme talebi', 'DTL teslimi'], { full: true }));
+    if (o.esYuklu) {
+      html += tgKart('Eşleşme · donör süreci', barChart(['Beklemede', 'Randevu', 'Numune', 'DTL teslim', 'Girilmemiş'], [o.surec], [TG_SUREC_RENK[0]], ['Süreç'], { cr: TG_SUREC_RENK, full: true }), 'Dönemde talebi gelen eşleşmeler.');
+      html += tgKart('Eşleşme · donör tipi', barChart(['Düşük riskli', 'Orta riskli', 'Yüksek riskli', 'Girilmemiş'], [o.tip], [TG_TIP_RENK[0]], ['Tip'], { cr: TG_TIP_RENK, full: true }));
+    } else html += '<div class="card">' + emptyBox('Eşleşme tablosu yok', 'Bu merkezin paketinde eşleşme kaydı bulunmuyor.') + '</div>';
+    if (o.harcama) html += tgKart('Harcama · kategorilere göre', barChart(TG.KATEGORI, [o.kategori], [TG_KAT_RENK[0]], ['Harcama'], { cr: TG_KAT_RENK, full: true, tip: function (v) { return tl(v); } }));
+    if (o.gorevTop) html += tgKart('İş yükü · görevler', barChart(TG.GOREV, [o.gorev], ['#0F766E'], ['Görev'], { cr: TG.GOREV.map(function () { return '#0F766E'; }), full: true }), 'Dönemde planlanan görev sayısı.');
+    return html;
+  }
+  function tgEslesmeHtml(M) {
+    var L = M.merkezler.filter(function (o) { return o.esYuklu; }), T = M.top;
+    if (!L.length) return '<div class="card">' + emptyBox('Eşleşme verisi yok', 'Paketlerde eşleşme kaydı bulunmuyor.') + '</div>';
+    var M2 = { merkezler: L };
+    var html = '<div class="kpis">' + tgKpi(num(T.talep), 'Eşleşme talebi', '', ES_SUREC_RENK[1]) + tgKpi(num(T.dtl), 'DTL teslimi', 'Talepten ' + tgGun(T.talepDtlOrt), ES_SUREC_RENK[3]) +
+      tgKpi(num(T.nakil), 'Nakil', '', '#0F766E') + tgKpi(num(T.vazgecti), 'Bağışçı vazgeçti', pct(T.vazOran), ES_TIP_RENK[1]) + tgKpi(num(T.inaktivasyon), 'Sistem inaktivasyonu', '', '#64748B') +
+      tgKpi(num(T.acikYuksek), 'Yüksek riskli açık', num(T.acik) + ' açık', ES_TIP_RENK[2]) + '</div>';
+    html += tgKart('Donör süreci · merkezlere göre', tgYigin(M2, 'surec', ['Beklemede', 'Randevu', 'Numune', 'DTL teslim', 'Girilmemiş'], TG_SUREC_RENK));
+    html += tgKart('Donör tipi · merkezlere göre', tgYigin(M2, 'tip', ['Düşük', 'Orta', 'Yüksek', 'Girilmemiş'], TG_TIP_RENK));
+    var bas = ['Merkez', 'Talep', 'Beklemede', 'Randevu', 'Numune', 'DTL', 'Girilmemiş', 'Düşük', 'Orta', 'Yüksek', 'Nakil', 'Vazgeçti', 'Vazgeçme %', 'İnaktivasyon', 'Talep → DTL', 'Açık', 'Yüksek riskli açık'];
+    var satir = function (o) { return [o.kod, o.talep].concat(o.surec, o.tip.slice(0, 3), [o.nakil, o.vazgecti, pct(o.vazOran), o.inaktivasyon, tgGun(o.talepDtlOrt), o.acik, o.acikYuksek]); };
+    html += tgKart('Merkez tablosu', tbl(bas, L.map(satir), satir(T).map(function (v, i) { return i === 0 ? 'Türkiye' : v; })),
+      'Süreç ve tip dönemde talebi gelen kayıtlarda sayılır; açık kayıtlar bugünkü durumdur (DTL’ye teslim edilmemiş, sonucu girilmemiş).');
+    return html;
+  }
+  function tgMaliHtml(M) {
+    var T = M.top;
+    var html = '<div class="kpis">' + tgKpi(kisaTL(T.harcama) + ' ₺', 'Donör harcaması', num(T.harcamaDonor) + ' donör', '#D97706') + tgKpi(tl(T.donorBasi), 'Donör başı', '', '#B45309') +
+      tgKpi(kisaTL(T.yemek) + ' ₺', 'Yemek kartı', '', '#9A3412') + tgKpi(tgSaat(T.netSaat), 'Çalışma saati', num(T.personel) + ' personel', '#334155') +
+      tgKpi(tgSaat(T.fazlaSaat), 'Fazla mesai', T.personel ? 'Kişi başı ' + tgSaat(T.fazlaSaat / T.personel) : '', '#475569') + tgKpi(num(T.gorevTop), 'Görev', 'Planlanan iş', '#0F766E') + '</div>';
+    html += tgKart('Donör harcaması · merkezlere göre', tgYatay(M, 'harcama', '#D97706', 'Harcama', function (v) { return tl(v); }));
+    html += tgKart('Harcama kategorileri · merkezlere göre', tgYigin(M, 'kategori', TG.KATEGORI, TG_KAT_RENK, function (v) { return kisaTL(v) + ' ₺'; }));
+    html += tgKart('Fazla mesai · merkezlere göre', tgYatay(M, 'fazlaSaat', '#475569', 'Fazla mesai', function (v) { return tgSaat(v); }), 'Her personelin dönem toplamında zorunlu saati aşan çalışması.');
+    var bas = ['Merkez', 'Harcama', 'Harcamalı donör', 'Donör başı'].concat(TG.KATEGORI, ['Yemek kartı', 'Personel', 'Çalışma', 'Fazla mesai', 'Görev']);
+    var satir = function (o) { return [o.kod, tl(o.harcama), o.harcamaDonor, tl(o.donorBasi)].concat(o.kategori.map(function (v) { return tl(v); }), [tl(o.yemek), o.personel, tgSaat(o.netSaat), tgSaat(o.fazlaSaat), o.gorevTop]); };
+    html += tgKart('Merkez tablosu', tbl(bas, M.merkezler.map(satir), satir(T).map(function (v, i) { return i === 0 ? 'Türkiye' : v; })));
+    return html;
+  }
+  function tgVeriHtml(M) {
+    var m = tgMasaustu(), d = m ? tgDurum() || {} : null, a = tgAyar(), P = tgPaketler(), kendi = tgKendiPaket();
+    var html = '<div class="card pad"><h2>Nasıl çalışır?</h2><ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">' +
+      '<li>Her merkez <b>Ayarlar › Merkez</b>’den merkezini seçer.</li>' +
+      '<li>Merkezin bilgisayar programı, merkez paketini Kızılay’ın OneDrive / SharePoint <b>ortak klasörüne</b> kendiliğinden yazar (her kayıttan kısa süre sonra). Telefondan Paylaş ile de gönderilebilir.</li>' +
+      '<li>Genel Müdürlük aynı klasörü seçer: bütün merkezler bu ekranlarda ve tek Power BI dosyasında birleşir.</li></ol>' +
+      '<div class="hint" style="margin-top:8px">Pakette kişisel bilgi yoktur: ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, bağışçı unit no ve kilo girmez; personel adları ' +
+      (a.personelAdlari ? '<b>açık</b> yazılır' : 'takma adla (Personel 01, 02…) yazılır') + '. Klasöre kimin erişeceğini SharePoint izinleri belirler.</div></div>';
+    if (m) {
+      html += '<div class="sec-title">Ortak klasör</div><div class="card pad"><div class="calc small" id="tgDurum" style="margin-bottom:10px;line-height:1.55">' + tgDurumHtml(d) + '</div>' +
+        '<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-act="tgKlasor">' + (d.secildi ? 'Klasörü değiştir' : 'Ortak klasörü seç') + '</button>' +
+        (d.secildi ? '<button class="btn" data-act="tgOku">' + I.down + 'Klasörden yenile</button><button class="btn" data-act="tgAc">Klasörü aç</button>' : '') + '</div>' +
+        (rol !== 'genel' && d.secildi ? '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="tgOto"' + (d.oto ? ' checked' : '') + '><span>Merkez paketini kendiliğinden yaz<div class="s">Her kayıttan kısa süre sonra ve program açılınca bu merkezin paketi klasöre yazılır.</div></span></label>' +
+          '<button class="btn block" data-act="tgYaz" style="margin-top:6px">' + I.up + 'Merkez paketini şimdi yaz</button>' : '') + '</div>';
+    } else {
+      html += '<div class="sec-title">Paketler</div><div class="card pad"><div class="btns">' + (kendi || tgMerkezHazir() ? '<button class="btn pri" data-act="tgGonder" data-t="share">' + I.share + 'Merkez paketini paylaş</button>' : '') +
+        '<button class="btn" data-act="tgEkle">' + I.up + 'Paket dosyası ekle</button></div><div class="hint" style="margin-top:8px">Paylaş’ta OneDrive’ı seçip ortak klasöre kaydedin. ' +
+        'Genel Müdürlük paket dosyalarını OneDrive’daki ortak klasörden seçerek ekler. Otomatik güncel tutmak için bilgisayar programını kullanın.</div></div>';
+    }
+    html += '<div class="sec-title">Merkez paketleri<span class="cnt">' + P.length + ' / ' + DT.MERKEZLER.length + '</span></div><div class="card list">' +
+      (P.length ? P.slice().sort(function (x, y) { return S(x.merkez.ad).localeCompare(S(y.merkez.ad), 'tr'); }).map(function (p) {
+        var g = today - p.veriGunu, canli = kendi && p === kendi, T = p.tablolar || {}, say = function (k) { return T[k] ? T[k].satirlar.length : 0; };
+        return '<div class="li"><div class="grow"><div class="t1">' + h(p.merkez.ad) + ' <span class="pill ' + (canli ? 'p-pri' : g > 2 ? 'p-or' : 'p-grey') + '">' + h(canli ? 'bu cihaz · canlı' : g ? g + ' gün önce' : 'bugün') + '</span></div>' +
+          '<div class="small muted">' + h(p.merkez.kod) + ' · veri günü ' + h(DT.fmt(p.veriGunu)) + ' · ' + num(say('Donorler')) + ' donör · ' + num(say('Eslesme')) + ' eşleşme · ' + num(say('Harcama')) + ' harcama · ' + num(say('Mesai')) + ' mesai satırı' +
+          (p.kvkk && p.kvkk.personel === 'ad' ? ' · personel adları açık' : '') + (p.uygulama ? ' · ' + h(p.uygulama) : '') + '</div></div>' +
+          (canli ? '' : '<button class="icon" data-act="tgSil" data-v="' + h(p.merkez.kod) + '" aria-label="' + h(p.merkez.kod) + ' paketini kaldır">×</button>') + '</div>';
+      }).join('') : emptyBox('Paket yok', 'Merkezler paket yazınca ya da paket dosyası eklenince burada görünür.')) + '</div>' +
+      (tgSonHata.length ? '<div class="note" style="margin:6px;color:var(--red)">Alınmayan dosyalar: ' + tgSonHata.map(h).join(' · ') + '</div>' : '');
+    var eksik = DT.MERKEZLER.filter(function (r) { return !P.some(function (p) { return p.merkez.gvm === r[0]; }); });
+    if (P.length && eksik.length) html += '<div class="note" style="margin:6px">Paketi gelmeyen: ' + eksik.map(function (r) { return h(r[1].replace(' Bölge Kan Merkezi', '')); }).join(', ') + '.</div>';
+    html += '<div class="sec-title">Türkiye Power BI dosyası</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">' + h(TG.PB_DOSYA) + ': bütün merkezlerin donör, görev, harcama, yemek kartı, mesai ve eşleşme tabloları ' +
+      'alt alta; ilk sütunlar Merkez Kodu ve Merkez. Merkezler ve Takvim tabloları da var. Power BI’da Merkez Kodu ile süzün, Merkezler tablosuyla ilişkilendirin.</div>' +
+      (m ? '<button class="btn pri block" data-act="tgPbYaz" style="margin-bottom:8px">' + I.down + 'Ortak klasöre yaz</button>' +
+        (rol === 'genel' ? '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="tgPbOto"' + (a.pbOto !== false ? ' checked' : '') + '><span>Klasör her okunduğunda yeniden yaz<div class="s">Power BI hizmeti dosyayı SharePoint’ten zamanlanmış yenilemeyle günceller.</div></span></label>' : '') : '') +
+      '<div class="btns"><button class="btn" data-act="tgPbGonder" data-t="share">' + I.share + 'Paylaş</button><button class="btn" data-act="tgPbGonder" data-t="save">' + I.down + 'Kaydet</button></div></div>';
+    if (rol !== 'genel') html += '<label class="opt card pad" style="display:flex"><input type="checkbox" data-act-change="tgPersonel"' + (a.personelAdlari ? ' checked' : '') + '><span>Personel adları pakette açık yazılsın' +
+      '<div class="s">Kapalıyken (önerilen) Genel Müdürlük personeli takma adla görür; merkez karşılaştırmaları değişmez.</div></span></label>';
+    return html;
+  }
+  function scrTurkiye(sub, arg) {
+    sub = sub || '';
+    if (!window.TG) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye geneli bu sürümde yok') + '</div>' };
+    if (tgData === null) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Merkez paketleri yükleniyor…') + '</div>' };
+    tgOtomatikOku();
+    var M = null, err = null;
+    try { M = tgModel(); } catch (e) { console.error(e); err = e; }
+    var html = '<div class="page home">' + tgUst(sub, M);
+    if (err) html += '<div class="card pad"><b>Türkiye geneli hesaplanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    else if (sub === 'veri') html += tgVeriHtml(M);
+    else if (!M.merkezler.length) html += tgBosHtml();
+    else if (sub === 'merkezler') html += tgMerkezlerHtml(M);
+    else if (sub === 'merkez') html += tgMerkezHtml(M, yolCoz(arg || ''));
+    else if (sub === 'eslesme') html += tgEslesmeHtml(M);
+    else if (sub === 'mali') html += tgMaliHtml(M);
+    else html += tgOzetHtml(M);
+    html += '<div class="note" style="margin:8px 6px">Sayılar merkez paketlerinden hesaplanır; her merkezin verisi paketin hazırlandığı güne aittir. Kişisel bilgi içermez.</div></div>';
+    var baslik = sub === 'merkez' ? S(arg) : TG_SAYFA.filter(function (s) { return s[0] === sub; }).map(function (s) { return s[1]; })[0] || 'Türkiye Geneli';
+    return { title: sub ? 'Türkiye · ' + baslik : 'Türkiye Geneli', html: html, actions: ayarDugmesi(), back: sub === 'merkez' };
+  }
+
+  /* ---- Merkez ayarı (Ayarlar › Merkez) ---- */
+  function merkezUyari() {
+    if (tgMerkezHazir() || rol === 'genel') return '';
+    return '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0 0 4px">Merkezinizi seçin</h2><div class="small muted">Donör Takip artık Türkiye genelinde kullanılıyor. ' +
+      'Bu cihazın bölge kan merkezini seçin: şehir içi / dışı hesapları, eşleşme listeleri ve Türkiye geneli paylaşım buna göre çalışır.</div>' +
+      '<button class="btn pri block" data-act="goto" data-h="/ayarlar/merkez" style="margin-top:10px">Merkezi seç</button></div>';
+  }
+  function merkezKarti() {
+    var m = tgMerkezHazir() ? DT.MERKEZ : null;
+    return '<div class="sec-title">Merkez ve Türkiye geneli</div><div class="card pad">' +
+      (m ? '<div style="font-weight:700">' + h(m.ad) + ' · ' + h(m.birim) + '</div><div class="small muted" style="margin:2px 0 10px">' + h(m.kod) + ' · merkez ili ' + h(DT.ilAd()) + ' · ' + h(m.gvm) +
+        ' · ' + m.kbm.length + ' bağlı KBM</div>' : '<div class="small muted" style="margin-bottom:10px">Bu cihazın merkezi seçilmedi.</div>') +
+      '<div class="btns"><button class="btn' + (m ? '' : ' pri') + '" data-act="goto" data-h="/ayarlar/merkez">' + (m ? 'Merkezi düzenle' : 'Merkezi seç') + '</button>' +
+      '<button class="btn" data-act="goto" data-h="/turkiye/veri">' + I.chart + 'Türkiye geneli paylaşım</button></div></div>';
+  }
+  function scrMerkez() {
+    var m = tgMerkezHazir() ? DT.merkezNormal(state.settings.merkez) : null, v = m || DT.merkezVarsayilan('OABKM'), bos = !state.donors.length;
+    var html = '<div class="page">' + gBaslik(TG_RENK, I.users, 'MERKEZ', m ? h(v.ad) : 'Bu cihazın bölge kan merkezini seçin') +
+      '<form id="mform"><div class="card pad">' +
+      '<div class="field"><label for="mf_gvm">Bölge kan merkezi</label><select class="inp" id="mf_gvm" name="gvm">' + DT.MERKEZLER.map(function (r) {
+        return '<option value="' + h(r[0]) + '"' + (r[0] === v.gvm ? ' selected' : '') + '>' + h(r[1]) + '</option>';
+      }).join('') + '</select><div class="hint">Eşleşme tablosundaki GVM’nizle aynıdır; devir bölgeleri bundan çıkarılır.</div></div>' +
+      '<div class="grid2"><div class="field"><label for="mf_kod">Kısa kod</label><input class="inp" id="mf_kod" name="kod" value="' + h(v.kod) + '" maxlength="12" autocapitalize="characters"></div>' +
+      '<div class="field"><label for="mf_il">Merkez ili</label><input class="inp" id="mf_il" name="il" value="' + h(v.il) + '" list="mfIller" autocapitalize="characters"></div></div>' +
+      '<datalist id="mfIller">' + HR.ILLER.map(function (il) { return '<option value="' + h(il) + '">'; }).join('') + '</datalist>' +
+      '<div class="field"><label for="mf_ad">Merkezin adı</label><input class="inp" id="mf_ad" name="ad" value="' + h(v.ad) + '"></div>' +
+      '<div class="field"><label for="mf_birim">Birim</label><input class="inp" id="mf_birim" name="birim" value="' + h(v.birim) + '"></div>' +
+      '<div class="field"><label for="mf_ilce">Merkez ilinin ilçeleri</label><textarea class="inp" id="mf_ilce" name="ilceler" rows="3">' + h(v.ilceler.join(', ')) + '</textarea>' +
+      '<div class="hint">Harcamada yalnız ilçe yazılan ikamet (ör. KEÇİÖREN) merkez ili sayılır. Virgülle ayırın.</div></div>' +
+      '<div class="field"><label for="mf_kbm">Bağlı kan bağış merkezleri (KBM)</label><textarea class="inp" id="mf_kbm" name="kbm" rows="3">' + h(v.kbm.join('\n')) + '</textarea>' +
+      '<div class="hint">Her satıra bir KBM, eşleşme tablosundaki yazılışıyla (ör. Ankara KBM).</div></div>' +
+      (bos ? '<label class="opt" style="padding:6px 2px" id="mf_temizS"' + (v.gvm === 'Orta Anadolu GVM' ? ' hidden' : '') + '><input type="checkbox" name="temizle" checked><span>Hastane listesini boşalt' +
+        '<div class="s">Varsayılan liste Orta Anadolu BKM’nin hastaneleridir (ONKOLOJİ, BİLKENT, ETLİK). Kendi hastanelerinizi Ayarlar › Listeler’den girin.</div></span></label>' : '') +
+      '<div class="hint" style="margin-top:6px">Şehir içi / dışı hesapları (aşı yeri, uyarı günleri, harcama konumu) merkez iline göre yapılır. Merkez ayarı yedeğe girer.</div>' +
+      '</div><button class="btn pri block">Kaydet</button></form></div>';
+    return {
+      title: 'Merkez', back: true, html: html, tab: 'home', after: function () {
+        var f = $('#mform');
+        f.gvm.addEventListener('change', function () {
+          var y = DT.merkezVarsayilan(f.gvm.value);
+          f.kod.value = y.kod; f.ad.value = y.ad; f.il.value = y.il; f.ilceler.value = y.ilceler.join(', '); f.kbm.value = y.kbm.join('\n');
+          var ts = $('#mf_temizS'); if (ts) ts.hidden = f.gvm.value === 'Orta Anadolu GVM';
+        });
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var yeni = DT.merkezNormal({ gvm: f.gvm.value, kod: f.kod.value, ad: f.ad.value, birim: f.birim.value, il: f.il.value, ilceler: f.ilceler.value, kbm: f.kbm.value });
+          if (!yeni.il) { toast('Merkez ilini yazın'); f.il.focus(); return; }
+          var L = state.lists, eskiKod = m ? m.kod : 'OABKM';
+          if (L.prog && (!S(L.prog.Sabit1).trim() || L.prog.Sabit1 === eskiKod)) L.prog.Sabit1 = yeni.kod;   // programdaki merkez başlığı
+          if (f.temizle && f.temizle.checked && !(f.temizle.closest('[hidden]'))) { L.hastane = []; L.asiCift = []; L.yatis = []; }
+          state.settings.merkez = yeni;
+          tgKendi = null;
+          commit(false);
+          toast('Merkez kaydedildi: ' + yeni.kod + ' · ' + DT.ilAd());
+          go(m ? '/ayarlar' : '/', true);
+        });
+      }
+    };
+  }
   function replaceState(s, msg) {
     try { if (state.donors.length) localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* yer yoksa geç */ }
     // telefona özgü ayarlar (tablo şablonu, WhatsApp hatırlatması) korunur
     s.settings = s.settings || {};
     if (state.settings && state.settings.tablo && !s.settings.tablo) s.settings.tablo = state.settings.tablo;
+    if (state.settings && state.settings.merkez && !s.settings.merkez) s.settings.merkez = state.settings.merkez;   // Excel'den alınan veride merkez yok
     // Excel şablonu bu telefonun belleğindedir; yedekteki şablon bilgisi (başka telefon ya da eski kurulum) taşınmaz
     if (state.settings && state.settings.sablon) s.settings.sablon = state.settings.sablon; else delete s.settings.sablon;
     // Excel'den içe aktarmada harcamalar korunur; donör kimlikleri yeni kayıtlara yeniden bağlanır
@@ -7321,6 +7824,24 @@
     srRapor: function (el) { rpUret(el.dataset.v, srModel); },
     pbGonder: function (el) { pbGonder(el.dataset.t === 'save' ? 'save' : 'share'); },
     pbKlasor: function () { if (pbMasaustu()) NB.pbKlasorSec(); },
+    // Türkiye geneli
+    tgHz: function (el) { ui.tgHz = el.dataset.v; render(true); },
+    tgSira: function (el) { ui.tgSira = el.dataset.v; render(true); },
+    tgKlasor: function () { if (tgMasaustu()) NB.tgKlasorSec(); },
+    tgOku: function () { tgKlasordenOku(false).then(function () { render(true); }); },
+    tgAc: function () { if (tgMasaustu()) NB.tgKlasorAc(); },
+    tgYaz: function () { tgYaz(true).then(function () { render(true); }); },
+    tgGonder: function (el) { tgPaketGonder(el.dataset.t || 'share'); },
+    tgEkle: function () { pickFile('paket'); },
+    tgSil: function (el) {
+      var k = el.dataset.v, p = tgData && tgData.paketler[k];
+      if (!p) return;
+      confirmSheet('Paketi kaldır', p.merkez.ad + ' paketi bu cihazdaki Türkiye geneli listeden kaldırılacak. Ortak klasördeki dosyaya dokunulmaz; klasör yeniden okununca geri gelir.', 'Kaldır', true, function () {
+        delete tgData.paketler[k]; tgKaydet().then(function () { render(true); toast(k + ' kaldırıldı'); });
+      });
+    },
+    tgPbYaz: function () { busy(true, 'Türkiye Power BI dosyası hazırlanıyor…'); tgPbYaz(false).then(function () { busy(false); }); },
+    tgPbGonder: function (el) { tgPbGonder(el.dataset.t || 'share'); },
     pbSimdi: function () { if (!pbMasaustu()) return; toast('Power BI dosyası yazılıyor…'); pbYaz(true); },
     pbAc: function () { if (pbMasaustu()) NB.pbKlasorAc(); },
     guncelDenetle: function () { try { NB.guncellemeDenetle(); toast('Güncelleme denetleniyor…'); } catch (e) { toast('Güncelleme denetlenemedi'); } },
@@ -7567,7 +8088,8 @@
       if (yeni !== 'koordinator' && !ROL_SEKME[yeni]) return;
       try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
       rol = rolAl(); sekmeleriKur(); render(true);
-      toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'yonetici' ? 'Özet' : 'bölümler') + ' oldu');
+      toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'yonetici' ? 'Özet' : rol === 'genel' ? 'Türkiye Geneli' : 'bölümler') + ' oldu');
+      tgKendi = null; tgOnbellek = {};
       try { window.dispatchEvent(new CustomEvent('dt-rol', { detail: rol })); } catch (e) { /* yok */ }
     },
     yoPdf: function () { rpUret('pdf', yoModel); }
@@ -7630,6 +8152,16 @@
       if (pbMasaustu() && (pbDurum() || {}).oto) pbYaz(false);
       return;
     }
+    if (el.dataset && el.dataset.actChange === 'tgOto') {
+      if (tgMasaustu()) { NB.tgAyarla(JSON.stringify({ oto: el.checked })); if (el.checked) tgYaz(true); else clearTimeout(tgZaman); }
+      return;
+    }
+    if (el.dataset && el.dataset.actChange === 'tgPbOto') { var ta = tgAyar(); ta.pbOto = el.checked; tgAyarYaz(ta); return; }
+    if (el.dataset && el.dataset.actChange === 'tgPersonel') {
+      var tp = tgAyar(); tp.personelAdlari = el.checked; tgAyarYaz(tp); tgKendi = null; tgOnbellek = {};
+      toast(el.checked ? 'Personel adları pakette açık yazılacak' : 'Personel adları pakette takma adla yazılacak'); tgPlanla(2000); render(true);
+      return;
+    }
     if (el.dataset && el.dataset.actChange === 'pbOto') {
       if (pbMasaustu()) { NB.pbAyarla(JSON.stringify({ oto: el.checked })); if (el.checked) pbYaz(true); else { clearTimeout(pbZaman); var pe = $('#pbDurum'); if (pe) pe.innerHTML = pbDurumHtml(pbDurum()); } }
       return;
@@ -7686,7 +8218,7 @@
       var n = parseInt(el.value, 10); if (n > 0) { state.settings.esik = n; commit(); }
     }
   });
-  $('#fileInput').addEventListener('change', function (e) { onFile(e.target.files[0]); });
+  $('#fileInput').addEventListener('change', function (e) { if (fileMode === 'paket') tgDosyalar(e.target.files); else onFile(e.target.files[0]); });
   $('#btnBack').addEventListener('click', function () { history.back(); });
   $('#btnBack').innerHTML = I.back;
   sekmeleriKur();
@@ -7730,9 +8262,11 @@
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
     nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
-      rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || null; } },
+      rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || null; }, merkez: function () { return tgMerkezHazir() ? DT.MERKEZ : null; } },
     // Power BI dosyası (bilgisayar öz-testi dener)
-    pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla };
+    pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla,
+    // Türkiye geneli (bilgisayar öz-testi dener)
+    tgYaz: function () { return tgYaz(false); }, tgPaket: function () { tgKendi = null; return tgKendiPaket(); } };
 
   load(); recompute(); dkBaslat(); gcBaslat(); render();
   setTimeout(gecmisAktar, 1500);
@@ -7743,6 +8277,8 @@
     IDB.get('sablon').then(function (t) { if (t && t.buf) return; delete state.settings.sablon; save(); render(true); }, function () { /* okunamadı */ });
   }, 900);
   esYukle();
+  tgYukle();
+  setTimeout(function () { tgPlanla(0); }, 9000);   // bilgisayar: açılışta merkez paketi tazelenir
   setTimeout(syncReminder, 500);
   setTimeout(function () { pbPlanla(0); }, 6000);   // bilgisayar: açılışta Power BI dosyası tazelenir
 })();

@@ -72,16 +72,23 @@
   });
 
   // rol (Ayarlar › Kullanım): Personel ve Yönetici'de menünün üstünde rolün sayfaları, altında bütün bölümler; rol değişince menü yeniden kurulur
-  var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null;
+  var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
   if (ROL === 'yonetici') {
     var SIRA = ['dashboard', 'eslesme', 'harcama', 'mihmandarlik', 'mesai'];
     B.sort(function (a, b) { var i = SIRA.indexOf(a.k), j = SIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   }
+  // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
+  if (ROL === 'genel') B.length = 0;
+  var TURKIYE = [['/turkiye', 'Türkiye Geneli', 'Bütün bölge kan merkezleri: özet'], ['/turkiye/merkezler', 'Merkez karşılaştırması', 'Merkezler yan yana'],
+    ['/turkiye/eslesme', 'Türkiye · Eşleşme', 'Donör süreci ve tipi, merkezlere göre'], ['/turkiye/mali', 'Türkiye · Mali ve Mesai', 'Harcama, yemek kartı, fazla mesai'],
+    ['/turkiye/veri', 'Türkiye · Veri ve Power BI', 'Ortak klasör, merkez paketleri, Power BI dosyası']];
   window.addEventListener('dt-rol', function () { location.reload(); });
 
   // arama ve yol için düz liste
   var DUZ = [{ yol: '/', ad: HIZLI ? HIZLI[0][2] : 'Ana Sayfa', yer: '', alt: HIZLI ? 'Rolün ana sayfası' : 'Bölümler ve günün özeti' }, { yol: '/ayarlar', ad: 'Ayarlar', yer: '', alt: 'Yedek, Excel, WhatsApp, hatırlatmalar' }];
-  if (HIZLI) DUZ.push({ yol: '/bolumler', ad: 'Bölümler', yer: '', alt: 'Bütün bölümler ve sayfalar' });
+  if (HIZLI && ROL !== 'genel') DUZ.push({ yol: '/bolumler', ad: 'Bölümler', yer: '', alt: 'Bütün bölümler ve sayfalar' });
+  TURKIYE.forEach(function (t) { DUZ.push({ yol: t[0], ad: t[1], yer: 'Türkiye geneli', alt: t[2] }); });
+  DUZ.push({ yol: '/ayarlar/merkez', ad: 'Merkez', yer: 'Ayarlar', alt: 'Bölge kan merkezi, merkez ili, bağlı KBM’ler' });
   B.forEach(function (b) {
     if (b.giris) DUZ.push({ yol: b.giris.yol, ad: b.ad, yer: 'Genel bakış', alt: b.giris.alt, b: b });
     (b.gruplar || []).forEach(function (g) {
@@ -105,9 +112,10 @@
   }
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
+    if (ROL !== 'genel') ust = ust.concat([['turkiye', '/turkiye', 'Türkiye Geneli', I.chart]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
-    }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI ? '<div class="dt-etiket">Bütün bölümler</div>' : '');
+    }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">Bütün bölümler</div>' : '');
     B.forEach(function (b) {
       o += '<div class="dt-bolum" data-b="' + b.k + '" style="--bc:' + b.renk + '">' +
         '<button class="dt-oge dt-ust dt-bb" data-ac="' + b.k + '" title="' + h(b.ad) + '">' + b.ikon + '<span>' + h(b.ad) + '</span><i class="dt-ok"></i></button><div class="dt-ic">';
@@ -127,7 +135,7 @@
   var yan = doc.createElement('aside');
   yan.id = 'dt-yan';
   yan.innerHTML =
-    '<div class="dt-logo"><span class="dt-amblem"><img src="img/hilal.png" alt=""></span><span class="dt-marka"><b>Donör Takip</b><small>OABKM Kök Hücre Birimi</small></span>' +
+    '<div class="dt-logo"><span class="dt-amblem"><img src="img/hilal.png" alt=""></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
       '<button class="dt-daralt" title="Menüyü daralt / genişlet">' + (I.left || '‹') + '</button></div>' +
     '<label class="dt-ara">' + (I.search || '') + '<input id="dt-ara" type="search" placeholder="Sayfa ara" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>' +
     '<div class="dt-sonuc" hidden></div>' +
@@ -136,6 +144,11 @@
       '<div class="dt-surum">' + h(surum ? 'Sürüm ' + surum : '') + '</div></div>';
   doc.body.insertBefore(yan, doc.body.firstChild);
   var menu = yan.querySelector('.dt-menu'), linkler = Array.prototype.slice.call(yan.querySelectorAll('a[data-yol]'));
+  // merkez Ayarlar › Merkez'den değişince logonun altındaki ad da değişir
+  window.addEventListener('hashchange', function () {
+    var m = nav.merkez ? nav.merkez() : null, el = yan.querySelector('.dt-marka small');
+    if (el && ROL !== 'genel') el.textContent = m ? m.kod + ' ' + m.birim : 'Kök Hücre Birimi';
+  });
 
   // daraltma (yalnız simgeler)
   function darAyarla(on) { kok.classList.toggle('dt-dar', on); depo.koy('dar', on ? '1' : ''); }

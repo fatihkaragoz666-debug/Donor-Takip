@@ -888,6 +888,35 @@ async function pbKlasorSec() {
   calistir('window.onPbKlasor && window.onPbKlasor(true)');
 }
 
+/* ---------------- Türkiye geneli: ortak klasör ----------------
+ * Merkez paketi (DT_Merkez_KOD.json) ve Türkiye Power BI dosyası seçilen ortak klasöre (Kızılay OneDrive / SharePoint) yazılır;
+ * Genel Müdürlük paketleri oradan okur. Yalnız bu adlardaki dosyalar okunur / yazılır: sayfa klasör dışına çıkamaz.
+ * Yazım Power BI dosyasındaki gibidir: önce geçici dosya (~$ ile başlar, OneDrive eşitlemez), sonra tek adımda yerine. */
+const TG_PAKET = /^DT_Merkez_[A-Z0-9]{1,12}\.json$/;
+const TG_AD = /^(DT_Merkez_[A-Z0-9]{1,12}\.json|DonorTakip_Turkiye_PowerBI\.xlsx)$/;
+const tgKlasor = () => (ayar.tg && ayar.tg.klasor) || '';
+function tgPaketler(k) { return fs.readdirSync(k).filter((a) => TG_PAKET.test(a)); }
+async function tgKlasorSec() {
+  const p = ayar.tg || {};
+  const bulut = process.env.OneDriveCommercial || process.env.OneDrive || '';
+  const r = await dialog.showOpenDialog(win || undefined, {
+    title: 'Türkiye geneli ortak klasör (Kızılay OneDrive / SharePoint)',
+    defaultPath: p.klasor || bulut || app.getPath('documents'),
+    properties: ['openDirectory', 'createDirectory', 'dontAddToRecent']
+  });
+  if (r.canceled || !r.filePaths.length) { calistir('window.onTgKlasor && window.onTgKlasor(false)'); return; }
+  const k = r.filePaths[0];
+  try { fs.accessSync(k, fs.constants.R_OK | fs.constants.W_OK); } catch (e) {
+    bilgiKutusu('Bu klasöre yazılamıyor', k + '\n\nBaşka bir klasör seçin.', 'warning');
+    calistir('window.onTgKlasor && window.onTgKlasor(false)');
+    return;
+  }
+  ayar.tg = Object.assign({}, p, { klasor: k }, p.oto == null ? { oto: true } : {}, k !== p.klasor ? { son: 0, ok: false, sonuc: '', dosya: '' } : {});
+  ayarYaz();
+  calistir('window.onTgKlasor && window.onTgKlasor(true)');
+}
+const tgSonuc = (o) => JSON.stringify(o);
+
 /* ---------------- sayfanın çağırdığı işler: window.AndroidBridge ---------------- */
 let sonHata = '', buyuk = null, sonDosya = null;
 const S = (v) => (v == null ? '' : String(v));
@@ -1079,7 +1108,65 @@ const NB = {
     pbYazim = null;
     return sonuc(true, 'Yazıldı', { boyut: y.bayt, donor: +o.donor || 0, yol: hedef });
   },
-  pbHata(m) { pbKapat(); pbKaydet(false, S(m).slice(0, 300)); return true; }
+  pbHata(m) { pbKapat(); pbKaydet(false, S(m).slice(0, 300)); return true; },
+  // Türkiye geneli ortak klasör
+  tgDurum() {
+    pbEsitlenenOku();
+    const t = ayar.tg || {}, k = tgKlasor();
+    let paket = 0;
+    if (k) { try { paket = tgPaketler(k).length; } catch (e) { /* okunamadı */ } }
+    return JSON.stringify({ klasor: k, secildi: !!k, oto: t.oto !== false, bulut: k ? pbBulutMu(k) : false, son: t.son || 0, ok: !!t.ok, sonuc: t.sonuc || '', dosya: t.dosya || '', paket: paket });
+  },
+  tgAyarla(json) {
+    let o = {};
+    try { o = JSON.parse(S(json)); } catch (e) { return false; }
+    ayar.tg = Object.assign({}, ayar.tg || {});
+    if (o.oto != null) ayar.tg.oto = !!o.oto;
+    ayarYaz();
+    return true;
+  },
+  tgKlasorSec() { setImmediate(() => tgKlasorSec().catch((e) => { hataKaydi(e); sayfaToast('Klasör seçilemedi'); })); return true; },
+  tgKlasorAc() { const k = tgKlasor(); if (k) shell.openPath(k); return !!k; },
+  tgYaz(ad, veri, ikili) {
+    ad = S(ad);
+    const paketMi = TG_PAKET.test(ad);
+    const kaydet = (ok, sonuc) => { if (paketMi) { ayar.tg = Object.assign({}, ayar.tg || {}, { son: Date.now(), ok: ok, sonuc: sonuc, dosya: ad }); ayarYaz(); } };
+    if (!TG_AD.test(ad)) return tgSonuc({ ok: false, mesaj: 'Geçersiz dosya adı' });
+    const k = tgKlasor();
+    if (!k) return tgSonuc({ ok: false, mesaj: 'Ortak klasör seçilmedi' });
+    const hedef = path.join(k, ad), gecici = path.join(k, '~$' + ad + '.yaziliyor.tmp');
+    try {
+      const b = S(ikili) === '1' ? Buffer.from(S(veri), 'base64') : Buffer.from(S(veri), 'utf8');
+      if (b.length < 20) throw new Error('Boş dosya');
+      fs.writeFileSync(gecici, b);
+      const e = pbYerine(gecici, hedef);
+      if (e) { try { fs.unlinkSync(gecici); } catch (x) { /* yok */ } throw e; }
+      kaydet(true, 'Yazıldı');
+      return tgSonuc({ ok: true, yol: hedef, boyut: b.length });
+    } catch (e) {
+      try { fs.unlinkSync(gecici); } catch (x) { /* yok */ }
+      const m = /EBUSY|EPERM|EACCES/.test(e.code || '') ? 'Dosya başka bir programda açık; önceki sürüm korundu' : hataYazi(e);
+      kaydet(false, m);
+      return tgSonuc({ ok: false, mesaj: m });
+    }
+  },
+  tgListe() {
+    const k = tgKlasor();
+    if (!k) return '[]';
+    try {
+      return JSON.stringify(tgPaketler(k).map((a) => { const st = fs.statSync(path.join(k, a)); return { ad: a, boyut: st.size, zaman: st.mtimeMs }; }));
+    } catch (e) { sonHata = hataYazi(e); return '[]'; }
+  },
+  tgOku(ad) {
+    ad = S(ad);
+    const k = tgKlasor();
+    if (!k || !TG_PAKET.test(ad)) return '';
+    try {
+      const f = path.join(k, ad);
+      if (fs.statSync(f).size > 64 * 1024 * 1024) return '';
+      return fs.readFileSync(f, 'utf8');
+    } catch (e) { sonHata = hataYazi(e); return ''; }
+  }
 };
 
 ipcMain.on('nb', (e, ad, args) => {
@@ -1163,7 +1250,8 @@ function basla() {
     if (TEST) {
       require('./oztest')({ dizin: TEST, win: win, NB: NB, testKaydi: testKaydi, panoyaDosya: panoyaDosya, paylasilanAyarla: (p) => { paylasilan = p; }, hataKaydi: hataKaydi,
         ekranaAl: ekranaAl, ekrandaMi: ekrandaMi, kareVarMi: kareVarMi,
-        pbKlasorAyarla: (k) => { ayar.pb = Object.assign({}, ayar.pb || {}, { klasor: k, oto: true }); ayarYaz(); } });
+        pbKlasorAyarla: (k) => { ayar.pb = Object.assign({}, ayar.pb || {}, { klasor: k, oto: true }); ayarYaz(); },
+        tgKlasorAyarla: (k) => { ayar.tg = Object.assign({}, ayar.tg || {}, { klasor: k, oto: false }); ayarYaz(); } });
     }
   });
 }

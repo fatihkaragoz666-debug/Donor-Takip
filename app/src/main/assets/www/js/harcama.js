@@ -36,7 +36,7 @@
     };
   };
 
-  /* ---- il ve konum (şehir içi = Ankara) ---- */
+  /* ---- il ve konum (şehir içi = merkez ili; DT.MERKEZ, Orta Anadolu BKM'de Ankara) ---- */
   var ILLER = ('ADANA ADIYAMAN AFYONKARAHİSAR AĞRI AMASYA ANKARA ANTALYA ARTVİN AYDIN BALIKESİR BİLECİK BİNGÖL BİTLİS BOLU BURDUR BURSA ÇANAKKALE ' +
     'ÇANKIRI ÇORUM DENİZLİ DİYARBAKIR EDİRNE ELAZIĞ ERZİNCAN ERZURUM ESKİŞEHİR GAZİANTEP GİRESUN GÜMÜŞHANE HAKKARİ HATAY ISPARTA MERSİN İSTANBUL ' +
     'İZMİR KARS KASTAMONU KAYSERİ KIRKLARELİ KIRŞEHİR KOCAELİ KONYA KÜTAHYA MALATYA MANİSA KAHRAMANMARAŞ MARDİN MUĞLA MUŞ NEVŞEHİR NİĞDE ORDU ' +
@@ -46,12 +46,18 @@
     DERSİM: 'TUNCELİ', ADAPAZARI: 'SAKARYA', İZMİT: 'KOCAELİ', ANTAKYA: 'HATAY', İST: 'İSTANBUL' };
   // yanlış ile yazılabilen ilçeler: ilçe adı il adından önce gelir
   var ILCE_IL = { SAFRANBOLU: 'KARABÜK' };
-  var ANKARA_ILCE = ('ALTINDAĞ AYAŞ BALA BEYPAZARI ÇAMLIDERE ÇANKAYA ÇUBUK ELMADAĞ ETİMESGUT EVREN GÖLBAŞI GÜDÜL HAYMANA KAHRAMANKAZAN KAZAN KALECİK ' +
-    'KEÇİÖREN KIZILCAHAMAM MAMAK NALLIHAN POLATLI PURSAKLAR SİNCAN ŞEREFLİKOÇHİSAR YENİMAHALLE AKYURT').split(' ');
   var IL_KEY = {};
   ILLER.forEach(function (il) { IL_KEY[key(il)] = il; });
   Object.keys(IL_ESDEGER).forEach(function (k) { IL_KEY[key(k)] = IL_ESDEGER[k]; });
-  ANKARA_ILCE.forEach(function (k) { if (!IL_KEY[key(k)]) IL_KEY[key(k)] = 'ANKARA'; });
+  // merkez ilinin ilçeleri (Ayarlar › Merkez): yalnız ilçe yazılan ikamet de merkez ili sayılır
+  var MERKEZ_IL = 'ANKARA', ilceKey = [];
+  HR.merkezAyarla = function (m) {
+    ilceKey.forEach(function (k) { delete IL_KEY[k]; });
+    ilceKey = [];
+    MERKEZ_IL = m && m.il ? m.il : '';
+    if (MERKEZ_IL) ((m && m.ilceler) || []).forEach(function (k) { var kk = key(k); if (kk && !IL_KEY[kk]) { IL_KEY[kk] = MERKEZ_IL; ilceKey.push(kk); } });
+  };
+  HR.merkezAyarla(DT.MERKEZ);
   // ikamet → il; önce Excel'den öğrenilen eşleşmeler, sonra il adı / bilinen ilçe, sonra "/" sonrası
   HR.ilOf = function (ikamet, ogrenilen) {
     var ik = S(ikamet).trim();
@@ -62,13 +68,13 @@
     var ilce = {}; Object.keys(ILCE_IL).forEach(function (k) { ilce[key(k)] = ILCE_IL[k]; });
     for (var a = 0; a < parts.length; a++) if (ilce[key(parts[a])]) return ilce[key(parts[a])];
     var bulunan = parts.map(function (p) { return IL_KEY[key(p)]; }).filter(Boolean);
-    if (bulunan.indexOf('ANKARA') >= 0) return 'ANKARA';
+    if (MERKEZ_IL && bulunan.indexOf(MERKEZ_IL) >= 0) return MERKEZ_IL;
     if (bulunan.length) return bulunan[bulunan.length - 1];
     var w = ik.split(/[\s\/,\-–()]+/);
     for (var j = w.length - 1; j >= 0; j--) { var n = IL_KEY[key(w[j])]; if (n) return n; }
     return up(parts.length ? parts[parts.length - 1] : ik);
   };
-  HR.konum = function (il) { return il === 'ANKARA' ? 'Şehir İçi' : 'Şehir Dışı'; };
+  HR.konum = function (il) { return !!MERKEZ_IL && il === MERKEZ_IL ? 'Şehir İçi' : 'Şehir Dışı'; };
   HR.durumGrubu = function (x) {
     var d = S(x.durum);
     if (d === 'Toplama yapıldı') return 'Toplama yapıldı';
