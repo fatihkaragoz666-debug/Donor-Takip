@@ -256,7 +256,7 @@
   VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, bas: 1, bit: 1 };
   VD.ISARET_ALAN = { g: 'Görüşme', p: 'Sonuç paylaşıldı', a: 'Evrak arşivlendi' };
   // eşleşme kaydına uygulamada eklenen alanlar (ötekiler alan adıyla yazılır)
-  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş', nakil: 'Nakil planlama' };
+  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş', nakil: 'Nakil planlama', hasta: 'Hasta kodu' };
   // eşleşme kaydının nakil planları değişiklik kaydına okunur özetle yazılır: satır sayısı, iptal edilen, güncel plan
   VD.npOzet = function (v) {
     if (!Array.isArray(v)) return v;

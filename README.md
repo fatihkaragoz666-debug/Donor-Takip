@@ -405,6 +405,40 @@ Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ay�
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
 
+### Mükerrer donör ve çok eşleşmeli hasta (1.0.85)
+
+Aynı bağışçıya yeniden eşleşme gelebilir (mükerrer); bir hastaya da birden çok eşleşme gelebilir. Hesap `ES.mukerrer` (eslesme.js):
+
+- **Aynı bağışçı** = aynı Bağışçı Unit No (ilk 12 rakam; rakamı eksikse yazıldığı gibi). Ad soyadla eşleştirme yapılmaz (adaş olabilir).
+- **Hasta Kodu** (yeni alan, `hasta`): eşleşmenin yapıldığı hastanın TÜRKÖK kodu; Donör Kayıt’taki hasta koduyla aynı yazılır (harf ve boşluk
+  fark etmez). Excel’de ANA TABLO’nun son sütunu; başlığıyla bulunur, eski tabloda yoksa uygulamadaki kod korunur (`ekKoru`).
+  **TC kimlik numarası yazılmaz**: 11 rakamlı değer formda kaydedilmez, Excel’den alınmaz (`ES.hastaSorun`).
+- **Mükerrer donör**: birden çok eşleşmesi olan bağışçı. **Çok eşleşmeli hasta**: aynı hasta koduyla birden çok eşleşme (birden çok bağışçı
+  ya da aynı bağışçıdan yeni talep). **Çift kayıt**: aynı bağışçı aynı talep tarihiyle iki kez girilmiş; ikisinin de hasta kodu yazılı ve
+  farklıysa çift sayılmaz. Çift kayıtların fazlası eşleşme sayılmaz. **Önceki sonucu girilmemiş**: bağışçının sonraki bir talebi varken
+  Durum’u boş kalmış eski eşleşme (devrettiklerimiz hariç).
+
+Ekranlar:
+
+- **Kayıt formu**: Unit No’nun altında bağışçının öbür eşleşmeleri (talep, sonuç, numune, neden; satıra dokununca kaydın özeti açılır,
+  sayfa değişmez) ve önceki konfirmasyon numunesinin tarihi; Hasta kodu’nun altında hastanın öbür eşleşmeleri ve bağışçı sayısı. Hasta kodu
+  boşsa Donör Takip’teki sürecin kodu önerilir. Aynı bağışçı aynı talep tarihiyle kaydedilirken “Çift kayıt olabilir” diye sorar.
+- **EŞLEŞME › Mükerrer ve Çoklu** (`/es/mukerrer`): dört kutucuk ve üç liste (Mükerrer donör, Çok eşleşmeli hasta, Çift kayıt), arama,
+  süzgeçler, yıllara göre mükerrer eşleşme tablosu. “Hasta kodlarını al”: hasta kodu boş olan ve bağışçısının Donör Takip’te süreci bulunan
+  eşleşmelere sürecin hasta kodunu yazar (onayla; yazılı kodlar değişmez; Personel görünümünde yok).
+- **Kayıt listesi**: “Mükerrer · 2. eşleşme”, “Hasta … · 3 eşleşme”, “Çift kayıt?”, “Önceki sonucu girilmemiş” rozetleri; Mükerrer donör ve
+  Çok eşleşmeli hasta süzgeçleri; arama hasta kodunu da arar. **Veri Kontrolü**’nde çift kayıt kuralı. **Dashboard › Eşleşme › Özet**’te kart.
+- **Hasta Kartı**: hasta koduyla yazılmış eşleşmeler de listelenir (Donör Takip süreci açılmamış bağışçılar dahil).
+- **Donör–eşleşme bağı** (`ES.donorKaydi`): donörün hasta kodu yazılıysa süreç önce aynı hasta kodunu taşıyan eşleşmeye bağlanır; başka bir
+  hastanın kodu yazılı eşleşmeye bağlanmaz. Kodu boş eşleşmelerde kural eskisi gibidir.
+- **Donör Süreci’nde eşleşme aşaması** (`ES.bagliEsler`, `ES.surecAdaylari`): eskiden bağışçının herhangi bir Donör Takip kaydı varsa eşleşmesi
+  “süreci açılmış” sayılırdı; daha önce bağış yapmış bir bağışçının **yeni eşleşmesi** eşleşme aşamasında görünmüyordu. Artık yalnız bir sürece
+  bağlanmış eşleşme dışarıda kalır; yeni eşleşme Takip › Donör Süreci’nde, Dashboard › Süreç › Aşamalar’da ve raporlarda eşleşme aşamasında sayılır.
+  İptal · red · erteleme raporunda da eski süreci olan bağışçının eşleşme aşamasında duran yeni eşleşmesi sayılır.
+- **Dışa aktarma**: Excel’e aktarınca Hasta Kodu sütunu, İstatistikler’de mükerrer göstergeleri ve “Mükerrer ve Çoklu” sayfası gelir. Eşleşme
+  raporunda “Mükerrer ve çoklu eşleşme” tablosu. Power BI `Eslesme` tablosunda yalnız sayılar vardır (Bağışçının Eşleşme Sırası / Sayısı,
+  Hastanın Eşleşme Sayısı, Çift Kayıt); **hasta kodu Power BI’a ve merkez paketine yazılmaz**.
+
 ### Personel görünümü (1.0.83)
 
 Ayarlar › Kullanım’da **Personel** seçilince personelin adı sorulur (zorunlu) ve birim yöneticisi isterse **rol şifresi** (4–8 rakam) koyar.
