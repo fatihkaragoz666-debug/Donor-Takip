@@ -46,6 +46,12 @@
   ES.NP_ALANLAR = [['yapan', 'İşlem Yapan'], ['muayene', 'Muayene Tarihi'], ['m1', '1.Muayene Tarihi'], ['m2', '2.Muayene Tarihi'], ['m3', '3.Muayene Tarihi'],
     ['hucre', 'Hücre Kaynağı'], ['il', 'Aferez İli'], ['il1', '1.Aferez İli']];
   ES.NP_TARIH = { muayene: 1, m1: 1, m2: 1, m3: 1 };
+  /* Donör izin belgesi (TÜRKÖKİS’teki DONÖR İZİN BELGESİ): plan satırına bağlı, p.izin = { d: donör, r: refakatçi, t: kayıt zamanı }.
+   * Alanlar ve sıraları TÜRKÖKİS’teki gibi; refakatçide başta ad soyad vardır. Adres ve telefon izin alınacak yerin bilgisidir. */
+  ES.IZIN_D = [['yer', 'İzin Alınacak Yer'], ['makam', 'İzin Alınacak Makam/Kişi'], ['mBas', 'Muayene İzin Başlama Tarihi'], ['mBit', 'Muayene İzin Bitiş Tarihi'],
+    ['gBas', 'GCSF ve Ürün Toplama İzin Başlama Tarihi'], ['gBit', 'GCSF ve Ürün Toplama İzin Bitiş Tarihi'], ['adres', 'Adres'], ['tel', 'Telefon']];
+  ES.IZIN_R = [['ad', 'Ad Soyad']].concat(ES.IZIN_D);
+  ES.IZIN_TARIH = { mBas: 1, mBit: 1, gBas: 1, gBit: 1 };
 
   // Excel karşılaştırması büyük/küçük harf duyarsızdır: ÇOKEĞERSAY ve "=" büyük harfe çevirerek karşılaştırır
   // ("KADIN" = "Kadın", ama "SİStem" ≠ "Sistem"); KAÇINCI (Veri Kontrolü) küçük harfe çevirerek ("KADIN" ≠ "Kadın").
@@ -102,6 +108,30 @@
     ((data && data.kayitlar) || []).forEach(function (r) { (r.nakil || []).forEach(function (p) { out.push({ r: r, p: p }); }); });
     return out;
   };
+  /* ---------------- izin belgesi ---------------- */
+  var izDolu = function (o, alanlar) { return !!o && alanlar.some(function (a) { return ES.IZIN_TARIH[a[0]] ? isNum(o[a[0]]) : S(o[a[0]]).trim() !== ''; }); };
+  ES.izinDolu = function (iz) { return !!iz && (izDolu(iz.d, ES.IZIN_D) || izDolu(iz.r, ES.IZIN_R)); };
+  ES.izinRefakatci = function (iz) { return !!iz && izDolu(iz.r, ES.IZIN_R); };
+  // gün sayısı (iki gün dahil); biri yoksa öteki
+  ES.izinGun = function (bas, bit) { if (!isNum(bas) && !isNum(bit)) return null; var a = isNum(bas) ? bas : bit, b = isNum(bit) ? bit : bas; return b >= a ? b - a + 1 : null; };
+  // kayıttaki son izin belgesi (yeni belge yer, makam, adres, telefon ve refakatçi bilgileriyle bundan doldurulur); haric: o anki satır
+  ES.izinSon = function (r, haric) {
+    var son = null, sk = -Infinity;
+    (r && r.nakil || []).forEach(function (p, i) { if (p === haric || !ES.izinDolu(p.izin)) return; var k = p.izin.t != null ? +p.izin.t : i; if (k >= sk) { sk = k; son = p.izin; } });
+    return son;
+  };
+  ES.izinDenetle = function (iz) {
+    var o = [], ad = { d: 'Donör', r: 'Refakatçi' };
+    ['d', 'r'].forEach(function (k) {
+      var x = iz && iz[k]; if (!x) return;
+      [['mBas', 'mBit', 'muayene izni'], ['gBas', 'gBit', 'GCSF ve ürün toplama izni']].forEach(function (c) {
+        if (isNum(x[c[0]]) && isNum(x[c[1]]) && x[c[1]] < x[c[0]]) o.push(ad[k] + ': ' + c[2] + ' bitişi başlamadan önce');
+        [c[0], c[1]].forEach(function (t) { if (isNum(x[t]) && (DT.year(x[t]) < 2000 || DT.year(x[t]) > 2100)) o.push(ad[k] + ': tarih geçersiz (' + DT.fmt(x[t]) + ')'); });
+      });
+    });
+    return o;
+  };
+
   // kaydedilmeden önce: eksik ya da tutarsız alanlar
   ES.npDenetle = function (p) {
     var o = [];
@@ -176,6 +206,8 @@
    * Dönüş: { satir, kayit (planı alınan eşleşme), eslesmeyen (kaydı bulunamayan satır) }. */
   ES.NP_SAYFA = 'Nakil Planlama';
   ES.NP_EK_BASLIK = [['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['talep', 'Talep Tarihi'], ['durum', 'Durum'], ['not', 'Not'], ['giris', 'Giriş']];
+  // izin belgesi sütunları: Durum, Not, Giriş’ten sonra; anahtar “d.yer”, “r.ad” …
+  ES.IZIN_SUTUN = ES.IZIN_D.map(function (a) { return ['d.' + a[0], 'Donör ' + a[1]]; }).concat(ES.IZIN_R.map(function (a) { return ['r.' + a[0], 'Refakatçi ' + a[1]]; }));
   var tarihOku = function (cell) {
     var v = cell ? cell.v : null, m;
     if (isNum(v)) return Math.floor(v);
@@ -197,7 +229,7 @@
     return iki(d.getDate()) + '.' + iki(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + iki(d.getHours()) + ':' + iki(d.getMinutes()) + (saniye ? ':' + iki(d.getSeconds()) : '');
   };
   function npOku(sh, kayitlar) {
-    var X = root.XLSXIO, B = ES.NP_ALANLAR.concat(ES.NP_EK_BASLIK), hr = 0, col = {};
+    var X = root.XLSXIO, B = ES.NP_ALANLAR.concat(ES.NP_EK_BASLIK, ES.IZIN_SUTUN), hr = 0, col = {};
     for (var k = 1; k <= 10 && !hr; k++) if (sh[k] && Object.keys(sh[k]).some(function (c) { return DT.fold(X.cellText(sh[k][c])).replace(/\s+/g, '') === DT.fold('İşlem Yapan').replace(/\s+/g, ''); })) hr = k;
     if (!hr) return { satir: 0, kayit: 0, eslesmeyen: 0 };
     Object.keys(sh[hr]).forEach(function (c) {
@@ -213,6 +245,9 @@
         hucre: ES.npHucreAd(tx('hucre')), il: ES.npIl(tx('il')), il1: ES.npIl(tx('il1')), iptal: /iptal/.test(DT.fold(tx('durum'))), not: tx('not') };
       if (!p.yapan && p.muayene == null && p.m1 == null && p.m2 == null && p.m3 == null) return;   // boş satır
       var g = girisOku(hc('giris')); if (g != null) p.t = g;
+      var iz = { d: {}, r: {} };
+      ES.IZIN_SUTUN.forEach(function (a) { var k = a[0].split('.'); iz[k[0]][k[1]] = ES.IZIN_TARIH[k[1]] ? tarihOku(hc(a[0])) : tx(a[0]); });
+      if (ES.izinDolu(iz)) { iz.t = p.t != null ? p.t : null; p.izin = iz; }
       var r = (anah.unit || anah.ad) ? dizin[ES.ekAnahtar(anah)] : null;
       if (!r) { yok++; return; }
       (r.nakil = r.nakil || []).push(p); alinan[r.id] = 1; n++;
@@ -595,17 +630,21 @@
         ST.sonuc.filter(function (o) { return o.n; }).map(function (o) { return [o.ad, o.n, o.alindi, o.dtl, o.nakil, o.vaz, o.ina, o.vazOran == null ? '–' : Math.round(o.vazOran * 1000) / 10]; })));
     var w = [40].concat(R.Y.map(function () { return 8; }), [10]);
     // Nakil Planlama: kayıt sırasıyla, kaydın içinde ekrandaki sırayla (geri alınabilir: içe aktarırken kayda bağlanır)
-    var np = [hd(['Sıra', 'Bağışçı Unit No', 'Bağışçının Adı-Soyadı', 'Talep Tarihi'].concat(ES.NP_ALANLAR.map(function (a) { return a[1]; }), ['Durum', 'Not', 'Giriş']))], ns = 0;
+    var np = [hd(['Sıra', 'Bağışçı Unit No', 'Bağışçının Adı-Soyadı', 'Talep Tarihi'].concat(ES.NP_ALANLAR.map(function (a) { return a[1]; }), ['Durum', 'Not', 'Giriş'],
+      ES.IZIN_SUTUN.map(function (a) { return a[1]; })))], ns = 0;
     (data.kayitlar || []).forEach(function (r) {
       ES.npSirala(r.nakil || []).forEach(function (p) {
         np.push([++ns, S(r.unit), S(r.ad), r.talep != null ? dt(r.talep) : S(r.talepTx)].concat(ES.NP_ALANLAR.map(function (a) { return ES.NP_TARIH[a[0]] ? (isNum(p[a[0]]) ? dt(p[a[0]]) : '') : S(p[a[0]]); }),
-          [p.iptal ? 'İptal' : 'Geçerli', S(p.not), ES.npGirisYaz(p.t, true)]));
+          [p.iptal ? 'İptal' : 'Geçerli', S(p.not), ES.npGirisYaz(p.t, true)], ES.IZIN_SUTUN.map(function (a) {
+            var k = a[0].split('.'), x = p.izin && p.izin[k[0]], v = x ? x[k[1]] : null;
+            return ES.IZIN_TARIH[k[1]] ? (isNum(v) ? dt(v) : '') : S(v);
+          })));
       });
     });
     return X.buildXlsxZ([
       { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40] },
       { name: 'İstatistikler', rows: ist, cols: w },
-      { name: ES.NP_SAYFA, rows: np, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 12, 16, 14, 14, 14, 14, 20, 14, 14, 9, 30, 16] }
+      { name: ES.NP_SAYFA, rows: np, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 12, 16, 14, 14, 14, 14, 20, 14, 14, 9, 30, 18].concat(ES.IZIN_SUTUN.map(function (a) { return /Tarihi$/.test(a[1]) ? 14 : /Adres/.test(a[1]) ? 34 : 22; })) }
     ]);
   };
 

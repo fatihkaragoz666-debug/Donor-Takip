@@ -264,7 +264,11 @@
     var iptal = v.filter(function (p) { return p && p.iptal; }).length, son = null, sk = -Infinity;
     v.forEach(function (p, i) { if (!p || p.iptal) return; var k = p.t != null ? +p.t : i; if (k >= sk) { sk = k; son = p; } });
     var tarih = son && typeof son.muayene === 'number' ? DT.fmt(son.muayene) : '';
-    return v.length + ' satır' + (iptal ? ' (' + iptal + ' iptal)' : '') + (son ? ' · güncel: ' + (S(son.yapan) || '—') + (tarih ? ', muayene ' + tarih : '') + (S(son.il) ? ', ' + S(son.il) : '') : '');
+    // izin belgesi: kaç satırda var, son kaydedilenin zamanı (belge değişince özet de değişir)
+    var izin = v.filter(function (p) { return p && p.izin; }), izt = izin.reduce(function (m, p) { return Math.max(m, +p.izin.t || 0); }, 0);
+    var izs = izt ? new Date(izt) : null, iki = function (n) { return (n < 10 ? '0' : '') + n; };
+    return v.length + ' satır' + (iptal ? ' (' + iptal + ' iptal)' : '') + (son ? ' · güncel: ' + (S(son.yapan) || '—') + (tarih ? ', muayene ' + tarih : '') + (S(son.il) ? ', ' + S(son.il) : '') : '') +
+      (izin.length ? ' · izin belgesi ' + izin.length + (izs ? ' (son ' + iki(izs.getDate()) + '.' + iki(izs.getMonth() + 1) + ' ' + iki(izs.getHours()) + ':' + iki(izs.getMinutes()) + ')' : '') : '');
   };
   VD.GI_ALAN = { a: 'Başladı / yapıldı / alındı', b: 'Bitti / teslim edildi', p: 'Planlanan saat' };
   VD.SINIR = 60;   // tek kayıtta bundan çok kalem değişirse tek “toplu değişiklik” satırı yazılır

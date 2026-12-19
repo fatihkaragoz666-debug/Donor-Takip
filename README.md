@@ -392,6 +392,26 @@ Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ay�
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
 
+### Donör izin belgesi (1.0.79)
+
+Nakil planlama satırının ⋯ menüsünde **İzin belgesi hazırla** (`/es/izin/<kayıt>/<satır>`, `scrEsIzin`): bağışçının iş yeri ya da
+okulu için izin talebi, TÜRKÖKİS’teki DONÖR İZİN BELGESİ penceresinin düzeniyle.
+
+- **Donör için izin belgesi** (`ES.IZIN_D`): İzin alınacak yer, izin alınacak makam/kişi, muayene izin başlama ve bitiş tarihi,
+  GCSF ve ürün toplama izin başlama ve bitiş tarihi, adres, telefon. **Refakatçi** (`ES.IZIN_R`): başta ad soyad, sonra aynı alanlar;
+  “Donörün tarihlerini al” donörün dört tarihini refakatçiye kopyalar. Etiketler büyük harf ve iki noktayla; bilgisayarda iki sütun.
+- **Veri:** plan satırında `p.izin = { d: {…}, r: {…}, t }` (tarihler Excel gün sayısı). Refakatçi adı yoksa refakatçi bilgisi
+  saklanmaz. Satırın kopyası izin belgesini almaz. Satırda “İZİN” etiketi, ⋯ menüsünde “İzin belgesi: Hazır (· refakatçi ile)”.
+- **Doldurma:** yeni belgede muayene izni planın muayene gününden gelir. Bağışçının önceki bir izin belgesi varsa (`ES.izinSon`)
+  izin alınacak yer, makam, adres, telefon ve refakatçi oradan gelir; G-CSF tarihleri boş kalır.
+- **Denetim** (`ES.izinDenetle`): bitiş başlamadan önce olamaz; yıl 2000–2100. Bitişi boş izin tek gün sayılır (`ES.izinGun`, iki gün dahil).
+- **PDF** (`RP.izinBelgesi` → `PDFR` `belge` bloğu): izin alınacak yere hitaben resmî yazı; kırmızı üst şerit, Türk Kızılay ve birim,
+  tarih, makam/yer/adres/telefon, metin, izin tablosu (başlama, bitiş, gün), sağda imzalayan (Ayarlar › Raporlar’daki onaylayan, yoksa
+  hazırlayan) ve imza/kaşe yeri. Donör için bir sayfa, refakatçi adı varsa ikinci sayfa. Kapak ve alt bilgi yok; T.C. kimlik numarası yazılmaz.
+- **Excel:** Nakil Planlama sayfasında Giriş’ten sonra 17 sütun (`ES.IZIN_SUTUN`: Donör … ve Refakatçi …); geri alınınca belge satıra döner.
+- **Power BI:** `NakilPlan` tablosunda “İzin Belgesi” (Evet/Hayır). **Nakil raporu:** satır tablosunda “İzin belgesi” sütunu.
+- **Değişiklik Kaydı:** nakil planlama özetinde izin belgesi sayısı ve son giriş.
+
 ### Nakil planlama (1.0.77)
 
 **EŞLEŞME › Nakil Planlama** (`/es/nakil`, `scrEsNakil`), TÜRKÖK’teki NAKİL PLANLAMA tablosunun düzeniyle: İŞLEM YAPAN (Aferez

@@ -164,7 +164,7 @@
       ['Eşleşme No', 'm', 'Eslesme tablosuna bağlantı'], ['Bağışçı Unit No', 'm', ''], ['İşlem Yapan', 'm', 'Aferez merkezi, bakanlık, Kızılay'], ['Muayene Tarihi', 't', ''],
       ['1. Muayene Tarihi', 't', ''], ['2. Muayene Tarihi', 't', ''], ['3. Muayene Tarihi', 't', ''], ['Hücre Kaynağı', 'm', 'Periferik kök hücre ya da kemik iliği'],
       ['Aferez İli', 'm', ''], ['1. Aferez İli', 'm', ''], ['İptal', 'e', 'İptal edilen satır'], ['Güncel Plan', 'e', 'Kaydın iptal edilmemiş, en son girilen satırı'],
-      ['Giriş Tarihi', 't', 'Satırın uygulamaya girildiği gün']].concat(adlar ? [['Not', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
+      ['Giriş Tarihi', 't', 'Satırın uygulamaya girildiği gün'], ['İzin Belgesi', 'e', 'Bu satır için donör izin belgesi hazırlandı']].concat(adlar ? [['Not', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
     if (es && root.ES) {
       var tNum = function (v) { return typeof v === 'number' && isFinite(v) ? tarihEkle(v) : null; };
       es.kayitlar.forEach(function (r, i) {
@@ -172,7 +172,7 @@
         root.ES.npSirala(r.nakil || []).forEach(function (p) {
           var g = p.t != null && isFinite(p.t) ? new Date(+p.t) : null;
           npT.satirlar.push([S(r.id) || 'E' + (i + 1), esV(r.unit), S(p.yapan), tNum(p.muayene), tNum(p.m1), tNum(p.m2), tNum(p.m3), S(p.hucre), S(p.il), S(p.il1),
-            evet(!!p.iptal), evet(p === son), g ? tarihEkle(DT.serial(g.getFullYear(), g.getMonth() + 1, g.getDate())) : null].concat(adlar ? [S(p.not)] : []));
+            evet(!!p.iptal), evet(p === son), g ? tarihEkle(DT.serial(g.getFullYear(), g.getMonth() + 1, g.getDate())) : null, evet(root.ES.izinDolu(p.izin))].concat(adlar ? [S(p.not)] : []));
         });
       });
     }

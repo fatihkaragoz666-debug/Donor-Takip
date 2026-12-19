@@ -665,6 +665,57 @@
     this.y = y0 + h;
     return h;
   };
+  /* resmî yazı (izin belgesi): her blok kendi sayfasında. b: { antet, birim, tarih, baslik, alt, kime: [satır] (ilki kalın), govde: [paragraf],
+   * tablo: { cols: [başlık], rows: [[…]], w: [oran] }, imza: [satır] (ilki kalın), not } */
+  P.belge = function (b) {
+    this.newPage(true);
+    var W = this.W, ml = 68, mr = 68, cw = W - ml - mr, y = 58, self = this;
+    this.rect(0, 0, W, 5, C.accent);
+    this.text(b.antet || 'TÜRK KIZILAY', ml, y, 15, true, C.head);
+    if (b.birim) this.text(b.birim, ml, y + 15, 9.2, false, C.ink2);
+    if (b.tarih) { var tt = 'Tarih: ' + b.tarih; this.text(tt, W - mr - width(tt, 9.5, false), y, 9.5, false, C.ink2); }
+    this.line(ml, y + 27, W - mr, y + 27, C.line, 0.8);
+    this.rect(ml, y + 26.2, 40, 1.6, C.accent);
+    y += 70;
+    var bw = width(b.baslik, 16, true);
+    this.text(b.baslik, (W - bw) / 2, y, 16, true, C.ink);
+    if (b.alt) { y += 16; this.text(b.alt, (W - width(b.alt, 10, false)) / 2, y, 10, false, C.ink2); }
+    y += 34;
+    (b.kime || []).forEach(function (l, i) {
+      wrap(l, cw, 11, i === 0).forEach(function (q) { self.text(q, ml, y, 11, i === 0, C.ink); y += 15; });
+    });
+    y += 16;
+    (b.govde || []).forEach(function (p) {
+      wrap(p, cw, 11, false).forEach(function (q) { self.text(q, ml, y, 11, false, C.ink); y += 16.5; });
+      y += 7;
+    });
+    if (b.tablo && b.tablo.rows.length) {
+      y += 6;
+      var T = b.tablo, rh = 23, top = T.w.reduce(function (a, c) { return a + c; }, 0), xs = [ml];
+      T.w.forEach(function (c) { xs.push(xs[xs.length - 1] + cw * c / top); });
+      this.rect(ml, y, cw, rh, C.tot);
+      T.cols.forEach(function (c, i) { self.text(c, xs[i] + 8, y + 15, 9.5, true, C.head); });
+      T.rows.forEach(function (r, k) {
+        var yy = y + rh * (k + 1);
+        self.line(ml, yy, ml + cw, yy, C.line, 0.6);
+        r.forEach(function (v, i) { self.text(fit(v, xs[i + 1] - xs[i] - 14, 10.5, i === 0), xs[i] + 8, yy + 15.5, 10.5, i === 0, C.ink); });
+      });
+      var son = y + rh * (T.rows.length + 1);
+      this.line(ml, son, ml + cw, son, C.line, 0.6);
+      this.rect(ml, y, cw, rh * (T.rows.length + 1), null, C.line, 0.6);
+      y = son + 18;
+    }
+    // imza: sağda, altında imza / kaşe için boşluk
+    y = Math.max(y + 24, 560);
+    var ix = ml + cw * 0.52, iw = cw * 0.48;
+    (b.imza || []).forEach(function (l, i) { self.text(fit(l, iw, i === 0 ? 10.5 : 10, i === 0), ix, y, i === 0 ? 10.5 : 10, i === 0, i === 0 ? C.ink : C.ink2); y += 14.5; });
+    y += 22;
+    this.text('İmza / Kaşe', ix, y, 8.5, false, C.ink3);
+    this.dashed(ix + 52, y + 1, ix + iw, y + 1, '#aab3bd', 0.7);
+    if (b.not) wrap(b.not, cw, 7.8, false).forEach(function (q, i) { self.text(q, ml, self.H - 62 + i * 10, 7.8, false, C.ink3); });
+    this.y = this.H;
+    return 0;
+  };
   P.measure = function (b, w) {
     var saveY = this.y, savePage = this.page; this.dry = true; this.y = 0;
     var h = this.block(b, 0, w);
@@ -686,6 +737,7 @@
       case 'bulgular': return this.bulgular(b, x, w);
       case 'toc': return x == null ? this.toc(b) : 0;
       case 'imza': return x == null ? this.imza(b) : 0;
+      case 'belge': return x == null ? this.belge(b) : 0;
       case 'break': if (x == null && this.y > this.mt + 40 && (!b.ilk || this.pages.length === 1)) this.newPage(); return 0;
       case 'row': return this.row(b, x, w);
       default: return 0;
@@ -761,8 +813,15 @@
     var pageIds = [];
     var N = this.pages.length;
     this.pages.forEach(function (ops, i) {
-      // alt bilgi
+      // alt bilgi (resmî yazıda yok)
       self.page = ops;
+      if (self.m.altBilgi === false) {
+        var c0 = add('<<', bytesOf(ops.join('\n')));
+        streams.push(c0);
+        pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + n2(self.W) + ' ' + n2(self.H) + '] /Resources << /Font << /F1 ' + fontIds.R + ' 0 R /F2 ' + fontIds.B +
+          ' 0 R >> /ProcSet [/PDF /Text] >> /Contents ' + c0 + ' 0 R >>'));
+        return;
+      }
       var yb = self.H - self.mb + 16;
       self.line(self.ml, yb - 9, self.W - self.mr, yb - 9, C.line, 0.6);
       self.text(self.m.footer || '', self.ml, yb, 7, false, C.ink3);
@@ -810,7 +869,7 @@
       model.blocks.forEach(function (b) {
         if (b && b.type === 'h' && b.pdf !== false && b.no != null) { b._toc = doc.tocListe.length; doc.tocListe.push({ i: b._toc, no: b.no, text: b.text, sub: b.tocSub || '' }); }
       });
-      doc.cover();
+      if (!model.belge) doc.cover();   // resmî yazıda kapak yok, her blok kendi sayfası
       var B = model.blocks.filter(function (b) { return b && b.pdf !== false; });
       B.forEach(function (b, i) {
         // başlık bir sonraki bloğun başıyla aynı sayfada kalsın (tabloda başlık ve ilk satırlar)

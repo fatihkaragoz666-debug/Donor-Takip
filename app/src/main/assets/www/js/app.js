@@ -425,7 +425,7 @@
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
       else if (p[0] === 'gunici') out = p[1] === 'istatistik' ? scrGiIstatistik() : scrGunIci();
       else if (p[0] === 'g' && p[1] === 'eslesme') out = scrEsHome();
-      else if (p[0] === 'es') out = scrEs(p[1], p[2]);
+      else if (p[0] === 'es') out = scrEs(p[1], p[2], p[3]);
       else if (p[0] === 'mesai') out = scrMs(p[1], p[2], p[3]);
       else if (p[0] === 'g' && GROUPS[p[1]]) out = scrGroup(p[1]);
       else if (p[0] === 'arsiv' && p[1] === 'rapor') out = scrRapor();
@@ -3438,6 +3438,12 @@
       'Kutucuklar: planı olan bağışçı, geçerli satır, yaklaşan muayene (her bağışçının güncel planı: iptal edilmemiş, en son girilen satır; muayene tarihi bugün ya da sonra) ve iptal edilen satır; dokununca tablo ona göre süzülür. ' +
       'Eşleşme Kayıtları’nda güncel planın muayene günü kaydın altında görünür. PDF rapor ve Excel düğmeleri Nakil planlama raporunu hazırlar (Raporlar’da da vardır). ' +
       'Eşleşme tablosu Excel’e aktarılınca planlar “Nakil Planlama” sayfasına yazılır; bu dosya geri alınınca planlar kayıtlarına bağlanır. Excel’den yeniden alırken dosyada planı olmayan kayıtların uygulamadaki planları korunur.'],
+    ['Eşleşme: donör izin belgesi', 'Nakil Planlama’da satırın sonundaki ⋯ › “İzin belgesi hazırla”, TÜRKÖKİS’teki DONÖR İZİN BELGESİ formunu açar. ' +
+      'DONÖR İÇİN İZİN BELGESİ: izin alınacak yer, izin alınacak makam/kişi, muayene izin başlama ve bitiş tarihi, GCSF ve ürün toplama izin başlama ve bitiş tarihi, adres, telefon. ' +
+      'REFAKATÇİ: ad soyad ve aynı alanlar; “Donörün tarihlerini al” izin tarihlerini refakatçiye kopyalar. Yeni belgede muayene izni planın muayene gününden, yer, makam, adres, telefon ve refakatçi ' +
+      'bu bağışçının önceki belgesinden dolar; bitişi boş bırakılan izin tek gün sayılır. İzin belgesi olan satırda “İZİN” etiketi görünür. ' +
+      '“Kaydet ve PDF izin belgesi hazırla”: izin alınacak yere hitaben resmî yazı; donör için bir sayfa, refakatçinin adı varsa ikinci sayfa; imza ve kaşe için yer bırakır, imzalayan Ayarlar › Raporlar’daki onaylayan (yoksa hazırlayan). ' +
+      'Açılan pencereden açın, telefona kaydedin, Outlook ya da WhatsApp ile gönderin. T.C. kimlik numarası yazılmaz. Satır kopyalanınca izin belgesi kopyalanmaz.'],
     ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı ya da DTL Teslim Edildi. ' +
       'Adım seçilince tarihi bugünle dolar, değiştirebilirsiniz. Donör tipi: Düşük, Orta ya da Yüksek Riskli. Görüş alanına değerlendirmenizi yazın. Kayıt listesinde süreç ve tipe göre süzebilirsiniz. ' +
       'İstatistikleri DASHBOARD › Eşleşme › Süreç ve Tip’tedir: aşama şeridi (her adımda kaç kayıt, kaçı açık, ne kadardır bekliyor, adımlar arası ortalama gün), bekleme süresine göre açık kayıtlar, ' +
@@ -4608,7 +4614,7 @@
     var M = npSuzgec(L, ctx), nk = ES.NP_ALANLAR.length + 2, n = lim || M.length;
     if (!M.length) return '<tr class="npbos"><td colspan="' + nk + '">' + (L.length ? 'Süzgece uyan satır yok. ⟳ ile süzgeçleri temizleyin.' : 'Henüz nakil planı yok. + ile ilk satırı ekleyin.') + '</td></tr>';
     return M.slice(0, n).map(function (z, i) {
-      var p = z.p, ip = p.iptal ? '<span class="npiptal">İPTAL</span>' : '';
+      var p = z.p, ip = (p.iptal ? '<span class="npiptal">İPTAL</span>' : '') + (ES.izinDolu(p.izin) ? '<span class="npizin">İZİN</span>' : '');
       var ilk = ctx === 's' ? '<td class="npd"><a data-act="goto" data-h="/es/kayit/' + h(z.r.id) + '"><b>' + h(upperTR(esV(z.r.ad) || esV(z.r.unit) || '(adsız)')) + '</b>' +
         (esV(z.r.unit) && esV(z.r.ad) ? '<span>' + h(esV(z.r.unit)) + '</span>' : '') + '</a>' + ip + '</td>' : '<td class="nps">' + (i + 1) + ip + '</td>';
       return '<tr' + (p.iptal ? ' class="npip"' : '') + '>' + ilk + ES.NP_ALANLAR.map(function (a) {
@@ -4685,7 +4691,10 @@
     openSheet('<h3>Nakil planı satırı</h3><div class="sub">' + h(npAd(z.r)) + (p.iptal ? ' · <b class="npkirmizi">İptal edildi</b>' : '') + '</div>' +
       '<div class="npdetay">' + d('İşlem yapan', h(upperTR(p.yapan))) + d('Muayene tarihi', p.muayene != null ? DT.fmt(p.muayene) : '') +
       d('1. · 2. · 3. muayene', tr(p.m1) + ' · ' + tr(p.m2) + ' · ' + tr(p.m3)) + d('Hücre kaynağı', h(upperTR(p.hucre))) +
-      d('Aferez ili', h(upperTR(p.il))) + d('1. aferez ili', h(upperTR(p.il1))) + (S(p.not).trim() ? d('Not', h(p.not)) : '') + (p.t ? d('Giriş', h(ES.npGirisYaz(p.t))) : '') + '</div>' +
+      d('Aferez ili', h(upperTR(p.il))) + d('1. aferez ili', h(upperTR(p.il1))) + (S(p.not).trim() ? d('Not', h(p.not)) : '') + (p.t ? d('Giriş', h(ES.npGirisYaz(p.t))) : '') +
+      d('İzin belgesi', ES.izinDolu(p.izin) ? 'Hazır' + (ES.izinRefakatci(p.izin) ? ' · refakatçi ile' : '') : 'Yok') + '</div>' +
+      '<div class="btns" style="margin-bottom:8px"><button class="btn izbtn" data-act="npIs" data-v="izin"' + at + '>' + I.doc + (ES.izinDolu(p.izin) ? 'İzin belgesi' : 'İzin belgesi hazırla') + '</button>' +
+      (ES.izinDolu(p.izin) ? '<button class="btn" data-act="npIs" data-v="izinPdf"' + at + '>' + I.down + 'PDF</button>' : '') + '</div>' +
       '<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-act="npIs" data-v="duzen"' + at + '>' + I.edit + 'Düzenle</button><button class="btn" data-act="npIs" data-v="kopya"' + at + '>' + I.copy + 'Kopyala</button></div>' +
       '<div class="btns"><button class="btn" data-act="npIs" data-v="iptal"' + at + '>' + (p.iptal ? IK.check + 'Geçerli yap' : IK.ban + 'İptal et') + '</button><button class="btn danger" data-act="npIs" data-v="sil"' + at + '>Sil</button></div>' +
       (route()[1] !== 'kayit' ? '<button class="btn block" style="margin-top:8px" data-act="npIs" data-v="kayit"' + at + '>' + IK.list + 'Eşleşme kaydını aç</button>' : ''));
@@ -4694,7 +4703,9 @@
     var z = npBul(kid, pid);
     if (!z) { closeSheet(); toast('Satır bulunamadı'); return; }
     if (is === 'duzen') { npForm(z.r, z.p, 'duzen'); return; }
-    if (is === 'kopya') { var k = Object.assign({}, z.p, { id: DT.uid(), iptal: false }); delete k.t; delete k.d; npForm(z.r, k, 'kopya'); return; }
+    if (is === 'kopya') { var k = Object.assign({}, z.p, { id: DT.uid(), iptal: false }); delete k.t; delete k.d; delete k.izin; npForm(z.r, k, 'kopya'); return; }
+    if (is === 'izin') { closeSheet(); go('/es/izin/' + kid + '/' + pid); return; }
+    if (is === 'izinPdf') { closeSheet(); izinPdf(z.r, z.p); return; }
     if (is === 'kayit') { closeSheet(); go('/es/kayit/' + kid); return; }
     if (is === 'iptal') {
       z.p.iptal = !z.p.iptal; z.p.d = Date.now(); esDegisti(); closeSheet();
@@ -4765,6 +4776,87 @@
         (son ? '<span class="pillx p-pri">Planı var' + (son.muayene != null ? ' · ' + DT.fmtShort(son.muayene) : '') + '</span>' : '') + '</div>' +
         '<div class="t2 ellipsis">' + h([esV(r.unit), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', esV(r.kbm)].filter(Boolean).join(' · ')) + '</div></a>';
     }).join('');
+  }
+
+  /* ---- DONÖR İZİN BELGESİ (TÜRKÖKİS’teki form) ----
+   * Nakil planı satırına bağlı; satırın ⋯ menüsünden açılır. İki bölüm: DONÖR İÇİN İZİN BELGESİ ve REFAKATÇİ, alanlar TÜRKÖKİS’teki sırayla.
+   * Yeni belgede muayene izni planın muayene gününden, izin alınacak yer, makam, adres, telefon ve refakatçi bu bağışçının son belgesinden dolar.
+   * Bitişi boş bırakılan izin tek gün sayılır. PDF: izin alınacak yere hitaben resmî yazı (refakatçinin adı varsa ikinci sayfa). */
+  function scrEsIzin(kid, pid) {
+    var z = npBul(kid, pid);
+    if (!z) return { title: 'Donör İzin Belgesi', back: true, html: '<div class="page">' + emptyBox('Plan satırı bulunamadı', 'Silinmiş olabilir.') + '</div>' };
+    var r = z.r, p = z.p, var_ = ES.izinDolu(p.izin), son = var_ ? null : ES.izinSon(r, p);
+    var sd = son && son.d || {}, sr = son && son.r || {};
+    var iz = var_ ? p.izin : { d: { yer: sd.yer, makam: sd.makam, adres: sd.adres, tel: sd.tel, mBas: p.muayene, mBit: p.muayene },
+      r: { ad: sr.ad, yer: sr.yer, makam: sr.makam, adres: sr.adres, tel: sr.tel } };
+    var alan = function (kim, a, cls) {
+      var key = kim + '_' + a[0], v = (iz[kim] || {})[a[0]], lab = h(upperTR(a[1])) + ':', id = ' id="iz_' + key + '" name="' + key + '"';
+      if (ES.IZIN_TARIH[a[0]]) return '<div class="field tarih"><label for="iz_' + key + '">' + lab + '</label><input class="inp" type="date"' + id + ' value="' + (v != null ? DT.iso(v) : '') + '"></div>';
+      if (a[0] === 'adres') return '<div class="field yazi"><label for="iz_' + key + '">' + lab + '</label><textarea class="inp"' + id + ' rows="3">' + h(S(v)) + '</textarea></div>';
+      return '<div class="field yazi' + (cls ? ' ' + cls : '') + '"><label for="iz_' + key + '">' + lab + '</label><input class="inp"' + id + (a[0] === 'tel' ? ' type="tel" inputmode="tel"' : '') +
+        ' value="' + h(S(v)) + '" autocomplete="off"></div>';
+    };
+    var ozet = [upperTR(p.yapan), p.muayene != null ? 'muayene ' + DT.fmt(p.muayene) : '', upperTR(p.hucre), upperTR(p.il)].filter(Boolean).join(' · ');
+    var html = '<div class="page"><div class="card pad izplan"><div class="small muted">Nakil planı satırı</div><div class="izad">' + h(upperTR(npAd(r))) + '</div>' +
+      '<div class="small">' + h(ozet) + '</div>' + (p.iptal ? '<div class="izuyari">Bu plan satırı iptal edilmiş.</div>' : '') +
+      (son ? '<div class="hint">İzin alınacak yer ve refakatçi bilgileri bu bağışçının önceki izin belgesinden dolduruldu; muayene izni planın muayene gününden.</div>' :
+        !var_ ? '<div class="hint">Muayene izni planın muayene gününden dolduruldu. Bitişi boş bırakılan izin tek gün sayılır.</div>' : '') + '</div>' +
+      '<form id="izform" autocomplete="off">' +
+      '<section class="card izkart" aria-labelledby="izBasD"><h2 class="izbas" id="izBasD">DONÖR İÇİN İZİN BELGESİ</h2><div class="izgrid">' +
+      ES.IZIN_D.map(function (a) { return alan('d', a); }).join('') + '</div></section>' +
+      '<section class="card izkart" aria-labelledby="izBasR"><h2 class="izbas" id="izBasR">REFAKATÇİ<button type="button" class="btn izkopya" id="izKopya">' + I.copy + 'Donörün tarihlerini al</button></h2><div class="izgrid">' +
+      ES.IZIN_R.map(function (a) { return alan('r', a, a[0] === 'makam' ? 'tam' : ''); }).join('') + '</div></section>' +
+      '<div class="btns"><button type="button" class="btn" data-act="back">Vazgeç</button><button class="btn pri">Kaydet</button></div>' +
+      '<button type="button" class="btn block izpdf" id="izPdf">' + I.doc + 'Kaydet ve PDF izin belgesi hazırla</button>' +
+      (var_ ? '<button type="button" class="btn danger block" id="izSil" style="margin-top:8px">İzin belgesini sil</button>' : '') + '</form>' +
+      '<div class="hint" style="margin:10px 4px">PDF, izin alınacak yere hitaben yazılır: donör için bir sayfa, refakatçinin adı varsa ikinci sayfa. T.C. kimlik numarası yazılmaz. ' +
+      'İmzalayan Ayarlar › Raporlar’daki onaylayan (yoksa hazırlayan) kişidir.</div></div>';
+    return {
+      title: 'Donör İzin Belgesi', back: true, html: html, after: function () {
+        var f = $('#izform');
+        var oku = function () {
+          var o = { d: {}, r: {} };
+          [['d', ES.IZIN_D], ['r', ES.IZIN_R]].forEach(function (z2) {
+            z2[1].forEach(function (a) { var el = f[z2[0] + '_' + a[0]]; o[z2[0]][a[0]] = ES.IZIN_TARIH[a[0]] ? DT.fromIso(el.value) : el.value.replace(/[ \t]+/g, ' ').trim(); });
+            var x = o[z2[0]];
+            [['mBas', 'mBit'], ['gBas', 'gBit']].forEach(function (c) { if (x[c[0]] != null && x[c[1]] == null) x[c[1]] = x[c[0]]; else if (x[c[1]] != null && x[c[0]] == null) x[c[0]] = x[c[1]]; });
+          });
+          return o;
+        };
+        var kaydet = function () {
+          var o = oku(), sorun = ES.izinDenetle(o);
+          if (sorun.length) { toast(sorun[0]); return false; }
+          if (!ES.izinDolu(o)) { toast('İzin belgesi boş: en az bir alanı doldurun'); return false; }
+          if (!ES.izinRefakatci(o)) o.r = {};
+          o.t = Date.now(); p.izin = o; p.d = o.t; esDegisti(); return true;
+        };
+        f.addEventListener('submit', function (ev) { ev.preventDefault(); if (kaydet()) { toast('İzin belgesi kaydedildi'); history.back(); } });
+        $('#izPdf').onclick = function () { if (kaydet()) { toast('İzin belgesi kaydedildi'); izinPdf(r, p); } };
+        $('#izKopya').onclick = function () {
+          ['mBas', 'mBit', 'gBas', 'gBit'].forEach(function (k) { f['r_' + k].value = f['d_' + k].value; });
+          toast('Donörün izin tarihleri refakatçiye kopyalandı');
+        };
+        var sil = $('#izSil');
+        if (sil) sil.onclick = function () {
+          confirmSheet('İzin belgesini sil', npAd(r) + ' · bu plan satırının izin belgesi silinecek. Plan satırı kalır.', 'Sil', true, function () {
+            delete p.izin; p.d = Date.now(); esDegisti(); toast('İzin belgesi silindi'); history.back();
+          });
+        };
+      }
+    };
+  }
+  function izinPdf(r, p) {
+    if (!ES.izinDolu(p.izin)) { toast('Önce izin belgesini doldurun'); return; }
+    busy(true, 'İzin belgesi hazırlanıyor…');
+    setTimeout(function () {
+      var m;
+      try { m = RP.izinBelgesi({ today: today, state: state }, r, p); } catch (e) { busy(false); toast('Belge hazırlanamadı: ' + e.message); return; }
+      RP.toPdf(m).then(function (bytes) {
+        busy(false);
+        rpSonuc = { m: m, bytes: bytes, bicim: 'pdf', name: m.dosya + '.pdf', mime: 'application/pdf' };
+        rpSheet();
+      }).catch(function (e) { busy(false); console.error(e); toast('Belge hazırlanamadı: ' + (e && e.message)); });
+    }, 40);
   }
 
   /* ---- Bekleyen Listesi ---- */
@@ -5143,12 +5235,13 @@
       return html;
     });
   }
-  function scrEs(sayfa, arg) {
+  function scrEs(sayfa, arg, arg2) {
     if (!esData) return esYukleniyor();
     switch (sayfa) {
       case 'kayitlar': return scrEsKayitlar();
       case 'kayit': return scrEsForm(arg);
       case 'nakil': return scrEsNakil();
+      case 'izin': return scrEsIzin(arg, arg2);
       case 'bekleyen': return scrEsBekleyen();
       case 'kontrol': return scrEsKontrol();
       case 'dashboard': return scrEsDash();

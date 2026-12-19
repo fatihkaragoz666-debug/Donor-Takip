@@ -1554,9 +1554,9 @@
     }
     B.push(H('Nakil planları', L.length + ' satır · muayene tarihi yeniden eskiye'));
     B.push(T({ sheet: 'Nakil Planlama', cols: [col('Unit No'), col('Bağışçı'), col('İşlem yapan'), col('Muayene', 'date', { a: 'c' }), col('1. muayene', 'date', { a: 'c' }), col('2. muayene', 'date', { a: 'c' }),
-      col('3. muayene', 'date', { a: 'c' }), col('Hücre kaynağı'), col('Aferez ili'), col('1. aferez ili'), col('Durum'), col('Not')], xw: [16, 24, 16, 12, 12, 12, 12, 20, 14, 14, 9, 30],
+      col('3. muayene', 'date', { a: 'c' }), col('Hücre kaynağı'), col('Aferez ili'), col('1. aferez ili'), col('Durum'), col('İzin belgesi'), col('Not')], xw: [16, 24, 16, 12, 12, 12, 12, 20, 14, 14, 9, 14, 30],
       rows: L.map(function (z) { var p = z.p; return [v(z.r.unit), v(z.r.ad), v(p.yapan), isN(p.muayene) ? p.muayene : null, isN(p.m1) ? p.m1 : null, isN(p.m2) ? p.m2 : null, isN(p.m3) ? p.m3 : null,
-        v(p.hucre), v(p.il), v(p.il1), p.iptal ? 'İptal' : 'Geçerli', v(p.not)]; }), uzun: true }));
+        v(p.hucre), v(p.il), v(p.il1), p.iptal ? 'İptal' : 'Geçerli', ES.izinDolu(p.izin) ? (ES.izinRefakatci(p.izin) ? 'Var · refakatçi' : 'Var') : '', v(p.not)]; }), uzun: true }));
     var dash = [ROW(HB('Aferez iline göre (geçerli satır)', il.slice(0, 8).map(function (q) { return [q[0], q[1], NP_RENK]; })),
       DONUT('İşlemi yapan', yapan.map(function (q, i) { return [q[0], q[1], NP_YAPAN_RENK[q[0]] || PAL[i % PAL.length]]; }), 'int', { v: L.length, f: 'int', l: 'satır' }))];
     var bul = [BUL(gec.length + ' geçerli plan satırı, ' + K.length + ' bağışçı.')];
@@ -1564,11 +1564,49 @@
     if (hucre.length) bul.push(BUL('Hücre kaynağı: ' + hucre.map(function (q) { return q[0] + ' ' + q[1]; }).join(', ') + '.'));
     if (il.length) bul.push(BUL('En çok aferez ili: ' + il[0][0] + ' (' + il[0][1] + ' satır).'));
     if (ipt) bul.push(BUL('İptal edilen satır: ' + ipt + ' (' + yz(ipt, L.length) + ').', 'uyari'));
+    var izn = gec.filter(function (z) { return ES.izinDolu(z.p.izin); }).length;
+    if (izn) bul.push(BUL('İzin belgesi hazırlanan geçerli satır: ' + izn + ' (' + yz(izn, gec.length) + ').'));
     var not = 'Dönem: satırın muayene tarihine göre (yoksa 1. muayene tarihi). Geçerli: iptal edilmemiş satır. Güncel plan: kaydın geçerli satırlarından en son girileni. ' +
       'Yaklaşan muayene: güncel planının muayene tarihi bugün ya da sonra olan bağışçı (dönemden bağımsız).';
     return { landscape: true, info: [], blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Nakil planları', n: L.length },
       ozet: gec.length + ' geçerli plan satırı · ' + K.length + ' bağışçı · ' + yak.length + ' yaklaşan muayene' + (ipt ? ' · ' + ipt + ' iptal' : ''), not: not };
   }
+
+  /* ---------------- donör izin belgesi (resmî yazı) ----------------
+   * Plan satırının izin bilgilerinden: donör için bir sayfa, refakatçinin adı varsa onun için ikinci sayfa. Her sayfa izin alınacak yere
+   * hitap eder (makam/kişi, yer, adres, telefon), izin tarihlerini tabloyla verir; imza ve kaşe için yer bırakır. T.C. kimlik numarası yazılmaz.
+   * c: { today, state }, r: eşleşme kaydı, p: plan satırı (p.izin dolu). */
+  RP.izinBelgesi = function (c, r, p) {
+    var ES = root.ES, iz = p.izin || {}, R = (c.state && c.state.settings && c.state.settings.rapor) || {};
+    var v = function (x) { return S(x).replace(/\s+/g, ' ').trim(); }, up = function (x) { return v(x).toLocaleUpperCase('tr-TR'); };
+    var donorAd = up(r.ad) || up(r.unit) || 'BAĞIŞÇI';
+    var tarih = function (x) { return typeof x === 'number' ? DT.fmt(x) : ''; };
+    var satir = function (ad, bas, bit) {
+      if (typeof bas !== 'number' && typeof bit !== 'number') return null;
+      var a = typeof bas === 'number' ? bas : bit, b = typeof bit === 'number' ? bit : bas, g = ES.izinGun(a, b);
+      return [ad, tarih(a), tarih(b), g == null ? '' : g + ' gün'];
+    };
+    var imza = [R.onaylayan ? v(R.onaylayan) : R.hazirlayan ? v(R.hazirlayan) : 'Türk Kızılay', R.onaylayan ? v(R.oUnvan) : R.hazirlayan ? v(R.hUnvan) : 'OABKM Kök Hücre Birimi']
+      .concat(R.onaylayan || R.hazirlayan ? ['Türk Kızılay · OABKM Kök Hücre Birimi'] : []).filter(Boolean);
+    var sayfa = function (o, kim) {
+      var kime = [up(o.makam) || 'İLGİLİ MAKAMA', v(o.yer), v(o.adres), v(o.tel) ? 'Tel: ' + v(o.tel) : ''].filter(Boolean);
+      var ad = kim === 'd' ? donorAd : up(o.ad);
+      var govde = kim === 'd' ?
+        [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + ', Türk Kızılay’a kayıtlı gönüllü kök hücre bağışçısıdır. Bağış süreci kapsamında aşağıda belirtilen tarihlerde ' +
+          'muayene ile G-CSF uygulaması ve kök hücre toplama işlemleri için hazır bulunması gerekmektedir.',
+          'Adı geçenin belirtilen tarihlerde izinli sayılması hususunda gereğini bilgilerinize rica ederiz.'] :
+        [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + ', gönüllü kök hücre bağışçısı ' + donorAd + ' adlı kişiye bağış sürecinde refakat edecektir.',
+          'Adı geçenin aşağıda belirtilen tarihlerde izinli sayılması hususunda gereğini bilgilerinize rica ederiz.'];
+      var rows = [satir('Muayene', o.mBas, o.mBit), satir('G-CSF ve ürün toplama', o.gBas, o.gBit)].filter(Boolean);
+      return { type: 'belge', antet: 'TÜRK KIZILAY', birim: 'OABKM Kök Hücre Birimi', tarih: DT.fmt(c.today), baslik: 'İZİN BELGESİ', alt: kim === 'd' ? 'Kök hücre bağışçısı' : 'Refakatçi',
+        kime: kime, govde: govde, tablo: { cols: ['İzin', 'Başlama', 'Bitiş', 'Süre'], rows: rows, w: [40, 20, 20, 20] }, imza: imza };
+    };
+    var B = [sayfa(iz.d || {}, 'd')];
+    if (ES.izinRefakatci(iz) && v(iz.r.ad)) B.push(sayfa(iz.r, 'r'));
+    var dosyaAd = (v(r.ad) || v(r.unit) || 'bagisci').replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]/g, '').trim().replace(/\s+/g, '_');
+    return { title: 'İzin Belgesi', period: donorAd, belge: true, altBilgi: false, gizlilik: false, blocks: B, info: [], notlar: [],
+      ozet: B.length > 1 ? 'Donör ve refakatçi için iki sayfa' : 'Donör için bir sayfa', dosya: 'Izin_Belgesi_' + dosyaAd + '_' + DT.iso(c.today) };
+  };
 
   /* ---------------- rapor modeli ---------------- */
   /* ================= 13 · İPTAL · RED · ERTELEME (süreç durma) =================
