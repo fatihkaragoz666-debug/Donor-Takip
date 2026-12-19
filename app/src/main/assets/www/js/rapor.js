@@ -22,11 +22,12 @@
     ['dli', 'DLİ ödeme raporu', 'DLİ bağışçılarına ödemeler: ulaşım, konaklama, yemek ve yemek kartı; bağışçı bazında, diğer bağışçılarla karşılaştırma'],
     ['surec', 'Donör süreci raporu', 'Eşleşmeden evrak arşivine: aşamalara göre donörler, aşamalar arası süreler, donör ve eşleşme listesi'],
     ['eslesme', 'Eşleşme raporu', 'Eşleşme talepleri: numune, sonuç, hasta türü, merkez, devir, vazgeçme nedenleri, personel, Donör Takip’e geçenler'],
-    ['durma', 'İptal · red · erteleme raporu', 'Süreci duran donörler: iptal, red, erteleme, vazgeçme, hasta ex; kaynak, süre, aşama, hastane, nakil merkezi, eşleşme aşamasında duranlar']
+    ['durma', 'İptal · red · erteleme raporu', 'Süreci duran donörler: iptal, red, erteleme, vazgeçme, hasta ex; kaynak, süre, aşama, hastane, nakil merkezi, eşleşme aşamasında duranlar'],
+    ['nakil', 'Nakil planlama raporu', 'Eşleşme kayıtlarının nakil planları: muayene tarihleri, hücre kaynağı, aferez ili, işlemi yapan; yaklaşan muayeneler, iptal edilen satırlar']
   ];
   RP.ad = function (tur) { for (var i = 0; i < RP.TURLER.length; i++) if (RP.TURLER[i][0] === tur) return RP.TURLER[i][1]; return 'Rapor'; };
-  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Genel Dashboard Raporu', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu', dli: 'DLİ Ödeme Raporu', surec: 'Donör Süreci Raporu', eslesme: 'Eşleşme Raporu', durma: 'İptal · Red · Erteleme Raporu', denetim: 'Veri Denetimi Raporu', oztest: 'Hesap Doğrulama (Öz-test) Raporu' };
-  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Genel_Dashboard', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu', dli: 'DLI_Odeme_Raporu', surec: 'Donor_Sureci_Raporu', eslesme: 'Eslesme_Raporu', durma: 'Iptal_Red_Erteleme_Raporu', denetim: 'Veri_Denetimi_Raporu', oztest: 'Hesap_Dogrulama_Raporu' };
+  var BASLIK = { donor: 'Donör Raporu', harcama: 'Harcama Raporu', isyuku: 'İş Yükü ve Taşıma Raporu', ozet: 'Genel Dashboard Raporu', yemek: 'Yemek Kartı Raporu', mesai: 'Personel Mesai Raporu', gunici: 'Gün İçi Takip Raporu', asidis: 'Şehir Dışı Aşı Raporu', sonizlem: 'Son İzlem Raporu', dli: 'DLİ Ödeme Raporu', surec: 'Donör Süreci Raporu', eslesme: 'Eşleşme Raporu', durma: 'İptal · Red · Erteleme Raporu', nakil: 'Nakil Planlama Raporu', denetim: 'Veri Denetimi Raporu', oztest: 'Hesap Doğrulama (Öz-test) Raporu' };
+  var DOSYA = { donor: 'Donor_Raporu', harcama: 'Harcama_Raporu', isyuku: 'Is_Yuku_Tasima_Raporu', ozet: 'Genel_Dashboard', yemek: 'Yemek_Karti_Raporu', mesai: 'Personel_Mesai_Raporu', gunici: 'Gun_Ici_Takip_Raporu', asidis: 'Sehir_Disi_Asi_Raporu', sonizlem: 'Son_Izlem_Raporu', dli: 'DLI_Odeme_Raporu', surec: 'Donor_Sureci_Raporu', eslesme: 'Eslesme_Raporu', durma: 'Iptal_Red_Erteleme_Raporu', nakil: 'Nakil_Planlama_Raporu', denetim: 'Veri_Denetimi_Raporu', oztest: 'Hesap_Dogrulama_Raporu' };
 
   /* ---------------- biçimler ---------------- */
   var nf = function (v, d) { return (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -1508,6 +1509,67 @@
       ozet: K.length + ' eşleşme talebi · numune ' + yz(nAl, Kb.length) + ' · ' + K.filter(giden).length + ' devredildi · ' + bagli.length + ' Donör Takip’e geçti', not: not };
   }
 
+  /* ================= 14 · NAKİL PLANLAMA =================
+   * Eşleşme kayıtlarının nakil planları (TÜRKÖK Nakil Planlama). Dönem: satırın muayene tarihi (yoksa 1. muayene tarihi).
+   * Geçerli: iptal edilmemiş satır. Güncel plan: kaydın geçerli satırlarından en son girileni. Yaklaşan muayene: güncel planının
+   * muayene tarihi bugün ya da sonrası olan bağışçı (dönemden bağımsız, bugünkü durum). */
+  var NP_RENK = '#0E7C86', NP_YAPAN_RENK = { 'Aferez Merkezi': '#2F6FB0', 'Bakanlık': '#5B3A8C', 'Kızılay': '#A3262A' };
+  function nakilRaporu(c, o) {
+    var ES = root.ES, E = c.es && c.es.kayitlar ? c.es : null, B = [];
+    var isN = function (v) { return typeof v === 'number' && !isNaN(v); };
+    var Lh = E && ES ? ES.npHepsi(E) : [];
+    if (!Lh.length) {
+      B.push({ type: 'kpis', items: [{ v: 0, f: 'int', l: 'Nakil planı satırı', c: NP_RENK }] });
+      B.push(NOTE('Henüz nakil planı girilmedi. EŞLEŞME › Nakil Planlama’dan ya da eşleşme kaydının içinden plan eklenince bu rapor dolar.'));
+      return { landscape: true, info: [], blocks: B, ozet: 'Nakil planı yok' };
+    }
+    var gun = function (p) { return isN(p.muayene) ? p.muayene : isN(p.m1) ? p.m1 : null; };
+    var L = ES.npSirala(Lh.filter(function (z) { var g = gun(z.p); return o.tumu || (g != null && g >= o.from && g <= o.to); }));
+    var gec = L.filter(function (z) { return !z.p.iptal; }), ipt = L.length - gec.length;
+    var kay = {}, K = [];
+    gec.forEach(function (z) { if (!kay[z.r.id]) { kay[z.r.id] = 1; K.push(z.r); } });
+    var yak = [];
+    E.kayitlar.forEach(function (r) { var s = ES.npSon(r); if (s && isN(s.muayene) && s.muayene >= c.today) yak.push({ r: r, p: s }); });
+    yak.sort(function (a, b) { return a.p.muayene - b.p.muayene; });
+    var v = function (x) { return ES.bos(x) ? '' : S(x).trim(); };
+    var say = function (L2, f, bos) { var m = {}, sira = []; L2.forEach(function (z) { var k = f(z.p) || bos; if (m[k] == null) { m[k] = 0; sira.push(k); } m[k]++; }); return sira.map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); };
+    B.push({ type: 'kpis', items: [
+      { v: gec.length, f: 'int', l: 'Geçerli plan satırı', c: NP_RENK }, { v: K.length, f: 'int', l: 'Planı olan bağışçı', c: '#2F6FB0' },
+      { v: yak.length, f: 'int', l: 'Yaklaşan muayene (bugünden)', c: '#15803d', kars: false }, { v: ipt, f: 'int', l: 'İptal edilen satır', c: '#A3262A', y: -1 }] });
+    var hucre = say(gec, function (p) { return v(p.hucre); }, 'Girilmemiş'), il = say(gec, function (p) { return v(p.il); }, 'Girilmemiş');
+    var yapan = say(L, function (p) { return v(p.yapan); }, 'Girilmemiş').map(function (q) {
+      var g = gec.filter(function (z) { return (v(z.p.yapan) || 'Girilmemiş') === q[0]; }).length;
+      return [q[0], q[1], g, q[1] - g];
+    });
+    B.push(H('Hücre kaynağı ve aferez ili', 'geçerli plan satırları'));
+    B.push(ROW(T({ cols: [col('Hücre kaynağı'), col('Satır', 'int'), col('Pay', 'pct')], rows: hucre.map(function (q) { return [q[0], q[1], div(q[1], gec.length)]; }), tot: ['Toplam', gec.length, gec.length ? 1 : null] }),
+      T({ cols: [col('Aferez ili'), col('Satır', 'int'), col('Pay', 'pct')], rows: il.map(function (q) { return [q[0], q[1], div(q[1], gec.length)]; }), tot: ['Toplam', gec.length, gec.length ? 1 : null] })));
+    B.push(H('İşlemi yapan', 'bütün satırlar; iptal edilenler ayrıca'));
+    B.push(T({ cols: [col('İşlem yapan'), col('Satır', 'int'), col('Geçerli', 'int'), col('İptal', 'intz')], rows: yapan.map(function (q) { return q; }),
+      tot: ['Toplam', L.length, gec.length, ipt] }));
+    if (yak.length) {
+      B.push(H('Yaklaşan muayeneler', 'güncel plana göre, en yakını üstte'));
+      B.push(T({ cols: [col('Muayene', 'date', { a: 'c' }), col('Kalan gün', 'int'), col('Unit No'), col('Bağışçı'), col('İşlem yapan'), col('Hücre kaynağı'), col('Aferez ili')], xw: [12, 9, 16, 24, 16, 20, 14],
+        rows: yak.map(function (z) { return [z.p.muayene, z.p.muayene - c.today, v(z.r.unit), v(z.r.ad), v(z.p.yapan), v(z.p.hucre), v(z.p.il)]; }) }));
+    }
+    B.push(H('Nakil planları', L.length + ' satır · muayene tarihi yeniden eskiye'));
+    B.push(T({ sheet: 'Nakil Planlama', cols: [col('Unit No'), col('Bağışçı'), col('İşlem yapan'), col('Muayene', 'date', { a: 'c' }), col('1. muayene', 'date', { a: 'c' }), col('2. muayene', 'date', { a: 'c' }),
+      col('3. muayene', 'date', { a: 'c' }), col('Hücre kaynağı'), col('Aferez ili'), col('1. aferez ili'), col('Durum'), col('Not')], xw: [16, 24, 16, 12, 12, 12, 12, 20, 14, 14, 9, 30],
+      rows: L.map(function (z) { var p = z.p; return [v(z.r.unit), v(z.r.ad), v(p.yapan), isN(p.muayene) ? p.muayene : null, isN(p.m1) ? p.m1 : null, isN(p.m2) ? p.m2 : null, isN(p.m3) ? p.m3 : null,
+        v(p.hucre), v(p.il), v(p.il1), p.iptal ? 'İptal' : 'Geçerli', v(p.not)]; }), uzun: true }));
+    var dash = [ROW(HB('Aferez iline göre (geçerli satır)', il.slice(0, 8).map(function (q) { return [q[0], q[1], NP_RENK]; })),
+      DONUT('İşlemi yapan', yapan.map(function (q, i) { return [q[0], q[1], NP_YAPAN_RENK[q[0]] || PAL[i % PAL.length]]; }), 'int', { v: L.length, f: 'int', l: 'satır' }))];
+    var bul = [BUL(gec.length + ' geçerli plan satırı, ' + K.length + ' bağışçı.')];
+    if (yak.length) bul.push(BUL('Yaklaşan muayene: ' + yak.length + ' bağışçı; en yakını ' + DT.fmt(yak[0].p.muayene) + (yak[0].p.muayene === c.today ? ' (bugün)' : ' (' + (yak[0].p.muayene - c.today) + ' gün sonra)') + '.', 'iyi'));
+    if (hucre.length) bul.push(BUL('Hücre kaynağı: ' + hucre.map(function (q) { return q[0] + ' ' + q[1]; }).join(', ') + '.'));
+    if (il.length) bul.push(BUL('En çok aferez ili: ' + il[0][0] + ' (' + il[0][1] + ' satır).'));
+    if (ipt) bul.push(BUL('İptal edilen satır: ' + ipt + ' (' + yz(ipt, L.length) + ').', 'uyari'));
+    var not = 'Dönem: satırın muayene tarihine göre (yoksa 1. muayene tarihi). Geçerli: iptal edilmemiş satır. Güncel plan: kaydın geçerli satırlarından en son girileni. ' +
+      'Yaklaşan muayene: güncel planının muayene tarihi bugün ya da sonra olan bağışçı (dönemden bağımsız).';
+    return { landscape: true, info: [], blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Nakil planları', n: L.length },
+      ozet: gec.length + ' geçerli plan satırı · ' + K.length + ' bağışçı · ' + yak.length + ' yaklaşan muayene' + (ipt ? ' · ' + ipt + ' iptal' : ''), not: not };
+  }
+
   /* ---------------- rapor modeli ---------------- */
   /* ================= 13 · İPTAL · RED · ERTELEME (süreç durma) =================
    * Süreci duran: açıklamasında iptal, red, ertele, vazgeç ya da hasta ex geçen Donör Takip kayıtları (bir donörde tek durum: hasta ex >
@@ -1752,7 +1814,7 @@
       ozet: r.basarili + ' / ' + r.n + ' test geçti',
       not: 'Uydurma (gerçek olmayan) donör, harcama ve mesai verileriyle uygulamanın hesapları bu cihazda çalıştırıldı; sonuçlar, uygulamanın yazılı kurallarından elle çıkarılmış beklenen değerlerle karşılaştırıldı. Kayıtlı veriler kullanılmadı ve değişmedi.' };
   }
-  var FN = function () { return { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu, dli: dliRaporu, surec: surecRaporu, eslesme: eslesmeRaporu, durma: durmaRaporu, denetim: denetimRaporu, oztest: ozTestRaporu }; };
+  var FN = function () { return { donor: donorRaporu, harcama: harcamaRaporu, isyuku: isYukuRaporu, ozet: ozetRaporu, yemek: yemekRaporu, mesai: mesaiRaporu, gunici: gunIciRaporu, asidis: asiDisRaporu, sonizlem: sonIzlemRaporu, dli: dliRaporu, surec: surecRaporu, eslesme: eslesmeRaporu, durma: durmaRaporu, nakil: nakilRaporu, denetim: denetimRaporu, oztest: ozTestRaporu }; };
   // önceki dönemin KPI değerleri (aynı rapor, önceki dönem): kars:false ve değeri olmayanlar hariç
   function karsilastir(c, o, fn, m) {
     var kp = m.blocks[0];

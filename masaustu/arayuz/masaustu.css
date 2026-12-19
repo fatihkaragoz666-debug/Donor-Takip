@@ -320,6 +320,16 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   table.t th { font-size: 12px; }
   table.t tr:hover td { background: #F5F8FB; }
   table.t tr.tot:hover td { background: var(--g-soft); }
+  /* nakil planlama: süzgeç satırı ve pembe (iptal) satır üzerine gelince de rengini korur */
+  table.t.np thead tr:hover td { background: var(--g-soft); }
+  table.t.np tr.npip:hover td { background: #F1C3CA; }
+  .npekle:hover, .npyenile:hover { filter: brightness(1.06); }
+  .npmenu:hover { background: var(--g-soft); }
+  .npdetay { grid-template-columns: repeat(3, 1fr); }
+  table.t.np td, table.t.np th { padding-left: 8px; padding-right: 8px; }
+  .tsticky.np th:first-child, .tsticky.np td:first-child { min-width: 106px; }
+  table.t.np td.npx { min-width: 70px; }
+  .npsz .inp { min-width: 70px; }
   .tscroll { margin: 0 -20px; padding: 0 20px; }
   .card.pad > .chart, .card > .chart { max-height: 420px; }
   .dt-pano { column-count: 2; column-gap: 24px; }

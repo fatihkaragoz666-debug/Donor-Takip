@@ -262,7 +262,7 @@
   };
   // EŞLEŞME sayfaları (Excel'deki ANA SAYFA: KAYIT VE TAKİP · DASHBOARD)
   var ES_SAYFA = {
-    kayit: [['/es/kayitlar', 'Eşleşme Kayıtları', 'ANA TABLO: bütün eşleşmeler; ekle, düzenle, ara'], ['/es/bekleyen', 'Bekleyen Listesi', 'Numune bekleyen ve sonucu girilmemiş eşleşmeler'],
+    kayit: [['/es/kayitlar', 'Eşleşme Kayıtları', 'ANA TABLO: bütün eşleşmeler; ekle, düzenle, ara'], ['/es/nakil', 'Nakil Planlama', 'Muayene tarihleri, hücre kaynağı, aferez ili; TÜRKÖK’teki tablo gibi'], ['/es/bekleyen', 'Bekleyen Listesi', 'Numune bekleyen ve sonucu girilmemiş eşleşmeler'],
       ['/es/kontrol', 'Veri Kontrolü', 'İstatistiğe girmeyen, düzeltilecek kayıtlar']],
     dash: [['/es/dashboard', 'Dashboard', 'Eşleşme göstergeleri ve grafikler'], ['/es/surec', 'Donör Süreci ve Tipi', 'Beklemede, randevu alındı, DTL teslim edildi; risk tipine göre'], ['/es/yillik', 'Yıllık Eşleşme', 'KBM / BKM bazlı yıllık eşleşme'], ['/es/bolge', 'Bölge Devirleri', 'Gelen ve devrettiğimiz eşleşmeler'],
       ['/es/tur', 'Hasta Türü ve Cinsiyet', 'Yurt içi / yurt dışı, cinsiyet'], ['/es/bekleyenler', 'Bekleyen Eşleşmeler', 'Aylık bekleyen eşleşme sayıları'], ['/es/numune', 'Numune Alım Süresi', 'Talepten numuneye ortalama gün'],
@@ -1093,6 +1093,10 @@
     ban: svgIkon('<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'),
     pin: svgIkon('<path d="M12 21s-6.5-5.5-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.5 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>'),
     food: svgIkon('<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17.5 21V3c-2 1.4-3.2 4-3.2 7.4V13h3.2"/>'),
+    nakil: svgIkon('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15.2 2 2 4-4.2"/>'),
+    yenile: svgIkon('<path d="M20 11a8 8 0 0 0-14.6-4.4M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4M20 20.5V16h-4.5"/>'),
+    dots: svgIkon('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'),
+    suzgec: svgIkon('<path d="M3.5 5h17l-6.5 7.6V19l-4 1.6v-8z"/>'),
     flask: svgIkon('<path d="M9 3h6M10 3v6.2L4.8 18.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9.2V3"/><path d="M7.4 15h9.2"/>')
   };
   var SAYFA_IKON = {
@@ -1105,7 +1109,7 @@
     '/dash/dli': I.tl, '/dash/raporlar': I.doc, '/gunici': I.clock, '/gunici/istatistik': I.chart,
     '/harcama': I.chart, '/harcama/kayitlar': IK.list, '/harcama/donorler': I.users, '/harcama/yemek': IK.food, '/harcama/veri': I.up, '/dash/surecharcama': I.track,
     '/mesai': I.chart, '/mesai/gun': I.clock, '/mesai/hafta': I.cal, '/mesai/aylik': I.chart, '/mesai/donem': I.doc, '/mesai/gorev': IK.pin, '/mesai/ayar': I.gear,
-    '/es/kayitlar': IK.list, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
+    '/es/kayitlar': IK.list, '/es/nakil': IK.nakil, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
     '/es/tur': I.users, '/es/bekleyenler': I.clock, '/es/numune': IK.flask, '/es/vazgecme': IK.ban, '/es/devirvaz': IK.ban, '/es/personel': I.users
   };
   // bölüm başlığı: bölüm renginde şerit, solda simge kutusu, sağ altta büyük soluk simge
@@ -3427,6 +3431,13 @@
     ['Dashboard: bütün istatistikler', 'Bütün istatistikler DASHBOARD’dadır, altı başlıkta: Genel (donör ve görev istatistikleri, grafikler), Süreç (aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı), ' +
       'Eşleşme (donör süreci ve tipi, yıllık eşleşme, bölge devirleri, hasta türü, aylık bekleyen, numune süresi, vazgeçme, devir vazgeçme, personel), Personel (iş yükü, gün içi saatler, ürün taşıma, fazla mesai, mesai dönemi), ' +
       'Harcama (donör harcaması, DLİ ödemeleri) ve Raporlar. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur. Gün İçi Takip, Eşleşme, Mali İşler ve Personel Mesai bölümlerinde kayıt ve günlük iş sayfaları kalır; istatistiklerine oradaki bağlantıdan da gidilir.'],
+    ['Eşleşme: nakil planlama', 'EŞLEŞME › Nakil Planlama, TÜRKÖK’teki NAKİL PLANLAMA tablosunun aynısıdır: İŞLEM YAPAN (aferez merkezi, bakanlık, Kızılay), MUAYENE TARİHİ, 1., 2. ve 3. MUAYENE TARİHİ, ' +
+      'HÜCRE KAYNAĞI (periferik kök hücre, kemik iliği), AFEREZ İLİ ve 1. AFEREZ İLİ. Sayfa bütün bağışçıların planlarını gösterir; eşleşme kaydının sayfasında (formun üstünde) yalnız o bağışçınınki vardır. ' +
+      'Tablonun solundaki yeşil + yeni satır ekler (bölüm sayfasında önce bağışçı seçilir; yeni satır son plandan doldurulur, işlem yapan Kızılay), sarı ⟳ süzgeçleri temizler. ' +
+      'Başlıkların altındaki süzgeç satırına yazınca tablo süzülür (tarih süzgeci o günü gösterir). Satırın sonundaki ⋯: düzenle, kopyala, iptal et ya da sil. İptal edilen satır silinmez, pembe ve “İPTAL” etiketli kalır. ' +
+      'Kutucuklar: planı olan bağışçı, geçerli satır, yaklaşan muayene (her bağışçının güncel planı: iptal edilmemiş, en son girilen satır; muayene tarihi bugün ya da sonra) ve iptal edilen satır; dokununca tablo ona göre süzülür. ' +
+      'Eşleşme Kayıtları’nda güncel planın muayene günü kaydın altında görünür. PDF rapor ve Excel düğmeleri Nakil planlama raporunu hazırlar (Raporlar’da da vardır). ' +
+      'Eşleşme tablosu Excel’e aktarılınca planlar “Nakil Planlama” sayfasına yazılır; bu dosya geri alınınca planlar kayıtlarına bağlanır. Excel’den yeniden alırken dosyada planı olmayan kayıtların uygulamadaki planları korunur.'],
     ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı ya da DTL Teslim Edildi. ' +
       'Adım seçilince tarihi bugünle dolar, değiştirebilirsiniz. Donör tipi: Düşük, Orta ya da Yüksek Riskli. Görüş alanına değerlendirmenizi yazın. Kayıt listesinde süreç ve tipe göre süzebilirsiniz. ' +
       'İstatistikleri DASHBOARD › Eşleşme › Süreç ve Tip’tedir: aşama şeridi (her adımda kaç kayıt, kaçı açık, ne kadardır bekliyor, adımlar arası ortalama gün), bekleme süresine göre açık kayıtlar, ' +
@@ -4411,7 +4422,8 @@
   }
   function esItem(r, ek) {
     var t2 = [esV(r.unit), esV(r.kbm), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : r.talepTx ? 'Talep “' + r.talepTx + '”' : ''].filter(Boolean).join(' · ');
-    var chips = esEkRozet(r);
+    var chips = esEkRozet(r), np = ES.npSon(r);
+    if (np && np.muayene != null) chips.push('<span class="pillx p-pri">Muayene ' + DT.fmtShort(np.muayene) + (np.muayene === today ? ' · bugün' : '') + '</span>');
     if (esV(r.nDurum)) chips.push('<span class="pillx ' + (ES.eqx(r.nDurum, 'Alındı') ? 'p-top' : ES.eqx(r.nDurum, 'Beklemede') ? 'p-asi' : 'p-grey') + '">Numune: ' + h(esV(r.nDurum)) + (r.numune != null ? ' ' + DT.fmtShort(r.numune) : '') + '</span>');
     if (ES.eqx(r.devir, 'Devreden GVM')) chips.push('<span class="pillx p-sk">Gelen: ' + h(esV(r.devreden).replace(' GVM', '') || '?') + '</span>');
     if (ES.eqx(r.devir, 'Devir Yapılan GVM')) chips.push('<span class="pillx p-or">Devredildi: ' + h(esV(r.devirYapilan).replace(' GVM', '') || '?') + '</span>');
@@ -4467,7 +4479,8 @@
       return '<div class="field"><label>' + label + '</label><input class="inp" type="date" name="' + name + '" value="' + (r[name] != null ? DT.iso(r[name]) : '') + '">' +
         (tx ? '<div class="hint" style="color:var(--red)">Excel’de tarih değil, metin olarak yazılmış: “' + h(tx) + '”. Doğru tarihi seçin.</div>' : '') + '</div>';
     };
-    var html = '<div class="page">' + (yeni ? '' : esDonorBag(r)) + '<form id="esform" autocomplete="off"><div class="card pad">' +
+    if (!yeni && ui.npKid !== r.id) { ui.npKid = r.id; npSuz('k'); ui.npSuz.k = {}; }   // başka kayıtta süzgeçler sıfırdan
+    var html = '<div class="page">' + (yeni ? '' : esDonorBag(r) + npKayitKart(r) + npIlListe()) + '<form id="esform" autocomplete="off"><div class="card pad">' +
       '<div class="formsec">Bağışçı</div>' +
       txt('unit', 'Bağışçı Unit No', r.unit, ' autocapitalize="characters" placeholder="T00…"') + txt('ad', 'Bağışçının adı soyadı', r.ad) +
       '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', 'OABKM Bağlıları', ES.KBM, r.kbm) + '</div>' +
@@ -4540,6 +4553,218 @@
         };
       }
     };
+  }
+
+  /* ---- NAKİL PLANLAMA (TÜRKÖK’teki NAKİL PLANLAMA tablosu) ----
+   * Bölümün sayfası bütün kayıtların planlarını, eşleşme kaydının sayfası yalnız o kaydınkini aynı tabloda gösterir: başlık satırı
+   * (solda yeni satır ve süzgeçleri temizleme düğmeleri), altında süzgeç satırı (yazı: içinde geçen; tarih: o gün), satırlar, sonda “…” menüsü.
+   * İptal edilen satır pembe ve “İPTAL” etiketli. Değerler TÜRKÖK’teki gibi büyük harfle yazılır. */
+  var NP_SUZ = ['donor'].concat(ES.NP_ALANLAR.map(function (a) { return a[0]; }));
+  var NP_F = [['', 'Tümü'], ['gecerli', 'Geçerli'], ['yakin', 'Yaklaşan muayene'], ['iptal', 'İptal edilen']];
+  function npSuz(ctx) { ui.npSuz = ui.npSuz || {}; return (ui.npSuz[ctx] = ui.npSuz[ctx] || {}); }
+  function npSuzgec(L, ctx) {
+    var F = npSuz(ctx), K = NP_SUZ.filter(function (k) { return F[k] != null && F[k] !== ''; });
+    if (!K.length) return L;
+    return L.filter(function (z) {
+      return K.every(function (k) {
+        if (ES.NP_TARIH[k]) return z.p[k] === F[k];
+        var t = k === 'donor' ? [esV(z.r.ad), esV(z.r.unit)].join(' ') : S(z.p[k]);
+        return DT.fold(t).indexOf(DT.fold(S(F[k]).trim())) >= 0;
+      });
+    });
+  }
+  function npHepsi() { return ES.npSirala(ES.npHepsi(esData)); }
+  function npKayitSatir(r) { return r ? ES.npSirala((r.nakil || []).map(function (p) { return { r: r, p: p }; })) : []; }
+  function npYakin(L) {
+    return L.filter(function (z) { return !z.p.iptal && z.p === ES.npSon(z.r) && z.p.muayene != null && z.p.muayene >= today; })
+      .sort(function (a, b) { return a.p.muayene - b.p.muayene; });
+  }
+  function npBolumSatir() {
+    var L = npHepsi(), f = ui.npF || '';
+    if (f === 'gecerli') return L.filter(function (z) { return !z.p.iptal; });
+    if (f === 'iptal') return L.filter(function (z) { return z.p.iptal; });
+    if (f === 'yakin') return npYakin(L);
+    return L;
+  }
+  function npIlListe() { return $('#npIller') ? '' : '<datalist id="npIller">' + ((window.HR && HR.ILLER) || []).map(function (il) { return '<option value="' + h(il) + '">'; }).join('') + '</datalist>'; }
+  function npSayYazi(ctx, L) { var M = npSuzgec(L, ctx); return (M.length === L.length ? num(L.length) : num(M.length) + ' / ' + num(L.length)) + ' satır'; }
+  function npTablo(ctx, L, kid, lim) {
+    var F = npSuz(ctx), donorlu = ctx === 's';
+    var dug = '<div class="npdug"><button type="button" class="npekle" data-act="npYeni"' + (kid ? ' data-kid="' + h(kid) + '"' : '') + ' aria-label="Yeni nakil planı satırı">' + I.plus + '</button>' +
+      '<button type="button" class="npyenile" data-act="npYenile" data-ctx="' + ctx + '" aria-label="Süzgeçleri temizle">' + IK.yenile + '</button></div>';
+    var th = '<tr><th class="npb">' + dug + (donorlu ? '<span>BAĞIŞÇI</span>' : '') + '</th>' + ES.NP_ALANLAR.map(function (a) { return '<th>' + h(upperTR(a[1])) + '</th>'; }).join('') +
+      '<th class="npm"><span class="sr">Satır işlemleri</span></th></tr>';
+    var suz = function (k, ad) {
+      var v = F[k], tarih = !!ES.NP_TARIH[k], dolu = v != null && v !== '';
+      return '<td><div class="npsz' + (dolu ? ' on' : '') + '">' + (tarih ? '<input class="inp" type="date" data-np="' + k + '" data-ctx="' + ctx + '" value="' + (dolu ? DT.iso(v) : '') + '"' :
+        '<input class="inp" type="search" data-np="' + k + '" data-ctx="' + ctx + '" value="' + h(dolu ? v : '') + '"' + (k === 'il' || k === 'il1' ? ' list="npIller"' : '') + ' autocomplete="off"') +
+        ' aria-label="' + h(ad) + ' süzgeci">' + IK.suzgec + '</div></td>';
+    };
+    return '<div class="tscroll npwrap"><table class="t tsticky np np' + ctx + '" data-ctx="' + ctx + '"' + (kid ? ' data-kid="' + h(kid) + '"' : '') + '><thead>' + th +
+      '<tr class="npsuz">' + (donorlu ? suz('donor', 'Bağışçı') : '<td></td>') + ES.NP_ALANLAR.map(function (a) { return suz(a[0], a[1]); }).join('') + '<td></td></tr></thead>' +
+      '<tbody id="npGovde-' + ctx + '">' + npSatirlar(ctx, L, lim) + '</tbody></table></div>';
+  }
+  function npSatirlar(ctx, L, lim) {
+    var M = npSuzgec(L, ctx), nk = ES.NP_ALANLAR.length + 2, n = lim || M.length;
+    if (!M.length) return '<tr class="npbos"><td colspan="' + nk + '">' + (L.length ? 'Süzgece uyan satır yok. ⟳ ile süzgeçleri temizleyin.' : 'Henüz nakil planı yok. + ile ilk satırı ekleyin.') + '</td></tr>';
+    return M.slice(0, n).map(function (z, i) {
+      var p = z.p, ip = p.iptal ? '<span class="npiptal">İPTAL</span>' : '';
+      var ilk = ctx === 's' ? '<td class="npd"><a data-act="goto" data-h="/es/kayit/' + h(z.r.id) + '"><b>' + h(upperTR(esV(z.r.ad) || esV(z.r.unit) || '(adsız)')) + '</b>' +
+        (esV(z.r.unit) && esV(z.r.ad) ? '<span>' + h(esV(z.r.unit)) + '</span>' : '') + '</a>' + ip + '</td>' : '<td class="nps">' + (i + 1) + ip + '</td>';
+      return '<tr' + (p.iptal ? ' class="npip"' : '') + '>' + ilk + ES.NP_ALANLAR.map(function (a) {
+        var v = p[a[0]];
+        return ES.NP_TARIH[a[0]] ? '<td class="npt">' + (v != null ? DT.fmt(v) : '') + '</td>' : '<td class="npx">' + h(upperTR(v)) + '</td>';
+      }).join('') + '<td class="npm"><button type="button" class="npmenu" data-act="npMenu" data-kid="' + h(z.r.id) + '" data-pid="' + h(p.id) + '" aria-label="Satır işlemleri: ' +
+        h(upperTR(p.yapan)) + (p.muayene != null ? ' ' + DT.fmt(p.muayene) : '') + '">' + IK.dots + '</button></td></tr>';
+    }).join('') + (M.length > n ? '<tr class="npdaha"><td colspan="' + nk + '"><button type="button" class="btn block" data-act="npMore">Daha fazla göster (' + num(M.length - n) + ')</button></td></tr>' : '');
+  }
+  var npZaman;
+  function npSuzDegisti(el) {
+    var ctx = el.dataset.ctx, k = el.dataset.np, F = npSuz(ctx);
+    F[k] = ES.NP_TARIH[k] ? DT.fromIso(el.value) : el.value;
+    if (F[k] == null || F[k] === '') delete F[k];
+    var kutu = el.closest('.npsz'); if (kutu) kutu.classList.toggle('on', F[k] != null);
+    clearTimeout(npZaman);
+    npZaman = setTimeout(function () { npGovdeYaz(ctx); }, ES.NP_TARIH[k] ? 0 : 150);
+  }
+  function npGovdeYaz(ctx) {
+    var tb = $('#npGovde-' + ctx); if (!tb) return;
+    var L = ctx === 's' ? npBolumSatir() : npKayitSatir(esBul(tb.closest('table').dataset.kid));
+    tb.innerHTML = npSatirlar(ctx, L, ctx === 's' ? ui.npLim || 100 : 0);
+    var say = $('#npSay-' + ctx); if (say) say.textContent = npSayYazi(ctx, L);
+  }
+  // eşleşme kaydının sayfasındaki kart (formun üstünde; plan eklenince yalnız bu kart yenilenir, formdaki kaydedilmemiş değişiklikler kalır)
+  function npKayitKart(r) {
+    var L = npKayitSatir(r), son = ES.npSon(r);
+    return '<div class="card pad npkart" id="npKart"><div class="nphead"><h2>Nakil planlama</h2><span class="small muted" id="npSay-k">' + npSayYazi('k', L) + '</span>' +
+      (son ? '<span class="pillx p-pri">Güncel: ' + h(upperTR(son.yapan)) + (son.muayene != null ? ' · muayene ' + DT.fmt(son.muayene) : '') + '</span>' : '') + '</div>' + npTablo('k', L, r.id) +
+      '<div class="hint">' + (L.length ? 'Pembe satır iptal edilmiştir. Satırın sonundaki ⋯ ile düzenleyin, kopyalayın, iptal edin ya da silin.' :
+        'TÜRKÖK’teki Nakil Planlama tablosu: işlemi yapan, muayene tarihleri, hücre kaynağı ve aferez ili. + ile ekleyin; yeni satır son plandan doldurulur.') + '</div></div>';
+  }
+  function npSonra(r) {
+    var k = $('#npKart');
+    if (k && route()[1] === 'kayit') { k.outerHTML = npKayitKart(r); var y = $('#npKart'); if (y) etiketBagla(y); }
+    else render(true);
+  }
+  function scrEsNakil() {
+    var html = '<div class="page flush">' + groupSeg('eslesme', '/es/nakil');
+    if (!esData.kayitlar.length) return { title: 'Nakil Planlama', html: html + '<div class="page">' + esBos() + '</div></div>' };
+    var H0 = npHepsi(), gec = H0.filter(function (z) { return !z.p.iptal; }), kay = {}, yak = npYakin(H0), hafta = yak.filter(function (z) { return z.p.muayene <= today + 7; }).length;
+    gec.forEach(function (z) { kay[z.r.id] = 1; });
+    var f = ui.npF || '', L = npBolumSatir();
+    var tile = function (n, l, s2, v) { return '<button class="tile' + (f === v ? ' on' : '') + '" data-act="npF" data-v="' + v + '"><div class="n">' + h(n) + '</div><div class="l">' + h(l) + '</div><div class="s">' + h(s2) + '</div></button>'; };
+    html += '<div class="tiles">' + tile(num(Object.keys(kay).length), 'Planı olan bağışçı', H0.length ? num(H0.length) + ' satır' : 'Henüz plan yok', '') +
+      tile(num(gec.length), 'Geçerli satır', 'İptal edilmemiş', 'gecerli') +
+      tile(num(yak.length), 'Yaklaşan muayene', hafta ? '7 gün içinde: ' + num(hafta) : 'Güncel plana göre', 'yakin') +
+      tile(num(H0.length - gec.length), 'İptal edilen satır', 'Pembe satırlar', 'iptal') + '</div>';
+    html += '<div class="seg sub">' + NP_F.map(function (x) {
+      var n = x[0] === '' ? H0.length : x[0] === 'gecerli' ? gec.length : x[0] === 'yakin' ? yak.length : H0.length - gec.length;
+      return '<button class="' + (f === x[0] ? 'on' : '') + '" data-act="npF" data-v="' + x[0] + '">' + x[1] + '<span class="c">' + num(n) + '</span></button>';
+    }).join('') + '</div>';
+    html += '<div class="card pad npkart"><div class="nphead"><h2>Nakil planlama</h2><span class="small muted" id="npSay-s">' + npSayYazi('s', L) + '</span></div>' +
+      npTablo('s', L, null, ui.npLim || 100) +
+      '<div class="hint">' + (f === 'yakin' ? 'Her bağışçının güncel planı (iptal edilmemiş, en son girilen satır), muayene tarihi en yakın olan üstte. ' : 'Muayene tarihi yeniden eskiye; aynı günde son girilen üstte. ') +
+      'Pembe satır iptal edilmiştir. Süzgeç satırına yazınca tablo süzülür; ⟳ süzgeçleri temizler. Bağışçının adına dokununca eşleşme kaydı açılır.</div></div>' +
+      '<div class="btns"><button class="btn" data-act="npRapor" data-v="pdf">' + I.doc + 'PDF rapor</button><button class="btn xls" data-act="npRapor" data-v="xlsx">' + I.down + 'Excel</button></div>' +
+      npIlListe() + '</div>';
+    return { title: 'Nakil Planlama', html: html };
+  }
+  function npModel() { return RP.build(dnBaglam(), { tur: 'nakil', from: null, to: null, ayrinti: true, filtre: {} }); }
+  function npBul(kid, pid) {
+    var r = esBul(kid), p = r ? (r.nakil || []).filter(function (x) { return x.id === pid; })[0] : null;
+    return p ? { r: r, p: p } : null;
+  }
+  function npAd(r) { return (esV(r.ad) || esV(r.unit) || '(adsız)') + (esV(r.unit) && esV(r.ad) ? ' · ' + esV(r.unit) : ''); }
+  // satırın “…” menüsü
+  function npMenu(kid, pid) {
+    var z = npBul(kid, pid);
+    if (!z) { toast('Satır bulunamadı'); return; }
+    var p = z.p, at = ' data-kid="' + h(kid) + '" data-pid="' + h(pid) + '"';
+    var d = function (ad, v) { return '<div><span>' + ad + '</span><b>' + (v || '—') + '</b></div>'; };
+    var tr = function (v) { return v != null ? DT.fmt(v) : '–'; };
+    openSheet('<h3>Nakil planı satırı</h3><div class="sub">' + h(npAd(z.r)) + (p.iptal ? ' · <b class="npkirmizi">İptal edildi</b>' : '') + '</div>' +
+      '<div class="npdetay">' + d('İşlem yapan', h(upperTR(p.yapan))) + d('Muayene tarihi', p.muayene != null ? DT.fmt(p.muayene) : '') +
+      d('1. · 2. · 3. muayene', tr(p.m1) + ' · ' + tr(p.m2) + ' · ' + tr(p.m3)) + d('Hücre kaynağı', h(upperTR(p.hucre))) +
+      d('Aferez ili', h(upperTR(p.il))) + d('1. aferez ili', h(upperTR(p.il1))) + (S(p.not).trim() ? d('Not', h(p.not)) : '') + (p.t ? d('Giriş', h(ES.npGirisYaz(p.t))) : '') + '</div>' +
+      '<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-act="npIs" data-v="duzen"' + at + '>' + I.edit + 'Düzenle</button><button class="btn" data-act="npIs" data-v="kopya"' + at + '>' + I.copy + 'Kopyala</button></div>' +
+      '<div class="btns"><button class="btn" data-act="npIs" data-v="iptal"' + at + '>' + (p.iptal ? IK.check + 'Geçerli yap' : IK.ban + 'İptal et') + '</button><button class="btn danger" data-act="npIs" data-v="sil"' + at + '>Sil</button></div>' +
+      (route()[1] !== 'kayit' ? '<button class="btn block" style="margin-top:8px" data-act="npIs" data-v="kayit"' + at + '>' + IK.list + 'Eşleşme kaydını aç</button>' : ''));
+  }
+  function npIslem(is, kid, pid) {
+    var z = npBul(kid, pid);
+    if (!z) { closeSheet(); toast('Satır bulunamadı'); return; }
+    if (is === 'duzen') { npForm(z.r, z.p, 'duzen'); return; }
+    if (is === 'kopya') { var k = Object.assign({}, z.p, { id: DT.uid(), iptal: false }); delete k.t; delete k.d; npForm(z.r, k, 'kopya'); return; }
+    if (is === 'kayit') { closeSheet(); go('/es/kayit/' + kid); return; }
+    if (is === 'iptal') {
+      z.p.iptal = !z.p.iptal; z.p.d = Date.now(); esDegisti(); closeSheet();
+      toast(z.p.iptal ? 'Satır iptal edildi (pembe)' : 'Satır yeniden geçerli'); npSonra(z.r); return;
+    }
+    if (is === 'sil') confirmSheet('Nakil planı satırını sil', npAd(z.r) + ' · ' + upperTR(z.p.yapan) + (z.p.muayene != null ? ' · muayene ' + DT.fmt(z.p.muayene) : '') +
+      ' satırı silinecek. Kaydını tutmak isterseniz silmek yerine iptal edin (satır pembe kalır).', 'Sil', true, function () {
+      z.r.nakil = (z.r.nakil || []).filter(function (x) { return x !== z.p; }); esDegisti(); toast('Satır silindi'); npSonra(z.r);
+    });
+  }
+  // ekleme ve düzenleme: kip 'yeni' | 'kopya' | 'duzen' (p0 kayıttaki satırın kendisi)
+  function npForm(r, p0, kip) {
+    var p = p0;
+    var tarih = function (k, ad) { return '<div class="field"><label for="np_' + k + '">' + ad + '</label><input class="inp" type="date" id="np_' + k + '" name="' + k + '" value="' + (p[k] != null ? DT.iso(p[k]) : '') + '"></div>'; };
+    var secim = function (name, list, v) {
+      var listede = list.some(function (x) { return ES.eqx(x, v); });
+      return '<div class="radios">' + list.concat(v && !listede ? [v] : []).map(function (x) {
+        var on = !!v && ES.eqx(x, v);
+        return '<label class="' + (on ? 'on' : '') + '"><input type="radio" name="' + name + '" value="' + h(x) + '"' + (on ? ' checked' : '') + '>' + h(x) + '</label>';
+      }).join('') + '</div>';
+    };
+    var il = function (k, ad) { return '<div class="field"><label for="np_' + k + '">' + ad + '</label><input class="inp" id="np_' + k + '" name="' + k + '" list="npIller" autocapitalize="characters" autocomplete="off" value="' + h(S(p[k])) + '" placeholder="ANKARA"></div>'; };
+    openSheet('<h3>' + (kip === 'duzen' ? 'Nakil planı satırını düzenle' : kip === 'kopya' ? 'Nakil planı · kopyadan yeni satır' : 'Nakil planı satırı ekle') + '</h3><div class="sub">' + h(npAd(r)) + '</div>' +
+      '<form id="npform" autocomplete="off"><div class="field"><label id="npYapanL">İşlem yapan</label>' + secim('yapan', ES.NP_YAPAN, p.yapan).replace('<div class="radios">', '<div class="radios" role="radiogroup" aria-labelledby="npYapanL">') + '</div>' +
+      '<div class="grid2">' + tarih('muayene', 'Muayene tarihi') + tarih('m1', '1. muayene tarihi') + '</div><div class="grid2">' + tarih('m2', '2. muayene tarihi') + tarih('m3', '3. muayene tarihi') + '</div>' +
+      '<div class="field"><label id="npHucreL">Hücre kaynağı</label>' + secim('hucre', ES.NP_HUCRE, p.hucre).replace('<div class="radios">', '<div class="radios" role="radiogroup" aria-labelledby="npHucreL">') + '</div>' +
+      '<div class="grid2">' + il('il', 'Aferez ili') + il('il1', '1. aferez ili') + '</div>' +
+      '<div class="field"><label for="np_not">Not</label><textarea class="inp" id="np_not" name="not" rows="2" placeholder="Değişikliğin nedeni, görüşme…">' + h(S(p.not)) + '</textarea></div>' +
+      '<label class="check"><input type="checkbox" name="iptal"' + (p.iptal ? ' checked' : '') + '> Bu satır iptal edildi (listede pembe görünür)</label>' +
+      '<div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri">' + (kip === 'duzen' ? 'Kaydet' : 'Ekle') + '</button></div></form>' + npIlListe());
+    var f = $('#npform');
+    f.addEventListener('change', function () { f.querySelectorAll('.radios label').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); }); });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var o = Object.assign({}, p0, { yapan: ES.npYapanAd(f.yapan.value), hucre: ES.npHucreAd(f.hucre.value), il: ES.npIl(f.il.value), il1: ES.npIl(f.il1.value), not: f.not.value.trim(), iptal: f.iptal.checked });
+      ['muayene', 'm1', 'm2', 'm3'].forEach(function (k) { o[k] = DT.fromIso(f[k].value); });
+      var sorun = ES.npDenetle(o);
+      if (sorun.length) { toast(sorun[0]); return; }
+      var L = r.nakil = r.nakil || [], simdi = Date.now();
+      if (kip === 'duzen') {
+        var i = L.indexOf(p0);
+        if (i < 0) { closeSheet(); toast('Satır bulunamadı (silinmiş olabilir)'); return; }
+        o.d = simdi; L[i] = o;
+      } else { o.id = o.id || DT.uid(); o.t = simdi; o.d = simdi; L.push(o); }
+      esDegisti(); closeSheet(); toast(kip === 'duzen' ? 'Nakil planı kaydedildi' : 'Nakil planı satırı eklendi'); npSonra(r);
+    });
+  }
+  // bölüm sayfasında +: önce eşleşme kaydı seçilir
+  function npKayitSec() {
+    openSheet('<h3>Nakil planı satırı ekle</h3><div class="sub">Planın ait olduğu eşleşme kaydını seçin</div>' +
+      '<div class="search" style="margin-bottom:10px">' + I.search + '<input class="inp" type="search" id="npAra" placeholder="Unit no, ad soyad…" aria-label="Eşleşme kaydı ara" autocomplete="off"></div>' +
+      '<div class="card list npaday" id="npAday">' + npAdayHtml('') + '</div>');
+    var a = $('#npAra');
+    a.addEventListener('input', function () { $('#npAday').innerHTML = npAdayHtml(a.value); });
+  }
+  function npAdayHtml(q) {
+    var t = DT.fold(S(q).trim()).split(/\s+/).filter(Boolean);
+    var L = esData.kayitlar.filter(function (r) {
+      if (!t.length) return true;
+      var hay = DT.fold([r.unit, r.ad, r.kbm].join(' '));
+      return t.every(function (x) { return hay.indexOf(x) >= 0; });
+    }).map(function (r, i) { return [r, i]; }).sort(function (a, b) { var ta = a[0].talep, tb = b[0].talep; return (ta == null) - (tb == null) || (tb || 0) - (ta || 0) || b[1] - a[1]; })
+      .slice(0, 30).map(function (z) { return z[0]; });
+    if (!L.length) return emptyBox('Eşleşen kayıt yok', 'Unit no ya da adı kontrol edin.');
+    return L.map(function (r) {
+      var son = ES.npSon(r);
+      return '<a class="item" data-act="npSec" data-kid="' + h(r.id) + '"' + basHarfRozet(esV(r.ad) || esV(r.unit)) + '><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span>' +
+        (son ? '<span class="pillx p-pri">Planı var' + (son.muayene != null ? ' · ' + DT.fmtShort(son.muayene) : '') + '</span>' : '') + '</div>' +
+        '<div class="t2 ellipsis">' + h([esV(r.unit), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', esV(r.kbm)].filter(Boolean).join(' · ')) + '</div></a>';
+    }).join('');
   }
 
   /* ---- Bekleyen Listesi ---- */
@@ -4923,6 +5148,7 @@
     switch (sayfa) {
       case 'kayitlar': return scrEsKayitlar();
       case 'kayit': return scrEsForm(arg);
+      case 'nakil': return scrEsNakil();
       case 'bekleyen': return scrEsBekleyen();
       case 'kontrol': return scrEsKontrol();
       case 'dashboard': return scrEsDash();
@@ -4949,8 +5175,10 @@
         confirmSheet('Eşleşme tablosunu al', name + '\n\n' + num(K.length) + ' eşleşme kaydı · talep ' + Math.min.apply(null, ys) + ' – ' + Math.max.apply(null, ys) + ' · istatistik başlangıcı ' + res.bas +
           (res.rapor.metin ? '\n' + res.rapor.metin + ' tarih metin olarak yazılmış; Veri Kontrolü’nde görünür.' : '') +
           (eski ? '\n\nUygulamadaki ' + num(eski) + ' eşleşme kaydı bunlarla değiştirilecek (uygulamada yaptığınız değişiklikler dahil).' : '') +
-          (kr.korunan ? '\nUygulamada girdiğiniz donör süreci, donör tipi ve görüş ' + num(kr.korunan) + ' kayıtta korunur.' : '') +
-          (kr.kayip.length ? '\nDikkat: süreci, tipi ya da görüşü girilmiş ' + num(kr.kayip.length) + ' kayıt bu dosyada yok (Unit No ve talep tarihi eşleşmiyor); alırsanız bu bilgileri silinir.' : ''), 'Al', !!eski, function () {
+          (res.rapor.nakil && res.rapor.nakil.satir ? '\nNakil Planlama sayfasından ' + num(res.rapor.nakil.satir) + ' plan satırı ' + num(res.rapor.nakil.kayit) + ' kayda bağlandı.' : '') +
+          (res.rapor.nakil && res.rapor.nakil.eslesmeyen ? '\nNakil Planlama sayfasında kaydı bulunamayan ' + num(res.rapor.nakil.eslesmeyen) + ' satır alınmaz (Unit No ve talep tarihi ANA TABLO’dakiyle aynı olmalı).' : '') +
+          (kr.korunan ? '\nUygulamada girdiğiniz donör süreci, donör tipi, görüş ve nakil planları ' + num(kr.korunan) + ' kayıtta korunur.' : '') +
+          (kr.kayip.length ? '\nDikkat: süreci, tipi, görüşü ya da nakil planı girilmiş ' + num(kr.kayip.length) + ' kayıt bu dosyada yok (Unit No ve talep tarihi eşleşmiyor); alırsanız bu bilgileri silinir.' : ''), 'Al', !!eski, function () {
           esData = { kayitlar: K, bas: res.bas, kaynak: name, tarih: Date.now() }; esDegisti();
           toast(num(K.length) + ' eşleşme kaydı alındı');
           if (route()[1] === 'eslesme') render(true); else go('/g/eslesme');
@@ -7036,6 +7264,22 @@
     esPick: function () { pickFile('eslesme'); },
     esYeni: function () { go('/es/kayit/yeni'); },
     esF: function (el) { ui.esF = el.dataset.v; ui.esLim = 60; render(true); },
+    npYeni: function (el) {
+      if (!el.dataset.kid) { npKayitSec(); return; }
+      var r = esBul(el.dataset.kid); if (r) npForm(r, ES.npYeni(r), 'yeni');
+    },
+    npSec: function (el) { var r = esBul(el.dataset.kid); if (r) npForm(r, ES.npYeni(r), 'yeni'); },
+    npYenile: function (el) {
+      var ctx = el.dataset.ctx; npSuz(ctx); ui.npSuz[ctx] = {};
+      if (ctx === 's') { ui.npF = ''; ui.npLim = 100; render(true); }
+      else { var r = esBul(ui.npKid); if (r) npSonra(r); }
+      toast('Süzgeçler temizlendi');
+    },
+    npMenu: function (el) { npMenu(el.dataset.kid, el.dataset.pid); },
+    npIs: function (el) { npIslem(el.dataset.v, el.dataset.kid, el.dataset.pid); },
+    npF: function (el) { ui.npF = el.dataset.v; ui.npLim = 100; render(true); },
+    npMore: function () { ui.npLim = (ui.npLim || 100) + 300; npGovdeYaz('s'); },
+    npRapor: function (el) { rpUret(el.dataset.v, npModel); },
     esStMore: function () { ui.esStLim = (ui.esStLim || 5) + 50; render(true); },
     esStRapor: function (el) { rpUret(el.dataset.v, esStModel); },
     esMore: function () { ui.esLim = (ui.esLim || 60) + 200; var l = $('#eslist'); if (l) l.innerHTML = esListeHtml(); },
@@ -7193,6 +7437,11 @@
     var a = el.dataset.act;
     if (ACT[a]) { e.preventDefault(); e.stopPropagation(); ACT[a](el, e); }
   });
+  // nakil planlama tarih süzgeci: farenin tıklamasında takvimi aç (telefonda dokununca zaten açılır)
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (el && el.matches && el.matches('input[type="date"][data-np]') && e.pointerType === 'mouse' && el.showPicker) { try { el.showPicker(); } catch (x) { /* açılamadı */ } }
+  });
   // grafik ipucu: telefonda dokununca, bilgisayarda üzerine gelince; başka yere dokununca / kaydırınca kapanır
   document.addEventListener('click', function (e) {
     var hc = e.target.closest ? e.target.closest('svg.chart .hc') : null;
@@ -7209,6 +7458,7 @@
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.ms) { msAlanDegisti(el, 'input'); return; }
+    if (el.dataset && el.dataset.np) { npSuzDegisti(el); return; }
     if (el.dataset && el.dataset.ui === 'esAra') {
       ui.esAra = el.value; ui.esLim = 60;
       clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#eslist'); if (l) l.innerHTML = esListeHtml(); }, 150);
@@ -7232,6 +7482,7 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.ms) { msAlanDegisti(el, 'change'); return; }
+    if (el.dataset && el.dataset.np) { npSuzDegisti(el); return; }
     if (el.dataset && el.dataset.actChange === 'pbAdlar') {
       var pa = pbAyar(); pa.adlar = el.checked; pbAyarYaz(pa);
       toast(el.checked ? 'Power BI dosyasına ad soyad ve telefon eklenecek' : 'Power BI dosyasında kişisel bilgi olmayacak');

@@ -392,6 +392,37 @@ Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ay�
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
 
+### Nakil planlama (1.0.77)
+
+**EŞLEŞME › Nakil Planlama** (`/es/nakil`, `scrEsNakil`), TÜRKÖK’teki NAKİL PLANLAMA tablosunun düzeniyle: İŞLEM YAPAN (Aferez
+Merkezi, Bakanlık, Kızılay), MUAYENE TARİHİ, 1., 2. ve 3. MUAYENE TARİHİ, HÜCRE KAYNAĞI (Periferik Kök Hücre, Kemik İliği), AFEREZ İLİ,
+1. AFEREZ İLİ (`ES.NP_ALANLAR`). Değerler büyük harfle yazılır; uzun başlık ve değerler alt satıra geçer.
+
+- **Veri:** eşleşme kaydının planları `r.nakil` dizisindedir: `{ id, yapan, muayene, m1, m2, m3, hucre, il, il1, iptal, not, t, d }`
+  (tarihler Excel gün sayısı; `t` giriş, `d` son değişiklik, ms). İşlem yapan ve hücre kaynağı listedeki adla (`ES.npYapanAd`,
+  `ES.npHucreAd`), il 81 ilin adıyla (`ES.npIl` → `HR.ilAd`; “Afyon” → AFYONKARAHİSAR) saklanır.
+- **Güncel plan** (`ES.npSon`): kaydın iptal edilmemiş satırlarından en son girileni. Yeni satır (`ES.npYeni`) güncel plandan
+  doldurulur, işlem yapan Kızılay. Sıra (`ES.npSirala`): muayene tarihi yeniden eskiye, aynı günde son girilen üstte.
+- **Tablo:** başlık satırının solunda yeşil + (yeni satır; bölüm sayfasında önce eşleşme kaydı seçilir) ve sarı ⟳ (süzgeçleri
+  temizler). Altında süzgeç satırı: yazı süzgeci içinde geçeni (büyük/küçük harf fark etmez), tarih süzgeci o günü gösterir; süzerken
+  yalnız tablo gövdesi yenilenir. En sağda ⋯ menüsü: satırın bilgileri, düzenle, kopyala (aynı değerlerle yeni satır), iptal et /
+  geçerli yap, sil (onaylı). İptal edilen satır silinmez: pembe zemin, koyu kırmızı yazı (6,7:1) ve “İPTAL” etiketiyle kalır.
+- **Bölüm sayfası:** kutucuklar (planı olan bağışçı, geçerli satır, yaklaşan muayene, iptal edilen satır; dokununca süzer) ve sekmeler
+  (Tümü, Geçerli, Yaklaşan muayene, İptal edilen). Yaklaşan muayene: her bağışçının güncel planı, muayene tarihi bugün ya da sonra,
+  en yakını üstte. Bağışçı sütunu sabittir; adına dokununca eşleşme kaydı açılır. PDF ve Excel: Nakil planlama raporu.
+- **Kayıt sayfası:** formun üstünde o bağışçının Nakil planlama kartı (aynı tablo, satır numaralı, güncel plan etiketi). Plan eklenince
+  yalnız kart yenilenir; formda kaydedilmemiş değişiklik varsa kaybolmaz.
+- Eşleşme Kayıtları’nda güncel planın muayene günü kaydın altında görünür.
+- **Excel:** Eşleşme tablosu Excel’e aktarılınca planlar “Nakil Planlama” sayfasına yazılır (Unit No, ad, talep tarihi, sütunlar,
+  durum, not, giriş zamanı saniyesiyle). Bu sayfası olan dosya geri alınınca satırlar kayıtlarına Unit No + talep tarihiyle bağlanır
+  (`npOku`); kaydı bulunamayan satır alınmaz, onay penceresinde sayısı yazılır. Excel’den yeniden alırken dosyada planı olmayan
+  kayıtların uygulamadaki planları korunur (`ES.ekKoru`); planı olan kayıt yeni dosyada yoksa uyarılır.
+- **Rapor** (`RP` `nakil`, Raporlar’da da): dönem muayene tarihine göre (yoksa 1. muayene tarihi); geçerli satır, planı olan bağışçı,
+  yaklaşan muayene, iptal; hücre kaynağı, aferez ili, işlemi yapan tabloları; yaklaşan muayeneler ve bütün satırlar.
+- **Power BI:** `NakilPlan` tablosu (Eşleşme No ile Eslesme’ye bağlanır; İptal ve Güncel Plan sütunları; not yalnız kişisel veri açıkken).
+- **Değişiklik Kaydı:** “Nakil planlama” alanı okunur özetle yazılır (satır sayısı, iptal, güncel plan: işlem yapan, muayene, il).
+- Yedek dosyası eşleşme verisini olduğu gibi aldığından planlar yedekte vardır.
+
 ### Donör süreci, donör tipi ve görüş (1.0.74)
 
 Eşleşme kaydının formunda “Donör süreci ve tipi” bölümü vardır (Konfirmasyon numunesi ile Sonuç arasında):

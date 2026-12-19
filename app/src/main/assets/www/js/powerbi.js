@@ -2,7 +2,7 @@
  * Donör Takip · Power BI veri dosyası
  *
  * Uygulamadaki verileri Power BI'ın doğrudan okuyacağı bir Excel dosyasına yazar: her konu bir Excel tablosu
- * (Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Takvim, Personel), ayrıca Bilgi ve Sozluk.
+ * (Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, NakilPlan, Takvim, Personel), ayrıca Bilgi ve Sozluk.
  *  - İlk satır başlık; tarihler gerçek tarih, tutarlar sayı: Power BI türleri kendisi tanır.
  *  - Sütun adları bilerek seçildi: Power BI ilişkileri kendiliğinden kurar
  *    (Donorler[Kayıt No] → diğer tablolar; Takvim[Tarih] → Gorevler, Harcama, YemekKarti, Mesai; Personel[Personel] → Gorevler, Mesai).
@@ -159,6 +159,24 @@
       });
     }
 
+    /* --- NakilPlan --- */
+    var npT = tablo('NakilPlan', 'Nakil Planlama', 'Eşleşme kayıtlarının nakil planları (TÜRKÖK Nakil Planlama). Eşleşme No ile Eslesme tablosuna bağlanır.', [
+      ['Eşleşme No', 'm', 'Eslesme tablosuna bağlantı'], ['Bağışçı Unit No', 'm', ''], ['İşlem Yapan', 'm', 'Aferez merkezi, bakanlık, Kızılay'], ['Muayene Tarihi', 't', ''],
+      ['1. Muayene Tarihi', 't', ''], ['2. Muayene Tarihi', 't', ''], ['3. Muayene Tarihi', 't', ''], ['Hücre Kaynağı', 'm', 'Periferik kök hücre ya da kemik iliği'],
+      ['Aferez İli', 'm', ''], ['1. Aferez İli', 'm', ''], ['İptal', 'e', 'İptal edilen satır'], ['Güncel Plan', 'e', 'Kaydın iptal edilmemiş, en son girilen satırı'],
+      ['Giriş Tarihi', 't', 'Satırın uygulamaya girildiği gün']].concat(adlar ? [['Not', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
+    if (es && root.ES) {
+      var tNum = function (v) { return typeof v === 'number' && isFinite(v) ? tarihEkle(v) : null; };
+      es.kayitlar.forEach(function (r, i) {
+        var son = root.ES.npSon(r);
+        root.ES.npSirala(r.nakil || []).forEach(function (p) {
+          var g = p.t != null && isFinite(p.t) ? new Date(+p.t) : null;
+          npT.satirlar.push([S(r.id) || 'E' + (i + 1), esV(r.unit), S(p.yapan), tNum(p.muayene), tNum(p.m1), tNum(p.m2), tNum(p.m3), S(p.hucre), S(p.il), S(p.il1),
+            evet(!!p.iptal), evet(p === son), g ? tarihEkle(DT.serial(g.getFullYear(), g.getMonth() + 1, g.getDate())) : null].concat(adlar ? [S(p.not)] : []));
+        });
+      });
+    }
+
     /* --- Personel --- */
     var pr = tablo('Personel', 'Personel', 'Personel listesi (Gorevler ve Mesai tablolarıyla bağlantı).', [
       ['Personel', 'm', 'Benzersiz'], ['Listede', 'e', 'Uygulamanın personel listesinde'], ['Mesai Takibinde', 'e', '']]);
@@ -188,7 +206,7 @@
     }
 
     /* --- Bilgi ve Sözlük --- */
-    var T = [dn, gv, hr, yk, ms, esT, tk, pr];
+    var T = [dn, gv, hr, yk, ms, esT, npT, tk, pr];
     var bi = tablo('Bilgi', 'Bilgi', 'Dosyanın kaynağı ve oluşturma zamanı.', [['Bilgi', 'm', ''], ['Değer', 'm', '']]);
     var simdi = new Date(), iki = function (n) { return (n < 10 ? '0' : '') + n; };
     bi.satirlar.push(['Oluşturma zamanı', iki(simdi.getDate()) + '.' + iki(simdi.getMonth() + 1) + '.' + simdi.getFullYear() + ' ' + iki(simdi.getHours()) + ':' + iki(simdi.getMinutes())]);

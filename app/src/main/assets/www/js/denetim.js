@@ -256,7 +256,16 @@
   VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, bas: 1, bit: 1 };
   VD.ISARET_ALAN = { g: 'Görüşme', p: 'Sonuç paylaşıldı', a: 'Evrak arşivlendi' };
   // eşleşme kaydına uygulamada eklenen alanlar (ötekiler alan adıyla yazılır)
-  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş' };
+  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş', nakil: 'Nakil planlama' };
+  // eşleşme kaydının nakil planları değişiklik kaydına okunur özetle yazılır: satır sayısı, iptal edilen, güncel plan
+  VD.npOzet = function (v) {
+    if (!Array.isArray(v)) return v;
+    if (!v.length) return 'plan yok';
+    var iptal = v.filter(function (p) { return p && p.iptal; }).length, son = null, sk = -Infinity;
+    v.forEach(function (p, i) { if (!p || p.iptal) return; var k = p.t != null ? +p.t : i; if (k >= sk) { sk = k; son = p; } });
+    var tarih = son && typeof son.muayene === 'number' ? DT.fmt(son.muayene) : '';
+    return v.length + ' satır' + (iptal ? ' (' + iptal + ' iptal)' : '') + (son ? ' · güncel: ' + (S(son.yapan) || '—') + (tarih ? ', muayene ' + tarih : '') + (S(son.il) ? ', ' + S(son.il) : '') : '');
+  };
   VD.GI_ALAN = { a: 'Başladı / yapıldı / alındı', b: 'Bitti / teslim edildi', p: 'Planlanan saat' };
   VD.SINIR = 60;   // tek kayıtta bundan çok kalem değişirse tek “toplu değişiklik” satırı yazılır
 
@@ -286,7 +295,9 @@
         if (q === 'id') return;
         var x = a[q], y = b[q];
         if ((x == null || x === '') && (y == null || y === '')) return;
-        if (js(x) !== js(y)) out.push([q, kisalt(x), kisalt(y)]);
+        if (js(x) === js(y)) return;
+        if (q === 'nakil' && (Array.isArray(x) || Array.isArray(y))) out.push([q, x == null ? null : VD.npOzet(x), y == null ? null : VD.npOzet(y)]);
+        else out.push([q, kisalt(x), kisalt(y)]);
       });
     } else if (js(a) !== js(b)) out.push(['', kisalt(a), kisalt(b)]);
     return out;
@@ -325,7 +336,8 @@
   };
   function alanlar(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v == null ? [] : [['', null, kisalt(v)]];
-    return Object.keys(v).filter(function (q) { return q !== 'id' && v[q] != null && v[q] !== '' && v[q] !== false; }).map(function (q) { return [q, null, kisalt(v[q])]; });
+    return Object.keys(v).filter(function (q) { return q !== 'id' && v[q] != null && v[q] !== '' && v[q] !== false && !(q === 'nakil' && Array.isArray(v[q]) && !v[q].length); })
+      .map(function (q) { return [q, null, q === 'nakil' && Array.isArray(v[q]) ? VD.npOzet(v[q]) : kisalt(v[q])]; });
   }
   function listeOzet(v) { return Array.isArray(v) ? v.length + ' satır' : v && typeof v === 'object' ? Object.keys(v).length + ' alan' : v; }
   /** satırdaki bir değerin okunur hâli */

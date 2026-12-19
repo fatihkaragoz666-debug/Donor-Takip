@@ -360,6 +360,10 @@
     ]);
   };
 
+  // il listesi ve yazılan il adının listedeki adı (büyük harf; "Afyon" → AFYONKARAHİSAR, Ankara ilçesi → ANKARA; listede yoksa büyük harfle)
+  HR.ILLER = ILLER.slice();
+  HR.ilAd = function (v) { var t = S(v).replace(/\s+/g, ' ').trim(); if (!t) return ''; return IL_KEY[key(t)] || up(t); };
+
   root.HR = HR;
   if (typeof module !== 'undefined' && module.exports) module.exports = HR;
 })(typeof window !== 'undefined' ? window : globalThis);

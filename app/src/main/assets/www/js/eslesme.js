@@ -38,6 +38,14 @@
   ES.TIP = ['Düşük Riskli', 'Orta Riskli', 'Yüksek Riskli'];
   ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus'];
   var EK = {}; ES.EK.forEach(function (k) { EK[k] = 1; });
+  /* Nakil planlama (TÜRKÖK’teki NAKİL PLANLAMA tablosunun karşılığı). Eşleşme kaydının planları r.nakil dizisinde durur; bir satır:
+   * işlemi yapan (aferez merkezi, bakanlık, Kızılay), muayene tarihi ve 1., 2., 3. muayene tarihleri, hücre kaynağı, aferez ili ve 1. aferez ili.
+   * İptal edilen satır silinmez, işaretlenir (iptal: true) ve listede pembe görünür. t: giriş zamanı, d: son değişiklik (ms). */
+  ES.NP_YAPAN = ['Aferez Merkezi', 'Bakanlık', 'Kızılay'];
+  ES.NP_HUCRE = ['Periferik Kök Hücre', 'Kemik İliği'];
+  ES.NP_ALANLAR = [['yapan', 'İşlem Yapan'], ['muayene', 'Muayene Tarihi'], ['m1', '1.Muayene Tarihi'], ['m2', '2.Muayene Tarihi'], ['m3', '3.Muayene Tarihi'],
+    ['hucre', 'Hücre Kaynağı'], ['il', 'Aferez İli'], ['il1', '1.Aferez İli']];
+  ES.NP_TARIH = { muayene: 1, m1: 1, m2: 1, m3: 1 };
 
   // Excel karşılaştırması büyük/küçük harf duyarsızdır: ÇOKEĞERSAY ve "=" büyük harfe çevirerek karşılaştırır
   // ("KADIN" = "Kadın", ama "SİStem" ≠ "Sistem"); KAÇINCI (Veri Kontrolü) küçük harfe çevirerek ("KADIN" ≠ "Kadın").
@@ -64,6 +72,45 @@
   ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..2; -1: girilmemiş ya da listede yok
   ES.tipNo = function (r) { return ES.TIP.indexOf(ES.tipAd(r && r.tip)); };
 
+  /* ---------------- nakil planlama ---------------- */
+  ES.npYapanAd = function (v) { return tani(v, ES.NP_YAPAN, [/aferez/, /bakanl/, /kizilay/]); };
+  ES.npHucreAd = function (v) { return tani(v, ES.NP_HUCRE, [/periferik|^pkh/, /kemik|ili[gğ]/]); };
+  ES.npIl = function (v) { var H = root.HR; return H && H.ilAd ? H.ilAd(v) : S(v).replace(/\s+/g, ' ').trim().toLocaleUpperCase('tr-TR'); };
+  var npSira = function (p, i) { return p.t != null ? +p.t : i; };
+  // kaydın güncel planı: iptal edilmemiş satırlardan en son girilen
+  ES.npSon = function (r) {
+    var L = r && r.nakil || [], son = null, sk = -Infinity;
+    L.forEach(function (p, i) { if (p.iptal) return; var k = npSira(p, i); if (k >= sk) { sk = k; son = p; } });
+    return son;
+  };
+  // yeni satır: güncel plandaki tarihler, hücre kaynağı ve iller; işlemi yapan Kızılay
+  ES.npYeni = function (r) {
+    var s = ES.npSon(r), p = { id: DT.uid(), yapan: 'Kızılay', muayene: null, m1: null, m2: null, m3: null, hucre: ES.NP_HUCRE[0], il: '', il1: '', iptal: false, not: '' };
+    if (s) ['muayene', 'm1', 'm2', 'm3', 'hucre', 'il', 'il1'].forEach(function (k) { p[k] = s[k] == null ? p[k] : s[k]; });
+    return p;
+  };
+  // gösterim sırası: muayene tarihi yeniden eskiye (tarihsiz sonda), aynı günde son girilen üstte
+  ES.npSirala = function (L) {
+    return L.map(function (z, i) { return [z, i]; }).sort(function (a, b) {
+      var pa = a[0].p || a[0], pb = b[0].p || b[0], ma = isNum(pa.muayene) ? pa.muayene : null, mb = isNum(pb.muayene) ? pb.muayene : null;
+      return (ma == null) - (mb == null) || (mb || 0) - (ma || 0) || npSira(pb, b[1]) - npSira(pa, a[1]);
+    }).map(function (z) { return z[0]; });
+  };
+  // bütün kayıtların planları: [{ r, p }]
+  ES.npHepsi = function (data) {
+    var out = [];
+    ((data && data.kayitlar) || []).forEach(function (r) { (r.nakil || []).forEach(function (p) { out.push({ r: r, p: p }); }); });
+    return out;
+  };
+  // kaydedilmeden önce: eksik ya da tutarsız alanlar
+  ES.npDenetle = function (p) {
+    var o = [];
+    if (ES.bos(p.yapan)) o.push('İşlem yapanı seçin');
+    if (!['muayene', 'm1', 'm2', 'm3'].some(function (k) { return isNum(p[k]); })) o.push('En az bir muayene tarihi girin');
+    ['muayene', 'm1', 'm2', 'm3'].forEach(function (k) { if (isNum(p[k]) && (DT.year(p[k]) < 2000 || DT.year(p[k]) > 2100)) o.push('Tarih geçersiz: ' + DT.fmt(p[k])); });
+    return o;
+  };
+
   /* ---------------- veri ---------------- */
   ES.yeni = function () {
     var r = { id: DT.uid() };
@@ -82,7 +129,8 @@
     return X.openWorkbook(buf).then(function (wb) {
       wb0 = wb;
       if (wb.sheetNames.indexOf('ANA TABLO') < 0) throw new Error("Bu dosyada 'ANA TABLO' sayfası yok.");
-      return Promise.all([wb.sheet('ANA TABLO', { maxCol: 40 }), wb.sheetNames.indexOf('ANA SAYFA') >= 0 ? wb.sheet('ANA SAYFA', { minRow: 18, maxRow: 18, minCol: 8, maxCol: 8 }) : null]);
+      return Promise.all([wb.sheet('ANA TABLO', { maxCol: 40 }), wb.sheetNames.indexOf('ANA SAYFA') >= 0 ? wb.sheet('ANA SAYFA', { minRow: 18, maxRow: 18, minCol: 8, maxCol: 8 }) : null,
+        wb.sheetNames.indexOf(ES.NP_SAYFA) >= 0 ? wb.sheet(ES.NP_SAYFA, { maxCol: 30 }) : null]);
     }).then(function (r) {
       var sh = r[0], as = r[1] || {};
       // başlık satırı: "Bağışçı Unit No" yazan satır
@@ -118,9 +166,59 @@
         out.push(rec);
       });
       var bas = as[18] && as[18][8] && typeof as[18][8].v === 'number' ? as[18][8].v : 2015;
-      return { kayitlar: out, bas: bas, ek: ekVar, rapor: { kayit: out.length, metin: metin } };
+      var np = r[2] ? npOku(r[2], out) : null;
+      return { kayitlar: out, bas: bas, ek: ekVar, rapor: { kayit: out.length, metin: metin, nakil: np } };
     });
   };
+
+  /* ---------------- Nakil Planlama sayfası (uygulamanın Excel’e aktardığı tablo) ----------------
+   * Satırlar kayda Bağışçı Unit No (yoksa ad soyad) + talep tarihiyle bağlanır (ekAnahtar). Tarih hücresi Excel tarihi ya da gg.aa.yyyy metni olabilir.
+   * Dönüş: { satir, kayit (planı alınan eşleşme), eslesmeyen (kaydı bulunamayan satır) }. */
+  ES.NP_SAYFA = 'Nakil Planlama';
+  ES.NP_EK_BASLIK = [['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['talep', 'Talep Tarihi'], ['durum', 'Durum'], ['not', 'Not'], ['giris', 'Giriş']];
+  var tarihOku = function (cell) {
+    var v = cell ? cell.v : null, m;
+    if (isNum(v)) return Math.floor(v);
+    v = S(v).trim();
+    if ((m = v.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/))) return DT.serial(+m[3], +m[2], +m[1]);
+    if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})/))) return DT.serial(+m[1], +m[2], +m[3]);
+    return null;
+  };
+  var girisOku = function (cell) {
+    var v = cell ? cell.v : null, m;
+    if (isNum(v)) return Math.round((v - 25569) * 864e5);
+    if ((m = S(v).trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/))) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    return null;
+  };
+  // giriş zamanı: gg.aa.yyyy ss:dd (Excel’e saniyesiyle yazılır; geri alınınca satırların sırası korunur)
+  ES.npGirisYaz = function (t, saniye) {
+    if (t == null || !isFinite(t)) return '';
+    var d = new Date(+t), iki = function (n) { return (n < 10 ? '0' : '') + n; };
+    return iki(d.getDate()) + '.' + iki(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + iki(d.getHours()) + ':' + iki(d.getMinutes()) + (saniye ? ':' + iki(d.getSeconds()) : '');
+  };
+  function npOku(sh, kayitlar) {
+    var X = root.XLSXIO, B = ES.NP_ALANLAR.concat(ES.NP_EK_BASLIK), hr = 0, col = {};
+    for (var k = 1; k <= 10 && !hr; k++) if (sh[k] && Object.keys(sh[k]).some(function (c) { return DT.fold(X.cellText(sh[k][c])).replace(/\s+/g, '') === DT.fold('İşlem Yapan').replace(/\s+/g, ''); })) hr = k;
+    if (!hr) return { satir: 0, kayit: 0, eslesmeyen: 0 };
+    Object.keys(sh[hr]).forEach(function (c) {
+      var t = DT.fold(X.cellText(sh[hr][c])).replace(/\s+/g, '');
+      B.forEach(function (a) { if (col[a[0]] == null && DT.fold(a[1]).replace(/\s+/g, '') === t) col[a[0]] = +c; });
+    });
+    var dizin = {}, alinan = {}, n = 0, yok = 0;
+    kayitlar.forEach(function (r) { var a = ES.ekAnahtar(r); if (!dizin[a]) dizin[a] = r; });
+    Object.keys(sh).map(Number).filter(function (x) { return x > hr; }).sort(function (a, b) { return a - b; }).forEach(function (rn) {
+      var row = sh[rn], tx = function (key) { var c = row[col[key]]; return c ? S(X.cellText(c)).trim() : ''; }, hc = function (key) { return row[col[key]]; };
+      var talep = tarihOku(hc('talep')), anah = { unit: tx('unit'), ad: tx('ad'), talep: talep, talepTx: talep == null ? tx('talep') : '' };
+      var p = { id: DT.uid(), yapan: ES.npYapanAd(tx('yapan')), muayene: tarihOku(hc('muayene')), m1: tarihOku(hc('m1')), m2: tarihOku(hc('m2')), m3: tarihOku(hc('m3')),
+        hucre: ES.npHucreAd(tx('hucre')), il: ES.npIl(tx('il')), il1: ES.npIl(tx('il1')), iptal: /iptal/.test(DT.fold(tx('durum'))), not: tx('not') };
+      if (!p.yapan && p.muayene == null && p.m1 == null && p.m2 == null && p.m3 == null) return;   // boş satır
+      var g = girisOku(hc('giris')); if (g != null) p.t = g;
+      var r = (anah.unit || anah.ad) ? dizin[ES.ekAnahtar(anah)] : null;
+      if (!r) { yok++; return; }
+      (r.nakil = r.nakil || []).push(p); alinan[r.id] = 1; n++;
+    });
+    return { satir: n, kayit: Object.keys(alinan).length, eslesmeyen: yok };
+  }
 
   /* ---------------- istatistikler (tek geçişte; Excel formülleriyle aynı sonuç) ---------------- */
   ES.stats = function (data, today) {
@@ -316,15 +414,17 @@
     return ES.KONTROLLER.map(function (k) { var list = K.filter(fn[k[0]]); return { k: k[0], ad: k[1], ne: k[2], n: list.length, list: list }; });
   };
 
-  /* ---------------- Excel'den yeniden alırken donör süreci, tipi ve görüşün korunması ----------------
+  /* ---------------- Excel'den yeniden alırken donör süreci, tipi, görüş ve nakil planlarının korunması ----------------
    * Aynı kayıt = aynı Bağışçı Unit No (yoksa ad soyad) + aynı talep tarihi. Excel bu alanı boş getirdiyse uygulamadaki değer kalır;
-   * Excel'de dolu olan değer Excel'den alınır. kayip: uygulamada bu alanları dolu olup yeni tabloda bulunmayan kayıtlar. */
+   * Excel'de dolu olan değer Excel'den alınır (nakil planları: dosyanın Nakil Planlama sayfasında bu kaydın satırı varsa onlar).
+   * kayip: uygulamada bu alanları dolu olup yeni tabloda bulunmayan kayıtlar. */
   ES.ekAnahtar = function (r) {
     var u = ES.unitAnahtar(r.unit) || DT.fold(S(r.unit)).replace(/\s+/g, '') || 'ad:' + DT.fold(S(r.ad)).replace(/\s+/g, ' ').trim();
     return u + '|' + (isNum(r.talep) ? r.talep : S(r.talepTx).trim());
   };
   var ekVarMi = function (r, k) { return ES.TARIH[k] ? isNum(r[k]) : !ES.bos(r[k]); };
-  ES.ekDolu = function (r) { return ES.EK.some(function (k) { return ekVarMi(r, k); }); };
+  var npVar = function (r) { return !!(r && r.nakil && r.nakil.length); };
+  ES.ekDolu = function (r) { return npVar(r) || ES.EK.some(function (k) { return ekVarMi(r, k); }); };
   ES.ekKoru = function (eski, yeni) {
     var m = {}, korunan = 0, kayip = [];
     (eski || []).forEach(function (r) { if (ES.ekDolu(r)) { var k = ES.ekAnahtar(r); (m[k] = m[k] || []).push(r); } });
@@ -336,6 +436,8 @@
         if (ekVarMi(r, k) || r[k + 'Tx'] || !ekVarMi(e, k)) return;
         r[k] = e[k]; d = true;
       });
+      // nakil planları: yeni dosyada bu kaydın planı yoksa uygulamadakiler kalır
+      if (!npVar(r) && npVar(e)) { r.nakil = e.nakil; d = true; }
       if (d) korunan++;
     });
     Object.keys(m).forEach(function (k) { m[k].forEach(function (r) { kayip.push(r); }); });
@@ -492,9 +594,18 @@
       liste('Donör tipine göre sonuç', ['Donör tipi', 'Eşleşme', 'Numune alındı', 'DTL teslim edildi', 'Nakil', 'Bağışçı vazgeçti', 'Sistem inaktivasyonu', 'Vazgeçme oranı (%)'],
         ST.sonuc.filter(function (o) { return o.n; }).map(function (o) { return [o.ad, o.n, o.alindi, o.dtl, o.nakil, o.vaz, o.ina, o.vazOran == null ? '–' : Math.round(o.vazOran * 1000) / 10]; })));
     var w = [40].concat(R.Y.map(function () { return 8; }), [10]);
+    // Nakil Planlama: kayıt sırasıyla, kaydın içinde ekrandaki sırayla (geri alınabilir: içe aktarırken kayda bağlanır)
+    var np = [hd(['Sıra', 'Bağışçı Unit No', 'Bağışçının Adı-Soyadı', 'Talep Tarihi'].concat(ES.NP_ALANLAR.map(function (a) { return a[1]; }), ['Durum', 'Not', 'Giriş']))], ns = 0;
+    (data.kayitlar || []).forEach(function (r) {
+      ES.npSirala(r.nakil || []).forEach(function (p) {
+        np.push([++ns, S(r.unit), S(r.ad), r.talep != null ? dt(r.talep) : S(r.talepTx)].concat(ES.NP_ALANLAR.map(function (a) { return ES.NP_TARIH[a[0]] ? (isNum(p[a[0]]) ? dt(p[a[0]]) : '') : S(p[a[0]]); }),
+          [p.iptal ? 'İptal' : 'Geçerli', S(p.not), ES.npGirisYaz(p.t, true)]));
+      });
+    });
     return X.buildXlsxZ([
       { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40] },
-      { name: 'İstatistikler', rows: ist, cols: w }
+      { name: 'İstatistikler', rows: ist, cols: w },
+      { name: ES.NP_SAYFA, rows: np, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 12, 16, 14, 14, 14, 14, 20, 14, 14, 9, 30, 16] }
     ]);
   };
 
