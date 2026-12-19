@@ -218,7 +218,9 @@ module.exports = async function oztest(ctx) {
       const ic = await js('(function(){ var s = atob(' + JSON.stringify(b.toString('base64')) + '), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);' +
         ' return XLSXIO.openWorkbook(u.buffer).then(function (w) { return w.sheet("Donörler").then(function (r) { return JSON.stringify({ sayfa: w.sheetNames, satir: r ? Object.keys(r).length : -1 }); }); }); })()');
       const io = JSON.parse(ic), kayitli = await js('DTApp.state().donors.filter(function (d) { return ((d.hk || "") + (d.ad || "")).trim(); }).length');
-      adim('Power BI dosyası okunuyor (tablolar ve donör satırları)', io.sayfa.length === 10 && io.sayfa[0] === 'Donörler' && io.sayfa[9] === 'Sözlük' && io.satir === kayitli + 1, ic + ' · kayıtlı donör ' + kayitli);
+      // 11 sayfa: Donörler … Eşleşme, Nakil Planlama (1.0.77), Takvim, Personel, Bilgi, Sözlük
+      adim('Power BI dosyası okunuyor (tablolar ve donör satırları)', io.sayfa.length === 11 && io.sayfa[0] === 'Donörler' && io.sayfa[io.sayfa.length - 1] === 'Sözlük' &&
+        io.sayfa.indexOf('Nakil Planlama') === io.sayfa.indexOf('Eşleşme') + 1 && io.satir === kayitli + 1, ic + ' · kayıtlı donör ' + kayitli);
       adim('Power BI geçici dosyası kalmıyor', !fs.readdirSync(pbk).some((n) => /yaziliyor/.test(n)), fs.readdirSync(pbk).join(', '));
       if (process.platform === 'win32') {
         const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');

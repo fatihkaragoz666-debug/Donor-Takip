@@ -832,13 +832,13 @@ Kod: `js/veri-al.js` (DOM kullanmaz). Testler: `node tests/veri-al.test.js` (yal
 ## Power BI
 
 Ayarlar › **Power BI**: uygulama ve bilgisayar programı, Power BI'ın doğrudan okuyacağı `DonorTakip_PowerBI.xlsx` dosyasını üretir.
-Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Takvim, Personel**, ayrıca **Bilgi**
+Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, NakilPlan, Takvim, Personel**, ayrıca **Bilgi**
 (oluşturma zamanı, satır sayıları) ve **Sozluk** (her sütunun türü ve açıklaması).
 
 - Tarihler gerçek tarih, tutarlar sayı; Power BI türleri kendisi tanır.
 - Ortak sütun adları yalnız bağlantı anahtarlarıdır; Power BI ilişkileri kendiliğinden kurar:
   `Donorler[Kayıt No]` → Gorevler, Harcama, YemekKarti, Eslesme · `Takvim[Tarih]` → Gorevler, Harcama, YemekKarti, Mesai ·
-  `Personel[Personel]` → Gorevler, Mesai. Anahtarlar benzersizdir, Takvim yılları boşluksuz kapsar.
+  `Personel[Personel]` → Gorevler, Mesai · `Eslesme[Eşleşme No]` → NakilPlan. Anahtarlar benzersizdir, Takvim yılları boşluksuz kapsar.
 - `Kişi No`: aynı kişinin bütün süreçlerinde aynı (kişi sayısı için Ayrı say).
 - Tablo ve sütun adları sabittir; yeni sütun yalnız sona eklenir, kurulan rapor bozulmaz.
 - KVKK: ad soyad, telefon ve serbest açıklamalar yalnız “Ad soyad, telefon ve açıklamalar da eklensin” seçilirse yazılır

@@ -7060,7 +7060,7 @@
         '<div class="hint" style="margin:0 2px 8px">Power BI raporunun kendiliğinden güncel kalması için bilgisayar programını kullanın; telefondan gönderilen dosya o anın kopyasıdır.</div>';
     }
     html += '<label class="opt" style="padding:6px 2px"><input type="checkbox" data-act-change="pbAdlar"' + (a.adlar ? ' checked' : '') + '><span>Ad soyad, telefon ve açıklamalar da eklensin<div class="s">Kapalıyken dosyada kişisel bilgi olmaz; donörler donör no ve hasta koduyla yer alır (KVKK). Açarsanız dosyayı ve raporu yalnız yetkili kişilerle paylaşın.</div></span></label>' +
-      '<div class="hint" style="margin:6px 2px 0">Power BI’da: Veri al › Excel çalışma kitabı › ' + PB.DOSYA + ' › tablo listesinde Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, Personel ve Takvim’i seçip Yükle. ' +
+      '<div class="hint" style="margin:6px 2px 0">Power BI’da: Veri al › Excel çalışma kitabı › ' + PB.DOSYA + ' › tablo listesinde Donorler, Gorevler, Harcama, YemekKarti, Mesai, Eslesme, NakilPlan, Personel ve Takvim’i seçip Yükle. ' +
       'Dosya OneDrive / SharePoint’teyse onu web bağlantısıyla açın (OneDrive’da dosya › Ayrıntılar › Yol’u kopyala › Power BI’da Veri al › Web); bilgisayardaki yolla açılırsa Power BI hizmeti ağ geçidi ister. Sütun açıklamaları Sozluk tablosunda.</div></div>';
     return html;
   }
