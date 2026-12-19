@@ -579,7 +579,7 @@
       '<div class="btns"><button class="btn pri" data-act="import">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="newDonor">' + I.plus + 'Elle ekle</button></div></div>';
   }
 
-  /* ---------------- Ana sayfa: MİHMANDARLIK · EŞLEŞME · MALİ İŞLER · DASHBOARD ---------------- */
+  /* ---------------- Ana sayfa: EŞLEŞME · MİHMANDARLIK · MALİ İŞLER · PERSONEL MESAİ · DASHBOARD ---------------- */
   // son izlem: bugün yapılacak ya da bekleyen görev sayısı (görüşme günü gelen, son izlemi geçip paylaşılmayan / arşivlenmeyen)
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
@@ -591,7 +591,8 @@
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
-  // Ana Sayfa'daki beş bölüm düğmesi (Personel ve Yönetici rolünde Bölümler sekmesi)
+  // Ana Sayfa'daki beş bölüm düğmesi (Personel ve Bölge Birim Yöneticisi rolünde Bölümler sekmesi). Sıra telefonda ve bilgisayarda aynı:
+  // Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Dashboard (1.0.82; bilgisayar bu sırayı önceden CSS ile kuruyordu).
   function anaBtns() {
     var t = today;
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
@@ -609,9 +610,9 @@
     var gi = DT.gunIci(state, D, pool, t, giSimdi());
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
     return '<div class="anabtns">' +
-      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri ve devirler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
+      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
       btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) +
       btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Bütün istatistikler ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
@@ -3443,7 +3444,7 @@
       'Roller (Ayarlar › Kullanım): Koordinatör, Personel, Bölge Birim Yöneticisi ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
-    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi vardır: MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), EŞLEŞME, MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi bu sırayla durur: EŞLEŞME, MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar); telefonda ve bilgisayarda sıra aynıdır, Personel ve Bölge Birim Yöneticisi rolünde Bölümler sekmesinde de. Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
     ['Görünüm: renkler, kartlar ve sekmeler', 'Her bölümün kendi rengi vardır ve o bölümdeki üst çubuk, sekme şeridi, kartlar, düğmeler ve tablo başlıkları o renktedir ' +
       '(Mihmandarlık lacivert, Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv altın, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
       'Ana sayfada ve bölüm sayfalarında üstteki geniş renkli alan başlıktır; altındaki renkli kartlara dokununca sayfalar açılır. ' +

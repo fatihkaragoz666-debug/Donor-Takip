@@ -197,8 +197,8 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard (bölüm renginde kartlar) */
   .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
   .anabtn { grid-column: span 2; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 168px; padding: 22px 24px 24px; border-radius: 20px; }
-  .anabtn[data-h="/g/eslesme"] { order: -2; grid-column: span 3; }
-  .anabtn[data-h="/mihmandarlik"] { order: -1; grid-column: span 3; }
+  /* sıra uygulamadan gelir (Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Dashboard): ilk ikisi üç, öbürleri iki sütun */
+  .anabtn[data-h="/g/eslesme"], .anabtn[data-h="/mihmandarlik"] { grid-column: span 3; }
   .anabtn:hover, .gbtn:hover, .gcard:hover { transform: translateY(-3px); filter: brightness(1.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 4px 8px rgba(16,24,40,.12), 0 24px 30px -18px var(--bc, #17325A); }
   .anabtn .wm { right: -18px; bottom: -40px; width: 168px; height: 168px; }
   .anabtn::after { width: 220px; height: 220px; right: -60px; top: -90px; }
