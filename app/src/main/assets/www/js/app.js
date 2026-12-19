@@ -264,7 +264,7 @@
   var ES_SAYFA = {
     kayit: [['/es/kayitlar', 'Eşleşme Kayıtları', 'ANA TABLO: bütün eşleşmeler; ekle, düzenle, ara'], ['/es/nakil', 'Nakil Planlama', 'Muayene tarihleri, hücre kaynağı, aferez ili; TÜRKÖK’teki tablo gibi'], ['/es/bekleyen', 'Bekleyen Listesi', 'Numune bekleyen ve sonucu girilmemiş eşleşmeler'],
       ['/es/kontrol', 'Veri Kontrolü', 'İstatistiğe girmeyen, düzeltilecek kayıtlar']],
-    dash: [['/es/dashboard', 'Dashboard', 'Eşleşme göstergeleri ve grafikler'], ['/es/surec', 'Donör Süreci ve Tipi', 'Beklemede, randevu alındı, DTL teslim edildi; risk tipine göre'], ['/es/yillik', 'Yıllık Eşleşme', 'KBM / BKM bazlı yıllık eşleşme'], ['/es/bolge', 'Bölge Devirleri', 'Gelen ve devrettiğimiz eşleşmeler'],
+    dash: [['/es/dashboard', 'Dashboard', 'Eşleşme göstergeleri ve grafikler'], ['/es/surec', 'Donör Süreci ve Tipi', 'Beklemede, randevu, numune, DTL teslim; risk tipine göre'], ['/es/yillik', 'Yıllık Eşleşme', 'KBM / BKM bazlı yıllık eşleşme'], ['/es/bolge', 'Bölge Devirleri', 'Gelen ve devrettiğimiz eşleşmeler'],
       ['/es/tur', 'Hasta Türü ve Cinsiyet', 'Yurt içi / yurt dışı, cinsiyet'], ['/es/bekleyenler', 'Bekleyen Eşleşmeler', 'Aylık bekleyen eşleşme sayıları'], ['/es/numune', 'Numune Alım Süresi', 'Talepten numuneye ortalama gün'],
       ['/es/vazgecme', 'Vazgeçme ve İnaktivasyon', 'Vazgeçme, sistem inaktivasyonu, nedenler'],
       ['/es/devirvaz', 'Devir Vazgeçme ve İnaktivasyon', 'Devir aldığımız bağışçılarda vazgeçme ve inaktivasyon'], ['/es/personel', 'Personel İstatistiği', 'Personel bazlı görüşme']]
@@ -700,8 +700,10 @@
       // eşleşme: donör süreci ve tipi (Dashboard › Eşleşme › Süreç ve Tip ile aynı sayılar)
       var ST = esSurecTip(0), ss = ST.say, git = 'data-act="goto" data-h="/es/surec"';
       var kutu = function (n, l, s2, cls) { return '<button class="tile' + (cls ? ' ' + cls : '') + '" ' + git + '><div class="n">' + num(n) + '</div><div class="l">' + h(l) + '</div><div class="s">' + h(s2) + '</div></button>'; };
-      html += '<div class="sec-title">Eşleşme: donör süreci ve tipi</div><div class="tiles">' +
-        kutu(ss.surec[0], 'Beklemede', 'Donör süreci') + kutu(ss.surec[1], 'Donör randevu alındı', 'Donör süreci') + kutu(ss.surec[2], 'DTL teslim edildi', 'Donör süreci') +
+      // dört süreç adımı, açık kayıt ve yüksek riskli açık: telefonda 2, geniş ekranda 3 sütun
+      html += '<div class="sec-title">Eşleşme: donör süreci ve tipi</div><div class="tiles t3">' +
+        kutu(ss.surec[0], 'Beklemede', 'Donör süreci') + kutu(ss.surec[1], 'Donör randevu alındı', 'Donör süreci') + kutu(ss.surec[2], 'Numune alındı', 'Donör süreci') +
+        kutu(ss.surec[3], 'DTL teslim edildi', 'Donör süreci') + kutu(ST.acik.length, 'Açık kayıt', 'DTL’ye teslim edilmemiş, sonucu girilmemiş') +
         kutu(ST.acikYuksek, 'Yüksek riskli · açık', ss.tipGirilen ? 'Düşük ' + num(ss.tip[0]) + ' · orta ' + num(ss.tip[1]) + ' · yüksek ' + num(ss.tip[2]) : 'Donör tipi girilmemiş', ST.acikYuksek ? 'warn' : '') + '</div>';
     }
     html += '<div class="note" style="margin:6px">Sayılar bu cihazdaki kayıtlardan hesaplanır ve Raporlar’daki Genel dashboard ile aynıdır. Karşılaştırma geçen ayın aynı gün sayısıyla yapılır.</div></div>';
@@ -3444,11 +3446,14 @@
       'bu bağışçının önceki belgesinden dolar; bitişi boş bırakılan izin tek gün sayılır. İzin belgesi olan satırda “İZİN” etiketi görünür. ' +
       '“Kaydet ve PDF izin belgesi hazırla”: izin alınacak yere hitaben resmî yazı; donör için bir sayfa, refakatçinin adı varsa ikinci sayfa; imza ve kaşe için yer bırakır, imzalayan Ayarlar › Raporlar’daki onaylayan (yoksa hazırlayan). ' +
       'Açılan pencereden açın, telefona kaydedin, Outlook ya da WhatsApp ile gönderin. T.C. kimlik numarası yazılmaz. Satır kopyalanınca izin belgesi kopyalanmaz.'],
-    ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı ya da DTL Teslim Edildi. ' +
-      'Adım seçilince tarihi bugünle dolar, değiştirebilirsiniz. Donör tipi: Düşük, Orta ya da Yüksek Riskli. Görüş alanına değerlendirmenizi yazın. Kayıt listesinde süreç ve tipe göre süzebilirsiniz. ' +
+    ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı, Numune Alındı ya da DTL Teslim Edildi. ' +
+      'Adım seçilince tarihi bugünle dolar, değiştirebilirsiniz. Numune alındı tarihi, konfirmasyon numunesinin tarihidir: ikisi aynı alandır. Numune Alındı ya da DTL Teslim Edildi seçilince ' +
+      'konfirmasyon numunesi durumu “Alındı” olur; numune durumunu “Alındı” yapınca süreç Numune Alındı’ya geçer (kaydetmeden önce formda görürsünüz, geri alırsanız eski hâline döner). ' +
+      'Donör tipi: Düşük, Orta ya da Yüksek Riskli. Görüş alanına değerlendirmenizi yazın. Kayıt listesinde süreç ve tipe göre süzebilirsiniz. ' +
       'İstatistikleri DASHBOARD › Eşleşme › Süreç ve Tip’tedir: aşama şeridi (her adımda kaç kayıt, kaçı açık, ne kadardır bekliyor, adımlar arası ortalama gün), bekleme süresine göre açık kayıtlar, ' +
       'aylık eğilim, risk dağılımı, tipe göre süreç ve sonuç, KBM ve personel karşılaştırması. Sayfadan PDF ve Excel rapor alınır. ' +
-      'Yönetici Özeti’nde de dört kutucukta görünür. Excel’e aktarınca ANA TABLO’nun sonuna beş sütun eklenir; tabloyu Excel’den yeniden alınca uygulamada girdiğiniz süreç, tip ve görüş korunur.'],
+      'Özet sayfasında altı kutucukta görünür (dört adım, açık kayıt, yüksek riskli açık). Excel’e aktarınca ANA TABLO’nun sonuna beş sütun eklenir; tabloyu Excel’den yeniden alınca uygulamada girdiğiniz süreç, tip ve görüş korunur. ' +
+      'Veri Kontrolü süreciyle numune durumu uyuşmayan kayıtları da gösterir (süreç Numune Alındı ama numune alınmamış ya da numune alındı ama süreç geride).'],
     ['Dashboard › Süreç › Aşamalar', 'Eşleşmeden evrak arşivine altı aşamanın her birinde bugün kaç donör olduğunu şerit hâlinde gösterir (Eşleşme, Sağlık kontrolü, Aşı, Toplama, Son izlem, Paylaşım ve arşiv). ' +
       'Altında aşamalar arası ortalama süreler ve seçilen dönemin tabloları: aylara ve hastaneye göre süreler, süreci biten donörler. PDF ve Excel olarak alınır; hesap Raporlar’daki Donör süreci raporuyla aynıdır.'],
     ['Sekmeli sayfalar', 'Aynı işin sayfaları tek başlıkta toplandı; sayfanın üstünde bölümün başlıkları, altında başlığın sekmeleri durur. PLANLAMA › Haftalık (Program, Plan); ' +
@@ -4385,15 +4390,16 @@
   }
 
   /* ---- Donör süreci ve donör tipi: renkler, rozetler, süzgeç ----
-   * Süreç sıralı üç adımdır: tek renk, açıktan koyuya. Tip risk durumudur: yeşil / turuncu / kırmızı, hep yazısıyla birlikte. */
-  // renkler renk körlüğü denetiminden geçti (komşu adımlar ΔE ≥ 16; risk renkleri ΔE ≥ 9); en açık adım hep adı ve sayısıyla birlikte.
-  // orta ve koyu adımda, risk renklerinde dolgu içi yazı 4,5:1 karşıtlığı geçer
-  var ES_SUREC_RENK = ['#9CC9CF', '#267F8B', '#0F4C5C'], ES_TIP_RENK = ['#12805C', '#D97706', '#C62828'], ES_BOS_RENK = '#C5CCD3';
-  var ES_SUREC_KISA = ['Beklemede', 'Randevu alındı', 'DTL teslim edildi'], ES_TIP_KISA = ['Düşük riskli', 'Orta riskli', 'Yüksek riskli'];
-  var ES_SUREC_BASLIK = ['Beklemede', 'Randevu', 'DTL teslim'];   // dar tablo başlıkları
+   * Süreç sıralı dört adımdır: tek renk, açıktan koyuya. Tip risk durumudur: yeşil / turuncu / kırmızı, hep yazısıyla birlikte. */
+  // süreç renkleri sıralı ölçek denetiminden geçti: tek ton, açıktan koyuya, komşu adımların parlaklık farkı ≥ 0,11, en açığı zeminde 2:1,
+  // renk körlüğünde komşu adımlar ΔE ≥ 10; risk renkleri ΔE ≥ 9. Adımlar hep adıyla birlikte; dolgu içi yazı (dolguYazi) her adımda 4,5:1’i geçer.
+  var ES_SUREC_RENK = ['#89BFC7', '#4EA0AC', '#1B7783', '#0F4C5C'], ES_TIP_RENK = ['#12805C', '#D97706', '#C62828'], ES_BOS_RENK = '#C5CCD3';
+  var ES_SUREC_KISA = ['Beklemede', 'Randevu alındı', 'Numune alındı', 'DTL teslim edildi'], ES_TIP_KISA = ['Düşük riskli', 'Orta riskli', 'Yüksek riskli'];
+  var ES_SUREC_BASLIK = ['Beklemede', 'Randevu', 'Numune', 'DTL teslim'];   // dar tablo başlıkları
   function esEkRozet(r) {
     var o = [], s = ES.surecNo(r), t = ES.tipNo(r);
-    if (s >= 0) o.push('<span class="pillx p-s' + s + '">Süreç: ' + ['beklemede', 'randevu alındı', 'DTL teslim'][s] + (s === 1 && r.randevuT != null ? ' ' + DT.fmtShort(r.randevuT) : s === 2 && r.dtlT != null ? ' ' + DT.fmtShort(r.dtlT) : '') + '</span>');
+    var st = s > 0 ? ES.adimTarih(r, s) : null;
+    if (s >= 0) o.push('<span class="pillx p-s' + s + '">Süreç: ' + ['beklemede', 'randevu alındı', 'numune alındı', 'DTL teslim'][s] + (st != null ? ' ' + DT.fmtShort(st) : '') + '</span>');
     else if (esV(r.surec)) o.push('<span class="pillx p-grey">Süreç: ' + h(esV(r.surec)) + '</span>');
     if (t >= 0) o.push('<span class="pillx ' + ['p-top', 'p-asi', 'p-red'][t] + '">' + ES_TIP_KISA[t] + '</span>');
     else if (esV(r.tip)) o.push('<span class="pillx p-grey">Tip: ' + h(esV(r.tip)) + '</span>');
@@ -4502,8 +4508,13 @@
       '<div class="formsec">Konfirmasyon numunesi</div>' +
       '<div class="grid2">' + sel('nDurum', 'Numune durumu', ES.NUMUNE, r.nDurum) + tarih('numune', 'Numune alındı / alınmadı tarihi') + '</div>' +
       '<div class="formsec">Donör süreci ve tipi</div>' +
-      secim('surec', 'Donör süreci', ES.SUREC, yeni ? ES.SUREC[0] : ES.surecAd(r.surec), 'sr', 'Bağışçıyla yürütülen işin geldiği adım. Dashboard › Eşleşme › Süreç ve Tip’te sayılır.', true) +
-      '<div class="grid2" id="esSurecT">' + '<div data-adim="1">' + tarih('randevuT', 'Randevu alındı tarihi') + '</div><div data-adim="2">' + tarih('dtlT', 'DTL teslim tarihi') + '</div></div>' +
+      secim('surec', 'Donör süreci', ES.SUREC, yeni ? ES.SUREC[0] : ES.surecAd(r.surec), 'sr', 'Bağışçıyla yürütülen işin geldiği adım. Numune Alındı ya da DTL Teslim Edildi seçilince ' +
+        'konfirmasyon numunesi “Alındı” olur; numune durumu “Alındı” yapılınca süreç Numune Alındı’ya geçer. Dashboard › Eşleşme › Süreç ve Tip’te sayılır.', true) +
+      // numune alındı tarihi ayrı alan değil: konfirmasyon numunesinin tarihidir (bu kutu ona bağlı, birini değiştirmek ötekini de değiştirir)
+      '<div class="grid2" id="esSurecT">' + '<div data-adim="1">' + tarih('randevuT', 'Randevu alındı tarihi') + '</div>' +
+      '<div data-adim="2"><div class="field"><label for="esNumAl">Numune alındı tarihi</label><input class="inp" type="date" id="esNumAl" value="' + (r.numune != null ? DT.iso(r.numune) : '') + '">' +
+      '<div class="hint">Konfirmasyon numunesinin tarihi</div></div></div>' +
+      '<div data-adim="3">' + tarih('dtlT', 'DTL teslim tarihi') + '</div></div>' +
       secim('tip', 'Donör tipi', ES.TIP, ES.tipAd(r.tip), 'rk', 'Bağışçının risk değerlendirmesi.') +
       '<div class="field"><label for="esGorus">Görüş</label><textarea class="inp" id="esGorus" name="gorus" rows="3" placeholder="Bağışçıyla ilgili değerlendirmeniz; donör tipinin gerekçesi">' + h(S(r.gorus)) + '</textarea></div>' +
       '<div class="formsec">Sonuç</div>' +
@@ -4524,7 +4535,7 @@
           o.surec = f.surec.value; o.tip = f.tip.value; o.gorus = f.gorus.value.trim();
           // süreç tarihleri: ulaşılmamış adımın tarihi tutulmaz; süreç seçilmemişse (ya da listede yoksa) tarihlere dokunulmaz
           var adim = ES.SUREC.indexOf(o.surec);
-          if (adim >= 0) [['randevuT', 1], ['dtlT', 2]].forEach(function (z) {
+          if (adim >= 0) [['randevuT', 1], ['dtlT', 3]].forEach(function (z) {
             var k = z[0], v = adim >= z[1] ? DT.fromIso(f[k].value) : null;
             if (v != null || adim < z[1]) { o[k] = v; delete o[k + 'Tx']; } else { o[k] = null; if (!r[k + 'Tx'] || r[k] != null) delete o[k + 'Tx']; }
           });
@@ -4540,16 +4551,47 @@
           else { var i = esData.kayitlar.indexOf(r); if (i >= 0) esData.kayitlar[i] = o; }
           esDegisti(); toast(yeni ? 'Eşleşme eklendi' : 'Kaydedildi'); history.back();
         });
+        var ayna = $('#esNumAl'), NA = ES.NUMUNE_ADIM;
         var adimGoster = function (doldur) {
           var a = ES.SUREC.indexOf(f.surec.value), kutu = $('#esSurecT');
           kutu.hidden = a < 1;
           Array.prototype.forEach.call(kutu.children, function (el) {
             var n = +el.dataset.adim, inp = el.querySelector('input');
             el.hidden = a < n;
-            if (doldur && a === n && !inp.value) inp.value = DT.iso(today);
+            if (doldur && a === n && !inp.value) { inp.value = DT.iso(today); if (inp === ayna) f.numune.value = ayna.value; }
           });
         };
-        Array.prototype.forEach.call(f.querySelectorAll('input[name="surec"]'), function (el) { el.addEventListener('change', function () { adimGoster(true); }); });
+        // süreç ile konfirmasyon numunesi birlikte yürür (kaydetmeden önce formda görünür):
+        // · süreç Numune Alındı ya da sonrası seçilince numune durumu “Alındı” olur (Alınmadı / Devir tarihi numune tarihi sayılmaz, silinir);
+        //   süreç yeniden geri alınırsa bu değişiklik geri döner (otoN: açılıştaki değerler).
+        // · numune durumu “Alındı” seçilince süreç Beklemede ya da Randevu Alındı’daysa Numune Alındı’ya geçer; “Alındı” geri alınırsa süreç
+        //   eski adımına döner (otoS). Kullanıcı ötekini elle değiştirirse kendiliğinden geri alma yapılmaz.
+        var ilk = { d: f.nDurum.value, t: f.numune.value }, otoN = false, otoS = null;
+        var secDurum = function (v) { f.nDurum.value = v; if (f.nDurum.value !== v) { var o = document.createElement('option'); o.textContent = v; f.nDurum.appendChild(o); f.nDurum.value = v; } };
+        var secSurec = function (v) { Array.prototype.forEach.call(f.querySelectorAll('input[name="surec"]'), function (el) { el.checked = el.value === v; }); };
+        var alindiMi = function () { return ES.eqx(f.nDurum.value.trim(), 'Alındı'); };
+        Array.prototype.forEach.call(f.querySelectorAll('input[name="surec"]'), function (el) {
+          el.addEventListener('change', function () {
+            var a = ES.SUREC.indexOf(f.surec.value);
+            otoS = null;
+            if (a >= NA && !alindiMi()) {
+              var bos = ES.bos(f.nDurum.value) || ES.eqx(f.nDurum.value.trim(), 'Beklemede');
+              secDurum('Alındı'); if (!bos) f.numune.value = '';
+              otoN = true;
+            } else if (a < NA && otoN) { secDurum(ilk.d); f.numune.value = ilk.t; otoN = false; }
+            ayna.value = f.numune.value;
+            adimGoster(true);
+          });
+        });
+        f.nDurum.addEventListener('change', function () {
+          otoN = false;
+          var a = ES.SUREC.indexOf(f.surec.value);
+          if (alindiMi() && a >= 0 && a < NA) { otoS = f.surec.value; secSurec(ES.SUREC[NA]); adimGoster(false); }
+          else if (!alindiMi() && otoS != null && a === NA) { secSurec(otoS); otoS = null; adimGoster(false); }
+        });
+        var aynala = function () { ayna.value = f.numune.value; }, geri = function () { f.numune.value = ayna.value; };
+        f.numune.addEventListener('input', aynala); f.numune.addEventListener('change', aynala);
+        ayna.addEventListener('input', geri); ayna.addEventListener('change', geri);
         adimGoster(false);
         var del = $('#esSil');
         if (del) del.onclick = function () {
@@ -5021,7 +5063,7 @@
     });
   }
   /* ---- Donör Süreci ve Tipi (Dashboard › Eşleşme › Süreç ve Tip) ----
-   * Eşleşme kaydındaki Donör süreci (Beklemede, Donör Randevu Alındı, DTL Teslim Edildi) ve Donör tipi (düşük / orta / yüksek riskli).
+   * Eşleşme kaydındaki Donör süreci (Beklemede, Donör Randevu Alındı, Numune Alındı, DTL Teslim Edildi) ve Donör tipi (düşük / orta / yüksek riskli).
    * Hesap ES.surecTip'te; Yönetici Özeti, Eşleşme Dashboard, Eşleşme raporu ve Excel'e aktarma aynı sayıları kullanır. */
   /* ---- Dashboard bileşenleri: aşama şeridi, dilimli çubuklar ----
    * Renk işi: süreç adımları sıralıdır (tek renk, açıktan koyuya), risk tipi durumdur (yeşil / turuncu / kırmızı, hep adıyla).
@@ -5091,21 +5133,21 @@
         R.Y.slice().reverse().map(function (y) { return '<option' + (y === yil ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
       if (!R0.say.surecGirilen && !R0.say.tipGirilen) {
         return html + '<div class="card pad"><h2>Henüz donör süreci ya da donör tipi girilmedi</h2><div class="small muted" style="margin-bottom:12px">Eşleşme Kayıtları’nda bir kayda dokunun, ' +
-          '“Donör süreci ve tipi” bölümünde süreci (Beklemede, Donör Randevu Alındı, DTL Teslim Edildi) ve tipi (düşük, orta, yüksek riskli) seçin, görüşünüzü yazın. Bu sayfa kendiliğinden dolar.</div>' +
+          '“Donör süreci ve tipi” bölümünde süreci (Beklemede, Donör Randevu Alındı, Numune Alındı, DTL Teslim Edildi) ve tipi (düşük, orta, yüksek riskli) seçin, görüşünüzü yazın. Bu sayfa kendiliğinden dolar.</div>' +
           '<button class="btn pri block" data-act="goto" data-h="/es/kayitlar">Eşleşme Kayıtları</button></div>';
       }
       // göstergeler: aşama sayıları aşağıdaki şeritte; burada onları tamamlayan başlıca sayılar
       var kpi = function (deger, ad, alt, renk, cls) {
         return '<div class="kpi" style="--kc:' + renk + '"><div class="n' + (cls ? ' ' + cls : '') + '">' + h(deger) + '</div><div class="l">' + h(ad) + '</div>' + (alt ? '<div class="fk"><span>' + h(alt) + '</span></div>' : '') + '</div>';
       };
-      var td = R.sure[2];
+      var td = R.sure[R.sure.length - 1], sonA = nS - 1;   // talep → DTL teslim; son adım DTL teslim
       html += '<div class="kpis rpkpis">' +
         kpi(num(s.surecGirilen), 'Süreci izlenen eşleşme', num(R.n) + ' eşleşmeden', NAVY) +
-        kpi(num(R.acik.length), 'Açık kayıt', 'Beklemede ' + num(A[0].acik) + ' · randevu ' + num(A[1].acik), ES_SUREC_RENK[1]) +
+        kpi(num(R.acik.length), 'Açık kayıt', 'Beklemede ' + num(A[0].acik) + ' · randevu ' + num(A[1].acik) + ' · numune ' + num(A[2].acik), ES_SUREC_RENK[2]) +
         kpi(num(R.acikYuksek), 'Yüksek riskli · açık', R.acikYuksek ? 'Öncelikli takip' : 'Açık yüksek riskli yok', ES_TIP_RENK[2], R.acikYuksek ? 'red' : '') +
-        kpi(R.ulasan[0] ? pct(R.ulasan[2] / R.ulasan[0]) : '–', 'DTL’ye teslim oranı', num(R.ulasan[2]) + ' / ' + num(R.ulasan[0]) + ' eşleşme', ES_SUREC_RENK[2]) +
+        kpi(R.ulasan[0] ? pct(R.ulasan[sonA] / R.ulasan[0]) : '–', 'DTL’ye teslim oranı', num(R.ulasan[sonA]) + ' / ' + num(R.ulasan[0]) + ' eşleşme', ES_SUREC_RENK[sonA]) +
         kpi(td.top != null ? gun(td.top) + ' gün' : '–', 'Talepten DTL teslime', td.n ? num(td.n) + ' kaydın ortalaması' : 'Tarihi girilmiş kayıt yok', NAVY) +
-        kpi(num(R.buAy.dtl), 'Bu ay DTL’ye teslim', 'Bu ay randevu alınan: ' + num(R.buAy.randevu), ES_SUREC_RENK[2]) + '</div>';
+        kpi(num(R.buAy.dtl), 'Bu ay DTL’ye teslim', 'Bu ay randevu ' + num(R.buAy.randevu) + ' · numune ' + num(R.buAy.numune), ES_SUREC_RENK[sonA]) + '</div>';
       html += '<div class="summary">' + donem + ' · devrettiklerimiz hariç ' + num(R.n) + ' eşleşme. Donör süreci girilen: <b>' + num(s.surecGirilen) + '</b> · donör tipi girilen: <b>' + num(s.tipGirilen) + '</b>.</div>';
       if (!s.surecGirilen && !s.tipGirilen) return html + '<div class="card">' + emptyBox(yil + ' talepli eşleşmelerde süreç ya da tip girilmemiş', 'Başka bir yıl ya da “Tüm yıllar” seçin.') + '</div>';
       html += '<div class="btns rpgo"><button class="btn pri" data-act="esStRapor" data-v="pdf">' + I.doc + 'PDF rapor</button><button class="btn xls" data-act="esStRapor" data-v="xlsx">' + I.down + 'Excel rapor</button></div>';
@@ -5116,15 +5158,16 @@
           return a.acik ? '<b>' + num(a.acik) + '</b> açık · ' + nereden + ' ortalama ' + gun(a.bekOrt) + ' gün, en uzun ' + num(a.bekMax) + ' gün' : 'Açık kayıt yok';
         };
         var gecis = function (x, ad) { return x.n ? ad + ' ort. <b>' + gun(x.top) + ' gün</b>' : ''; };
-        html += '<div class="sec-title">Süreç aşamaları<span class="cnt">' + num(s.surecGirilen) + ' eşleşme</span></div>' + asamaSeridi([
-          { ad: ES.SUREC[0], n: A[0].n, renk: ES_SUREC_RENK[0], pay: A[0].n / s.surecGirilen, gecis: gecis(R.sure[0], 'Talepten randevuya'),
-            satir: [acikYazi(A[0], 'talepten beri'), A[0].yuksek ? riskNokta(2) + 'Yüksek riskli: ' + num(A[0].yuksek) : ''] },
-          { ad: ES.SUREC[1], n: A[1].n, renk: ES_SUREC_RENK[1], pay: A[1].n / s.surecGirilen, gecis: gecis(R.sure[1], 'Randevudan DTL teslime'),
-            satir: [acikYazi(A[1], 'randevudan beri'), A[1].yuksek ? riskNokta(2) + 'Yüksek riskli: ' + num(A[1].yuksek) : ''] },
-          { ad: ES.SUREC[2], n: A[2].n, renk: ES_SUREC_RENK[2], pay: A[2].n / s.surecGirilen,
-            satir: [td.n ? 'Talepten ortalama ' + gun(td.top) + ' gün' : 'Teslim tarihi girilmiş kayıt yok', 'Bu ay teslim: <b>' + num(R.buAy.dtl) + '</b>'] }
-        ], 'Süreç aşamaları') +
-          '<div class="summary asozet">Randevuya ulaşan: <b>' + num(R.ulasan[1]) + '</b> (' + pct(R.ulasan[1] / R.ulasan[0]) + ') · DTL’ye teslim edilen: <b>' + num(R.ulasan[2]) + '</b> (' + pct(R.ulasan[2] / R.ulasan[0]) + ').' +
+        // adımlar arası: talep → randevu, randevu → numune, numune → DTL (R.sure ilk üçü); açık adımlarda bekleme hangi tarihten sayılır
+        var GECIS = ['Talepten randevuya', 'Randevudan numuneye', 'Numuneden DTL teslime'], NEREDEN = ['talepten beri', 'randevudan beri', 'numuneden beri'];
+        html += '<div class="sec-title">Süreç aşamaları<span class="cnt">' + num(s.surecGirilen) + ' eşleşme</span></div>' + asamaSeridi(ES.SUREC.map(function (ad, i) {
+          var o = { ad: ad, n: A[i].n, renk: ES_SUREC_RENK[i], pay: A[i].n / s.surecGirilen };
+          if (i < sonA) { o.gecis = gecis(R.sure[i], GECIS[i]); o.satir = [acikYazi(A[i], NEREDEN[i]), A[i].yuksek ? riskNokta(2) + 'Yüksek riskli: ' + num(A[i].yuksek) : '']; }
+          else o.satir = [td.n ? 'Talepten ortalama ' + gun(td.top) + ' gün' : 'Teslim tarihi girilmiş kayıt yok', 'Bu ay teslim: <b>' + num(R.buAy.dtl) + '</b>'];
+          return o;
+        }), 'Süreç aşamaları') +
+          '<div class="summary asozet">Randevuya ulaşan: <b>' + num(R.ulasan[1]) + '</b> (' + pct(R.ulasan[1] / R.ulasan[0]) + ') · numuneye ulaşan: <b>' + num(R.ulasan[2]) + '</b> (' + pct(R.ulasan[2] / R.ulasan[0]) + ')' +
+          ' · DTL’ye teslim edilen: <b>' + num(R.ulasan[sonA]) + '</b> (' + pct(R.ulasan[sonA] / R.ulasan[0]) + ').' +
           (s.surecBos ? ' Süreci girilmemiş: ' + num(s.surecBos) + ' eşleşme.' : '') + '</div>';
       }
 
@@ -5132,24 +5175,29 @@
       if (R.acik.length) {
         var lim = ui.esStLim || 5;
         html += '<div class="sec-title">Bekleyen işler<span class="cnt">' + num(R.acik.length) + ' açık kayıt</span></div>' +
-          esKart('Açık kayıtlar · bekleme süresine göre', barChart(R.yas.ad, [R.yas.v[0], R.yas.v[1]], [ES_SUREC_RENK[0], ES_SUREC_RENK[1]], [ES_SUREC_KISA[0], ES_SUREC_KISA[1]], { stack: true, full: true }) +
+          esKart('Açık kayıtlar · bekleme süresine göre', barChart(R.yas.ad, R.yas.v, ES_SUREC_RENK.slice(0, sonA), ES_SUREC_KISA.slice(0, sonA), { stack: true, full: true }) +
             tbl(['Aşama'].concat(R.yas.ad.map(function (a) { return a.replace(' gün', ''); }), ['Toplam']),
-              [[ES_SUREC_KISA[0]].concat(R.yas.v[0], [A[0].acik]), [ES_SUREC_KISA[1]].concat(R.yas.v[1], [A[1].acik])],
-              ['Toplam'].concat(R.yas.ad.map(function (_, i) { return R.yas.v[0][i] + R.yas.v[1][i]; }), [R.acik.length])),
-            'Gün. Beklemede: talepten bugüne. Randevu alındı: randevu tarihinden (tarihi yoksa talepten) bugüne. Açık kayıt: sonucu girilmemiş, DTL’ye teslim edilmemiş eşleşme.') +
+              R.yas.v.map(function (v, i) { return [ES_SUREC_KISA[i]].concat(v, [A[i].acik]); }),
+              ['Toplam'].concat(R.yas.ad.map(function (_, i) { return top(R.yas.v.map(function (v) { return v[i]; })); }), [R.acik.length])),
+            'Gün. Beklemede: talepten bugüne. Randevu alındı: randevu tarihinden (tarihi yoksa talepten) bugüne. Numune alındı: numune tarihinden ' +
+            '(yoksa randevudan, o da yoksa talepten) bugüne. Açık kayıt: sonucu girilmemiş, DTL’ye teslim edilmemiş eşleşme.') +
           '<div class="summary">Yüksek riskli ve en uzun bekleyen üstte. Kayda dokunup güncelleyin.</div>' +
           '<div class="card list">' + R.acik.slice(0, lim).map(function (a) {
-            return esItem(a.r, '<b>' + a.gun + ' gün</b> · ' + (a.s === 0 ? 'talepten beri bekliyor' : a.r.randevuT != null ? 'randevu alındı, DTL’ye teslim edilmedi' : 'randevu alındı (tarihi yok), talepten beri'));
+            var ne = ['talepten beri bekliyor', 'randevu alındı, numune bekleniyor', 'numune alındı, DTL teslimi bekleniyor'][a.s];
+            var nereden = a.s > 0 && a.bas !== ES.ADIM_TARIH[a.s] ? ' (' + (a.s === 1 ? 'randevu' : 'numune') + ' tarihi yok, ' + (a.bas === 'randevu' ? 'randevudan' : 'talepten') + ' beri)' : '';
+            return esItem(a.r, '<b>' + a.gun + ' gün</b> · ' + ne + nereden);
           }).join('') + '</div>' + (R.acik.length > lim ? '<button class="btn block" data-act="esStMore">Daha fazla göster (' + num(R.acik.length - lim) + ')</button>' : '');
       }
 
       /* 3 · aylık eğilim: seçili yılın ayları, yıl seçilmediyse son 12 ay */
-      var eg = yil ? { ad: DT.AYLAR.map(function (a) { return a.slice(0, 3); }), talep: R.ay.talep, randevu: R.ay.randevu, dtl: R.ay.dtl, donem: String(R.ay.yil) } : R.son12;
-      if (top(eg.randevu) + top(eg.dtl)) {
-        html += '<div class="sec-title">Aylık eğilim</div>' + esKart((yil ? yil : 'Son 12 ay') + ' · randevu alınan ve DTL’ye teslim edilen',
-          rpLineSvg({ labels: eg.ad, f: 'int', series: [{ name: ES_SUREC_KISA[1], color: ES_SUREC_RENK[1], values: eg.randevu }, { name: ES_SUREC_KISA[2], color: ES_SUREC_RENK[2], values: eg.dtl }] }) +
-          tabloAc('Aylık sayılar tablosu', tbl(['Ay', 'Yeni talep', 'Randevu', 'DTL teslim'], eg.ad.map(function (a, i) { return [a, eg.talep[i], eg.randevu[i], eg.dtl[i]]; }), ['Toplam', top(eg.talep), top(eg.randevu), top(eg.dtl)])),
-          (yil ? '' : eg.donem + '. ') + 'Randevu ve DTL teslim kendi tarihinin ayına, yeni talep talep tarihinin ayına göre sayılır.');
+      var eg = yil ? { ad: DT.AYLAR.map(function (a) { return a.slice(0, 3); }), talep: R.ay.talep, randevu: R.ay.randevu, numune: R.ay.numune, dtl: R.ay.dtl, donem: String(R.ay.yil) } : R.son12;
+      if (top(eg.randevu) + top(eg.numune) + top(eg.dtl)) {
+        html += '<div class="sec-title">Aylık eğilim</div>' + esKart((yil ? yil : 'Son 12 ay') + ' · randevu alınan, numunesi alınan ve DTL’ye teslim edilen',
+          rpLineSvg({ labels: eg.ad, f: 'int', series: [{ name: ES_SUREC_KISA[1], color: ES_SUREC_RENK[1], values: eg.randevu }, { name: ES_SUREC_KISA[2], color: ES_SUREC_RENK[2], values: eg.numune },
+            { name: ES_SUREC_KISA[3], color: ES_SUREC_RENK[3], values: eg.dtl }] }) +
+          tabloAc('Aylık sayılar tablosu', tbl(['Ay', 'Yeni talep', 'Randevu', 'Numune', 'DTL teslim'], eg.ad.map(function (a, i) { return [a, eg.talep[i], eg.randevu[i], eg.numune[i], eg.dtl[i]]; }),
+            ['Toplam', top(eg.talep), top(eg.randevu), top(eg.numune), top(eg.dtl)])),
+          (yil ? '' : eg.donem + '. ') + 'Randevu, numune ve DTL teslim kendi tarihinin ayına, yeni talep talep tarihinin ayına göre sayılır. Numune: süreci Numune Alındı ya da sonrasında olan kayıtların konfirmasyon numunesi tarihi.');
       }
 
       /* 4 · donör tipi */

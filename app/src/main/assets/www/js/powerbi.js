@@ -147,7 +147,7 @@
       .concat([['Cinsiyet', 'm', ''], ['GVM', 'm', 'Bağışta bulunulan GVM'], ['KBM', 'm', 'OABKM bağlıları'], ['Devir Durumu', 'm', ''], ['Devreden KHBM', 'm', ''], ['Devir Yapılan KHBM', 'm', ''],
         ['Alım Yeri', 'm', 'Ekip / sabit'], ['Oran', 'm', 'Eşleşme oranı'], ['Hasta Yaşı', 'm', 'Erişkin / pediatrik'], ['Hasta Tipi', 'm', 'TC vatandaşı, yurt dışı, sağlık turizmi'], ['Talep Tarihi', 't', ''], ['Talep Yılı', 's', ''],
         ['Devir Tarihi', 't', ''], ['Numune Tarihi', 't', 'Konfirmasyon numunesi'], ['Numune Durumu', 'm', ''], ['Sonuç', 'm', 'Eşleşme sonucu (nakil, serbest, vazgeçti…)'], ['Neden', 'm', 'Vazgeçme / inaktivasyon nedeni'],
-        ['Eşleşme Personeli', 'm', 'İlgilenen personel'], ['Donör Süreci', 'm', 'Beklemede, Donör Randevu Alındı, DTL Teslim Edildi'], ['Randevu Alındı Tarihi', 't', ''], ['DTL Teslim Tarihi', 't', ''],
+        ['Eşleşme Personeli', 'm', 'İlgilenen personel'], ['Donör Süreci', 'm', 'Beklemede, Donör Randevu Alındı, Numune Alındı, DTL Teslim Edildi (numune alındı tarihi: Numune Tarihi)'], ['Randevu Alındı Tarihi', 't', ''], ['DTL Teslim Tarihi', 't', ''],
         ['Donör Tipi', 'm', 'Düşük, orta ya da yüksek riskli']]).concat(adlar ? [['Görüş', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
     if (es) {
       es.kayitlar.forEach(function (r, i) {

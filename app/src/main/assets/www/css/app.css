@@ -375,6 +375,7 @@ table.t tr.tot td { font-weight: 700; background: var(--g-soft); border-top: 2px
 
 @media (min-width: 600px) {
   .tiles { grid-template-columns: repeat(4, 1fr); }
+  .tiles.t3 { grid-template-columns: repeat(3, 1fr); }
   .kpis { grid-template-columns: repeat(6, 1fr); }
   .cal .day { min-height: 82px; }
 }
@@ -527,7 +528,8 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 /* Eşleşme: donör süreci (sıralı üç adım: tek renk, açıktan koyuya) ve donör tipi (risk: yeşil / turuncu / kırmızı, hep yazısıyla) */
 .p-s0 { background: #e6f1f3; color: #2f6d77; }
 .p-s1 { background: #cfe6ea; color: #0f4c5c; }
-.p-s2 { background: #0f4c5c; color: #fff; }
+.p-s2 { background: #a6d0d7; color: #0b3c47; }
+.p-s3 { background: #0f4c5c; color: #fff; }
 #esSurecT[hidden], #esSurecT > [hidden] { display: none; }
 .secim { display: flex; flex-wrap: wrap; gap: 8px; }
 .secim .sc { position: relative; display: inline-flex; }

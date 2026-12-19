@@ -213,6 +213,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
 
   /* ---------- bölüm sayfaları (Mihmandarlık, grup menüleri) ---------- */
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tile { padding: 18px 20px; border-radius: 18px; transition: transform .15s, filter .15s; }
   .tile:hover { transform: translateY(-2px); filter: brightness(1.07); }
   .tile .n { font-size: 34px; }

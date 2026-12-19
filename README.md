@@ -392,6 +392,29 @@ Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ay�
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
 
+### Donör süreci: Numune Alındı adımı (1.0.80)
+
+Donör süreci dört adımdır: Beklemede → Donör Randevu Alındı → **Numune Alındı** → DTL Teslim Edildi (`ES.SUREC`). Kayıtta adımın adı
+saklandığından eski kayıtlar değişmez (DTL Teslim Edildi olan kayıt DTL’de kalır).
+
+- **Numune alındı tarihi ayrı bir alan değildir:** konfirmasyon numunesinin tarihidir (`numune`, durumu “Alındı” iken; `ES.numuneAlT`).
+  Süreçte numune adımı ve sonrasında süreç tarihi olarak kullanılır (`ES.surecNumT`, `ES.adimTarih`). Formda süreç bölümündeki
+  “Numune alındı tarihi” kutusu konfirmasyon numunesi tarihine bağlıdır; birini değiştirmek ötekini değiştirir.
+- **Form birlikte yürütür** (kaydetmeden önce görünür): süreç Numune Alındı ya da DTL Teslim Edildi seçilince numune durumu “Alındı”
+  olur (Alınmadı / Devir tarihi numune tarihi sayılmadığından silinir; Numune Alındı seçildiyse tarih bugünle dolar). Süreç geri alınırsa
+  numune alanları açılıştaki değerlerine döner. Numune durumu “Alındı” seçilince süreç Beklemede ya da Randevu Alındı’daysa Numune
+  Alındı’ya geçer; “Alındı” geri alınırsa süreç eski adımına döner. Kullanıcı ötekini elle değiştirdiyse geri alma yapılmaz.
+- **Tarih sırası** (kaydı engeller): numune randevudan, DTL teslim numuneden önce olamaz. **Uyum** (Veri Kontrolü’nde, kaydı engellemez):
+  süreç Numune Alındı / DTL Teslim Edildi ama numune durumu “Alındı” değil; numune alındı ama süreç Beklemede ya da Randevu Alındı.
+- **İstatistik** (`ES.surecTip`): açık kayıt artık üç adımda (Beklemede, Randevu Alındı, Numune Alındı; sonucu girilmemiş). Bekleme o adımın
+  tarihinden; yoksa bir önceki adımınkinden, o da yoksa talepten (`acik[].bas`). Süreler: talep → randevu, randevu → numune, numune → DTL,
+  talep → DTL. Aylık eğilimde numune çizgisi; `ulasan` her adım için; `yas` üç açık adım.
+- **Ekranlar:** aşama şeridi dört adım (adımlar arası ortalama gün), bekleyen işler üç adım, listede “numune alındı dd.aa” rozeti, Özet’te
+  altı kutu (dört adım, açık kayıt, yüksek riskli açık). Renkler tek ton açıktan koyuya, sıralı ölçek denetiminden geçti
+  (`#89BFC7, #4EA0AC, #1B7783, #0F4C5C`; dolgu içi yazı her adımda ≥ 4,5:1).
+- **Rapor:** süreç hunisi dört basamak, tipe göre süreç tablosunda dört adım ve ayrıca “Konf. numunesi alındı”, süreler dört aralık,
+  “Süreç ve Tip” sayfasında numune alındı tarihi. Power BI’da ayrı sütun gerekmez (Eslesme: Numune Tarihi ve Numune Durumu).
+
 ### Donör izin belgesi (1.0.79)
 
 Nakil planlama satırının ⋯ menüsünde **İzin belgesi hazırla** (`/es/izin/<kayıt>/<satır>`, `scrEsIzin`): bağışçının iş yeri ya da
@@ -447,7 +470,7 @@ Merkezi, Bakanlık, Kızılay), MUAYENE TARİHİ, 1., 2. ve 3. MUAYENE TARİHİ,
 
 Eşleşme kaydının formunda “Donör süreci ve tipi” bölümü vardır (Konfirmasyon numunesi ile Sonuç arasında):
 
-- **Donör süreci**: Beklemede → Donör Randevu Alındı → DTL Teslim Edildi (`ES.SUREC`). Yeni kayıt Beklemede açılır. Adım seçilince o
+- **Donör süreci**: Beklemede → Donör Randevu Alındı → DTL Teslim Edildi (`ES.SUREC`; 1.0.80’de DTL’den önce Numune Alındı eklendi, yukarıya bakın). Yeni kayıt Beklemede açılır. Adım seçilince o
   adımın tarihi bugünle dolar, değiştirilebilir (Randevu alındı tarihi, DTL teslim tarihi). Adım geri alınırsa ulaşılmamış adımın
   tarihi silinir. Tarih sırası yanlışsa (DTL teslim randevudan ya da talepten önce, DTL teslim bugünden ileri) kayıt saklanmaz.
 - **Donör tipi**: Düşük Riskli, Orta Riskli, Yüksek Riskli (`ES.TIP`).

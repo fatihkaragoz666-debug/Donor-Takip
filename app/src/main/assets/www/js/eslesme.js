@@ -33,8 +33,11 @@
     ['surec', 'Donör Süreci'], ['randevuT', 'Randevu Alındı Tarihi'], ['dtlT', 'DTL Teslim Tarihi'], ['tip', 'Donör Tipi'], ['gorus', 'Görüş']];
   ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1 };
   /* Donör süreci, donör tipi ve görüş: uygulamada eklenen alanlar. Excel'de ANA TABLO'nun sonundaki (Notlar'dan sonraki) sütunlardır;
-   * eski tabloda bu sütunlar yoktur, o yüzden yalnız başlığıyla bulunur (sütun sırasından tahmin edilmez). */
-  ES.SUREC = ['Beklemede', 'Donör Randevu Alındı', 'DTL Teslim Edildi'];
+   * eski tabloda bu sütunlar yoktur, o yüzden yalnız başlığıyla bulunur (sütun sırasından tahmin edilmez).
+   * Süreç dört adımdır (1.0.80'den beri Numune Alındı da var). Adımların tarihi: Donör Randevu Alındı → randevuT, Numune Alındı →
+   * konfirmasyon numunesinin tarihi (numune; durumu “Alındı” iken), DTL Teslim Edildi → dtlT. Numune için ayrı alan yoktur:
+   * aynı bilgi iki yerde tutulmaz. Kayıtta adın kendisi saklandığından adım eklenmesi eski kayıtları değiştirmez. */
+  ES.SUREC = ['Beklemede', 'Donör Randevu Alındı', 'Numune Alındı', 'DTL Teslim Edildi'];
   ES.TIP = ['Düşük Riskli', 'Orta Riskli', 'Yüksek Riskli'];
   ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus'];
   var EK = {}; ES.EK.forEach(function (k) { EK[k] = 1; });
@@ -64,7 +67,7 @@
   ES.bos = function (v) { return S(v).trim() === '' || eqx(S(v).trim(), 'Seçiniz'); };
 
   /* ---------------- donör süreci ve tipi: yazılan değeri listedeki adına çevirir ----------------
-   * "beklemede", "Donör randevu alındı", "DTL teslim", "yüksek" gibi yazımlar listedeki adla eşlenir; tanınmayan metin olduğu gibi kalır
+   * "beklemede", "Donör randevu alındı", "numune alındı", "DTL teslim", "yüksek" gibi yazımlar listedeki adla eşlenir; tanınmayan metin olduğu gibi kalır
    * (istatistikte "Girilmemiş" sayılır, Veri Kontrolü'nde görünür). */
   var tani = function (v, list, ip) {
     if (ES.bos(v)) return '';
@@ -73,9 +76,17 @@
     for (var j = 0; j < ip.length; j++) if (ip[j].test(f)) return list[j];
     return t;
   };
-  ES.surecAd = function (v) { return tani(v, ES.SUREC, [/^bekle/, /randevu/, /dtl|teslim/]); };
+  // “numune DTL’ye teslim edildi” DTL adımıdır: numune ancak ardından DTL / teslim gelmiyorsa Numune Alındı
+  ES.surecAd = function (v) { return tani(v, ES.SUREC, [/^bekle/, /randevu/, /numune(?!.*(dtl|teslim))/, /dtl|teslim/]); };
   ES.tipAd = function (v) { return tani(v, ES.TIP, [/^d[uü][sş][uü]k/, /^orta/, /^y[uü]ksek/]); };
-  ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..2; -1: girilmemiş ya da listede yok
+  ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..3; -1: girilmemiş ya da listede yok
+  ES.NUMUNE_ADIM = 2;   // Numune Alındı adımının sırası
+  // konfirmasyon numunesinin alındığı gün: durumu “Alındı” ve tarihi olan kayıtta numune tarihi (Alınmadı / Devir tarihi sayılmaz)
+  ES.numuneAlT = function (r) { return r && isNum(r.numune) && eqx(S(r.nDurum).trim(), 'Alındı') ? r.numune : null; };
+  // süreçteki numune tarihi: süreç Numune Alındı ya da sonrasındaysa konfirmasyon numunesinin alındığı gün
+  ES.surecNumT = function (r) { return ES.surecNo(r) >= ES.NUMUNE_ADIM ? ES.numuneAlT(r) : null; };
+  // adımın tarihi (1: randevu, 2: numune, 3: DTL teslim); 0 ya da tarihi yoksa null
+  ES.adimTarih = function (r, i) { var v = i === 1 ? r.randevuT : i === 2 ? ES.surecNumT(r) : i === 3 ? r.dtlT : null; return isNum(v) ? v : null; };
   ES.tipNo = function (r) { return ES.TIP.indexOf(ES.tipAd(r && r.tip)); };
 
   /* ---------------- nakil planlama ---------------- */
@@ -413,14 +424,21 @@
 
   // Veri kontrolü: istatistiklere girmeyen ya da düzeltilmesi gereken kayıtlar
   // donör süreci alanlarındaki sorunlar (metin listesi; boşsa sorun yok)
+  // “tarihi” geçen sorunlar tarih sırası hatasıdır, kayıt formu bunlarla kaydetmez; ötekiler (numune durumuyla uyuşmazlık, listede olmayan
+  // değer) Veri Kontrolü’nde gösterilir.
   ES.surecSorun = function (r, today) {
     var o = [], rT = isNum(r.randevuT) ? r.randevuT : null, dT = isNum(r.dtlT) ? r.dtlT : null, t = isNum(r.talep) ? r.talep : null;
+    var s = ES.surecNo(r), nT = ES.surecNumT(r), alindi = eqx(S(r.nDurum).trim(), 'Alındı');
     if (r.randevuTTx || r.dtlTTx) o.push('tarih metin olarak yazılmış');
     if (t != null && rT != null && rT < t) o.push('randevu tarihi talepten önce');
     if (t != null && dT != null && dT < t) o.push('DTL teslim tarihi talepten önce');
-    if (rT != null && dT != null && dT < rT) o.push('DTL teslim tarihi randevudan önce');
+    if (rT != null && nT != null && nT < rT) o.push('numune tarihi randevudan önce');
+    if (nT != null && dT != null && dT < nT) o.push('DTL teslim tarihi numuneden önce');
+    else if (rT != null && dT != null && dT < rT) o.push('DTL teslim tarihi randevudan önce');
     if (dT != null && dT > today) o.push('DTL teslim tarihi bugünden ileri');
-    if (!ES.bos(r.surec) && ES.surecNo(r) < 0) o.push('süreç listede yok: “' + S(r.surec).trim() + '”');
+    if (s >= ES.NUMUNE_ADIM && !alindi) o.push('süreç “' + ES.SUREC[s] + '” ama numune durumu ' + (ES.bos(r.nDurum) ? 'girilmemiş' : '“' + S(r.nDurum).trim() + '”'));
+    if (s >= 0 && s < ES.NUMUNE_ADIM && alindi) o.push('numune alındı ama süreç “' + ES.SUREC[s] + '”');
+    if (!ES.bos(r.surec) && s < 0) o.push('süreç listede yok: “' + S(r.surec).trim() + '”');
     if (!ES.bos(r.tip) && ES.tipNo(r) < 0) o.push('tip listede yok: “' + S(r.tip).trim() + '”');
     return o;
   };
@@ -431,7 +449,8 @@
     ['metin', 'Talep ya da numune tarihi tarih değil, metin olarak yazılmış kayıt', 'Tarihi yeniden girin'],
     ['once', 'Numune tarihi talep tarihinden önce girilmiş kayıt (süre hesabına girmez)', 'Tarihlerin yılını / gününü kontrol edin'],
     ['ileri', 'Talep ya da numune tarihi bugünden ileri girilmiş kayıt', 'Büyük olasılıkla yıl yanlış yazılmış'],
-    ['surec', 'Donör süreci tarihi hatalı ya da donör süreci / tipi listede olmayan değerle yazılmış kayıt', 'Randevu ve DTL teslim tarihini, donör sürecini ve tipini kontrol edin']
+    ['surec', 'Donör süreci tarihi hatalı, konfirmasyon numunesiyle uyuşmayan ya da süreci / tipi listede olmayan değerle yazılmış kayıt',
+      'Randevu, numune ve DTL teslim tarihini, numune durumunu, donör sürecini ve tipini kontrol edin']
   ];
   ES.kontrol = function (data, today) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), bas = DT.serial(Y[0] || DT.year(today), 1, 1), son = DT.serial(DT.year(today) + 1, 1, 1);
@@ -482,28 +501,31 @@
   /* ---------------- Donör süreci ve donör tipi istatistikleri ----------------
    * Kapsam diğer eşleşme istatistikleriyle aynı: talep tarihi başlangıç yılından bugüne olan, devretmediğimiz eşleşmeler.
    * yil verilirse sayılar, çapraz tablolar ve KBM / personel tabloları o talep yılına süzülür; yıl sütunlu tablolar hep bütün yılları gösterir.
-   * Süre: talep → randevu alındı, randevu alındı → DTL teslim, talep → DTL teslim (gün; tarihi olan ve sırası doğru kayıtlar).
-   * Açık kayıt: süreci Beklemede ya da Donör Randevu Alındı olan, sonucu (Durum) henüz girilmemiş eşleşme.
-   * Aşama (asama): her adımda şu an kaç kayıt var, kaçı açık, açıkların bekleme süresi (Beklemede: talepten; Randevu Alındı: randevudan,
-   * tarihi yoksa talepten bugüne). ulasan: süreci girilen, randevuya ulaşan (adım ≥ 2), DTL'ye teslim edilen. yas: açık kayıtların
-   * bekleme süresine göre dağılımı. son12: bu ay dahil son 12 ay (yıl süzgecinden bağımsız). */
+   * Adım tarihleri: randevu (randevuT), numune (süreç Numune Alındı ya da sonrasındaysa konfirmasyon numunesinin alındığı gün), DTL teslim (dtlT).
+   * Süre (sure): talep → randevu, randevu → numune, numune → DTL teslim, talep → DTL teslim (gün; tarihi olan ve sırası doğru kayıtlar).
+   * Açık kayıt: süreci DTL’ye teslimden önceki bir adımda olan (Beklemede, Donör Randevu Alındı, Numune Alındı), sonucu (Durum) henüz girilmemiş eşleşme.
+   * Aşama (asama): her adımda şu an kaç kayıt var, kaçı açık, açıkların bekleme süresi: o adımın tarihinden bugüne; adımın tarihi yoksa bir
+   * önceki adımınkinden, o da yoksa talepten (bas: hangi tarihten sayıldığı). ulasan[i]: süreci girilen ve i. adıma ya da sonrasına ulaşan
+   * (ulasan[0] süreci girilen). yas: açık kayıtların bekleme süresine göre dağılımı (her açık adım için bir satır). son12: bu ay dahil son
+   * 12 ay (yıl süzgecinden bağımsız). */
   ES.YAS = [[0, 7, '0–7 gün'], [8, 14, '8–14 gün'], [15, 30, '15–30 gün'], [31, 60, '31–60 gün'], [61, Infinity, '61+ gün']];
+  ES.ADIM_TARIH = ['talep', 'randevu', 'numune', 'dtl'];   // adımın tarihinin adı (aylık sayılar ve bekleme süresinin kaynağı)
   ES.surecTip = function (data, today, yil) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), son = DT.year(today), y0 = Y.length ? Y[0] : son, nY = Y.length;
-    var nS = ES.SUREC.length, nT = ES.TIP.length;
+    var nS = ES.SUREC.length, nT = ES.TIP.length, nA = nS - 1;   // nA: açık kalabilen adım sayısı (son adım DTL teslim)
     yil = yil && yil >= y0 && yil <= son ? +yil : 0;
     var dizi = function (n) { var o = []; for (var i = 0; i < n; i++) o.push(0); return o; };
     var mat = function (n, m) { var o = []; for (var i = 0; i < n; i++) o.push(dizi(m)); return o; };
     var sY = mat(nS + 1, nY), tY = mat(nT + 1, nY), cap = mat(nT + 1, nS + 1);
-    var sr = function () { return { t: dizi(nY), n: dizi(nY), T: 0, N: 0 }; }, sure = { tr: sr(), rd: sr(), td: sr() };
+    var sr = function () { return { t: dizi(nY), n: dizi(nY), T: 0, N: 0 }; }, sure = { tr: sr(), rn: sr(), nd: sr(), td: sr() };
     var ekle = function (o, yi, g, say) { o.t[yi] += g; o.n[yi]++; if (say) { o.T += g; o.N++; } };
-    var ayYil = yil || son, ay = { yil: ayYil, talep: dizi(12), randevu: dizi(12), dtl: dizi(12) };
+    var ayYil = yil || son, ay = { yil: ayYil, talep: dizi(12), randevu: dizi(12), numune: dizi(12), dtl: dizi(12) };
     var aydan = function (t) { if (!isNum(t)) return -1; var p = DT.parts(t); return p.y === ayYil ? p.m - 1 : -1; };
     var sonuc = ES.TIP.concat(['Girilmemiş']).map(function (ad) { return { ad: ad, n: 0, alindi: 0, nakil: 0, vaz: 0, ina: 0, dtl: 0 }; });
     var kbm = {}, pers = {}, acik = [], n = 0, ulasan = dizi(nS);
     var grup = function (m, ad) { return m[ad] || (m[ad] = { ad: ad, n: 0, s: dizi(nS + 1), t: dizi(nT + 1), acik: 0, acikY: 0, gT: 0, gN: 0 }); };
-    // son 12 ay (bu ay dahil): yeni talep, randevu alınan, DTL'ye teslim edilen
-    var bp = DT.parts(today), bAy = bp.y * 12 + bp.m - 1, son12 = { ad: [], talep: dizi(12), randevu: dizi(12), dtl: dizi(12) };
+    // son 12 ay (bu ay dahil): yeni talep, randevu alınan, numunesi alınan, DTL'ye teslim edilen
+    var bp = DT.parts(today), bAy = bp.y * 12 + bp.m - 1, son12 = { ad: [], talep: dizi(12), randevu: dizi(12), numune: dizi(12), dtl: dizi(12) };
     for (var q = 11; q >= 0; q--) { var ky = bAy - q; son12.ad.push(DT.AYLAR[ky % 12].slice(0, 3)); }
     son12.donem = DT.AYLAR[(bAy - 11) % 12] + ' ' + Math.floor((bAy - 11) / 12) + ' – ' + DT.AYLAR[bAy % 12] + ' ' + Math.floor(bAy / 12);
     var ay12 = function (t) { if (!isNum(t)) return -1; var p = DT.parts(t), i = 11 - (bAy - (p.y * 12 + p.m - 1)); return i >= 0 && i < 12 ? i : -1; };
@@ -515,18 +537,13 @@
       if (s < 0) s = nS;
       if (t < 0) t = nT;
       sY[s][yi]++; tY[t][yi]++;
-      var rT = isNum(r.randevuT) ? r.randevuT : null, dT = isNum(r.dtlT) ? r.dtlT : null;
+      var rT = isNum(r.randevuT) ? r.randevuT : null, mT = s < nS ? ES.surecNumT(r) : null, dT = isNum(r.dtlT) ? r.dtlT : null;
       if (rT != null && rT >= r.talep) ekle(sure.tr, yi, rT - r.talep, icinde);
-      if (rT != null && dT != null && dT >= rT) ekle(sure.rd, yi, dT - rT, icinde);
+      if (rT != null && mT != null && mT >= rT) ekle(sure.rn, yi, mT - rT, icinde);
+      if (mT != null && dT != null && dT >= mT) ekle(sure.nd, yi, dT - mT, icinde);
       if (dT != null && dT >= r.talep) ekle(sure.td, yi, dT - r.talep, icinde);
-      var a0 = aydan(r.talep), a1 = aydan(rT), a2 = aydan(dT);
-      if (a0 >= 0) ay.talep[a0]++;
-      if (a1 >= 0) ay.randevu[a1]++;
-      if (a2 >= 0) ay.dtl[a2]++;
-      var b0 = ay12(r.talep), b1 = ay12(rT), b2 = ay12(dT);
-      if (b0 >= 0) son12.talep[b0]++;
-      if (b1 >= 0) son12.randevu[b1]++;
-      if (b2 >= 0) son12.dtl[b2]++;
+      var tarihler = { talep: r.talep, randevu: rT, numune: mT, dtl: dT };
+      ES.ADIM_TARIH.forEach(function (k) { var a = aydan(tarihler[k]), b = ay12(tarihler[k]); if (a >= 0) ay[k][a]++; if (b >= 0) son12[k][b]++; });
       if (!icinde) return;
       n++; cap[t][s]++;
       var so = sonuc[t]; so.n++;
@@ -539,10 +556,13 @@
       for (var i = 0; i < ES.KBM.length; i++) if (eqx(kAd, ES.KBM[i])) { kAd = ES.KBM[i]; break; }
       var g1 = grup(kbm, kAd), g2 = grup(pers, ES.bos(r.pers) ? 'Personel girilmemiş' : S(r.pers).trim());
       g1.n++; g1.s[s]++; g1.t[t]++; g2.n++; g2.s[s]++; g2.t[t]++;
-      if (s < nS) { ulasan[0]++; if (s >= 1) ulasan[1]++; if (s >= 2) ulasan[2]++; }
+      if (s < nS) for (var u = 0; u <= s; u++) ulasan[u]++;
       if (dT != null && dT >= r.talep) { g1.gT += dT - r.talep; g1.gN++; g2.gT += dT - r.talep; g2.gN++; }
-      if (s < nS - 1 && ES.bos(r.durum)) {
-        acik.push({ r: r, s: s, t: t, gun: Math.max(0, today - (s === 1 && rT != null ? rT : r.talep)) });
+      if (s < nA && ES.bos(r.durum)) {
+        // bekleme: bu adımın tarihinden; yoksa önceki adımlarınkinden (en yakını), o da yoksa talepten
+        var bas = 'talep', basT = r.talep;
+        for (var z = s; z >= 1; z--) { var zt = tarihler[ES.ADIM_TARIH[z]]; if (zt != null) { bas = ES.ADIM_TARIH[z]; basT = zt; break; } }
+        acik.push({ r: r, s: s, t: t, bas: bas, gun: Math.max(0, today - basT) });
         g1.acik++; g2.acik++;
         if (t === nT - 1) { g1.acikY++; g2.acikY++; }
       }
@@ -563,7 +583,7 @@
     sonuc.forEach(function (o) { o.vazOran = o.n ? o.vaz / o.n : null; o.dtlOran = o.n ? o.dtl / o.n : null; });
     // aşamalar: şu anki sayı, açık kayıtlar ve bekleme süreleri; bekleme süresine göre dağılım
     var asama = ES.SUREC.map(function (ad, i) { return { ad: ad, n: sSay[i], acik: 0, bekTop: 0, bekMax: 0, yuksek: 0 }; });
-    var yas = { ad: ES.YAS.map(function (z) { return z[2]; }), v: [dizi(ES.YAS.length), dizi(ES.YAS.length)] };
+    var yas = { ad: ES.YAS.map(function (z) { return z[2]; }), v: mat(nA, ES.YAS.length) };
     acik.forEach(function (a) {
       var A = asama[a.s]; A.acik++; A.bekTop += a.gun; if (a.gun > A.bekMax) A.bekMax = a.gun; if (a.t === nT - 1) A.yuksek++;
       for (var z = 0; z < ES.YAS.length; z++) if (a.gun >= ES.YAS[z][0] && a.gun <= ES.YAS[z][1]) { yas.v[a.s][z]++; break; }
@@ -578,9 +598,10 @@
       tipTop: satir('TOPLAM', Y.map(function (_, i) { return top(kolon(tY, i)); })),
       say: { surec: sSay.slice(0, nS), surecBos: sSay[nS], surecGirilen: top(sSay.slice(0, nS)), tip: tSay.slice(0, nT), tipBos: tSay[nT], tipGirilen: top(tSay.slice(0, nT)) },
       capraz: cap, sonuc: sonuc, kbm: liste(kbm, 'KBM girilmemiş'), pers: liste(pers, 'Personel girilmemiş'),
-      sure: [ort(sure.tr, 'Talep → randevu alındı'), ort(sure.rd, 'Randevu alındı → DTL teslim'), ort(sure.td, 'Talep → DTL teslim')],
+      sure: [ort(sure.tr, 'Talep → randevu alındı'), ort(sure.rn, 'Randevu alındı → numune alındı'), ort(sure.nd, 'Numune alındı → DTL teslim'), ort(sure.td, 'Talep → DTL teslim')],
       ay: ay, acik: acik, acikYuksek: acik.filter(function (a) { return a.t === nT - 1; }).length,
-      ulasan: ulasan, asama: asama, yas: yas, son12: son12, buAy: { talep: son12.talep[11], randevu: son12.randevu[11], dtl: son12.dtl[11] }
+      ulasan: ulasan, asama: asama, yas: yas, son12: son12,
+      buAy: { talep: son12.talep[11], randevu: son12.randevu[11], numune: son12.numune[11], dtl: son12.dtl[11] }
     };
   };
 
