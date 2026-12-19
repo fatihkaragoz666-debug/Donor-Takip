@@ -102,6 +102,11 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
 
 ### Koordinasyon rolleri ve 18 bölgenin haritası (1.0.87, 1.0.88)
 
+- **Koordinasyon dosyaları (1.0.89):** Koordinasyon'un Türkiye dosyaları (`URUN_TASIMA`, `GİDER`) bölgenin Donör Takip dosyası
+  (`Donör Kayıt` sayfası) biçiminde değildir. Bölge içe aktarma düğmelerinden (Ana sayfa, Ayarlar, Excel'den veri al, harcama)
+  seçilirse reddedilmez: `gmDosyaYakala` dosyayı Türkiye verisine alır ve Türkiye · Mihmandarlık / Mali işler sayfasını açar.
+  Koordinasyon ana sayfasında “Koordinasyon dosyanız” kartı vardır (`gmKoorKart`). Kayıtlar bölümlere aktarılmaz.
+
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
   girilir; **Personel Mesai kapalıdır** (`KOOR_KAPALI`). Birim rolü yalnız kendi bölümünü, Dashboard'da kendi istatistik ve raporlarını,

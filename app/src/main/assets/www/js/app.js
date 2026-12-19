@@ -707,8 +707,8 @@
     var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     html += merkezUyari();
-    if (koorMu()) html += gmAnaHarita();
-    if (!state.donors.length && erisim('/mihmandarlik')) html += noDataCard();
+    if (koorMu()) html += gmAnaHarita() + gmKoorKart();
+    else if (!state.donors.length) html += noDataCard();
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
@@ -3657,7 +3657,7 @@
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
-    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon’un Türkiye dosyaları (Mihmandarlık – Ürün Taşıma: URUN_TASIMA sayfası; Mali İşler Takip: GİDER sayfası) bölgenin Donör Takip dosyasıyla aynı biçimde değildir: ana sayfadaki Koordinasyon dosyanız kartından ya da herhangi bir Excel içe aktarma düğmesinden seçilince Türkiye verisine alınır ve Türkiye · Mihmandarlık / Mali işler ekranında açılır; bölümlerdeki kayıtlara aktarılmaz. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
@@ -7228,7 +7228,7 @@
     reader.onerror = function () { busy(false); toast('Dosya okunamadı'); };
     reader.readAsArrayBuffer(file);
   }
-  function processBuffer(buf, fname) {
+  function processBuffer(buf, fname, gmBakildi) {
     var file = { name: fname || 'dosya' };
     (function () {
       var isJson = /\.json$/i.test(file.name) || (fileMode === 'json' || fileMode === 'duzeltme') && !/\.xlsx$/i.test(file.name);
@@ -7265,6 +7265,12 @@
             if (dkY) dkIceAl(dkY);
           });
         } catch (e) { toast('Yedek okunamadı: ' + e.message); }
+        return;
+      }
+      // Koordinasyon / Genel Müdürlük dosyası (URUN_TASIMA ya da GİDER sayfalı) bölge içe aktarma düğmesinden seçildiyse: bölge biçimi değildir,
+      // Türkiye verisine alınır ve ilgili Türkiye sayfası açılır; değilse bölge içe aktarması olduğu gibi sürer
+      if (!gmBakildi && (!fileMode || fileMode === 'xlsx' || fileMode === 'analiz' || fileMode === 'harcama')) {
+        gmDosyaYakala(buf, file.name).then(function (yakalandi) { if (!yakalandi) processBuffer(buf, fname, true); });
         return;
       }
       if (fileMode === 'arsiv') { busy(false); arsivYukle(buf, file.name); return; }
@@ -8394,9 +8400,11 @@
   }
 
   function gmUst(sub, M) {
-    var r = gmDonem(), n = ['es', 'mih', 'mali'].filter(function (a) { return gmDepo[a]; }).length;
+    var r = gmDonem(), ga = gmAlan(), n = ['es', 'mih', 'mali'].filter(function (a) { return gmDepo[a] && (!ga || a === ga); }).length;
     var donemli = sub !== 'veri' && sub !== 'uyari';
-    var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', 'Genel Müdürlük · ' + (n ? n + ' / 3 Excel dosyası' : 'Excel dosyası bekleniyor') + (donemli && n ? ' · ' + h(RP.donemAd(r.from, r.to)) : ''));
+    // birim rolünde yalnız kendi dosyası sayılır
+    var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', (koorMu() ? 'Koordinasyon' : 'Genel Müdürlük') + ' · ' + (ga ? h(GM.AD[ga]) + (n ? '' : ' bekleniyor') : n ? n + ' / 3 Excel dosyası' : 'Excel dosyası bekleniyor') +
+      (donemli && n ? ' · ' + h(RP.donemAd(r.from, r.to)) : ''));
     // bölge rollerinde veri yokken yalnız Veri sayfası açıktır: sekme şeridi gösterilmez
     if (n || gmRolu()) o += '<div class="seg">' + GM_SAYFA.filter(function (s) { return erisim('/gm' + (s[0] ? '/' + s[0] : '')); }).map(function (s) {
       var on = s[0] === sub || (sub === 'bolge' && s[0] === 'bolgeler');
@@ -8575,6 +8583,17 @@
         (v != null ? '<span class="v">' + h(sec[4](v)) + '</span>' : '') +
         (M ? d && d.k ? '<span class="u" style="--uc:' + GM_DURUM[2][0] + '">! ' + num(d.k) + '</span>' : d && d.d ? '<span class="u" style="--uc:' + GM_DURUM[1][0] + '">• ' + num(d.d) + '</span>' : '<span class="u" style="--uc:' + GM_IYI + '">✓</span>' : '') + '</button>';
     }).join('') + '</div>';
+  }
+  // Koordinasyon ana sayfası: Koordinasyon’un Türkiye dosyaları (bölgenin Donör Takip dosyası değil). Alınınca Türkiye ekranında açılır.
+  function gmKoorKart() {
+    var A = ['es', 'mih', 'mali'].filter(function (a) { return !gmAlan() || a === gmAlan(); }), SY = { es: 'eslesme', mih: 'surec', mali: 'mali' };
+    var SAYFA_AD = { es: 'ANA TABLO sayfalı Türkiye eşleşme tablosu', mih: 'URUN_TASIMA sayfalı çalışma kitabı', mali: 'GİDER sayfalı Mali İşler Takip' };
+    return '<div class="card pad"><h2>' + (A.length === 1 ? 'Koordinasyon dosyanız' : 'Koordinasyon dosyaları') + '</h2>' + A.map(function (a) {
+      var d = gmDepo && gmDepo[a];
+      return '<div class="gmdf' + (d ? ' var' : '') + '"><span class="s">' + (d ? '✓' : '–') + '</span><div class="grow"><div class="b">' + h(GM.AD[a]) + '</div><div class="m">' +
+        h(d ? num(d.n) + ' kayıt · ' + gmZaman(d.zaman) : SAYFA_AD[a]) + '</div></div>' + (d ? '<button class="btn sm" data-act="goto" data-h="/gm/' + SY[a] + '">Aç</button>' : '') + '</div>';
+    }).join('') + '<button class="btn pri block" style="margin-top:12px" data-act="gmAl">' + I.up + 'Excel dosyası al</button>' +
+      '<div class="note">Bu dosyalar bölgenin Donör Takip dosyasıyla aynı biçimde değildir; alınınca Türkiye ekranında (18 bölge birlikte) açılır. Aşağıdaki bölümler kayıtların uygulamada elle girildiği bölümlerdir.</div></div>';
   }
   // Koordinasyon Birimi ana sayfası: 18 bölgenin haritasına giriş (küçük harita görünümüyle)
   function gmAnaHarita() {
@@ -8859,8 +8878,23 @@
       busy(false);
       gmSonHata = hata;
       toast((ok.length ? 'Alındı: ' + ok.join(', ') : 'Dosya alınmadı') + (hata.length ? ' · ' + hata.length + ' dosya alınmadı (Veri sayfasında)' : ''));
-      if (hata.length && !(route()[0] === 'gm' && route()[1] === 'veri')) go('/gm/veri'); else if (route()[0] !== 'gm') go('/gm'); else render(true);
+      if (hata.length && !(route()[0] === 'gm' && route()[1] === 'veri')) go('/gm/veri'); else if (route()[0] !== 'gm') go(koorBirim() ? '/gm/' + KOOR_GMSAYFA[koorBirim()] : '/gm'); else render(true);
     });
+  }
+  // Bölge içe aktarma düğmesinden (Ana sayfa, Ayarlar, Excel’den veri al, harcama) seçilen dosya bir Koordinasyon / Genel Müdürlük dosyası mı
+  // (URUN_TASIMA ya da GİDER sayfası)? Öyleyse Türkiye verisine alır, sayfasını açar ve true döner; değilse false (bölge içe aktarması sürer).
+  function gmDosyaYakala(buf, ad) {
+    if (!window.GM || !gmDepo || personelMi()) return Promise.resolve(false);
+    return XLSXIO.openWorkbook(buf).then(function (wb) {
+      var t = GM.tani(wb.sheetNames);
+      if ((t !== 'mih' && t !== 'mali') || wb.sheetNames.indexOf('Donör Kayıt') >= 0) return false;
+      var a = gmAlan(), sayfa = '/gm/' + (t === 'mih' ? 'surec' : 'mali');
+      if (a && a !== t) { busy(false); toast(GM.AD[t] + ' dosyası ' + rolAd(rol) + ' rolünde alınmaz'); return true; }
+      busy(true, GM.AD[t] + ' okunuyor…', true);
+      return gmBufferAl(buf, ad).then(function (sonuc) {
+        return gmKaydet().then(function () { busy(false); gmSonHata = []; toast('Alındı: ' + sonuc + ' · Türkiye ekranında açıldı'); go(sayfa); return true; });
+      }, function (e) { busy(false); console.error(e); toast(GM.AD[t] + ' alınamadı: ' + ((e && e.message) || e)); return true; });
+    }, function () { return false; });
   }
   // tek dosya: Excel (tür kendiliğinden) ya da başka cihazdan gelen Türkiye verisi (.json) · alınanın adı döner
   function gmBufferAl(buf, ad) {

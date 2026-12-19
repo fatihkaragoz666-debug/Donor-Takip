@@ -176,6 +176,22 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         sonuc.hatalar.push(k.ad + ' ' + br + ' birim rolü: ' + JSON.stringify(u));
     }
     // bölge rolüne dönüş: bölgenin kayıtları olduğu gibi
+    // Koordinasyon dosyası (uydurma Mali İşler Takip) bölge düğmesinden (Mali İşler › Excel’den veri al) seçilince reddedilmez:
+    // Türkiye verisine alınır, Türkiye · Mali işler açılır. (Buraya gelindiğinde rol Koordinasyon · Mali İşler’dir.)
+    rota = '(koordinasyon dosyası)';
+    await p.addScriptTag({ content: GM_ORNEK });
+    const b64 = await p.evaluate(() => { const o = window.GMOrnek(DT, XLSXIO, DT.today()); let s2 = ''; const u = new Uint8Array(o.mali); for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s2); });
+    const gecici = path.join(require('os').tmpdir(), 'dt_uydurma_mali_' + k.ad + '.xlsx');
+    fs.writeFileSync(gecici, Buffer.from(b64, 'base64'));
+    await p.evaluate(() => { location.hash = '#/harcama/veri'; });
+    await p.waitForTimeout(500);
+    await p.locator('[data-act="veriAlSec"]').first().click();
+    await p.setInputFiles('#fileInput', gecici);
+    await p.waitForFunction(() => location.hash === '#/gm/mali' && !document.getElementById('busy'), null, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    const kd = await p.evaluate(() => ({ yol: location.hash, baslik: document.querySelector('#title').textContent, gosterge: document.querySelectorAll('.page.gm .gmh').length, durum: DTApp.gmDurum() }));
+    if (!(kd.yol === '#/gm/mali' && /Mali/.test(kd.baslik) && kd.gosterge >= 3 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası bölge düğmesinden alınamadı: ' + JSON.stringify(kd));
+    try { fs.unlinkSync(gecici); } catch (e) { /* geç */ }
     // Ayarlar › Kullanım’daki rol düğmesiyle (kullanıcının yolu): veri alanı değişir, sayfa yeniden açılır
     rota = '(bölgeye dönüş)';
     await p.evaluate(() => { location.hash = '#/ayarlar'; });
