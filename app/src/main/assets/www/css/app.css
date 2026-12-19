@@ -1342,3 +1342,20 @@ svg.gmhr { display: block; width: 100%; height: auto; overflow: visible; }
   .anabtns .anabtn.gmah .grow { flex: 1; }
   .anabtns .anabtn.gmah .mini { width: 330px; margin: 0 18px 0 auto; }
 }
+
+/* ---- Koordinasyon · Türkiye kayıt tabloları (1.0.90) ---- */
+.ktbant { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--orange-bg); color: var(--orange); font-size: 13.5px; }
+.ktbant .btn { flex: none; }
+.ktgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 14px; }
+.ktgrid .genis { grid-column: 1 / -1; }
+
+
+.ktro { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--grey-bg); color: var(--ink-2); font-size: 15px; overflow-wrap: anywhere; }
+.kttl { margin-left: auto; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kth { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kth h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ktgr { margin-bottom: 0; }
+.ktsr { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ktsr span { color: var(--ink-2); flex: none; }
+.ktsr b { text-align: right; overflow-wrap: anywhere; font-weight: 650; }
+.page.kt textarea.inp { min-height: 76px; resize: vertical; }

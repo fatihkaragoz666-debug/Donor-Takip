@@ -125,6 +125,17 @@ module.exports = async function oztest(ctx) {
       adim('Türkiye haritası: 18 bölge ve merkez iğneleri', hr.bolge === 18 && hr.igne === 18 && hr.liste === 18, JSON.stringify(hr));
       adim('Türkiye haritası: bölgeye tıklayınca bölge açılıyor', hr.yol === '#/gm/bolge/OABKM' && /Orta Anadolu/.test(hr.ad) && hr.il === 7, hr.yol + ' · ' + hr.ad + ' · ' + hr.il + ' il');
     } catch (e) { adim('Türkiye haritası: 18 bölge ve merkez iğneleri', false, e && e.stack); }
+    // Koordinasyon kayıt tablosu (yukarıda alınan uydurma Ürün Taşıma tablosu): kayıt düzenlenir, özgün dosyaya yazılır, yazılan dosya yeniden
+    // okunur. Akışla sıkıştırma (CompressionStream) bu bilgisayarda çalışmıyorsa Excel’e yazma çalışmaz; adım bunu yakalar.
+    try {
+      const kt = JSON.parse(await js('(async function(){ var T = DTApp.kt("mih"); if (!T) return JSON.stringify({ yok: true }); var c = KT.C(T, "barkod"), V = {}; V[c] = "T00900000999Z"; ' +
+        'var f = await new Promise(function (res, rej) { var q = indexedDB.open("donorTakip"); q.onsuccess = function () { var g = q.result.transaction("dosya").objectStore("dosya").get("ktf:mih"); g.onsuccess = function () { res(g.result); }; g.onerror = function () { rej(g.error); }; }; q.onerror = function () { rej(q.error); }; }); ' +
+        'if (!f || !f.buf) return JSON.stringify({ dosyaYok: true }); var r = KT.kaydet(T, 2, V), R = await XLSXTablo.tabloYaz(f.buf, KT.yazim(T)), wb = await XLSXIO.openWorkbook(R.bytes.buffer.slice(R.bytes.byteOffset, R.bytes.byteOffset + R.bytes.byteLength)), T2 = await KT.oku(wb, "mih", {}); ' +
+        'var o = { n: T.n, n2: T2.n, deg: r.degisen, hucre: R.degisen, barkod: KT.alan(T2, 2, "barkod"), sutun: T.nc }; KT.geriAl(T, 2); o.geri = KT.degisimSay(T).deg; ' +
+        'location.hash = "#/kt/mih"; await new Promise(function (r2) { setTimeout(r2, 500); }); o.kapali = /Erişim/.test(document.querySelector("#title").textContent); return JSON.stringify(o); })()'));
+      adim('Koordinasyon kayıt tablosu: kayıt düzenleniyor, Excel’e yazılıp yeniden okunuyor', !kt.yok && !kt.dosyaYok && kt.n === 20 && kt.n2 === 20 && kt.deg === 1 && kt.hucre === 1 && kt.barkod === 'T00900000999Z' && kt.geri === 0, JSON.stringify(kt));
+      adim('Koordinasyon kayıt tabloları bölge rolünde kapalı', kt.kapali === true, 'Türkiye kayıt tabloları yalnız Koordinasyon rollerinde açılır');
+    } catch (e) { adim('Koordinasyon kayıt tablosu: kayıt düzenleniyor, Excel’e yazılıp yeniden okunuyor', false, e && e.stack); }
     for (const r of ROTALAR) {
       await js('location.hash = "#/' + r + '"');
       await bekle(900);

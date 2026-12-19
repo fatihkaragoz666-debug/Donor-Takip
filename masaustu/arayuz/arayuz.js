@@ -97,7 +97,9 @@
   }
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
   if (ROL === 'genel') B.length = 0;
-  var TURKIYE = [['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
+  var TURKIYE = [['/kt/es', 'Koordinasyon · Eşleşme kayıtları', 'Türkiye eşleşme tablosu: kayıt listesi, takip, Excel’e yazma'], ['/kt/mih', 'Koordinasyon · Mihmandarlık kayıtları', 'Türkiye ürün taşıma tablosu: kayıt listesi, takip, Excel’e yazma'],
+    ['/kt/mali', 'Koordinasyon · Mali İşler kayıtları', 'Türkiye gider tablosu: kayıt listesi, Excel’e yazma'],
+    ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
     ['/gm/eslesme', 'Türkiye · Eşleşme', 'Talep, numune, DTL teslimi, son durum'], ['/gm/surec', 'Türkiye · Mihmandarlık', 'Sağlık kontrolü, toplama, ürün taşıma'],
     ['/gm/mali', 'Türkiye · Mali işler', 'Gider, bütçe, birim maliyetler'], ['/gm/uyari', 'Türkiye · Uyarılar', 'Bekleyen numuneler, tarihi geçmiş süreçler'],
     ['/gm/veri', 'Türkiye · Veri', 'Genel Müdürlük Excel dosyaları, mutabakat'],
@@ -136,7 +138,7 @@
   }
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
-    if (/^(koordinasyon$|koor-)/.test(ROL)) ust = ust.concat([['bolgeler', '/gm/bolgeler', '18 Bölge · Harita', I.grid]]);
+    // Koordinasyon rollerinde hızlı liste uygulamadan gelir: Ana Sayfa, birimlerin Türkiye tabloları (/kt/…), İstatistik ve 18 Bölge
     if (ROL !== 'genel' && ACIK('/gm')) ust = ust.concat([['turkiye', '/gm', 'Türkiye Geneli', I.chart]]);
     else if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {

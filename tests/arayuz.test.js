@@ -98,7 +98,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       return DTApp.gmDurum();
     });
     if (!gmDurum || !gmDurum.es || !gmDurum.mih || !gmDurum.mali) sonuc.hatalar.push(k.ad + ': uydurma Genel Müdürlük dosyaları alınamadı ' + JSON.stringify(gmDurum));
-    for (rota of ROTALAR) {
+    const sayfaBak = async () => {
       await p.evaluate((h) => { location.hash = '#/' + h; }, rota);
       await p.waitForTimeout(350);
       sonuc.sayfa++;
@@ -125,9 +125,10 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         if (v.id === 'color-contrast') sonuc.karsitlik[yer] = v.n;
       }
       if (EKRAN) await p.screenshot({ path: path.join(EKRAN, k.ad + '_' + (rota || 'ana').replace(/\//g, '-') + '.png') });
-    }
-    // Koordinasyon rolleri: ayrı veri alanı (bölgenin kayıtları karışmaz), Personel Mesai yok, 18 bölgenin haritası, bölgeye giriş;
-    // birim rolleri (Eşleşme, Mihmandarlık, Mali İşler) yalnız kendi bölümünü görür
+    };
+    for (rota of ROTALAR) await sayfaBak();
+    // Koordinasyon rolleri: ayrı veri alanı (bölgenin kayıtları karışmaz), bölge biçimindeki bölümler yok, 18 bölgenin haritası, bölgeye giriş;
+    // bölümler birimlerin Türkiye kayıt tablolarıdır; birim rolleri (Eşleşme, Mihmandarlık, Mali İşler) yalnız kendi tablosunu görür
     rota = '(koordinasyon)';
     const rolAc = async (r) => {
       await p.evaluate((x) => { if (x) localStorage.setItem('donorTakip.rol', x); else localStorage.removeItem('donorTakip.rol'); location.hash = '#/'; location.reload(); }, r);
@@ -155,9 +156,44 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         kr.bolge === 18 && kr.igne === 18 && kr.liste === 18 && kr.giris === '#/gm/bolge/EBKM' && /Ege/.test(kr.baslik) && kr.donorSonra === 2))
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
+    // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
+    for (rota of ['kt/es', 'kt/es/takip', 'kt/mih', 'kt/mih/takip', 'kt/mih/dosya', 'kt/mih/kayit/3', 'kt/mali', 'kt/mali/kayit/yeni']) await sayfaBak();
+    rota = '(koordinasyon tabloları)';
+    const kt = await p.evaluate(async () => {
+      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
+      location.hash = '#/'; await bekle(400); o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
+      location.hash = '#/kt/mih'; await bekle(400);
+      o.ozet = (document.querySelector('.summary') || {}).textContent || ''; o.oge = document.querySelectorAll('#ktlist .item').length;
+      const ara = document.querySelector('[data-ui="ktAra"]'); ara.value = 'uyd-hk-213'; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(450);
+      o.arama = document.querySelectorAll('#ktlist .item').length; ara.value = ''; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(350);
+      location.hash = '#/kt/mih/kayit/5'; await bekle(400);
+      o.alan = document.querySelectorAll('#ktform [name]').length; o.sutun = DTApp.kt('mih').nc;
+      const not = Array.from(document.querySelectorAll('#ktform label')).find((x) => x.textContent === 'NOTLAR'), giris = document.getElementById(not.getAttribute('for'));
+      giris.value = 'UYDURMA DÜZELTME'; document.querySelector('#ktform button[type=submit]').click(); await bekle(500);
+      const onay = document.getElementById('cfOk'); if (onay) { onay.click(); await bekle(500); }
+      o.deg = KT.degisimSay(DTApp.kt('mih')); o.yaziyor = KT.alan(DTApp.kt('mih'), 5, 'not');
+      location.hash = '#/kt/mih/kayit/yeni'; await bekle(400);
+      document.querySelector('#ktform button[type=submit]').click(); await bekle(350);
+      o.bosHata = /boş bırakılamaz/.test((document.querySelector('.sheet') || document.body).textContent); const kapat = document.querySelector('[data-act="closeSheet"]'); if (kapat) kapat.click(); await bekle(250);
+      location.hash = '#/kt/mih'; await bekle(400); o.bant = !!document.querySelector('.ktbant');
+      document.querySelector('[data-act="ktDeg"]').click(); await bekle(350); o.rozet = document.querySelectorAll('#ktlist .item').length === 1 && !!document.querySelector('#ktlist .p-mk');
+      return o;
+    });
+    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && /216 kayıt/.test(kt.ozet) && kt.oge === 60 && kt.arama === 1 && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
+      sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
+    // Excel’e yaz: dosya iner, değişiklik listesi boşalır; inen dosya yeniden okununca düzeltme içinde
+    const [inen] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.ktbant [data-act="ktYaz"]').click()]);
+    const inenYol = path.join(require('os').tmpdir(), 'dt_kt_' + k.ad + '.xlsx'); await inen.saveAs(inenYol); await p.waitForTimeout(600);
+    const yz = await p.evaluate(async (b64) => {
+      const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), wb = await XLSXIO.openWorkbook(u.buffer), T2 = await KT.oku(wb, 'mih', {});
+      return { n: T2.n, not: KT.alan(T2, 5, 'not'), deg: KT.degisimSay(DTApp.kt('mih')), bant: !!document.querySelector('.ktbant') };
+    }, fs.readFileSync(inenYol).toString('base64'));
+    if (!(/_DonorTakip_\d\d\.\d\d\.\d{4}\.xlsx$/.test(inen.suggestedFilename()) && yz.n === 216 && yz.not === 'UYDURMA DÜZELTME' && yz.deg.deg === 0 && !yz.bant)) sonuc.hatalar.push(k.ad + ' Excel’e yazma: ' + inen.suggestedFilename() + ' ' + JSON.stringify(yz));
+    try { fs.unlinkSync(inenYol); } catch (e) { /* geç */ }
     // birim rolleri: aynı Koordinasyon verisi, yalnız kendi bölümü
-    const BIRIM = { 'koor-es': ['/g/eslesme', ['/mihmandarlik', '/g/harcama', '/harcama', '/donorler', '/gm/surec', '/gm'], '/gm/eslesme'],
-      'koor-mih': ['/mihmandarlik', ['/g/eslesme', '/es/kayitlar', '/g/harcama', '/gm/mali'], '/gm/surec'], 'koor-mali': ['/g/harcama', ['/g/eslesme', '/mihmandarlik', '/donorler', '/gm/eslesme'], '/gm/mali'] };
+    const BIRIM = { 'koor-es': ['/kt/es', ['/g/eslesme', '/mihmandarlik', '/g/harcama', '/harcama', '/donorler', '/kt/mih', '/kt/mali', '/gm/surec', '/gm', '/g/dashboard'], '/gm/eslesme'],
+      'koor-mih': ['/kt/mih', ['/mihmandarlik', '/g/eslesme', '/es/kayitlar', '/g/harcama', '/kt/es', '/gm/mali', '/bolumler', '/mesai'], '/gm/surec'],
+      'koor-mali': ['/kt/mali', ['/g/harcama', '/harcama/veri', '/g/eslesme', '/mihmandarlik', '/donorler', '/kt/mih', '/gm/eslesme', '/dash/raporlar'], '/gm/mali'] };
     for (const br of Object.keys(BIRIM)) {
       rota = '(' + br + ')';
       await rolAc(br);
@@ -167,31 +203,39 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         o.donor = DTApp.state().donors.length; o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
         o.sekme = Array.from(document.querySelectorAll('#tabs button')).map((x) => x.getAttribute('data-h')).join(',');
         for (const y of B[1]) if (!/Erişim/.test(await baslik(y))) o.kapali.push(y);
-        for (const y of [B[0], B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/g/dashboard', '/ayarlar', '/dash/raporlar']) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
+        for (const y of [B[0], B[0] + '/takip', B[0] + '/dosya', B[0] + '/kayit/0', B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/gm/veri', '/ayarlar']) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
         await baslik('/gm/bolge/OABKM'); o.kart = Array.from(document.querySelectorAll('.page.gm .kpi .l')).map((x) => x.textContent).join('|');
         return o;
       }, BIRIM[br]);
-      const beklenenDugme = '/gm/bolgeler,' + BIRIM[br][0] + ',/g/dashboard', digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
-      if (!(u.donor === 2 && u.dugme === beklenenDugme && u.sekme === '/,' + BIRIM[br][0] + ',/g/dashboard,/gm/bolgeler' && !u.kapali.length && !u.acik.length && u.kart && !digerAlan.test(u.kart)))
+      const beklenenDugme = '/gm/bolgeler,' + BIRIM[br][0] + ',' + BIRIM[br][2], digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
+      if (!(u.donor === 2 && u.dugme === beklenenDugme && u.sekme === '/,' + BIRIM[br][0] + ',' + BIRIM[br][2] + ',/gm/bolgeler' && !u.kapali.length && !u.acik.length && u.kart && !digerAlan.test(u.kart)))
         sonuc.hatalar.push(k.ad + ' ' + br + ' birim rolü: ' + JSON.stringify(u));
     }
     // bölge rolüne dönüş: bölgenin kayıtları olduğu gibi
-    // Koordinasyon dosyası (uydurma Mali İşler Takip) bölge düğmesinden (Mali İşler › Excel’den veri al) seçilince reddedilmez:
-    // Türkiye verisine alınır, Türkiye · Mali işler açılır. (Buraya gelindiğinde rol Koordinasyon · Mali İşler’dir.)
+    // Dosya birimin kendi sayfasından alınır (buraya gelindiğinde rol Koordinasyon · Mali İşler’dir): tablo ve istatistik birlikte yenilenir,
+    // kayıtlar açılır; başka birimin dosyası bu rolde alınmaz
     rota = '(koordinasyon dosyası)';
     await p.addScriptTag({ content: GM_ORNEK });
-    const b64 = await p.evaluate(() => { const o = window.GMOrnek(DT, XLSXIO, DT.today()); let s2 = ''; const u = new Uint8Array(o.mali); for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s2); });
-    const gecici = path.join(require('os').tmpdir(), 'dt_uydurma_mali_' + k.ad + '.xlsx');
-    fs.writeFileSync(gecici, Buffer.from(b64, 'base64'));
-    await p.evaluate(() => { location.hash = '#/harcama/veri'; });
+    const dosyaYaz = async (alan) => {
+      const b64 = await p.evaluate((a) => { const o = window.GMOrnek(DT, XLSXIO, DT.today()); let s2 = ''; const u = new Uint8Array(o[a]); for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s2); }, alan);
+      const yol = path.join(require('os').tmpdir(), 'dt_uydurma_' + alan + '_' + k.ad + '.xlsx'); fs.writeFileSync(yol, Buffer.from(b64, 'base64')); return yol;
+    };
+    const maliDosya = await dosyaYaz('mali'), mihDosya = await dosyaYaz('mih');
+    await p.evaluate(() => { location.hash = '#/kt/mali/dosya'; });
     await p.waitForTimeout(500);
-    await p.locator('[data-act="veriAlSec"]').first().click();
-    await p.setInputFiles('#fileInput', gecici);
-    await p.waitForFunction(() => location.hash === '#/gm/mali' && !document.getElementById('busy'), null, { timeout: 15000 }).catch(() => {});
+    await p.locator('[data-act="gmAl"]').first().click();
+    await p.setInputFiles('#fileInput', maliDosya);
+    await p.waitForFunction(() => location.hash === '#/kt/mali' && !document.getElementById('busy'), null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(400);
-    const kd = await p.evaluate(() => ({ yol: location.hash, baslik: document.querySelector('#title').textContent, gosterge: document.querySelectorAll('.page.gm .gmh').length, durum: DTApp.gmDurum() }));
-    if (!(kd.yol === '#/gm/mali' && /Mali/.test(kd.baslik) && kd.gosterge >= 3 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası bölge düğmesinden alınamadı: ' + JSON.stringify(kd));
-    try { fs.unlinkSync(gecici); } catch (e) { /* geç */ }
+    const kd = await p.evaluate(() => ({ yol: location.hash, baslik: document.querySelector('#title').textContent, ozet: (document.querySelector('.summary') || {}).textContent || '', oge: document.querySelectorAll('#ktlist .item').length, durum: DTApp.gmDurum() }));
+    if (!(kd.yol === '#/kt/mali' && /Mali/.test(kd.baslik) && /360 kayıt/.test(kd.ozet) && kd.oge === 60 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası birim sayfasından alınamadı: ' + JSON.stringify(kd));
+    await p.locator('[data-act="goto"][data-h="/kt/mali/dosya"]').first().click(); await p.waitForTimeout(350);
+    await p.locator('[data-act="gmAl"]').first().click();
+    await p.setInputFiles('#fileInput', mihDosya);
+    await p.waitForTimeout(1500);
+    const kd2 = await p.evaluate(() => ({ yol: location.hash, metin: document.getElementById('view').textContent, mih: DTApp.gmDurum().mih }));
+    if (!(kd2.yol === '#/gm/veri' && /rolünde alınmaz/.test(kd2.metin))) sonuc.hatalar.push(k.ad + ' başka birimin dosyası reddedilmedi: ' + JSON.stringify({ yol: kd2.yol, mih: kd2.mih }));
+    try { fs.unlinkSync(maliDosya); fs.unlinkSync(mihDosya); } catch (e) { /* geç */ }
     // Ayarlar › Kullanım’daki rol düğmesiyle (kullanıcının yolu): veri alanı değişir, sayfa yeniden açılır
     rota = '(bölgeye dönüş)';
     await p.evaluate(() => { location.hash = '#/ayarlar'; });

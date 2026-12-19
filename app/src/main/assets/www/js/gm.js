@@ -791,19 +791,21 @@
   };
 
   /* ---- mutabakat: alınan sayılar Excel'in kendi toplamlarıyla tutuyor mu ---- */
+  var UYG_NOT = 'Uygulamada kayıt düzenlendi; dosyadaki sayı Excel’de yeniden hesaplanınca güncellenir';
   GM.mutabakat = function (depo) {
     var L = [];
     if (depo.es) {
       var E = depo.es, Hh = esHazirla(E), fark = 0, dosyada = E.s.son.length > 0;
       if (dosyada) for (var i = 0; i < E.n; i++) { if (E.k.son[i] < 0 || fold(E.s.son[E.k.son[i]]) !== fold(Hh.son[i] < 10 ? E.s.durum[E.k.durum[i]] : GM.ES_SON_AD[Hh.son[i]])) fark++; }
-      L.push({ alan: 'es', ad: 'Eşleşme kayıt sayısı', alinan: E.n, dosya: E.dosyaKontrol, ok: E.dosyaKontrol == null || E.dosyaKontrol === E.n, not: E.dosyaKontrol == null ? 'Dosyada Kontrol sayfası yok' : 'Dosyanın Kontrol sayfasıyla karşılaştırıldı' });
+      // uygulamada kayıt düzenlendiyse (KT) dosyanın kendi sayısı eskidir: Excel dosyayı açıp yeniden hesaplayınca güncellenir
+      L.push({ alan: 'es', ad: 'Eşleşme kayıt sayısı', alinan: E.n, dosya: E.dosyaKontrol, ok: !!E.uygulama || E.dosyaKontrol == null || E.dosyaKontrol === E.n, not: E.uygulama ? UYG_NOT : E.dosyaKontrol == null ? 'Dosyada Kontrol sayfası yok' : 'Dosyanın Kontrol sayfasıyla karşılaştırıldı' });
       if (dosyada) L.push({ alan: 'es', ad: 'Son Durum (hesaplanan = dosyadaki)', alinan: E.n - fark, dosya: E.n, ok: fark === 0, not: fark ? fark + ' kayıtta dosyadaki Son Durum farklı' : 'Her kayıt tek bir son duruma düşüyor' });
     }
     if (depo.mih) L.push({ alan: 'mih', ad: 'Mihmandarlık süreç sayısı', alinan: depo.mih.n, dosya: null, ok: true, not: 'URUN_TASIMA sayfasındaki dolu satırlar' });
     if (depo.mali) {
       var F = depo.mali, top = 0; for (var j = 0; j < F.n; j++) top += F.k.tutar[j];
       var g = F.butce && F.butce.gider != null ? F.butce.gider : null;
-      L.push({ alan: 'mali', ad: 'Gider toplamı (₺)', alinan: r2(top), dosya: g, ok: g == null || Math.abs(g - top) < 1, not: g == null ? 'Gelir-Gider Raporu’nda GİDER hücresi yok' : 'Gelir-Gider Raporu’ndaki GİDER ile karşılaştırıldı', para: true });
+      L.push({ alan: 'mali', ad: 'Gider toplamı (₺)', alinan: r2(top), dosya: g, ok: !!F.uygulama || g == null || Math.abs(g - top) < 1, not: F.uygulama ? UYG_NOT : g == null ? 'Gelir-Gider Raporu’nda GİDER hücresi yok' : 'Gelir-Gider Raporu’ndaki GİDER ile karşılaştırıldı', para: true });
     }
     return L;
   };

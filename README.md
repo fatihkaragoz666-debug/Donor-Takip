@@ -102,10 +102,18 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
 
 ### Koordinasyon rolleri ve 18 bölgenin haritası (1.0.87, 1.0.88)
 
-- **Koordinasyon dosyaları (1.0.89):** Koordinasyon'un Türkiye dosyaları (`URUN_TASIMA`, `GİDER`) bölgenin Donör Takip dosyası
-  (`Donör Kayıt` sayfası) biçiminde değildir. Bölge içe aktarma düğmelerinden (Ana sayfa, Ayarlar, Excel'den veri al, harcama)
-  seçilirse reddedilmez: `gmDosyaYakala` dosyayı Türkiye verisine alır ve Türkiye · Mihmandarlık / Mali işler sayfasını açar.
-  Koordinasyon ana sayfasında “Koordinasyon dosyanız” kartı vardır (`gmKoorKart`). Kayıtlar bölümlere aktarılmaz.
+- **Koordinasyon kayıt tabloları (1.0.90):** Koordinasyon rollerinde bölüm, birimin kendi Türkiye tablosudur
+  (`/kt/es` ANA TABLO · `/kt/mih` URUN_TASIMA · `/kt/mali` GİDER). `js/koor-tablo.js` (`KT`) sayfanın bütün sütunlarını dosyadaki
+  adlarıyla okur (sütun sütun, sözlük kodlu; 42 bin satırlık eşleşme tablosu ~7 MB saklanır): kayıt listesi, arama, bölge / yıl /
+  durum süzgeci, kayıt kartı, yeni kayıt, takip listeleri. Değişiklikler `XLSXTablo.tabloYaz` ile **özgün dosyaya** geri yazılır:
+  yalnız değişen hücreler ve yeni kayıtlar işlenir; öbür sayfalar, formüller, biçimler ve değişmeyen zip parçaları aynen kalır;
+  formül hücresinin üstüne yazılmaz; yeni kayıt varsa hazır şablon satırına, yoksa son veri satırının biçimi ve formülleriyle yeni
+  satıra yazılır; tablo (ListObject), süzgeç, koşullu biçim ve doğrulama aralıkları uzatılır; `fullCalcOnLoad` ile Excel yeniden
+  hesaplar. Türkiye istatistikleri (GM) her değişiklikte tablodan yeniden üretilir (`KT.gmVeri`: tablo GM okuyucusuna çalışma
+  kitabı gibi verilir; doğrudan okumayla birebir aynı sonuç test edilir).
+  **Gizlilik:** kayıt tablosu ad soyad, hasta kodu ve not içerir; yalnız cihazda durur (IndexedDB `kt:`, `ktd:`, `ktf:`), Türkiye
+  verisine (`gm`), paylaşılan özete ve bölge paketlerine girmez. Bölge biçimindeki bölümler (donör kayıt, planlama, bölge eşleşme
+  tablosu, donör harcaması, mesai) Koordinasyon rollerinde kapalıdır. Testler: `node tests/koor-tablo.test.js`.
 
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde

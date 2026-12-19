@@ -235,7 +235,8 @@
 
   /* Büyük sayfalar (on binlerce satır, onlarca MB XML): satır satır okur; dev satır nesnesi kurmaz.
    * cb(satırNo, hücreler) · hücreler: { sütunNo: değer } (yalnız dolu hücreler; metin, sayı ya da true/false).
-   * opt: { minRow, maxRow, maxCol }. cb false dönerse okuma durur. Okunan satır sayısını döndürür. */
+   * opt: { minRow, maxRow, maxCol, f }. cb false dönerse okuma durur. Okunan satır sayısını döndürür.
+   * opt.f: cb'ye üçüncü değer olarak formül hücrelerinin sütunları verilir ({ sütunNo: 1 }; formül yoksa null). */
   var RE_ROWNO = /(?:^|\s)r="(\d+)"/, RE_CREF = /(?:^|\s)r="([A-Z]+)\d+"/, RE_CTYPE = /(?:^|\s)t="([^"]*)"/, RE_V = /<v>([\s\S]*?)<\/v>/;
   // Sayfa metninden kesilen uzun yazı, motor içinde o koca metne bağlı kalır (dilim); saklanırsa bütün sayfa bellekte tutulur.
   // Yeni bir yazıya kopyalanır ki okunan parça bırakılabilsin.
@@ -251,11 +252,12 @@
       st.sira = r;
       if (r < minR || !m[2]) continue;
       if (r > maxR) { st.dur = true; break; }
-      var hucre = {}, dolu = false, reC = /<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, k, ic = m[2], sutun = 0;
+      var hucre = {}, dolu = false, reC = /<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, k, ic = m[2], sutun = 0, fm = null;
       while ((k = reC.exec(ic))) {
         var cm = RE_CREF.exec(k[1]);
         sutun = cm ? colIndex(cm[1]) : sutun + 1;
         if (!k[2] || sutun > maxC) continue;
+        if (opt.f && k[2].indexOf('<f') >= 0) (fm = fm || {})[sutun] = 1;
         var tm = RE_CTYPE.exec(k[1]), t = tm ? tm[1] : '', vm = RE_V.exec(k[2]), v = null;
         if (t === 's') v = vm ? (sst[parseInt(vm[1], 10)] || '') : '';
         else if (t === 'inlineStr') v = kopar(texts(k[2]));
@@ -268,7 +270,7 @@
       }
       if (!dolu) continue;
       st.say++;
-      if (cb(r, hucre) === false) { st.dur = true; break; }
+      if (cb(r, hucre, fm) === false) { st.dur = true; break; }
     }
     return st.say;
   }
@@ -327,7 +329,7 @@
             if (!akis) return tum();
             // akış daha ilk satırı vermeden hata verirse (eski tarayıcı: deflate-raw yok) bütün metinle okunur
             var basladi = false;
-            return eachRowStream(akis, sst, opt, function (r, c) { basladi = true; return cb(r, c); }).catch(function (e) { if (basladi) throw e; return tum(); });
+            return eachRowStream(akis, sst, opt, function (r, c, f) { basladi = true; return cb(r, c, f); }).catch(function (e) { if (basladi) throw e; return tum(); });
           },
           has: function (name) { return !!sheets[name]; }
         };

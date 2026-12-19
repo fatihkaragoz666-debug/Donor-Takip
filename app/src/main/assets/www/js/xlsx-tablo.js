@@ -1078,7 +1078,8 @@
     return false;
   }
   // Akışla satır satır işleme: satirFn(satır metni, satır no) → yeni metin (yaz) ya da yok sayılır (oku)
-  function satirAkisi(e, satirFn, onProg, yaz) {
+  // ek: { bas(metin), son(metin) } · ilk satırdan önceki metin ve akışın son parçası (</sheetData> ve sonrası) yazılmadan önce buradan geçer
+  function satirAkisi(e, satirFn, onProg, yaz, ek) {
     var src = new Blob([e.data]).stream();
     if (e.method !== 0) src = src.pipeThrough(new DecompressionStream('deflate-raw'));
     var rd = src.getReader(), td = new TextDecoder('utf-8'), pend = '', okunan = 0, total = e.usize || 1, lastP = -1;
@@ -1092,11 +1093,12 @@
       var b = te.encode(str); crc = crcUp(crc, b); usize += b.length;
       return w.write(b);
     };
-    var RE_ROW = /<row\b([^>]*?)(\/>|>[\s\S]*?<\/row>)/g;
+    var RE_ROW = /<row\b([^>]*?)(\/>|>[\s\S]*?<\/row>)/g, ilkSatir = true;
     var parca = function (metin) {
       var res = [], son = 0, m; RE_ROW.lastIndex = 0;
       while ((m = RE_ROW.exec(metin))) {
-        if (m.index > son) res.push(metin.slice(son, m.index));
+        if (m.index > son) res.push(ilkSatir && ek && ek.bas ? ek.bas(metin.slice(son, m.index)) : metin.slice(son, m.index));
+        ilkSatir = false;
         var y = satirFn(m[0], +attrOf(m[1], 'r'));
         if (yaz) res.push(y == null ? m[0] : y);
         son = RE_ROW.lastIndex;
@@ -1106,7 +1108,7 @@
     };
     var loop = function () {
       return rd.read().then(function (q) {
-        if (q.done) { pend += td.decode(); var rest = pend; pend = ''; return push(parca(rest)).then(function () { if (yaz) return w.close(); }); }
+        if (q.done) { pend += td.decode(); var rest = pend; pend = ''; var sonMetin = parca(rest); if (yaz && ek && ek.son) sonMetin = ek.son(sonMetin); return push(sonMetin).then(function () { if (yaz) return w.close(); }); }
         okunan += q.value.length; pend += td.decode(q.value, { stream: true });
         if (onProg) { var p = Math.floor(okunan * 100 / total); if (p !== lastP) { lastP = p; onProg(Math.min(99, p)); } }
         if (pend.length > 1048576) {
@@ -1349,6 +1351,122 @@
   };
 
   // Şablon geçerli mi (Donör Kayıt sayfası var mı)?
+  /* ---------------- Koordinasyon tabloları: bir sayfanın giriş hücrelerini değiştirir, sonuna kayıt ekler ----------------
+   * buf: özgün dosya · o: { sayfa, sonSatir, deg: { satırNo: { sütunNo: değer } }, yeni: [ { sütunNo: değer } ], onProg }
+   * değer: null (boş), sayı ya da yazı. Öbür sayfalar, formüller, biçimler ve değişmeyen zip parçaları olduğu gibi kalır; sayfa akışla
+   * (satır satır) yazıldığı için 80 MB'lık eşleşme sayfası da belleğe bütün alınmaz.
+   * Formül hücresinin üstüne yazılmaz (atlanan sayısı döner). Yeni kayıtlar son veri satırından sonraki satırlara yazılır: satır dosyada
+   * varsa (formülleri hazır şablon satırı) giriş hücreleri doldurulur; yoksa son veri satırının biçimi ve formülleriyle yeni satır eklenir,
+   * sayfanın tablosu (ListObject), süzgeci, koşullu biçim ve doğrulama aralıkları yeni son satıra uzatılır. Excel dosyayı açınca yeniden hesaplar.
+   * Promise<{ bytes, degisen (hücre), eklenen (kayıt), formulAtlandi }> */
+  T.tabloYaz = function (buf, o) {
+    if (typeof CompressionStream === 'undefined' || typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Bu cihazda Excel dosyası yeniden yazılamıyor (akış sıkıştırması yok).'));
+    var u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf), list, by = {};
+    try { list = readEntries(u8); } catch (err) { return Promise.reject(err); }
+    list.forEach(function (e) { by[e.name] = e; });
+    var wbE = by['xl/workbook.xml'], relE = by['xl/_rels/workbook.xml.rels'];
+    if (!wbE || !relE) return Promise.reject(new Error('Dosya bir Excel çalışma kitabı değil.'));
+    var deg = o.deg || {}, yeni = o.yeni || [], eskiSon = o.sonSatir, yeniSon = eskiSon + yeni.length;
+    var R = { bytes: null, degisen: 0, eklenen: 0, formulAtlandi: 0 };
+    var spec = function (v) { return v == null || v === '' ? E : typeof v === 'number' ? { t: 'n', v: v } : { t: 's', v: S(v) }; };
+    var uzat = function (v) { return S(v).replace(new RegExp('(:\\$?[A-Z]{1,3}\\$?)' + eskiSon + '(?![0-9])', 'g'), '$1' + yeniSon); };
+    var refUzat = function (xml) { return xml.replace(/\b(sqref|ref)="([^"]*)"/g, function (all, a, v) { return a + '="' + uzat(v) + '"'; }).replace(/<xm:sqref>([^<]*)<\/xm:sqref>/g, function (all, v) { return '<xm:sqref>' + uzat(v) + '</xm:sqref>'; }); };
+    var yol;
+    return Promise.all([entryText(wbE), entryText(relE)]).then(function (r) {
+      var wbx = r[0];
+      yol = sheetMap(wbx, r[1])[o.sayfa];
+      var sayfaE = yol && by[yol];
+      if (!sayfaE) throw new Error('Dosyada “' + o.sayfa + '” sayfası yok.');
+      var ustalar = {}, model = null, modelAttr = '', siradaki = 0;   // paylaşılan formül ustaları · son veri satırının hücreleri · yazılmamış ilk yeni kayıt
+      var formul = function (inner, col, rn) {   // hücrenin formül metni (paylaşılansa ustasından kaydırılır); yoksa null
+        var fm = /<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/.exec(inner); if (!fm) return null;
+        var t = attrOf(fm[1], 't');
+        if (t === 'shared') { var u = ustalar[attrOf(fm[1], 'si')]; return u ? shiftFormula(u.f, rn - u.r, col - u.c) : (fm[2] || null); }
+        return t === 'array' || t === 'dataTable' ? null : (fm[2] || null);
+      };
+      var formulVar = function (c) { return !!c && /<f[\s>\/]/.test(c.inner); };
+      var satirYaz = function (attrs, body, rn, ch) {   // ch: { sütun: değer } · formül hücreleri korunur
+        var map = {};
+        cellsOfRow(body).forEach(function (c) { map[c.col] = c; });
+        Object.keys(ch).forEach(function (k) {
+          var col = +k, old = map[col];
+          if (formulVar(old)) { R.formulAtlandi++; return; }
+          map[col] = { col: col, xml: cellXml(X.colName(col) + rn, old ? old.s : (model && model[col] ? model[col].s : null), spec(ch[k])) };
+          R.degisen++;
+        });
+        return '<row' + attrs.replace(/\s+spans="[^"]*"/, '') + '>' + Object.keys(map).map(Number).sort(function (a, b) { return a - b; }).map(function (c) { return map[c].xml; }).join('') + '</row>';
+      };
+      var yeniSatir = function (rn, ch) {   // dosyada olmayan satır: son veri satırının biçimi ve formülleriyle
+        var cols = {}, out = '';
+        if (model) Object.keys(model).forEach(function (k) { cols[k] = 1; });
+        Object.keys(ch).forEach(function (k) { cols[k] = 1; });
+        Object.keys(cols).map(Number).sort(function (a, b) { return a - b; }).forEach(function (col) {
+          var md = model && model[col], ref = X.colName(col) + rn;
+          if (md && md.f != null) { out += cellXml(ref, md.s, { t: 'f', f: shiftFormula(md.f, rn - eskiSon, 0) }); if (ch[col] != null && ch[col] !== '') R.formulAtlandi++; return; }
+          var sp = spec(ch[col]); if (sp !== E) R.degisen++;
+          out += cellXml(ref, md ? md.s : null, sp);
+        });
+        return '<row r="' + rn + '"' + modelAttr + '>' + out + '</row>';
+      };
+      var bekleyenYaz = function (sinir) {   // satır numarası sinir'dan küçük olup dosyada bulunmayan yeni kayıtlar
+        var out = '';
+        while (siradaki < yeni.length && eskiSon + 1 + siradaki < sinir) { out += yeniSatir(eskiSon + 1 + siradaki, yeni[siradaki]); siradaki++; R.eklenen++; }
+        return out;
+      };
+      var fn = function (rowXml, rn) {
+        if (rowXml.indexOf('t="shared"') >= 0 && /<f\b[^>]*\bref="/.test(rowXml)) {
+          var b0 = /^<row\b[^>]*?(?:\/>|>([\s\S]*)<\/row>)$/.exec(rowXml);
+          cellsOfRow((b0 && b0[1]) || '').forEach(function (c) {
+            var fm = /<f\b([^>]*)>([\s\S]*?)<\/f>/.exec(c.inner);
+            if (fm && attrOf(fm[1], 't') === 'shared' && attrOf(fm[1], 'ref') && attrOf(fm[1], 'si') != null) ustalar[attrOf(fm[1], 'si')] = { c: c.col, r: rn, f: fm[2] };
+          });
+        }
+        var on = rn > eskiSon ? bekleyenYaz(rn) : '', ch = deg[rn], j = rn > eskiSon && rn - eskiSon - 1 === siradaki && siradaki < yeni.length ? siradaki : -1, degisti = false;
+        if (rn === eskiSon || ch || j >= 0) {
+          var mm = /^<row\b([^>]*?)(?:\/>|>([\s\S]*)<\/row>)$/.exec(rowXml), attrs = mm[1], body = mm[2] || '';
+          if (rn === eskiSon) {
+            model = {}; modelAttr = attrs.replace(/\s+r="\d+"/, '').replace(/\s+spans="[^"]*"/, '').replace(/\/\s*$/, '');
+            cellsOfRow(body).forEach(function (c) { model[c.col] = { s: c.s, f: formul(c.inner, c.col, rn) }; });
+          }
+          if (ch) { rowXml = satirYaz(attrs.replace(/\/\s*$/, ''), body, rn, ch); degisti = true; }
+          else if (j >= 0) { rowXml = satirYaz(attrs.replace(/\/\s*$/, ''), body, rn, yeni[j]); siradaki++; R.eklenen++; degisti = true; }
+        }
+        return on ? on + rowXml : degisti ? rowXml : null;
+      };
+      var ek = {
+        bas: function (t) {
+          return t.replace(/<dimension ref="([A-Z]+\d+):([A-Z]+)(\d+)"(\s*)\/>/, function (d, a, bc, br, bo) { return +br < yeniSon ? '<dimension ref="' + a + ':' + bc + yeniSon + '"' + bo + '/>' : d; });
+        },
+        son: function (t) {
+          var at = t.indexOf('</sheetData>');
+          if (at < 0) return t;
+          var ekle = bekleyenYaz(Infinity), kuyruk = t.slice(at);
+          return t.slice(0, at) + ekle + (yeni.length ? refUzat(kuyruk) : kuyruk);
+        }
+      };
+      return satirAkisi(sayfaE, fn, o.onProg, true, ek).then(function (z) {
+        if (siradaki < yeni.length) throw new Error('Sayfanın sonu bulunamadı; yeni kayıtlar yazılamadı.');
+        sayfaE.method = z.method; sayfaE.data = z.data; sayfaE.crc = z.crc; sayfaE.usize = z.usize;
+        var isler = [];
+        // Excel dosyayı açınca formülleri yeniden hesaplasın
+        var wb2 = /<calcPr\b[^>]*>/.test(wbx) ? wbx.replace(/<calcPr\b([^>]*?)(\/?)>/, function (all, a, kap) { return /fullCalcOnLoad=/.test(a) ? all : '<calcPr' + a.replace(/\s+$/, '') + ' fullCalcOnLoad="1"' + kap + '>'; })
+          : wbx.replace(/(<pivotCaches|<extLst|<\/workbook>)/, '<calcPr fullCalcOnLoad="1"/>$1');
+        if (yeni.length) wb2 = wb2.replace(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g, function (all, a, v) { return xmlDec(v).indexOf(o.sayfa) >= 0 ? '<definedName' + a + '>' + uzat(v) + '</definedName>' : all; });
+        if (wb2 !== wbx) isler.push(setText(wbE, wb2));
+        var rp = by[relsYolu(yol)];
+        if (yeni.length && rp) isler.push(entryText(rp).then(function (rx) {
+          var m = relsMap(rx), alt = [];
+          Object.keys(m).forEach(function (id) {
+            var te = m[id].tip === 'table' ? by[yolCoz(yol, m[id].t)] : null;
+            if (te) alt.push(entryText(te).then(function (tx) { var t2 = refUzat(tx); return t2 !== tx ? setText(te, t2) : null; }));
+          });
+          return Promise.all(alt);
+        }));
+        return Promise.all(isler);
+      });
+    }).then(function () { R.bytes = writeZip(list); return R; });
+  };
+
   T.check = function (buf) {
     return X.openWorkbook(buf).then(function (wb) {
       if (wb.sheetNames.indexOf('Donör Kayıt') < 0) throw new Error("Bu dosyada 'Donör Kayıt' sayfası yok; Donör Takip tablosu değil.");
