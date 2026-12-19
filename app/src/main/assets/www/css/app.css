@@ -1148,3 +1148,31 @@ table.t.tgt tr.tik:hover td, table.t.tgt tr.tik:focus-within td { background: rg
 .tgsr-a { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: #47535F; }
 .tgsr-a span { display: inline-flex; align-items: center; gap: 6px; }
 .tgsr-a i { width: 10px; height: 10px; border-radius: 2.5px; display: inline-block; }
+
+/* Personel görünümü (1.0.83): salt okunur atama, kapalı sayfa, rol şifresi, Görevlerim */
+.task .who.ro { cursor: default; background: var(--g-soft, #eef3f8); border-color: transparent; color: var(--ink-2); }
+.task .who.ro.none { color: var(--ink-3); background: #f2f4f7; }
+.k-ek { background: #7C8796; } .k-mrk { background: var(--g, #17325A); opacity: .55; }
+.task.gorev .b { cursor: default; }
+.task.gorev .b[data-act] { cursor: pointer; }
+.task.gorev .l1 { white-space: normal; line-height: 1.35; }
+.card.kapali { text-align: center; padding: 28px 20px 24px; }
+.card.kapali h2 { margin: 10px 0 6px; font-size: 17px; }
+.card.kapali .btns { justify-content: center; }
+.kapik { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 14px; flex: none;
+  background: linear-gradient(135deg, var(--gm, #2A5D9A), var(--g2, #17325A)); color: #fff; box-shadow: 0 8px 16px -10px var(--g, #17325A); }
+.kapik svg { width: 24px; height: 24px; }
+.card.kapali .kapik { width: 56px; height: 56px; border-radius: 18px; }
+.card.kapali .kapik svg { width: 30px; height: 30px; }
+.kurtkod { font: 700 22px/1.3 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .08em; text-align: center; padding: 14px 10px;
+  border: 1.5px dashed var(--line-2); border-radius: 14px; background: #fff; color: var(--ink); user-select: all; }
+.kluy { color: var(--red); min-height: 18px; margin: 0 2px 8px; font-weight: 600; }
+.card.perskart, .card.kilitkart { border-left: 4px solid var(--g, #17325A); }
+.card.bensec h2 { margin-top: 0; }
+details.gecmis { margin-bottom: 10px; }
+details.gecmis > summary { cursor: pointer; font-weight: 650; color: var(--ink); padding: 2px 0; }
+details.gecmis[open] > summary { margin-bottom: 4px; }
+details.gecmis .dayhead { margin-top: 10px; }
+#sheet h3 > svg { width: 22px; height: 22px; vertical-align: -4px; margin-right: 4px; color: var(--g); }
+.card.kapali h2::before { display: none; }
+.card.kapali h2 { padding-left: 0; }

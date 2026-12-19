@@ -73,6 +73,28 @@
 
   // rol (Ayarlar › Kullanım): Personel ve Yönetici'de menünün üstünde rolün sayfaları, altında bütün bölümler; rol değişince menü yeniden kurulur
   var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
+  // Personel rolü kısıtlıdır: menüde ve aramada yalnız açık sayfalar (uygulamanın kendi kuralı, nav.erisim); boş kalan grup ve bölüm düşer
+  var ACIK = nav.erisim || function () { return true; };
+  B = B.map(function (b) {
+    var gr = (b.gruplar || []).map(function (g) {
+      var ss = g.sayfalar.filter(function (p) { return ACIK(p.yol); });
+      return Object.assign({}, g, { yol: g.yol && ACIK(g.yol) ? g.yol : null, sayfalar: ss });
+    }).filter(function (g) { return g.yol || g.sayfalar.length; });
+    return Object.assign({}, b, { giris: b.giris && ACIK(b.giris.yol) ? b.giris : null, gruplar: gr, sayfalar: (b.sayfalar || []).filter(function (p) { return ACIK(p.yol); }) });
+  }).filter(function (b) { return b.giris || b.gruplar.length || b.sayfalar.length; });
+  if (ROL === 'personel') {
+    // Dashboard bölümü yok: açık istatistikler kendi bölümlerinde (Eşleşme › İstatistikler; aylık fazla mesai ve dönem özeti Personel Mesai’de)
+    var DSH = B.filter(function (b) { return b.k === 'dashboard'; })[0], ESB = B.filter(function (b) { return b.k === 'eslesme'; })[0], MSB = B.filter(function (b) { return b.k === 'mesai'; })[0], IST = [];
+    B = B.filter(function (b) { return b.k !== 'dashboard'; });
+    if (DSH) (DSH.gruplar || []).forEach(function (g) {
+      (g.yol ? [{ yol: g.yol, ad: basHarf(g.ad), alt: g.alt }] : []).concat(g.sayfalar).forEach(function (pg) {
+        if (/^\/es\//.test(pg.yol)) IST.push(pg); else if (/^\/mesai\//.test(pg.yol) && MSB) MSB.sayfalar.push(pg);
+      });
+    });
+    if (ESB && IST.length) ESB.gruplar.push({ k: 'esist', ad: 'İSTATİSTİKLER', renk: ESB.renk, yol: null, sayfalar: IST });
+    var PSIRA = ['eslesme', 'mihmandarlik', 'mesai'];
+    B.sort(function (a, b) { var i = PSIRA.indexOf(a.k), j = PSIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+  }
   if (ROL === 'yonetici') {
     var SIRA = ['dashboard', 'eslesme', 'harcama', 'mihmandarlik', 'mesai'];
     B.sort(function (a, b) { var i = SIRA.indexOf(a.k), j = SIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
@@ -84,7 +106,7 @@
     ['/turkiye/veri', 'Türkiye · Veri ve Power BI', 'Ortak klasör, merkez paketleri, Power BI dosyası']];
   window.addEventListener('dt-rol', function () { location.reload(); });
 
-  // arama ve yol için düz liste
+  // arama ve yol için düz liste (sonunda kapalı sayfalar çıkarılır)
   var DUZ = [{ yol: '/', ad: HIZLI ? HIZLI[0][2] : 'Ana Sayfa', yer: '', alt: HIZLI ? 'Rolün ana sayfası' : 'Bölümler ve günün özeti' }, { yol: '/ayarlar', ad: 'Ayarlar', yer: '', alt: 'Yedek, Excel, WhatsApp, hatırlatmalar' }];
   if (HIZLI && ROL !== 'genel') DUZ.push({ yol: '/bolumler', ad: 'Bölümler', yer: '', alt: 'Bütün bölümler ve sayfalar' });
   TURKIYE.forEach(function (t) { DUZ.push({ yol: t[0], ad: t[1], yer: 'Türkiye geneli', alt: t[2] }); });
@@ -105,6 +127,8 @@
       DUZ.push({ yol: s[0], ad: bb.ad + ' › ' + s[1], yer: bo ? bo.b.ad + ' › ' + basHarf(bo.g.ad) : '', alt: bb.alt, b: bo && bo.b, g: bo && bo.g, sekme: 1 });
     });
   });
+  if (ROL === 'personel') DUZ.push({ yol: '/gorevlerim', ad: 'Görevlerim', yer: '', alt: 'Size atanan işler ve görevler: önümüzdeki iki hafta' });
+  DUZ = DUZ.filter(function (d) { return ACIK(d.yol); });
 
   /* ---------------- sol menü ---------------- */
   function baglanti(p, ek) {
@@ -112,10 +136,10 @@
   }
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
-    if (ROL !== 'genel') ust = ust.concat([['turkiye', '/turkiye', 'Türkiye Geneli', I.chart]]);
+    if (ROL !== 'genel' && ACIK('/turkiye')) ust = ust.concat([['turkiye', '/turkiye', 'Türkiye Geneli', I.chart]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
-    }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">Bütün bölümler</div>' : '');
+    }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
     B.forEach(function (b) {
       o += '<div class="dt-bolum" data-b="' + b.k + '" style="--bc:' + b.renk + '">' +
         '<button class="dt-oge dt-ust dt-bb" data-ac="' + b.k + '" title="' + h(b.ad) + '">' + b.ikon + '<span>' + h(b.ad) + '</span><i class="dt-ok"></i></button><div class="dt-ic">';

@@ -139,9 +139,7 @@ menünün üstünü değiştirir: veriler, yedek ve yetkiler aynı kalır, hiçb
 saklanır, yedeğe girmez.
 
 - **Koordinatör** (varsayılan): bugünkü düzen, değişiklik yok.
-- **Personel**: alt sekmeler Bugün · Takvim · Donörler · Mesai · Bölümler. **Bugün** ekranı günün aşı, sağlık kontrolü, toplama, ürün
-  taşıma, hastane yatış ve son izlem işlerini saat sırasıyla tek listede gösterir; Gün İçi Takip düğmeleri (Başladı, Bitti, Yapıldı)
-  ve donörü arama düğmesi satırdadır. Ayarlar’da ad seçilirse o kişiye atanan işler ayrı ve en üstte, altta yarının işleri.
+- **Personel**: 1.0.83’ten beri kısıtlı ve kişisel görünüm; aşağıda “Personel görünümü”.
 - **Yönetici**: alt sekmeler Özet · Raporlar · Dashboard · Eşleşme · Bölümler. **Özet** ekranı bu ayın Genel dashboard göstergelerini
   geçen ayın aynı gün sayısıyla karşılaştırır, öne çıkanları yazar; altı kutuda dikkat isteyen işler (gün içi uyarı, yarın atanmamış
   görev, son izlem, veri denetimi, geri sayım, eşleşme kontrolü), altı aşamalık şeritte bugün her aşamadaki donör sayısı (Eşleşme,
@@ -410,6 +408,35 @@ Hesap `ES.stats` içinde (`R.devir`); `tests/eslesme-devir.js` kayıtlardan ayr�
 Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ayırmaz, MATCH ayırır) ve Excel’in kayıtlı değerleriyle
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
+
+### Personel görünümü (1.0.83)
+
+Ayarlar › Kullanım’da **Personel** seçilince personelin adı sorulur (zorunlu) ve koordinatör isterse **rol şifresi** (4–8 rakam) koyar.
+Personel yalnız şunları görür:
+
+- **EŞLEŞME**: kayıtlar, nakil planlama, izin belgesi, bekleyen listesi, veri kontrolü ve eşleşme istatistikleri (personel bazlısı hariç).
+  Tablonun Excel’den alınması / Excel’e aktarılması ve istatistik başlangıç yılı kapalı.
+- **MİHMANDARLIK › DONÖR KAYIT VE ARŞİV**: donör kayıt (yeni donör, PDF’ten donör, mailden iptal / erteleme), donör ve hasta kartları,
+  donör raporu. Kartlarda ve donör sayfasında harcama ile yemek kartı bilgisi yok; görev ataması salt okunur.
+- **Kendine atanan işler ve görevler**: **Bugün** (bugünün işleri Gün İçi Takip düğmeleriyle, yarının işleri; yalnız kendisininkiler) ve
+  **Görevlerim** (`/gorevlerim`, `scrGorevlerim`): Çalışma Programı’ndaki satırları gün gün (`DT.program`, önümüzdeki 14 gün; görevi
+  yoksa merkezde), şehir dışı görevlendirmeleri (Personel Mesai) ve geçmiş (son 14 gün, arşivdeki görev kayıtları). Gelen Çalışma
+  Programı buradan alınabilir (atamalar güncellensin).
+- **Yalnız kendi mesaisi** (**Mesaim**): `msCtx` personel listesini ve görevlendirmeleri bu kişiye süzer; özet, günlük giriş (yalnız
+  kendi kartı), haftalık, aylık fazla mesai, dönem özeti ve görevlendirme (salt okunur). Mesai Ayarları, WhatsApp / ekran görüntüsü /
+  Excel’den alma, ay tarihleri, rapor ve toplu Excel kapalı.
+
+Alt sekmeler: Bugün · Görevlerim · Eşleşme · Donörler · Mesaim. Kapalı sayfa (`erisim`, `PERS_ACIK` / `PERS_KAPALI`) bölüm sayfalarında,
+sekme sıralarında, bilgisayarın sol menüsünde ve Ctrl+K aramasında görünmez; adresle açılırsa “Bu sayfa Personel görünümünde kapalı”
+gelir. Mali İşler, Dashboard, raporlar, planlama, takip, gün içi takip sayfası, haftalık kapanış, kalite ve doğrulama, listeler, merkez,
+Türkiye geneli, veri aktarma ve yedek kapalıdır. Gün içi uyarı ve bildirimleri yalnız kendi işleri; sabah tablosu hatırlatması, Power BI
+ve merkez paketi bu görünümde çalışmaz; paylaşılan dosyalardan yalnız PDF (donör kaydı) alınır, mesai mesajları alınmaz. Değişiklik
+kaydında kullanıcı adı yazılmamışsa personelin adı geçer.
+
+**Rol kilidi**: şifre konduysa Personel görünümünden çıkmak ve personelin adını değiştirmek şifre ister. Şifre hiçbir yere yazılmaz;
+cihazda yalnız tuzlu ve çok turlu özeti durur (`donorTakip.rolKilit`: SHA-256, 16 bayt tuz, 4000 tur). Kurulumda bir kez gösterilen
+**kurtarma kodu** (XXXX-XXXX-XXXX) da açar. 5 yanlış denemede 30 sn bekleme; her 5 yanlışta ikiye katlanır (en çok 15 dk). Koordinatör
+Ayarlar’ında şifre değiştirilir ya da kaldırılır. Kilit görünümü sınırlar, veriyi şifrelemez: veriler bu cihazda olduğu gibi durur.
 
 ### Donör süreci: Numune Alındı adımı (1.0.80)
 
