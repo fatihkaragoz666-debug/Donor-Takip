@@ -110,7 +110,7 @@
     this.y = this.mt;
     if (kapak) return;
     // üst bilgi: kurum ve rapor adı
-    this.text('Türk Kızılay · ' + ((root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + ' Donör Takip', this.ml, this.y, 7, false, C.ink3);
+    this.text('Türk Kızılay · ' + (this.m.kurumKisa || (root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + ' Donör Takip', this.ml, this.y, 7, false, C.ink3);
     var r = this.m.title + (this.m.period ? '  ·  ' + this.m.period : '');
     this.text(r, this.W - this.mr - width(r, 7, false), this.y, 7, false, C.ink3);
     this.line(this.ml, this.y + 4, this.W - this.mr, this.y + 4, C.line, 0.6);
@@ -182,7 +182,7 @@
     this.newPage(true);
     this.rect(0, 0, W, bh, C.band);
     this.rect(0, bh, W, 3, C.accent);
-    this.text('TÜRK KIZILAY  ·  ' + ((root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + '  ·  DONÖR TAKİP', ml, 26 * k, 7.2, true, C.bandSoft);
+    this.text('TÜRK KIZILAY  ·  ' + (m.kurum || (root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + '  ·  DONÖR TAKİP', ml, 26 * k, 7.2, true, C.bandSoft);
     var ts = 22; while (ts > 14 && width(m.title, ts, true) > this.cw * 0.66) ts -= 0.5;
     this.text(m.title, ml, 54 * k, ts, true, '#ffffff');
     var alt = [m.period ? 'Dönem: ' + m.period : '', m.aralik || ''].filter(Boolean).join('   ·   ');

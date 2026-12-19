@@ -362,10 +362,10 @@
    * rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
   var ROLLER = [['koordinator', 'Birim Yöneticisi', 'Bütün bölümler ve sayfalar; personel görünümünü ve rol şifresini yönetir'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
-    ['genel', 'Genel Müdürlük', 'Bütün bölge kan merkezleri: Türkiye geneli özet, karşılaştırma ve Power BI (ortak klasörden)']];
+    ['genel', 'Genel Müdürlük', 'Türkiye geneli: Genel Müdürlük Excel dosyalarından yönetici özeti, bölge karnesi, eşleşme, mihmandarlık, mali işler ve uyarılar']];
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['gorevler', '/gorevlerim', 'Görevlerim', I.cal], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesaim', I.clock]],
-    genel: [['home', '/', 'Türkiye', I.chart], ['merkezler', '/turkiye/merkezler', 'Merkezler', I.grid], ['eslesme', '/turkiye/eslesme', 'Eşleşme', I.link], ['mali', '/turkiye/mali', 'Mali', I.tl], ['veri', '/turkiye/veri', 'Veri', I.down]]
+    genel: [['home', '/', 'Türkiye', I.chart], ['bolgeler', '/gm/bolgeler', 'Bölgeler', I.grid], ['eslesme', '/gm/eslesme', 'Eşleşme', I.link], ['surec', '/gm/surec', 'Mihmandarlık', I.users], ['mali', '/gm/mali', 'Mali', I.tl]]
   };
   // kayıtlı rol artık yoksa (1.0.84’te kalkan 'yonetici') kayıt silinir: cihaz Birim Yöneticisi olarak açılır
   function rolAl() { try { var r = localStorage.getItem(ROL_KEY); if (r && !ROL_SEKME[r]) localStorage.removeItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
@@ -453,8 +453,8 @@
     if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
     if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
     if (rol === 'genel') {
-      var tp = yol.split('/')[2] || '';
-      return tp === 'merkez' ? 'merkezler' : ['merkezler', 'eslesme', 'mali', 'veri'].indexOf(tp) >= 0 ? tp : 'home';
+      var tp = /^\/gm(\/|$)/.test(yol) ? yol.split('/')[2] || '' : '';
+      return tp === 'bolge' ? 'bolgeler' : ['bolgeler', 'eslesme', 'surec', 'mali'].indexOf(tp) >= 0 ? tp : 'home';
     }
     if (rol === 'personel') {
       if (/^\/gorevlerim(\/|$)/.test(yol)) return 'gorevler';
@@ -506,10 +506,11 @@
     var top = keepScroll ? view.scrollTop : null;
     try {
       if (!erisim('/' + p.join('/'))) out = scrKapali();
-      else if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'genel' ? scrTurkiye('') : scrHome();
+      else if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'genel' ? scrGm('') : scrHome();
       else if (p[0] === 'dash' && p[1] === 'ozet') out = scrOzet();
       else if (p[0] === 'gorevlerim') out = scrGorevlerim();
       else if (p[0] === 'turkiye') out = scrTurkiye(p[1] || '', p[2]);
+      else if (p[0] === 'gm') out = scrGm(p[1] || '', p[2]);
       else if (p[0] === 'bolumler') out = scrBolumler();
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
       else if (p[0] === 'gunici') out = p[1] === 'istatistik' ? scrGiIstatistik() : scrGunIci();
@@ -699,8 +700,8 @@
   /* ---------------- BÖLÜMLER: bütün bölümler (Birim Yöneticisi’nin Ana Sayfa’sı); Personel’de yalnız açık bölümler ---------------- */
   function scrBolumler() {
     if (personelMi()) return scrPersBolumler();
-    var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/turkiye"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
-      '<span class="grow"><span class="gt">TÜRKİYE GENELİ</span><span class="gs">Bütün bölge kan merkezleri: özet, karşılaştırma, Power BI</span></span><span class="ar">' + I.right + '</span></button></div>';
+    var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
+      '<span class="grow"><span class="gt">TÜRKİYE GENELİ</span><span class="gs">' + (gmVar() ? 'Genel Müdürlük verisi: yönetici özeti, bölge karnesi, uyarılar' : 'Bütün bölge kan merkezleri: özet, karşılaştırma, Power BI') + '</span></span><span class="ar">' + I.right + '</span></button></div>';
     var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + merkezUyari() + anaBtns() + tgb +
       '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar › Kullanım’dan değiştirebilirsiniz.</div></div>';
     return { title: 'Bölümler', html: html, actions: ayarDugmesi() };
@@ -3608,6 +3609,7 @@
       'Roller (Ayarlar › Kullanım): Birim Yöneticisi, Personel ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
+    ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
@@ -7157,8 +7159,8 @@
   function pickFile(mode) {
     fileMode = mode;
     var inp = $('#fileInput'); inp.value = '';
-    inp.multiple = mode === 'paket';
-    inp.setAttribute('accept', mode === 'json' || mode === 'duzeltme' || mode === 'paket' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
+    inp.multiple = mode === 'paket' || mode === 'gm';
+    inp.setAttribute('accept', mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
       '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     inp.click();
   }
@@ -7186,6 +7188,13 @@
           var s = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf)));
           // Türkiye geneli merkez paketi (DT_Merkez_KOD.json): Türkiye Geneli ekranına eklenir, verilere dokunmaz
           if (window.TG && s && s.tur === TG.TUR) { var tr = tgPaketEkle([{ ad: file.name, paket: s }], 'dosya'); tgKaydet().then(function () { tgPaketSonuc(tr); }); return; }
+          // Türkiye verisi (DT_Turkiye_Verisi.json; Genel Müdürlük Excel dosyalarından okunmuş): Türkiye Geneli'ne alınır, kayıtlara dokunmaz
+          if (window.GM && s && s.tur === GM.TUR) {
+            var gv = GM.dogrula(s);
+            if (!gv.ok || !gmDepo) { toast('Türkiye verisi alınamadı' + (gv.hata ? ': ' + gv.hata : '')); return; }
+            var ga = gmJsonAl(s); gmKaydet().then(function () { toast('Alındı: ' + ga); go('/gm'); });
+            return;
+          }
           // düzeltme dosyası: kayıtların yerine geçmez; önizlenir, seçilenler uygulanır
           if (DT.duzeltmeMi(s)) { duzeltmeSheet(s); return; }
           if (fileMode === 'duzeltme') { toast('Bu dosya bir düzeltme dosyası değil'); return; }
@@ -8110,7 +8119,9 @@
   }
   function tgVeriHtml(M) {
     var m = tgMasaustu(), d = m ? tgDurum() || {} : null, a = tgAyar(), P = tgPaketler(), kendi = tgKendiPaket();
-    var html = '<div class="card pad"><h2>Nasıl çalışır?</h2><ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">' +
+    var html = '<div class="card pad"><h2>Genel Müdürlük Excel dosyaları</h2><div class="small muted" style="margin-bottom:10px">Türkiye Geneli, Genel Müdürlüğün Eşleşme, Mihmandarlık – Ürün Taşıma ve Mali İşler dosyalarından da kurulur: yönetici özeti, bölge karnesi, uyarılar.</div>' +
+      '<button class="btn pri block" data-act="goto" data-h="/gm/veri">' + I.down + (gmVar() ? 'Türkiye verisi ve Excel dosyaları' : 'Excel dosyası al') + '</button></div>' +
+      '<div class="card pad"><h2>Bölge paketleri nasıl çalışır?</h2><ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">' +
       '<li>Her merkez <b>Ayarlar › Merkez</b>’den merkezini seçer.</li>' +
       '<li>Merkezin bilgisayar programı, merkez paketini Kızılay’ın OneDrive / SharePoint <b>ortak klasörüne</b> kendiliğinden yazar (her kayıttan kısa süre sonra). Telefondan Paylaş ile de gönderilebilir.</li>' +
       '<li>Genel Müdürlük aynı klasörü seçer: bütün merkezler bu ekranlarda ve tek Power BI dosyasında birleşir.</li></ol>' +
@@ -8166,6 +8177,508 @@
     html += '<div class="note" style="margin:8px 6px">Sayılar merkez paketlerinden hesaplanır; her merkezin verisi paketin hazırlandığı güne aittir. Kişisel bilgi içermez.</div></div>';
     var baslik = sub === 'merkez' ? S(arg) : TG_SAYFA.filter(function (s) { return s[0] === sub; }).map(function (s) { return s[1]; })[0] || 'Türkiye Geneli';
     return { title: sub ? 'Türkiye · ' + baslik : 'Türkiye Geneli', html: html, actions: ayarDugmesi(), back: sub === 'merkez' };
+  }
+
+  /* ================= TÜRKİYE GENELİ · GENEL MÜDÜRLÜK EXCEL DOSYALARINDAN (js/gm.js) =================
+   * Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; bu bölüm Genel Müdürlüğün üç dosyasından kurulur: Eşleşme tablosu,
+   * Mihmandarlık – Ürün Taşıma, Mali İşler Takip. Dosyalar Veri sayfasından alınır (telefonda da bilgisayarda da), bu cihazda
+   * IndexedDB'de (anahtar 'gm') durur; ad soyad, hasta kodu ve notlar alınmaz. Sayfalar #/gm altında: yönetici özeti, bölgeler
+   * (karne ve bölge ayrıntısı), eşleşme, mihmandarlık, mali işler, uyarılar, veri. Bölge paketleriyle çalışan eski Türkiye Geneli
+   * ekranları (#/turkiye) yerinde durur; Genel Müdürlük verisi yüklü değilken #/gm de onları gösterir. */
+  var GM_S = ['#2563EB', '#0D9488', '#7C3AED'], GM_GRI = '#94A3B8', GM_ISI = ['#F3F7FF', '#DCE8FF', '#BCD2FF', '#98B9FA', '#739FF3'];
+  var GM_DURUM = { 2: ['#B42318', 'Kritik'], 1: ['#B54708', 'Dikkat'], 0: ['#475467', 'Bilgi'] }, GM_IYI = '#067647';
+  var GM_FONK = ['Kazanım', 'Mihmandarlık', 'Ürün taşıma', 'Diğer'], GM_FRENK = GM_S.concat([GM_GRI]);
+  var GM_SAYFA = [['', 'Yönetici özeti'], ['bolgeler', 'Bölgeler'], ['eslesme', 'Eşleşme'], ['surec', 'Mihmandarlık'], ['mali', 'Mali işler'], ['uyari', 'Uyarılar'], ['veri', 'Veri']];
+  var gmDepo = null, gmOn = {}, gmSonHata = [];
+  function gmYukle() {
+    if (!window.GM) { gmDepo = false; return; }
+    IDB.get('gm').then(function (d) { gmDepo = d && GM.dogrula(d).ok ? d : GM.bos(); }, function () { gmDepo = GM.bos(); })
+      .then(function () { gmOn = {}; var p = route(); if (p[0] === 'gm' || p[0] === 'turkiye' || p[0] === 'bolumler' || !p.length) render(true); });
+  }
+  function gmKaydet() { gmOn = {}; return IDB.put('gm', GM.disa(gmDepo)).catch(function (e) { toast('Türkiye verisi saklanamadı: ' + ((e && e.message) || e)); }); }
+  function gmVar() { return !!(gmDepo && (gmDepo.es || gmDepo.mih || gmDepo.mali)); }
+  function gmDonem() { var k = ui.gmHz || 'buyil'; return k === 'tumu' ? { from: null, to: null } : RP.hazir(k, today); }
+  function gmModel() {
+    var r = gmDonem(), key = (ui.gmHz || 'buyil') + '|' + today + '|' + ['es', 'mih', 'mali'].map(function (a) { return gmDepo[a] ? gmDepo[a].zaman : 0; }).join(',');
+    if (gmOn.key !== key) gmOn = { key: key, m: GM.model(gmDepo, r.from, r.to, today, r.from == null ? null : RP.oncekiDonem(r.from, r.to, today)) };
+    return gmOn.m;
+  }
+  function gmTL(v) { return v == null ? '–' : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' Mn ₺' : tl(v); }
+  // Excel'de BÜYÜK HARFLE yazılmış etiket: okunur hâle (yalnız tamamı büyük harf olanlar)
+  function gmAd(v) {
+    v = S(v);
+    if (!v || v !== v.toLocaleUpperCase('tr-TR') || !/[A-ZÇĞİÖŞÜ]{3}/.test(v)) return v;
+    return v.toLocaleLowerCase('tr-TR').replace(/(^|[\s\-\/(.])([a-zçğıiöşü])/g, function (m, a, b) { return a + b.toLocaleUpperCase('tr-TR'); });
+  }
+  var GM_SON_KISA = ['Nakil', 'Rezerve', 'Serbest', 'Bağışçı vazgeçti', 'Bağışçı kaynaklı iptal', 'Sistem inaktivasyonu', 'Bağışçı kay. inaktivasyon', 'Daha önce CT çalışıldı', 'DTL teslim edildi', 'Diğer durum',
+    'Teslim edildi, sonuç yok', 'Teslim bekleniyor', 'Numune bekleniyor', 'Alınmadı, durum yok', 'Durum girilmemiş'];
+  function gmSon12(a) { return a.slice(-12); }
+  function gmOnd(v, n) { return v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: n == null ? 1 : n }); }
+  function gmZaman(ms) { var d = new Date(ms), z = function (x) { return (x < 10 ? '0' : '') + x; }; return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  // önceki döneme göre değişim: yön ok ve yazıyla, renk yalnız destek · yon 1 artış iyi, -1 azalış iyi, 0 yorumsuz
+  function gmFark(v, o, yon) {
+    if (v == null || o == null || !o) return '';
+    var d = (v - o) / Math.abs(o);
+    if (!isFinite(d)) return '';
+    var yuk = d > 0.0005, dus = d < -0.0005, cls = (!yuk && !dus) || !yon ? 'n' : (yuk ? yon > 0 : yon < 0) ? 'i' : 'k';
+    return '<span class="gmd ' + cls + '">' + (yuk ? '▲ ' : dus ? '▼ ' : '') + pct(Math.abs(d)) + '</span>';
+  }
+  function gmSpark(v, renk) {
+    if (!v || v.length < 2) return '';
+    var mx = Math.max.apply(null, v.concat([1])), W = 120, H = 30;
+    var d = v.map(function (x, i) { return (i ? 'L' : 'M') + (i / (v.length - 1) * W).toFixed(1) + ' ' + (H - 3 - (x || 0) / mx * (H - 6)).toFixed(1); }).join('');
+    return '<svg class="gmsp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + 'L' + W + ' ' + H + 'L0 ' + H + 'Z" fill="' + renk + '" opacity=".1"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + renk + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  }
+  // büyük gösterge kutusu: { l: ad, v: değer (yazı), alt: açıklama, fark: gmFark çıktısı, spark: [..], renk }
+  function gmHero(L) {
+    return '<div class="gmhs">' + L.filter(Boolean).map(function (o) {
+      return '<div class="gmh" style="--kc:' + o.renk + '"><div class="l">' + h(o.l) + '</div><div class="n">' + h(o.v) + '</div>' +
+        '<div class="a">' + (o.fark || '') + (o.alt ? '<span>' + h(o.alt) + '</span>' : '') + '</div>' + (o.spark ? gmSpark(o.spark, o.renk) : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  // geniş ekranda kartlar iki sütuna dizilir (.gmgrid); tablo gibi geniş kartlar iki sütunu da kaplar
+  function gmTam(kart) { return kart.replace('class="card pad"', 'class="card pad tam"'); }
+  function gmKpis(L) { return '<div class="kpis">' + L.filter(Boolean).map(function (k) { return tgKpi(k[0], k[1], k[2] || '', k[3] || NAVY); }).join('') + '</div>'; }
+  // sıralı yatay çubuklar: rows [[ad, değer]]
+  function gmYatay(rows, renk, ad, fmt) {
+    rows = rows.filter(function (r) { return r[1] > 0; });
+    if (!rows.length) return '<div class="small muted">Bu dönemde kayıt yok.</div>';
+    return barChart(rows.map(function (r) { return gmAd(r[0]); }), [rows.map(function (r) { return r[1]; })], [renk], [ad], { cr: rows.map(function () { return renk; }), full: true, tip: fmt || num });
+  }
+  // bir bütünün payları: kalın dilimli çubuk ve altında ad · sayı · pay
+  function gmPay(rows, fmt) {
+    fmt = fmt || num;
+    rows = rows.filter(function (r) { return r[1] > 0; });
+    var top = rows.reduce(function (a, r) { return a + r[1]; }, 0);
+    if (!top) return '<div class="small muted">Bu dönemde kayıt yok.</div>';
+    return '<div class="gmpy">' + rows.map(function (r) { return '<i style="flex:' + r[1] + ';background:' + r[2] + '" title="' + h(r[0] + ': ' + fmt(r[1])) + '"></i>'; }).join('') + '</div><div class="gmpa">' +
+      rows.map(function (r) { return '<span><i style="background:' + r[2] + '"></i>' + h(r[0]) + ' <b>' + h(fmt(r[1])) + '</b> <em>' + pct(r[1] / top) + '</em></span>'; }).join('') + '</div>';
+  }
+  // her satır bir bölge: parçalı yatay çubuk (boyu toplamla, parçaları dağılımla orantılı)
+  function gmYigin(L, adlar, renkler, fmt) {
+    fmt = fmt || num;
+    L = L.map(function (z) { return { kod: z.kod, ad: z.ad, v: z.v, t: z.v.reduce(function (a, x) { return a + (x > 0 ? x : 0); }, 0) }; }).filter(function (z) { return z.t > 0; })
+      .sort(function (a, b) { return b.t - a.t || a.ad.localeCompare(b.ad, 'tr'); });
+    if (!L.length) return '<div class="small muted">Bu dönemde kayıt yok.</div>';
+    var mx = Math.max.apply(null, L.map(function (z) { return z.t; }));
+    return '<div class="tgsr-l gmyg">' + L.map(function (z) {
+      var ip = adlar.map(function (ad, i) { return ad + ': ' + fmt(z.v[i] || 0); }).join(' · ');
+      return '<div class="tgsr" title="' + h(z.ad + ' · ' + ip) + '"' + (z.kod && z.kod !== 'GM' && z.kod !== 'DIGER' ? ' data-act="goto" data-h="/gm/bolge/' + h(z.kod) + '"' : '') + '><b>' + h(z.ad) + '</b><span class="b" style="width:' + (z.t / mx * 100).toFixed(1) + '%">' +
+        z.v.map(function (x, i) { return x > 0 ? '<i style="flex:' + x + ';background:' + renkler[i] + '"></i>' : ''; }).join('') + '</span><span class="n">' + h(fmt(z.t)) + '</span></div>';
+    }).join('') + '</div>' + (adlar.length > 1 ? '<div class="tgsr-a">' + adlar.map(function (ad, i) { return '<span><i style="background:' + renkler[i] + '"></i>' + h(ad) + '</span>'; }).join('') + '</div>' : '');
+  }
+  // huni: rows [[ad, sayı]] · ilk satır %100
+  function gmHuni(rows) {
+    var ilk = rows[0][1] || 0;
+    if (!ilk) return '<div class="small muted">Bu dönemde talep yok.</div>';
+    return '<div class="gmhn">' + rows.map(function (r, i) {
+      var onc = i ? rows[i - 1][1] : null;
+      return '<div class="r"><span class="l">' + h(r[0]) + '</span><span class="b"><i style="width:' + Math.max(1.5, r[1] / ilk * 100).toFixed(1) + '%"></i></span><span class="n">' + num(r[1]) + '</span>' +
+        '<span class="p">' + (i ? pct(r[1] / ilk) : '') + '</span>' + (i && onc ? '<span class="g">bir önceki adımın ' + pct(r[1] / onc) + '’i</span>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function gmIlerle(v, max, renk, sol, sag) {
+    var o = max ? Math.max(0, Math.min(1, v / max)) : 0;
+    return '<div class="gmil"><div class="t"><span>' + h(sol) + '</span><b>' + h(sag) + '</b></div><div class="b"><i style="width:' + (o * 100).toFixed(1) + '%;background:' + renk + '"></i></div></div>';
+  }
+  // çizgi grafiği: sütun grafiğiyle aynı altyapı (genişliğe göre yeniden çizilir, dokununca değerler); boş (null) değer çizgiyi keser
+  function cizgiGrafik(labels, series, colors, names, opt) {
+    opt = opt || {};
+    var id = grfKaydet(function (W2) { return cizgiGrafik(labels, series, colors, names, Object.assign({}, opt, { W: W2 })); }, [labels, series, colors, names, opt]);
+    var n = Math.max(1, labels.length), fmt = opt.fmt || function (v) { return v.toLocaleString('tr-TR'); };
+    var W = Math.round(Math.max(260, Math.min(1400, opt.W || 340)));
+    var FS = W < 420 ? 11 : 12, FL = W < 420 ? 12 : 13, PH = W < 420 ? 150 : W < 700 ? 180 : 220, UST = 9, max = 0, j;
+    series.forEach(function (s) { s.forEach(function (v) { if (v > max) max = v; }); });
+    var O = guzelOlcek(max, !opt.fmt), tik = [];
+    for (j = 0; j <= O.k; j++) tik.push(j * O.adim);
+    var tikYazi = tik.map(function (v) { return String(fmt(v)); });
+    var pad = Math.ceil(Math.max(12, Math.max.apply(null, tikYazi.map(function (t) { return yaziGen(t, FS); }))) + 9);
+    var sag = W - 8, gw = (sag - pad) / n, y0 = UST + PH;
+    var yY = function (v) { return y0 - v / O.ust * PH; }, xX = function (i) { return pad + i * gw + gw / 2; };
+    var enGenis = Math.max.apply(null, labels.map(function (l) { return yaziGen(S(l), FS); })), sey = Math.max(1, Math.ceil((enGenis + 10) / gw));
+    var xAlt = y0 + 7 + FS + 3, leg = [], lx = pad, ly = 0;
+    if (names.length > 1) names.forEach(function (nm) { var w = 15 + yaziGen(S(nm), FL) + 16; if (lx + w > sag && lx > pad) { lx = pad; ly++; } leg.push([lx, ly]); lx += w; });
+    var HT = Math.ceil(leg.length ? xAlt + 10 + (ly + 1) * (FL + 9) : xAlt + 2);
+    var svg = '<svg class="chart" data-grf="' + id + '" data-w="' + W + '" viewBox="0 0 ' + W + ' ' + HT + '" role="img" aria-label="' + h(names.join(', ')) + '">';
+    for (var i = 0; i < labels.length; i++) svg += '<rect class="hc" data-i="' + i + '" x="' + (pad + i * gw).toFixed(1) + '" y="' + (UST - 5) + '" width="' + gw.toFixed(1) + '" height="' + (xAlt - UST + 5).toFixed(1) + '"/>';
+    svg += grfIzgara(tik, tikYazi, pad, sag, yY, FS) + '<g pointer-events="none" fill="none" stroke-linejoin="round" stroke-linecap="round">';
+    series.forEach(function (s, kk) {
+      var d = '', acik = false, son = -1;
+      s.forEach(function (v, q) { if (v == null) { acik = false; return; } d += (acik ? 'L' : 'M') + xX(q).toFixed(1) + ' ' + yY(v).toFixed(1); acik = true; son = q; });
+      if (!d) return;
+      svg += '<path d="' + d + '" stroke="' + colors[kk] + '" stroke-width="2"/><circle cx="' + xX(son).toFixed(1) + '" cy="' + yY(s[son]).toFixed(1) + '" r="4" fill="' + colors[kk] + '" stroke="#fff" stroke-width="2"/>';
+    });
+    svg += '</g><g pointer-events="none">';
+    labels.forEach(function (l, q) {
+      if ((labels.length - 1 - q) % sey) return;
+      var w = yaziGen(S(l), FS), x = Math.max(pad - 4 + w / 2, Math.min(W - 1 - w / 2, xX(q)));
+      svg += '<text x="' + x.toFixed(1) + '" y="' + (y0 + 6 + FS) + '" font-size="' + FS + '" text-anchor="middle" fill="#47535F">' + h(S(l)) + '</text>';
+    });
+    svg += '</g>';
+    leg.forEach(function (p, kk) {
+      var y = xAlt + 10 + p[1] * (FL + 9);
+      svg += '<rect x="' + p[0] + '" y="' + (y + 1) + '" width="10" height="10" rx="2.5" fill="' + (colors[kk] || '#8A8F98') + '"/><text x="' + (p[0] + 15) + '" y="' + (y + 10) + '" font-size="' + FL + '" fill="#47535F">' + h(names[kk]) + '</text>';
+    });
+    return svg + '</svg>';
+  }
+
+  function gmUst(sub, M) {
+    var r = gmDonem(), n = ['es', 'mih', 'mali'].filter(function (a) { return gmDepo[a]; }).length;
+    var donemli = sub !== 'veri' && sub !== 'uyari';
+    var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', 'Genel Müdürlük · ' + (n ? n + ' / 3 Excel dosyası' : 'Excel dosyası bekleniyor') + (donemli && n ? ' · ' + h(RP.donemAd(r.from, r.to)) : ''));
+    // bölge rollerinde veri yokken yalnız Veri sayfası açıktır: sekme şeridi gösterilmez
+    if (n || rol === 'genel') o += '<div class="seg">' + GM_SAYFA.map(function (s) {
+      var on = s[0] === sub || (sub === 'bolge' && s[0] === 'bolgeler');
+      var uy = s[0] === 'uyari' && M ? M.uyari.filter(function (u) { return u.onem === 2; }).length : 0;
+      return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="/gm' + (s[0] ? '/' + s[0] : '') + '" data-replace="1">' + h(s[1]) + (uy ? '<span class="c">' + uy + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    if (donemli && n) o += '<div class="chips" style="margin:2px 2px 12px">' + RP.HAZIR.map(function (z) {
+      return '<button class="chip' + ((ui.gmHz || 'buyil') === z[0] ? ' on' : '') + '" data-act="gmHz" data-v="' + z[0] + '">' + h(z[1]) + '</button>';
+    }).join('') + '</div>';
+    return o;
+  }
+  function gmYok(alan) {
+    return '<div class="card pad">' + emptyBox(GM.AD[alan] + ' yüklenmedi', 'Bu sayfa Genel Müdürlüğün “' + GM.AD[alan] + '” Excel dosyasından kurulur.') +
+      '<button class="btn pri block" data-act="goto" data-h="/gm/veri">' + I.down + 'Excel dosyasını al</button></div>';
+  }
+  function gmOncekiYazi(M) { return M.onceki ? 'önceki dönem: ' + RP.donemAd(M.onceki.from, M.onceki.to) + (M.onceki.kismi ? ' (aynı gün sayısı)' : '') : ''; }
+  function gmUyariSatir(u, tam) {
+    var d = GM_DURUM[u.onem];
+    return '<div class="gmu" style="--uc:' + d[0] + '"><span class="s">' + (u.onem === 2 ? I.warn : u.onem === 1 ? I.clock : I.doc) + '</span><div class="grow"><div class="b">' + h(u.baslik) + '</div>' +
+      (tam && u.metin ? '<div class="m">' + h(u.metin) + '</div>' : '') +
+      (tam && u.bolge && u.bolge.length ? '<div class="bl">' + u.bolge.slice(0, 6).map(function (b) { return '<span' + (b[0] < 18 ? ' data-act="goto" data-h="/gm/bolge/' + h(GM.BOLGE[b[0]].kod) + '"' : '') + '>' + h(GM.BOLGE[b[0]].ad) + ' <b>' + num(b[1]) + '</b></span>'; }).join('') +
+        (u.bolge.length > 6 ? '<span class="d">ve ' + (u.bolge.length - 6) + ' bölge daha</span>' : '') + '</div>' : '') +
+      '</div><span class="e">' + h(d[1]) + '</span><span class="n">' + (u.alan === 'veri' ? '' : num(u.sayi)) + '</span></div>';
+  }
+
+  /* ---- yönetici özeti ---- */
+  function gmOzetHtml(M) {
+    var E = M.es && M.es.T, Q = M.mih && M.mih.T, F = M.mali && M.mali.T, o = M.on, html = '', son12 = function (a) { return a.slice(-12); };
+    html += gmHero([
+      E && { l: 'Eşleşme talebi', v: num(E.talep), fark: gmFark(E.talep, o.es && o.es.talep, 1), alt: gmOncekiYazi(M) ? 'önceki döneme göre' : 'bütün kayıtlar', spark: son12(M.seri.es.aylik.talep), renk: GM_S[0] },
+      E && { l: 'Numune alımı', v: num(E.aNumune), alt: 'talepten ort. ' + tgGun(E.nSure), fark: gmFark(E.aNumune, o.es && o.es.aNumune, 1), spark: son12(M.seri.es.aylik.numune), renk: GM_S[1] },
+      E && { l: 'DTL’ye teslim', v: num(E.aDtl), alt: 'alımdan ort. ' + tgGun(E.atSure), fark: gmFark(E.aDtl, o.es && o.es.aDtl, 1), spark: son12(M.seri.es.aylik.dtl), renk: GM_S[2] },
+      Q && { l: 'Toplanan ürün', v: num(Q.top), alt: 'yurt içi ' + num(Q.topYI) + ' · yurt dışı ' + num(Q.topYD), fark: gmFark(Q.top, o.mih && o.mih.top, 1),
+        spark: son12(M.seri.mih.aylik.topYI.map(function (v, i) { return v + M.seri.mih.aylik.topYD[i]; })), renk: GM_S[0] },
+      Q && { l: 'Sağlık kontrolü', v: num(Q.sk), alt: 'uygun bulunan ' + pct(Q.uygunOran), fark: gmFark(Q.sk, o.mih && o.mih.sk, 1), spark: son12(M.seri.mih.aylik.sk), renk: GM_S[1] },
+      F && { l: 'Toplam gider', v: gmTL(F.toplam), alt: Q && Q.top ? 'nakil başına ' + gmTL(F.toplam / Q.top) : 'kazanım, mihmandarlık, ürün taşıma', fark: gmFark(F.toplam, o.mali && o.mali.toplam, 0),
+        spark: M.seri.mali.ay.map(function (a) { return a[0] + a[1] + a[2] + a[3]; }), renk: GM_S[2] }]);
+    if (gmOncekiYazi(M)) html += '<div class="note" style="margin:-2px 4px 10px">Oklar ' + h(gmOncekiYazi(M)) + ' ile karşılaştırır.</div>';
+    // dikkat gerektirenler
+    var U = M.uyari.filter(function (u) { return u.onem >= 1; }).slice(0, 4);
+    if (U.length) html += '<div class="card pad"><h2>Dikkat gerektirenler</h2>' + U.map(function (u) { return gmUyariSatir(u, false); }).join('') +
+      '<button class="btn sm" style="margin-top:10px" data-act="goto" data-h="/gm/uyari">Bütün uyarılar (' + M.uyari.length + ')</button></div>';
+    if (M.mih) html += tgKart('Süreç hunisi · talepten toplamaya', gmHuni([['Talep (tüm süreç)', M.mih.huni.talep], ['Sağlık kontrolüne gitti', M.mih.huni.sk], ['Uygun bulundu', M.mih.huni.uygun], ['Ürün toplandı', M.mih.huni.top]]),
+      'Dönemde talebi gelen süreçlerin bugünkü durumu.' + (M.mih.huni.suruyor ? ' ' + num(M.mih.huni.suruyor) + ' sürecin toplaması ileri tarihte planlı.' : ''));
+    if (M.es) html += tgKart('Eşleşme · son 24 ay', cizgiGrafik(M.seri.es.aylik.ad, [M.seri.es.aylik.talep, M.seri.es.aylik.numune, M.seri.es.aylik.dtl], GM_S, ['Talep', 'Numune alımı', 'DTL teslimi']),
+      'Her olay kendi tarihinin ayına yazılır (talep tarihi, numune alım tarihi, teslim tarihi).');
+    if (M.mih) html += tgKart('Ürün toplama · son 12 ay', barChart(son12(M.seri.mih.aylik.ad), [son12(M.seri.mih.aylik.topYI), son12(M.seri.mih.aylik.topYD)], [GM_S[0], GM_S[1]], ['Yurt içi', 'Yurt dışı'], { stack: true, full: true }));
+    if (M.mali && M.mali.butce) html += gmButceKart(M.mali.butce);
+    // bölgeler
+    var B = M.bolgeler.slice(0, 18).filter(function (b) { return b.veri; });
+    if (M.es) html += tgKart('Bölgelere göre eşleşme talebi', gmYigin(B.map(function (b) { return { kod: b.kod, ad: b.ad, v: [b.es.nAlindi, b.es.nBekliyor, b.es.nAlinmadi] }; }), ['Numune alındı', 'Bekliyor', 'Alınmadı'], [GM_S[0], GM_S[1], GM_GRI]),
+      'Bölge: bağışta bulunulan KHBM. Satıra dokununca bölgenin ayrıntısı açılır.');
+    html += '<div class="btns rpgo"><button class="btn pri" data-act="goto" data-h="/gm/bolgeler">' + I.grid + 'Bölge karnesi</button><button class="btn pdfbtn" data-act="gmPdf">' + I.doc + 'Yönetici raporu (PDF)</button></div>';
+    return html;
+  }
+  function gmButceKart(Bt) {
+    var html = '';
+    if (Bt.butce) html += gmIlerle(Bt.gider || 0, Bt.butce, Bt.gider > Bt.butce ? GM_DURUM[2][0] : GM_S[0], 'Gider / yıl bütçesi', tl(Bt.gider) + ' / ' + tl(Bt.butce) + ' · ' + pct((Bt.gider || 0) / Bt.butce));
+    if (Bt.butce && Bt.gelir != null) html += gmIlerle(Bt.gelir, Bt.butce, GM_S[1], 'Tahsil edilen gelir', tl(Bt.gelir) + ' · ' + pct(Bt.gelir / Bt.butce));
+    if (Bt.tupHedef) html += gmIlerle(Bt.tupTeslim || 0, Bt.tupHedef, GM_S[2], 'Teslim edilen tüp / yıl hedefi', num(Bt.tupTeslim || 0) + ' / ' + num(Bt.tupHedef) + ' · ' + pct((Bt.tupTeslim || 0) / Bt.tupHedef));
+    html += gmKpis([[gmTL(Bt.durum), 'Gelir – gider farkı', Bt.durum != null && Bt.durum < 0 ? 'gider geliri aştı' : '', Bt.durum != null && Bt.durum < 0 ? GM_DURUM[2][0] : GM_IYI],
+      Bt.beklenen != null && [gmTL(Bt.beklenen), 'Bakanlıktan beklenen', '', NAVY], Bt.dilim.length ? [num(Bt.dilim.length), 'Tahsilat dilimi', 'son: ' + DT.fmt(Bt.dilim[Bt.dilim.length - 1].tarih), NAVY] : null]);
+    return tgKart((Bt.yil || '') + ' bütçesi', html, (Bt.birim != null ? 'Tüp başı bedel ' + tl(Bt.birim, true) + '. ' : '') + 'Mali İşler dosyasının Gelir-Gider Raporu sayfasından; seçili dönemden bağımsızdır.');
+  }
+
+  /* ---- bölgeler: karne ---- */
+  var GM_OLCU = [
+    ['talep', 'Eşleşme talebi', 'es', function (b) { return b.es.talep; }, num, 0], ['nOran', 'Numune alma oranı', 'es', function (b) { return b.es.nOran; }, pct, 1],
+    ['dtlOran', 'DTL teslim oranı', 'es', function (b) { return b.es.dtlOran; }, pct, 1], ['vazOran', 'Vazgeçme oranı', 'es', function (b) { return b.es.vazOran; }, pct, -1],
+    ['nSure', 'Numune alım süresi (gün)', 'es', function (b) { return b.es.nSure; }, function (v) { return gmOnd(v); }, -1], ['bekleyen', 'Bekleyen numune', 'es', function (b) { return b.es.bekleyen; }, num, -1],
+    ['top', 'Toplanan ürün', 'mih', function (b) { return b.mih.top; }, num, 0], ['uygun', 'Uygun bulunma oranı', 'mih', function (b) { return b.mih.uygunOran; }, pct, 1],
+    ['tasima', 'Ürün taşıma', 'mih', function (b) { return b.mih.tasima; }, num, 0], ['gider', 'Toplam gider', 'mali', function (b) { return b.mali.toplam; }, gmTL, 0],
+    ['topBasi', 'Ürün başına mihmandarlık gideri', 'mali', function (b) { return b.mih ? b.topBasi : null; }, gmTL, -1]];
+  function gmOlculer(M) { return GM_OLCU.filter(function (o) { return M.var[o[2]]; }); }
+  function gmBolgelerHtml(M) {
+    var O = gmOlculer(M), sec = O.filter(function (o) { return o[0] === ui.gmOlcu; })[0] || O[0], B = M.bolgeler.slice(0, 18);
+    if (!sec) return '<div class="card pad">' + emptyBox('Veri yok') + '</div>';
+    var html = '<div class="chips" style="margin:0 2px 10px">' + O.map(function (o) { return '<button class="chip' + (o === sec ? ' on' : '') + '" data-act="gmOlcu" data-v="' + o[0] + '">' + h(o[1]) + '</button>'; }).join('') + '</div>';
+    var L = B.map(function (b) { return [b.ad, sec[3](b)]; }).filter(function (r) { return r[1] != null && r[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+    html += tgKart(sec[1], gmYatay(L, GM_S[0], sec[1], sec[4]), sec[5] > 0 ? 'Yüksek olması iyidir.' : sec[5] < 0 ? 'Düşük olması iyidir.' : '');
+    // ısı tablosu: sütun içinde beşte birlik dilimler, koyu = yüksek
+    var kol = O.map(function (o) {
+      var v = B.map(function (b) { return o[3](b); }).filter(function (x) { return x != null && x > 0; }).sort(function (a, b) { return a - b; });
+      return { o: o, v: v };
+    });
+    var ton = function (k, x) { if (x == null || !(x > 0) || !k.v.length) return ''; var i = 0; while (i < k.v.length - 1 && k.v[i] < x) i++; return GM_ISI[Math.min(4, Math.floor(i / k.v.length * 5))]; };
+    var kisa = { talep: 'Talep', nOran: 'Numune %', dtlOran: 'DTL %', vazOran: 'Vazg. %', nSure: 'Num. gün', bekleyen: 'Bekleyen', top: 'Toplanan', uygun: 'Uygun %', tasima: 'Taşıma', gider: 'Gider', topBasi: 'Ürün başı' };
+    var satir = function (b, tot) {
+      return '<tr' + (tot ? ' class="tot"' : ' class="tik" data-act="goto" data-h="/gm/bolge/' + h(b.kod) + '"') + '><td><b>' + h(b.ad) + '</b></td>' + kol.map(function (k) {
+        var x = k.o[3](b), bg = tot ? '' : ton(k, x);
+        return '<td' + (bg ? ' style="background:' + bg + '"' : '') + '>' + h(x == null ? '–' : k.o[4](x)) + '</td>';
+      }).join('') + '</tr>';
+    };
+    var T = { ad: 'Türkiye', kod: '', es: M.es && M.es.T, mih: M.mih && M.mih.T, mali: M.mali && M.mali.T };
+    T.topBasi = T.mali && T.mih && T.mih.top ? T.mali.fonk[1] / T.mih.top : null;
+    html += tgKart('Bölge karnesi', '<div class="tscroll"><table class="t tgt gmkr"><tr><th>Bölge</th>' + kol.map(function (k) { return '<th title="' + h(k.o[1]) + '">' + h(kisa[k.o[0]]) + (k.o[5] < 0 ? ' ↓' : '') + '</th>'; }).join('') + '</tr>' +
+      B.filter(function (b) { return b.veri; }).map(function (b) { return satir(b); }).join('') + satir(T, true) + '</table></div>',
+      'Hücre rengi sütun içindeki sırayı gösterir: koyu mavi yüksek değerdir. ↓ işaretli sütunlarda düşük değer iyidir. Satıra dokununca bölgenin ayrıntısı açılır.' +
+      (M.mali ? ' Kan Hizmetleri (Genel Müdürlük) gideri bölgelere dağıtılmaz: ' + gmTL(M.bolgeler[GM.B_GM].mali.toplam) + '.' : ''));
+    return html;
+  }
+  function gmSira(M, o, b) {
+    var L = M.bolgeler.slice(0, 18).map(function (x) { return [x.kod, o[3](x)]; }).filter(function (r) { return r[1] != null && r[1] > 0; }).sort(function (a, c) { return c[1] - a[1]; });
+    for (var i = 0; i < L.length; i++) if (L[i][0] === b.kod) return (i + 1) + '. / ' + L.length;
+    return '';
+  }
+  function gmBolgeHtml(M, kod) {
+    var b = M.bolgeler.slice(0, 18).filter(function (x) { return x.kod === kod; })[0];
+    if (!b) return '<div class="card pad">' + emptyBox('Bölge bulunamadı', kod) + '</div>';
+    var olcu = function (k) { return GM_OLCU.filter(function (o) { return o[0] === k; })[0]; };
+    var html = '<div class="sec-title">' + h(b.tam) + '</div>', E = b.es, Q = b.mih, F = b.mali, TE = M.es && M.es.T, TQ = M.mih && M.mih.T;
+    var kp = function (k, renk, alt) { var o = olcu(k), v = o[3](b), s2 = gmSira(M, o, b); return [v == null ? '–' : o[4](v), o[1], [s2 ? 'sıra ' + s2 : '', alt || ''].filter(Boolean).join(' · '), renk]; };
+    if (E) {
+      html += gmKpis([kp('talep', GM_S[0], 'Türkiye’nin ' + pct(TE.talep ? E.talep / TE.talep : null) + '’i'), kp('nOran', GM_S[1], 'Türkiye ' + pct(TE.nOran)), kp('dtlOran', GM_S[2], 'Türkiye ' + pct(TE.dtlOran)),
+        kp('vazOran', NAVY, 'Türkiye ' + pct(TE.vazOran)), kp('nSure', NAVY, 'Türkiye ' + gmOnd(TE.nSure)), kp('bekleyen', E.bekleyen ? GM_DURUM[1][0] : NAVY, 'numune ' + E.bekN + ' · teslim ' + E.bekT)]);
+      html += tgKart('Eşleşme · son durum', gmPay([['Nakil', E.nakil, GM_IYI], ['Rezerve', E.rezerve, GM_S[1]], ['Serbest', E.serbest, GM_S[0]], ['Sonuç girilmemiş', E.sonucYok, GM_GRI],
+        ['Sistem inaktivasyonu', E.sInak + E.bInak, '#64748B'], ['Vazgeçme / iptal', E.vazTop, GM_DURUM[1][0]], ['Bekleyen', E.bekleyen, GM_S[2]]]),
+        'Devir: bu bölgeden başka bölgeye ' + num(E.devirGiden) + ', başka bölgeden bu bölgeye ' + num(E.devirGelen) + ' kayıt.');
+    }
+    if (Q) {
+      html += gmKpis([[num(Q.talep), 'Mihmandarlık talebi', '', GM_S[0]], [num(Q.sk), 'Sağlık kontrolü', 'uygun ' + pct(Q.uygunOran) + ' · Türkiye ' + pct(TQ.uygunOran), GM_S[1]],
+        kp('top', GM_S[0], 'yurt içi ' + Q.topYI + ' · yurt dışı ' + Q.topYD), [num(Q.topIptal), 'İptal edilen toplama planı', pct(Q.topIptalOran), NAVY],
+        kp('tasima', GM_S[2], 'hava ' + Q.hava + ' · kara ' + Q.kara), [num(Q.kurye), 'Taşımaya çıkan kurye', Q.kurye ? 'kurye başına ' + gmOnd(Q.tasima * 2 / Q.kurye) + ' görev' : '', NAVY],
+        [tgGun(Q.talepTop), 'Talepten toplamaya', 'Türkiye ' + tgGun(TQ.talepTop), NAVY], [num(Q.plan30), 'Önümüzdeki 30 gün', 'planlı toplama', GM_S[1]]]);
+    }
+    if (F) {
+      html += tgKart('Gider · ' + gmTL(F.toplam), gmPay(F.fonk.map(function (v, i) { return [GM_FONK[i], v, GM_FRENK[i]]; }), tl) +
+        gmKpis([[gmTL(F.bagisci), 'Bağışçı gideri', num(F.bagisciSayi) + ' bağışçı · kişi başı ' + gmTL(F.bagisciBasi), GM_S[1]], [gmTL(F.personel), 'Personel ve hizmet gideri', '', NAVY],
+          b.topBasi != null && [gmTL(b.topBasi), 'Ürün başına mihmandarlık gideri', 'sıra ' + gmSira(M, olcu('topBasi'), b), NAVY], b.tasBasi != null && [gmTL(b.tasBasi), 'Taşıma başına gider', '', NAVY],
+          F.gun ? [num(F.gun), 'Konaklama günü', 'refakatçili ' + F.refVar, NAVY] : null]));
+    }
+    var bek = GM.esBekleyen(gmDepo, today, b.i).slice(0, 25);
+    if (bek.length) html += gmTam(tgKart('En uzun bekleyen numuneler', gmBekTablo(bek, false), 'Bugüne göre; dönem seçiminden bağımsızdır.'));
+    var pl = GM.mihPlan(gmDepo, today, 30, b.i);
+    if (pl.length) html += gmTam(tgKart('Önümüzdeki 30 günde planlı toplamalar', gmPlanTablo(pl, false)));
+    return html;
+  }
+  function gmPlanTablo(L, bolgeli) {
+    return '<table class="t gmls"><tr><th>Toplama</th><th>Toplama merkezi</th><th>Gideceği yer</th></tr>' + L.map(function (r) {
+      return '<tr><td><b>' + h(DT.fmt(r.top)) + '</b><div class="small muted">' + h(r.barkod) + '</div></td><td>' + h(gmAd(r.merkez)) + (bolgeli ? '<div class="small muted">' + h(r.bolge >= 0 ? GM.BOLGE[r.bolge].ad : '') + '</div>' : '') + '</td><td>' + h(gmAd(r.nmil)) + '</td></tr>';
+    }).join('') + '</table>';
+  }
+  function gmBekTablo(L, bolgeli) {
+    return '<table class="t gmls"><tr><th>Bağışçı barkodu</th>' + (bolgeli ? '<th>Bölge</th>' : '') + '<th>Talep</th><th>Bekleme</th></tr>' + L.map(function (r) {
+      return '<tr><td>' + h(r.unit) + '<div class="small muted">' + h(r.tur) + '</div></td>' + (bolgeli ? '<td>' + h(r.bolge >= 0 ? GM.BOLGE[r.bolge].ad : '') + '</td>' : '') + '<td>' + h(DT.fmt(r.talep)) + '</td><td><b>' + num(r.gun) + ' gün</b></td></tr>';
+    }).join('') + '</table>';
+  }
+
+  /* ---- eşleşme ---- */
+  function gmEslesmeHtml(M) {
+    if (!M.es) return gmYok('es');
+    var E = M.es.T, o = M.on.es, Sr = M.seri.es, B = M.bolgeler.slice(0, 18).filter(function (b) { return b.es.talep; });
+    var html = gmHero([{ l: 'Eşleşme talebi', v: num(E.talep), fark: gmFark(E.talep, o && o.talep, 1), alt: 'T.C. ' + num(E.hTC) + ' · yurt dışı ' + num(E.hYD) + (E.hST ? ' · sağlık turizmi ' + num(E.hST) : ''), renk: GM_S[0] },
+      { l: 'Numune alımı', v: num(E.aNumune), fark: gmFark(E.aNumune, o && o.aNumune, 1), alt: 'talepten ort. ' + tgGun(E.nSure), renk: GM_S[1] },
+      { l: 'DTL’ye teslim', v: num(E.aDtl), fark: gmFark(E.aDtl, o && o.aDtl, 1), alt: 'alımdan ort. ' + tgGun(E.atSure), renk: GM_S[2] }]);
+    html += '<div class="sec-title">Dönemde talebi gelen kayıtların bugünkü durumu</div>';
+    html += gmKpis([[num(E.nAlindi), 'Numunesi alınan', pct(E.nOran), GM_S[1]], [num(E.dtl), 'DTL’ye teslim edilen', pct(E.dtlOran), GM_S[2]], [num(E.nakil), 'Nakil', pct(E.nakilOran), GM_IYI], [num(E.rezerve), 'Rezerve', '', GM_S[1]], [num(E.serbest), 'Serbest', '', GM_S[0]],
+      [num(E.vazTop), 'Vazgeçme ve iptal', pct(E.vazOran), GM_DURUM[1][0]], [num(E.inakTop), 'İnaktivasyon', pct(E.inakOran) + ' · kalıcı red ' + num(E.kalici), '#64748B'],
+      [num(E.sonucYok), 'Teslim edildi, sonuç yok', '', GM_GRI], [num(E.bekN), 'Numune bekleniyor', '', GM_DURUM[1][0]], [num(E.bekT), 'Teslim bekleniyor', '', GM_DURUM[1][0]],
+      [num(E.devirGiden), 'Bölgeler arası devir', pct(E.talep ? E.devirGiden / E.talep : null), NAVY]]);
+    html += tgKart('Son durum dağılımı', gmYatay(M.es.sonDurum.map(function (r) { return [GM_SON_KISA[r[2]] || r[0], r[1]]; }), GM_S[0], 'Kayıt'), 'Her kayıt tek bir son duruma düşer; toplam ' + num(E.talep) + '.');
+    html += tgKart('Yıllara göre · talep, numune, teslim', barChart(Sr.yillik.yil.map(String), [Sr.yillik.talep, Sr.yillik.numune, Sr.yillik.dtl], GM_S, ['Talep', 'Numune alındı', 'DTL’ye teslim'], { full: true }), 'Talep yılına göre; dönem seçiminden bağımsızdır.');
+    html += tgKart('Numune alım süresi · yıllara göre (gün)', cizgiGrafik(Sr.yillik.yil.map(String), [Sr.yillik.nSure], [GM_S[1]], ['Talepten numune alımına ortalama gün'], { fmt: function (v) { return gmOnd(v); } }));
+    html += tgKart('Bölgelere göre numune durumu', gmYigin(B.map(function (b) { return { kod: b.kod, ad: b.ad, v: [b.es.nAlindi, b.es.nBekliyor, b.es.nAlinmadi] }; }), ['Numune alındı', 'Bekliyor', 'Alınmadı'], [GM_S[0], GM_S[1], GM_GRI]));
+    html += tgKart('Vazgeçme ve iptal nedenleri', gmYatay(M.es.vazNeden.slice(0, 10), GM_S[2], 'Kayıt'));
+    html += tgKart('İnaktivasyon nedenleri', gmYatay(M.es.inakNeden.slice(0, 8), GM_S[0], 'Kayıt'), 'Kalıcı red ' + num(E.kalici) + ' · geçici red ' + num(E.gecici) + '.');
+    html += tgKart('Bağışçı ve hasta', '<div class="lbl">Cinsiyet</div>' + gmPay([['Erkek', E.erkek, GM_S[0]], ['Kadın', E.kadin, GM_S[2]]]) +
+      '<div class="lbl" style="margin-top:12px">Hasta türü</div>' + gmPay([['T.C. vatandaşı', E.hTC, GM_S[0]], ['Yurt dışı', E.hYD, GM_S[1]], ['Sağlık turizmi', E.hST, GM_S[2]]]) +
+      '<div class="lbl" style="margin-top:12px">Bağışçı yaşı (bütün kayıtlar)</div>' + barChart(['18–24', '25–34', '35–44', '45–54', '55+'], [Sr.yasGrup], [GM_S[0]], ['Bağışçı'], { full: true }), 'Dönemdeki ortalama bağışçı yaşı ' + gmOnd(E.yasOrt) + '.');
+    var bk = ['0–7 gün', '8–30 gün', '31–90 gün', '90 günden çok'];
+    html += tgKart('Bekleyenler ne kadardır bekliyor', barChart(bk, [Sr.bekYas.n, Sr.bekYas.t], [GM_S[0], GM_S[1]], ['Numune bekleniyor', 'Numune alındı, teslim bekleniyor'], { full: true }), 'Bugüne göre; dönem seçiminden bağımsızdır.');
+    if (Sr.devirAkis.length) html += tgKart('En çok devir yapılan yönler', '<div class="tscroll"><table class="t gmls"><tr><th>Kayıt bölgesi</th><th>Devredilen bölge</th><th>Kayıt</th></tr>' +
+      Sr.devirAkis.map(function (r) { return '<tr><td>' + h(GM.BOLGE[r[0]].ad) + '</td><td>' + h(GM.BOLGE[r[1]].ad) + '</td><td><b>' + num(r[2]) + '</b></td></tr>'; }).join('') + '</table></div>', 'Bütün kayıtlar.');
+    return html;
+  }
+
+  /* ---- mihmandarlık – ürün taşıma ---- */
+  function gmSurecHtml(M) {
+    if (!M.mih) return gmYok('mih');
+    var Q = M.mih.T, o = M.on.mih, Sr = M.seri.mih, B = M.bolgeler.filter(function (b) { return b.mih; });
+    var html = gmHero([{ l: 'Mihmandarlık talebi', v: num(Q.talep), fark: gmFark(Q.talep, o && o.talep, 1), alt: 'G-CSF başlayan ' + num(Q.gcsf), renk: GM_S[0] },
+      { l: 'Sağlık kontrolü', v: num(Q.sk), fark: gmFark(Q.sk, o && o.sk, 1), alt: 'uygun ' + pct(Q.uygunOran) + ' · talepten ' + tgGun(Q.talepSk), renk: GM_S[1] },
+      { l: 'Toplanan ürün', v: num(Q.top), fark: gmFark(Q.top, o && o.top, 1), alt: 'yurt içi ' + num(Q.topYI) + ' · yurt dışı ' + num(Q.topYD), renk: GM_S[2] }]);
+    html += gmKpis([[num(Q.top - Q.kemik - Q.dli), 'Periferik', '', GM_S[0]], [num(Q.kemik), 'Kemik iliği', '', GM_S[1]], [num(Q.dli), 'DLI', '', GM_S[2]],
+      [num(Q.ikinciGun), 'İkinci gün toplama', pct(Q.ikinciOran), NAVY], [num(Q.topIptal), 'İptal edilen toplama planı', pct(Q.topIptalOran), GM_DURUM[1][0]], [num(Q.topErtele), 'Toplama ertelemesi', '', NAVY],
+      [num(Q.tasima), 'Teslim edilen taşıma', 'şehir dışı ' + num(Q.tasSehirDisi), GM_S[0]], [num(Q.kurye), 'Görev alan kurye', '', NAVY], [tgGun(Q.talepTop), 'Talepten toplamaya', 'sağlık kontrolünden ' + tgGun(Q.skTop), NAVY],
+      [num(Q.idm), 'IDM tekrarı istenen', '', NAVY], [num(Q.topSehirDisi), 'Şehir dışında toplanan', pct(Q.top ? Q.topSehirDisi / Q.top : null), NAVY], [num(Q.plan30), 'Önümüzdeki 30 gün', 'planlı toplama', GM_S[1]]]);
+    html += tgKart('Süreç hunisi · talepten toplamaya', gmHuni([['Talep (tüm süreç)', M.mih.huni.talep], ['Sağlık kontrolüne gitti', M.mih.huni.sk], ['Uygun bulundu', M.mih.huni.uygun], ['Ürün toplandı', M.mih.huni.top]]),
+      'Dönemde talebi gelen süreçlerin bugünkü durumu.' + (M.mih.huni.suruyor ? ' ' + num(M.mih.huni.suruyor) + ' sürecin toplaması ileri tarihte planlı.' : ''));
+    html += tgKart('Ürün toplama · son 12 ay', barChart(gmSon12(Sr.aylik.ad), [gmSon12(Sr.aylik.topYI), gmSon12(Sr.aylik.topYD)], [GM_S[0], GM_S[1]], ['Yurt içi', 'Yurt dışı'], { stack: true, full: true }), 'Ürün taşıma tarihinin ayına göre.');
+    html += tgKart('Talep, sağlık kontrolü ve iptal · son 24 ay', cizgiGrafik(Sr.aylik.ad, [Sr.aylik.talep, Sr.aylik.sk, Sr.aylik.iptal], GM_S, ['Talep', 'Sağlık kontrolü', 'Toplama iptali']));
+    html += tgKart('Önümüzdeki beş hafta', barChart(['Bu hafta', '2. hafta', '3. hafta', '4. hafta', '5. hafta'], [Sr.planSk, Sr.planTop], [GM_S[1], GM_S[0]], ['Planlı sağlık kontrolü', 'Planlı toplama'], { full: true }), 'Bugünden başlayarak yedişer gün.');
+    html += tgKart('Sağlık değerlendirme sonucu', gmYatay(M.mih.sds, GM_S[1], 'Süreç'), 'Sağlık kontrolü dönemde olan süreçler.');
+    html += tgKart('Bölgelere göre toplanan ürün', gmYigin(B.map(function (b) { return { kod: b.kod, ad: b.ad, v: [b.mih.topYI, b.mih.topYD] }; }), ['Yurt içi', 'Yurt dışı'], [GM_S[0], GM_S[1]]), 'Bölge: süreci takip eden KHBM.');
+    html += tgKart('Bölgelere göre ürün taşıma', gmYigin(B.map(function (b) { return { kod: b.kod, ad: b.ad, v: [b.mih.hava, b.mih.kara, b.mih.demir] }; }), ['Havayolu', 'Karayolu', 'Demiryolu'], GM_S), 'Bölge: taşımayı yapan kuryenin bölgesi. Teslim edilen taşımalar.');
+    html += tgKart('En çok toplama yapılan merkezler', gmYatay(M.mih.merkez.slice(0, 12), GM_S[0], 'Toplama'));
+    html += tgKart('Ürünün gittiği nakil merkezi illeri', gmYatay(M.mih.nmil.slice(0, 10), GM_S[2], 'Ürün'));
+    if (M.mih.topNeden.length) html += tgKart('Toplama planı iptal nedenleri', gmYatay(M.mih.topNeden, GM_S[2], 'Süreç'));
+    if (M.mih.skNeden.length) html += tgKart('Sağlık kontrolü iptal, erteleme ve vazgeçme nedenleri', gmYatay(M.mih.skNeden, GM_S[1], 'Süreç'));
+    var ky = M.mih.kuryeYuk;
+    if (ky.length) html += tgKart('Kurye iş yükü', gmKpis([[num(ky.length), 'Görev alan kurye', '', NAVY], [num(ky[0]), 'En yoğun kuryenin görevi', '', GM_DURUM[1][0]], [num(ky[Math.floor(ky.length / 2)]), 'Ortanca görev sayısı', '', NAVY],
+      [num(ky.filter(function (x) { return x <= 2; }).length), 'En çok iki görev alan', '', NAVY]]), 'Kurye adları alınmaz; sayılar isimsizdir. Her taşımada birinci ve ikinci kurye ayrı görev sayılır.');
+    return html;
+  }
+
+  /* ---- mali işler ---- */
+  function gmMaliHtml(M) {
+    if (!M.mali) return gmYok('mali');
+    var F = M.mali.T, o = M.on.mali, Sr = M.seri.mali, ay = DT.AYLAR.map(function (a) { return a.slice(0, 3); });
+    var html = gmHero([{ l: 'Toplam gider', v: gmTL(F.toplam), fark: gmFark(F.toplam, o && o.toplam, 0), alt: num(F.satir) + ' gider satırı', renk: GM_S[0] },
+      { l: 'Bağışçı gideri', v: gmTL(F.bagisci), alt: num(F.bagisciSayi) + ' bağışçı · kişi başı ' + gmTL(F.bagisciBasi), renk: GM_S[1] },
+      { l: 'Personel ve hizmet gideri', v: gmTL(F.personel), alt: pct(F.toplam ? F.personel / F.toplam : null) + ' pay', renk: GM_S[2] }]);
+    html += tgKart('Fonksiyona göre gider', gmPay(F.fonk.map(function (v, i) { return [GM_FONK[i], v, GM_FRENK[i]]; }), tl));
+    if (M.mali.butce) html += gmButceKart(M.mali.butce);
+    html += tgKart(Sr.yil + ' · aylık gider', barChart(ay, [0, 1, 2].map(function (f) { return Sr.ay.map(function (a) { return Math.round(a[f]); }); }), GM_S, GM_FONK.slice(0, 3), { stack: true, full: true, fmt: kisaTL, tip: tl }), 'Giderdeki AY sütununa göre; dönem seçiminden bağımsızdır.');
+    if (M.birim) {
+      var Bm = M.birim.ay, dolu = Bm.filter(function (a) { return a.toplam > 0; });
+      html += tgKart('Birim maliyetler · ' + M.birim.yil, cizgiGrafik(ay, [Bm.map(function (a) { return a.kazBirim != null ? Math.round(a.kazBirim) : null; }), Bm.map(function (a) { return a.mihBirim != null ? Math.round(a.mihBirim) : null; }),
+        Bm.map(function (a) { return a.tasBirim != null ? Math.round(a.tasBirim) : null; })], GM_S, ['Bir bağışçının kazanımı', 'Bir bağışçının mihmandarlığı', 'Bir ürün taşıma'], { fmt: kisaTL, tip: tl }),
+        'Ürün taşıma gideri ÷ yurt içi ürün taşıma · mihmandarlık gideri ÷ hizmet verilen bağışçı · kazanım gideri ÷ kazanım sayısı. Sayılar Aylık Rapor sayfasından; sayfada yoksa mihmandarlık dosyasından alınır.');
+      var fk = Bm.filter(function (a) { return a.kaynak.yi === 'rapor' && a.mihYi != null && (a.mihYi !== a.yi || a.mihYd !== a.yd); });
+      html += gmTam(tgKart('Aylık birim maliyet tablosu', '<div class="tscroll"><table class="t"><tr><th>Ay</th><th>Yurt içi taşıma</th><th>Yurt dışı toplama</th><th>Mihm. bağışçı</th><th>Kazanım</th><th>Taşıma birim</th><th>Mihm. birim</th><th>Kazanım birim</th><th>Nakil başına</th></tr>' +
+        dolu.map(function (a) {
+          return '<tr><td>' + h(DT.AYLAR[a.ay]) + '</td><td>' + num(a.yi) + '</td><td>' + num(a.yd) + '</td><td>' + num(a.mb) + '</td><td>' + num(a.kz) + '</td><td>' + tl(a.tasBirim) + '</td><td>' + tl(a.mihBirim) + '</td><td>' + tl(a.kazBirim) + '</td><td><b>' + tl(a.nakilBasi) + '</b></td></tr>';
+        }).join('') + '</table></div>', 'Nakil başına: ayın bütün gideri ÷ (yurt içi + yurt dışı).' + (fk.length ? ' Aylık Rapor’daki sayılar mihmandarlık dosyasıyla tutmuyor: ' +
+          fk.map(function (a) { return DT.AYLAR[a.ay] + ' (rapor ' + a.yi + ' / ' + a.yd + ', dosya ' + a.mihYi + ' / ' + a.mihYd + ')'; }).join(', ') + '.' : '')));
+    }
+    html += tgKart('Bölgelere göre gider', gmYigin(M.bolgeler.filter(function (b) { return b.mali && b.mali.toplam; }).map(function (b) { return { kod: b.kod, ad: b.ad, v: b.mali.fonk.slice(0, 3) }; }), GM_FONK.slice(0, 3), GM_S, gmTL));
+    html += tgKart('Harcama kalemleri', gmYatay(M.mali.kalem.slice(0, 14), GM_S[0], 'Gider', tl));
+    var Sf = M.mali.sarf;
+    if (Sf) html += tgKart('Tıbbi sarf', (Sf.aylik.some(function (v) { return v; }) ? barChart(ay, [Sf.aylik.map(function (v) { return v || 0; })], [GM_S[1]], ['Tıbbi sarf'], { full: true, fmt: kisaTL, tip: tl }) : '') +
+      (Sf.kalem.length ? '<div class="lbl" style="margin-top:12px">Kalemler (yıl toplamı)</div>' + gmYatay(Sf.kalem.slice(0, 8).map(function (k) { return [k.ad.length > 42 ? k.ad.slice(0, 40) + '…' : k.ad, k.toplam]; }), GM_S[1], 'Tutar', tl) : ''),
+      'Mali İşler dosyasının Aylık Tıbbi Sarf ve aylık sarf sayfalarından.');
+    return html;
+  }
+
+  /* ---- uyarılar ---- */
+  function gmUyariHtml(M) {
+    var html = '', say = [2, 1, 0].map(function (k) { return M.uyari.filter(function (u) { return u.onem === k; }).length; });
+    html += gmKpis([[num(say[0]), 'Kritik', '', GM_DURUM[2][0]], [num(say[1]), 'Dikkat', '', GM_DURUM[1][0]], [num(say[2]), 'Bilgi', '', GM_DURUM[0][0]]]);
+    html += M.uyari.length ? '<div class="card pad">' + M.uyari.map(function (u) { return gmUyariSatir(u, true); }).join('') + '</div>' : '<div class="card pad">' + emptyBox('Uyarı yok', 'Bütün denetimler temiz.') + '</div>';
+    var bek = GM.esBekleyen(gmDepo, today, null).slice(0, 40);
+    if (bek.length) html += tgKart('En uzun bekleyen numuneler', gmBekTablo(bek, true), 'İlk 40 kayıt. Kişisel bilgi gösterilmez; kayıt Excel’de barkoduyla bulunur.');
+    var pl = GM.mihPlan(gmDepo, today, 14, null);
+    if (pl.length) html += tgKart('Önümüzdeki 14 günde planlı toplamalar · ' + pl.length, gmPlanTablo(pl.slice(0, 60), true));
+    return html + '<div class="note" style="margin:8px 6px">Uyarılar bugüne göre hesaplanır; dönem seçiminden bağımsızdır.</div>';
+  }
+
+  /* ---- veri: Excel dosyaları, mutabakat, başka cihaza aktarma ---- */
+  function gmVeriHtml(M) {
+    var html = '<div class="card pad"><h2>Genel Müdürlük Excel dosyaları</h2>' + ['es', 'mih', 'mali'].map(function (a) {
+      var d = gmDepo[a];
+      return '<div class="gmdf' + (d ? ' var' : '') + '"><span class="s">' + (d ? '✓' : '–') + '</span><div class="grow"><div class="b">' + h(GM.AD[a]) + '</div><div class="m">' +
+        (d ? h(d.dosya || 'dosya') + ' · ' + num(d.n) + ' kayıt · ' + h(gmZaman(d.zaman)) : a === 'es' ? 'ANA TABLO sayfası olan eşleşme çalışma kitabı' : a === 'mih' ? 'URUN_TASIMA sayfası olan çalışma kitabı' : 'GİDER sayfası olan çalışma kitabı') + '</div></div></div>';
+    }).join('') + '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="gmAl">' + I.down + 'Excel dosyası al</button></div>' +
+      (gmSonHata.length ? '<div class="hint" style="margin-top:10px;border-left:4px solid ' + GM_DURUM[2][0] + '"><b>Alınmayan dosya</b>' + gmSonHata.map(function (x) { return '<div>' + h(x) + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="note">Üç dosyayı birlikte ya da tek tek seçebilirsiniz; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır. Aynı dosyanın yenisi alınınca eskisinin yerine geçer.</div></div>';
+    if (M && M.mutabakat.length) html += tgKart('Mutabakat · alınan sayılar Excel ile tutuyor mu', '<div class="tscroll"><table class="t gmls"><tr><th>Denetim</th><th>Alınan</th><th>Excel’deki</th><th>Sonuç</th></tr>' +
+      M.mutabakat.map(function (r) {
+        var f = r.para ? function (v) { return tl(v, true); } : num;
+        return '<tr><td>' + h(r.ad) + '<div class="small muted">' + h(r.not) + '</div></td><td>' + h(f(r.alinan)) + '</td><td>' + h(r.dosya == null ? '–' : f(r.dosya)) + '</td><td><b style="color:' + (r.ok ? GM_IYI : GM_DURUM[2][0]) + '">' + (r.ok ? '✓ Tutuyor' : '✗ Fark var') + '</b></td></tr>';
+      }).join('') + '</table></div>');
+    html += '<div class="card pad"><h2>Kişisel veri</h2><div class="small" style="line-height:1.5">Excel’deki <b>bağışçı adı soyadı, hasta kodu, notlar ve serbest metin açıklamalar alınmaz</b>. Giderdeki bağışçı adı yalnız “kaç farklı bağışçı” sayımı için sıra numarasına çevrilir; kurye adları da sıra numarası olur. ' +
+      'Saklanan tek kimlik bağışçının barkodudur: bekleyen kaydı Excel’de bulabilmek için.</div></div>';
+    if (gmVar()) html += '<div class="card pad"><h2>Başka cihaza aktarma</h2><div class="small muted" style="margin-bottom:10px">Okunan veri tek dosya olarak (' + h(GM.DOSYA) + ') paylaşılır; öbür telefonda ya da bilgisayarda “Excel dosyası al” ile aynı yerden alınır. Excel dosyalarını yeniden okumaya gerek kalmaz.</div>' +
+      '<div class="btns"><button class="btn" data-act="gmPaylas" data-t="share">' + I.share + 'Paylaş</button><button class="btn" data-act="gmPaylas" data-t="save">' + I.down + 'Kaydet</button><button class="btn pdfbtn" data-act="gmPdf">' + I.doc + 'Yönetici raporu (PDF)</button></div>' +
+      '<button class="btn danger block" style="margin-top:10px" data-act="gmSil">Türkiye verisini bu cihazdan sil</button></div>';
+    html += '<div class="card pad"><h2>Bölge paketleri</h2><div class="small muted" style="margin-bottom:10px">Bölge uygulamalarının ortak klasöre yazdığı isimsiz paketlerle çalışan ekranlar (karşılaştırma, Power BI dosyası) ayrıca durur.</div>' +
+      '<button class="btn block" data-act="goto" data-h="/turkiye">' + I.grid + 'Bölge paketleri ekranlarını aç</button></div>';
+    return html;
+  }
+  function gmBosHtml() {
+    return '<div class="card pad">' + emptyBox('Genel Müdürlük Excel dosyaları bekleniyor', 'Türkiye Geneli üç dosyadan kurulur: Eşleşme tablosu, Mihmandarlık – Ürün Taşıma, Mali İşler Takip.') +
+      '<button class="btn pri block" data-act="gmAl">' + I.down + 'Excel dosyası al</button><div class="note">Dosyalar bu cihazda okunur; ad soyad, hasta kodu ve notlar alınmaz. Büyük eşleşme tablosunun okunması telefonda yarım dakika kadar sürebilir.</div></div>';
+  }
+  function scrGm(sub, arg) {
+    sub = sub || '';
+    if (gmDepo === false) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye geneli bu sürümde yok') + '</div>' };
+    if (gmDepo === null) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye verisi yükleniyor…') + '</div>' };
+    // Genel Müdürlük verisi yokken bölge rolleri bölge paketleri ekranını görür (Veri sayfası hep açıktır: dosya oradan alınır)
+    if (!gmVar() && rol !== 'genel' && sub !== 'veri') return scrTurkiye('', null);
+    var M = null, err = null;
+    if (gmVar()) try { M = gmModel(); } catch (e) { console.error(e); err = e; }
+    var html = '<div class="page home gm">' + gmUst(sub, M);
+    if (err) html += '<div class="card pad"><b>Türkiye geneli hesaplanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
+    else if (sub === 'veri') html += gmVeriHtml(M);
+    else if (!M) html += gmBosHtml();
+    else if (sub === 'bolgeler') html += gmBolgelerHtml(M);
+    else if (sub === 'bolge') html += '<div class="gmgrid">' + gmBolgeHtml(M, yolCoz(arg || '')) + '</div>';
+    else if (sub === 'eslesme') html += '<div class="gmgrid">' + gmEslesmeHtml(M) + '</div>';
+    else if (sub === 'surec') html += '<div class="gmgrid">' + gmSurecHtml(M) + '</div>';
+    else if (sub === 'mali') html += '<div class="gmgrid">' + gmMaliHtml(M) + '</div>';
+    else if (sub === 'uyari') html += gmUyariHtml(M);
+    else html += '<div class="gmgrid">' + gmOzetHtml(M) + '</div>';
+    if (M && sub !== 'veri') html += '<div class="note" style="margin:8px 6px">Sayılar Genel Müdürlük Excel dosyalarından hesaplanır: ' + ['es', 'mih', 'mali'].filter(function (a) { return gmDepo[a]; }).map(function (a) { return GM.AD[a] + ' (' + gmZaman(gmDepo[a].zaman) + ')'; }).join(' · ') + '.</div>';
+    html += '</div>';
+    var baslik = sub === 'bolge' ? S(arg) : GM_SAYFA.filter(function (s) { return s[0] === sub; }).map(function (s) { return s[1]; })[0] || 'Türkiye Geneli';
+    return { title: sub ? 'Türkiye · ' + baslik : 'Türkiye Geneli', html: html, actions: ayarDugmesi(), back: sub === 'bolge' };
+  }
+
+  /* ---- dosya alma ---- */
+  function gmDosyalar(files) {
+    var L = Array.prototype.slice.call(files || []), ok = [], hata = [];
+    if (!L.length || !window.GM) return;
+    busy(true, 'Excel dosyası okunuyor…', true);
+    var oku = function (f) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('okunamadı')); }; r.readAsArrayBuffer(f); }); };
+    var sira = Promise.resolve();
+    L.forEach(function (f, i) {
+      sira = sira.then(function () {
+        busy(true, (L.length > 1 ? (i + 1) + ' / ' + L.length + ' · ' : '') + f.name + ' okunuyor…', true);
+        return new Promise(function (r) { setTimeout(r, 30); }).then(function () { return oku(f); }).then(function (buf) { return gmBufferAl(buf, f.name); })
+          .then(function (ad) { ok.push(ad); }, function (e) { console.error(e); hata.push(f.name + ': ' + ((e && e.message) || e)); });
+      });
+    });
+    sira.then(function () { return ok.length ? gmKaydet() : null; }).then(function () {
+      busy(false);
+      gmSonHata = hata;
+      toast((ok.length ? 'Alındı: ' + ok.join(', ') : 'Dosya alınmadı') + (hata.length ? ' · ' + hata.length + ' dosya alınmadı (Veri sayfasında)' : ''));
+      if (hata.length && !(route()[0] === 'gm' && route()[1] === 'veri')) go('/gm/veri'); else if (route()[0] !== 'gm') go('/gm'); else render(true);
+    });
+  }
+  // tek dosya: Excel (tür kendiliğinden) ya da başka cihazdan gelen Türkiye verisi (.json) · alınanın adı döner
+  function gmBufferAl(buf, ad) {
+    var bas = new Uint8Array(buf, 0, Math.min(1, buf.byteLength))[0];
+    if (/\.json$/i.test(ad) || bas === 0x7B) {
+      var d = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf))), v = GM.dogrula(d);
+      if (!v.ok) return Promise.reject(new Error(v.hata));
+      return Promise.resolve(gmJsonAl(d));
+    }
+    return GM.oku(buf, { dosya: ad }).then(function (r) { gmDepo[r.tur] = r.veri; gmOn = {}; return GM.AD[r.tur] + ' (' + num(r.veri.n) + ' kayıt)'; });
+  }
+  function gmJsonAl(d) {
+    var n = 0;
+    ['es', 'mih', 'mali'].forEach(function (a) { if (d[a] && (!gmDepo[a] || d[a].zaman >= gmDepo[a].zaman)) { gmDepo[a] = d[a]; n++; } });
+    gmOn = {};
+    return 'Türkiye verisi (' + n + ' bölüm)';
+  }
+  function gmPaylas(hedef) {
+    if (!gmVar()) return;
+    var bytes = new TextEncoder().encode(JSON.stringify(GM.disa(gmDepo)));
+    if (hedef === 'save') saveFile(bytes, GM.DOSYA, 'application/json');
+    else emailFile(bytes, GM.DOSYA, 'application/json', 'Donör Takip · Türkiye verisi', 'Türkiye Geneli verisi (Genel Müdürlük Excel dosyalarından; ad soyad içermez). Donör Takip › Türkiye Geneli › Veri › Excel dosyası al ile açılır.');
+  }
+  function gmPdf() {
+    if (!gmVar()) return;
+    busy(true, 'Yönetici raporu hazırlanıyor…');
+    setTimeout(function () {
+      var m;
+      try { var gr = gmDonem(); m = GM.rapor(gmModel(), gmDepo, gr.from, gr.to, today, RP.donemAd(gr.from, gr.to)); } catch (e) { busy(false); console.error(e); toast('Rapor hazırlanamadı: ' + e.message); return; }
+      RP.toPdf(m).then(function (bytes) { busy(false); rpSonuc = { m: m, bytes: bytes, bicim: 'pdf', name: m.dosya + '.pdf', mime: 'application/pdf' }; rpSheet(); })
+        .catch(function (e) { busy(false); console.error(e); toast('Rapor hazırlanamadı: ' + (e && e.message)); });
+    }, 40);
   }
 
   /* ---- Merkez ayarı (Ayarlar › Merkez) ---- */
@@ -8335,6 +8848,17 @@
     pbKlasor: function () { if (pbMasaustu()) NB.pbKlasorSec(); },
     // Türkiye geneli
     tgHz: function (el) { ui.tgHz = el.dataset.v; render(true); },
+    // Türkiye geneli · Genel Müdürlük Excel dosyaları
+    gmHz: function (el) { ui.gmHz = el.dataset.v; render(true); },
+    gmOlcu: function (el) { ui.gmOlcu = el.dataset.v; render(true); },
+    gmAl: function () { pickFile('gm'); },
+    gmPaylas: function (el) { gmPaylas(el.dataset.t === 'save' ? 'save' : 'share'); },
+    gmPdf: function () { gmPdf(); },
+    gmSil: function () {
+      confirmSheet('Türkiye verisini sil', 'Genel Müdürlük Excel dosyalarından okunan Türkiye verisi bu cihazdan silinecek. Excel dosyalarına ve bölge kayıtlarına dokunulmaz.', 'Sil', true, function () {
+        gmDepo = GM.bos(); gmKaydet().then(function () { toast('Türkiye verisi silindi'); history.back(); });
+      });
+    },
     tgSira: function (el) { ui.tgSira = el.dataset.v; render(true); },
     tgKlasor: function () { if (tgMasaustu()) NB.tgKlasorSec(); },
     tgOku: function () { tgKlasordenOku(false).then(function () { render(true); }); },
@@ -8789,7 +9313,7 @@
       var n = parseInt(el.value, 10); if (n > 0) { state.settings.esik = n; commit(); }
     }
   });
-  $('#fileInput').addEventListener('change', function (e) { if (fileMode === 'paket') tgDosyalar(e.target.files); else onFile(e.target.files[0]); });
+  $('#fileInput').addEventListener('change', function (e) { if (fileMode === 'paket') tgDosyalar(e.target.files); else if (fileMode === 'gm') gmDosyalar(e.target.files); else onFile(e.target.files[0]); });
   $('#btnBack').addEventListener('click', function () { history.back(); });
   $('#btnBack').innerHTML = I.back;
   sekmeleriKur();
@@ -8837,7 +9361,10 @@
     // Power BI dosyası (bilgisayar öz-testi dener)
     pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla,
     // Türkiye geneli (bilgisayar öz-testi dener)
-    tgYaz: function () { return tgYaz(false); }, tgPaket: function () { tgKendi = null; return tgKendiPaket(); } };
+    tgYaz: function () { return tgYaz(false); }, tgPaket: function () { tgKendi = null; return tgKendiPaket(); },
+    // Türkiye geneli · Genel Müdürlük Excel dosyaları (testler dener): tek dosya alır, saklar, ekranı yeniler
+    gmAl: function (buf, ad) { return gmBufferAl(buf, ad).then(function (a) { return gmKaydet().then(function () { render(true); return a; }); }); },
+    gmDurum: function () { return gmDepo ? { es: gmDepo.es ? gmDepo.es.n : 0, mih: gmDepo.mih ? gmDepo.mih.n : 0, mali: gmDepo.mali ? gmDepo.mali.n : 0 } : null; } };
 
   load(); recompute(); dkBaslat(); gcBaslat(); render();
   setTimeout(gecmisAktar, 1500);
@@ -8849,6 +9376,7 @@
   }, 900);
   esYukle();
   tgYukle();
+  gmYukle();
   setTimeout(function () { tgPlanla(0); }, 9000);   // bilgisayar: açılışta merkez paketi tazelenir
   setTimeout(syncReminder, 500);
   setTimeout(function () { pbPlanla(0); }, 6000);   // bilgisayar: açılışta Power BI dosyası tazelenir

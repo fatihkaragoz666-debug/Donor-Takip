@@ -50,3 +50,5 @@ jobs:
           retention-days: 14
       - name: Excel'den veri al testleri
         run: node tests/veri-al.test.js
+      - name: Türkiye Geneli testleri (uydurma Genel Müdürlük dosyaları)
+        run: node tests/gm.test.js

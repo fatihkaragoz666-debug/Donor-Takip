@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/mukerrer', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/ozet', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler', 'ayarlar/merkez', 'turkiye', 'turkiye/merkezler', 'turkiye/merkez/OABKM', 'turkiye/eslesme', 'turkiye/mali', 'turkiye/veri'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/mukerrer', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/ozet', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler', 'ayarlar/merkez', 'turkiye', 'turkiye/merkezler', 'turkiye/merkez/OABKM', 'turkiye/eslesme', 'turkiye/mali', 'turkiye/veri', 'gm', 'gm/bolgeler', 'gm/bolge/OABKM', 'gm/eslesme', 'gm/surec', 'gm/mali', 'gm/uyari', 'gm/veri'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook',
   'Power BI: dosya açıkken önceki sürüm korunuyor', 'Power BI: dosya kapanınca yeniden yazılıyor']);
@@ -99,6 +99,24 @@ module.exports = async function oztest(ctx) {
     const dk = JSON.parse(await js('DTApp.degisiklik().then(function (a) { return JSON.stringify({ n: a.length, zincir: VD.zincirDenetle(a.slice().sort(function (x, y) { return x.n - y.n; })).tamam }); })'));
     adim('değişiklik kaydı', dk.n >= 1 && dk.zincir, dk.n + ' satır · zincir ' + (dk.zincir ? 'sağlam' : 'BOZUK'));
     // sayfalar
+    // Türkiye Geneli (Genel Müdürlük Excel dosyaları): uydurma üç küçük çalışma kitabı sayfada üretilir, alınır; ad soyad depoya girmez
+    try {
+      const gm = JSON.parse(await js('(async function(){ var X = XLSXIO, t = DT.today(), kitap = function (s) { var b = X.buildXlsx(s.map(function (z) { return { name: z[0], cols: z[1][0].map(function () { return 14; }), rows: z[1] }; })); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }; ' +
+        'var es = [["UYDURMA"], [""], [""], ["Bağışçı Unit No", "Bağışta Bulunulan KHBM", "Talep Tarihi", "Konfirmasyon Numunesi Durumu", "Konfirmasyon Numunesi Alım Tarihi", "Konfirmasyon Numunesi Teslim Tarihi", "Durum Nedenleri", "Hasta Kodu", "Notlar"]]; ' +
+        'for (var i = 0; i < 40; i++) es.push(["T00" + (900000000 + i), ["EGE KHBM", "ORTA ANADOLU KHBM", "AVRUPA KHBM", "GÜNEY BATI KHBM"][i % 4], t - 200 + i * 4, i % 3 ? "Alındı" : "Alınmadı", i % 3 ? t - 195 + i * 4 : "", i % 3 === 1 ? t - 190 + i * 4 : "", i % 6 === 1 ? "Nakil" : "", "OZTEST-HASTA-" + i, "OZTEST NOTU"]); ' +
+        'var mih = [["T00 BARKOD", "BAĞIŞÇI ADI SOYADI", "YURT İÇİ/DIŞI", "TALEBİN GELDİĞİ TARİH", "TALEP ÇEŞİDİ", "SÜRECİ TAKİP EDEN KHBM", "SK TARİHİ", "SK GİDİLDİ Mİ?", "SAĞLIK DEĞERLENDİRME SONUCU", "ÜRÜN TOPLAMA TARİHİ", "ÜRÜN TAŞIMA TARİHİ", "BÖLGE ADI", "1. KURYE", "TOPLAMA DURUMU", "TESLİM TARİHİ", "TESLİM DURUMU", "VASITA"]]; ' +
+        'for (i = 0; i < 20; i++) mih.push(["T00" + (910000000 + i), "OZTEST BAĞIŞÇI " + i, "YURT İÇİ", t - 120 + i * 3, "TÜM SÜREÇ", "EGE KHBM", t - 110 + i * 3, "EVET", "UYGUN", t - 80 + i * 3, t - 80 + i * 3, "ORTA ANADOLU KHBM", "OZTEST KURYE", "TOPLANDI", t - 80 + i * 3, "TESLİM EDİLDİ", "HAVAYOLU"]); ' +
+        'var gd = [["BÖLGE", "FONKSİYON", "HARCAMA KALEMİ", "KİŞİ", "BAĞIŞÇI İSMİ", "TUTAR", "TARİH", "AY"]]; ' +
+        'for (i = 0; i < 30; i++) gd.push([i % 5 ? "EGE BKM" : "KAN HİZMETLERİ", ["KAZANIM", "MİHMANDARLIK", "ÜRÜN TAŞIMA"][i % 3], "AYLIKLAR", i % 2 ? "BAĞIŞÇI" : "PERSONEL", i % 2 ? "OZTEST GİDER KİŞİSİ" : "", 1000 + i, t - 30 - i, DT.parts(t - 30 - i).m]); ' +
+        'var ad = []; ad.push(await DTApp.gmAl(kitap([["ANA TABLO", es]]), "es.xlsx")); ad.push(await DTApp.gmAl(kitap([["URUN_TASIMA", mih]]), "mih.xlsx")); ad.push(await DTApp.gmAl(kitap([["GİDER", gd]]), "mali.xlsx")); ' +
+        'var d = await new Promise(function (r) { var q = indexedDB.open("donorTakip"); q.onsuccess = function () { try { var g = q.result.transaction(q.result.objectStoreNames[0]).objectStore(q.result.objectStoreNames[0]).get("gm"); g.onsuccess = function () { r(JSON.stringify(g.result || null)); }; g.onerror = function () { r("null"); }; } catch (e) { r("null"); } }; q.onerror = function () { r("null"); }; }); ' +
+        'location.hash = "#/gm"; await new Promise(function (r) { setTimeout(r, 500); }); ' +
+        'return JSON.stringify({ durum: DTApp.gmDurum(), ad: ad, sizinti: ["OZTEST-HASTA", "OZTEST NOTU", "OZTEST BAĞIŞÇI", "OZTEST KURYE", "OZTEST GİDER"].filter(function (s) { return d.indexOf(s) >= 0; }), saklandi: d.indexOf("T00900000000") >= 0, ' +
+        'ekran: document.querySelectorAll(".page.gm .gmh").length, baslik: document.querySelector("#title").textContent }); })()'));
+      adim('Türkiye Geneli: Genel Müdürlük Excel dosyaları alınıyor', gm.durum && gm.durum.es === 40 && gm.durum.mih === 20 && gm.durum.mali === 30, JSON.stringify(gm.durum) + ' · ' + gm.ad.join(' · '));
+      adim('Türkiye Geneli: ad soyad, hasta kodu, not ve kurye adı depoya girmiyor', gm.saklandi && gm.sizinti.length === 0, gm.saklandi ? gm.sizinti.join(', ') : 'depo okunamadı');
+      adim('Türkiye Geneli: yönetici özeti açılıyor', gm.ekran >= 4, gm.ekran + ' gösterge · ' + gm.baslik);
+    } catch (e) { adim('Türkiye Geneli: Genel Müdürlük Excel dosyaları alınıyor', false, e && e.stack); }
     for (const r of ROTALAR) {
       await js('location.hash = "#/' + r + '"');
       await bekle(900);

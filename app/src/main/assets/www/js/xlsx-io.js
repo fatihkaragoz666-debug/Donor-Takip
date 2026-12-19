@@ -155,6 +155,17 @@
       },
       text: function (name) {
         return this.get(name).then(function (b) { return b ? new TextDecoder('utf-8').decode(b) : null; });
+      },
+      // açılmış verinin akışı (ReadableStream); tarayıcı desteklemiyorsa ya da kayıt yoksa null
+      stream: function (name) {
+        var e = entries[name];
+        if (!e || X.forceJsInflate || typeof Blob === 'undefined' || !Blob.prototype.stream) return null;
+        if (e.method !== 0 && (e.method !== 8 || typeof DecompressionStream === 'undefined')) return null;
+        try {
+          var lnl = dv.getUint16(e.off + 26, true), lel = dv.getUint16(e.off + 28, true);
+          var start = e.off + 30 + lnl + lel, st = new Blob([u8.subarray(start, start + e.csize)]).stream();
+          return e.method === 0 ? st : st.pipeThrough(new DecompressionStream('deflate-raw'));
+        } catch (err) { return null; }
       }
     };
   };
@@ -222,6 +233,71 @@
   }
   X.parseSheet = parseSheet;
 
+  /* Büyük sayfalar (on binlerce satır, onlarca MB XML): satır satır okur; dev satır nesnesi kurmaz.
+   * cb(satırNo, hücreler) · hücreler: { sütunNo: değer } (yalnız dolu hücreler; metin, sayı ya da true/false).
+   * opt: { minRow, maxRow, maxCol }. cb false dönerse okuma durur. Okunan satır sayısını döndürür. */
+  var RE_ROWNO = /(?:^|\s)r="(\d+)"/, RE_CREF = /(?:^|\s)r="([A-Z]+)\d+"/, RE_CTYPE = /(?:^|\s)t="([^"]*)"/, RE_V = /<v>([\s\S]*?)<\/v>/;
+  // Sayfa metninden kesilen uzun yazı, motor içinde o koca metne bağlı kalır (dilim); saklanırsa bütün sayfa bellekte tutulur.
+  // Yeni bir yazıya kopyalanır ki okunan parça bırakılabilsin.
+  function kopar(v) { return typeof v === 'string' && v.length > 12 ? (' ' + v).slice(1) : v; }
+  // st: { say, sira, dur } · parça parça okurken (eachRowStream) satır numarası ve sayaç parçalar arasında taşınır
+  function eachRow(xml, sst, opt, cb, st) {
+    opt = opt || {};
+    st = st || { say: 0, sira: 0, dur: false };
+    var minR = opt.minRow || 1, maxR = opt.maxRow || 1048576, maxC = opt.maxCol || 16384;
+    var reRow = /<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, m;
+    while ((m = reRow.exec(xml))) {
+      var rm = RE_ROWNO.exec(m[1]), r = rm ? parseInt(rm[1], 10) : st.sira + 1;
+      st.sira = r;
+      if (r < minR || !m[2]) continue;
+      if (r > maxR) { st.dur = true; break; }
+      var hucre = {}, dolu = false, reC = /<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, k, ic = m[2], sutun = 0;
+      while ((k = reC.exec(ic))) {
+        var cm = RE_CREF.exec(k[1]);
+        sutun = cm ? colIndex(cm[1]) : sutun + 1;
+        if (!k[2] || sutun > maxC) continue;
+        var tm = RE_CTYPE.exec(k[1]), t = tm ? tm[1] : '', vm = RE_V.exec(k[2]), v = null;
+        if (t === 's') v = vm ? (sst[parseInt(vm[1], 10)] || '') : '';
+        else if (t === 'inlineStr') v = kopar(texts(k[2]));
+        else if (t === 'str') v = vm ? kopar(unesc(vm[1])) : '';
+        else if (t === 'b') v = vm ? vm[1] === '1' : false;
+        else if (t === 'e') v = null;
+        else v = vm ? parseFloat(vm[1]) : null;
+        if (v === null || v === '' || (typeof v === 'number' && isNaN(v))) continue;
+        hucre[sutun] = v; dolu = true;
+      }
+      if (!dolu) continue;
+      st.say++;
+      if (cb(r, hucre) === false) { st.dur = true; break; }
+    }
+    return st.say;
+  }
+  X.eachRow = eachRow;
+  // Büyük sayfa (ör. 40 bin satırlık eşleşme tablosu, açılmış hâli 80 MB): sıkıştırılmış veri akışla açılır, satırlar parça parça
+  // işlenir; bellekte sayfanın tamamı değil yalnız son parça durur (telefonda da okunabilsin diye).
+  function eachRowStream(stream, sst, opt, cb) {
+    var reader = stream.getReader(), dec = new TextDecoder('utf-8'), kalan = '', st = { say: 0, sira: 0, dur: false };
+    function isle(son) {
+      var bit = son ? kalan.length : kalan.lastIndexOf('</row>');
+      if (bit < 0) return;
+      if (!son) bit += 6;
+      var parca = kalan.slice(0, bit);
+      kalan = kalan.slice(bit);
+      eachRow(parca, sst, opt, cb, st);
+    }
+    function adim() {
+      return reader.read().then(function (r) {
+        if (r.done) { kalan += dec.decode(); isle(true); return st.say; }
+        kalan += dec.decode(r.value, { stream: true });
+        if (kalan.length > 262144) isle(false);
+        if (st.dur) { try { reader.cancel(); } catch (e) { /* kapalı */ } return st.say; }
+        return adim();
+      });
+    }
+    return adim();
+  }
+  X.eachRowStream = eachRowStream;
+
   function openWorkbook(buf) {
     var zip = X.readZip(buf);
     return Promise.all([zip.text('xl/workbook.xml'), zip.text('xl/_rels/workbook.xml.rels'), zip.text('xl/sharedStrings.xml')])
@@ -242,7 +318,18 @@
           sheet: function (name, opt) {
             if (!sheets[name]) return Promise.resolve(null);
             return zip.text(sheets[name]).then(function (xml) { return xml ? parseSheet(xml, sst, opt) : null; });
-          }
+          },
+          // büyük sayfa: satır satır (X.eachRow); sayfa yoksa -1
+          eachRow: function (name, opt, cb) {
+            if (!sheets[name]) return Promise.resolve(-1);
+            var tum = function () { return zip.text(sheets[name]).then(function (xml) { return xml ? eachRow(xml, sst, opt, cb) : -1; }); };
+            var akis = zip.stream(sheets[name]);
+            if (!akis) return tum();
+            // akış daha ilk satırı vermeden hata verirse (eski tarayıcı: deflate-raw yok) bütün metinle okunur
+            var basladi = false;
+            return eachRowStream(akis, sst, opt, function (r, c) { basladi = true; return cb(r, c); }).catch(function (e) { if (basladi) throw e; return tum(); });
+          },
+          has: function (name) { return !!sheets[name]; }
         };
       });
   }

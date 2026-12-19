@@ -58,6 +58,7 @@ function sunucu(masaustu) {
 }
 
 // uydurma deneme verisi (öz testtekiyle aynı biçim): sayfalar dolu görünsün
+const GM_ORNEK = fs.readFileSync(path.join(__dirname, 'gm-ornek.js'), 'utf8');
 const TOHUM = '(function(){ var s = JSON.parse(JSON.stringify(DTApp.state())), t = DT.today(), ' +
   'ad = ["AHMET KAYA", "FATMA DEMİR", "MUSTAFA ÇELİK", "EMİNE ŞAHİN", "ALİ YILDIZ", "ZEHRA ÖZTÜRK", "HASAN AYDIN", "ELİF KOÇ"]; ' +
   's.lists.personel = ["AYŞE", "MEHMET", "EMRE", "ZEYNEP"]; s.settings.merkez = DT.merkezVarsayilan("OABKM"); s.donors = ad.map(function (a, i) { return { id: "OZ" + i, dno: "T48" + (2300 + i), ' +
@@ -89,6 +90,14 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0, null, { timeout: 15000 });
     await p.evaluate(TOHUM);
     await p.waitForTimeout(400);
+    // Türkiye Geneli (#/gm): uydurma Genel Müdürlük dosyaları sayfanın içinde üretilip alınır
+    await p.addScriptTag({ content: GM_ORNEK });
+    const gmDurum = await p.evaluate(async () => {
+      const o = window.GMOrnek(DT, XLSXIO, DT.today());
+      for (const a of ['es', 'mih', 'mali']) await DTApp.gmAl(o[a], a + '.xlsx');
+      return DTApp.gmDurum();
+    });
+    if (!gmDurum || !gmDurum.es || !gmDurum.mih || !gmDurum.mali) sonuc.hatalar.push(k.ad + ': uydurma Genel Müdürlük dosyaları alınamadı ' + JSON.stringify(gmDurum));
     for (rota of ROTALAR) {
       await p.evaluate((h) => { location.hash = '#/' + h; }, rota);
       await p.waitForTimeout(350);

@@ -73,6 +73,33 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## Türkiye Geneli · Genel Müdürlük Excel dosyalarından (Aralık 2026)
+
+Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de Genel Müdürlüğün üç Excel dosyasından kurulur
+(`js/gm.js`, sayfalar `#/gm`):
+
+| Dosya | Tanındığı sayfa | Ne alınır |
+| --- | --- | --- |
+| Eşleşme tablosu | `ANA TABLO` | talep, numune, DTL teslimi, durum, nedenler, devir (bölge: bağışta bulunulan KHBM) |
+| Mihmandarlık – Ürün Taşıma | `URUN_TASIMA` | sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma, teslim |
+| Mali İşler Takip | `GİDER` (+ `Gelir-Gider Raporu`, `Aylık Rapor`, `Aylık Tıbbi Sarf`) | giderler, bütçe, tüp hedefi, aylık sayılar |
+
+- **Alma:** `Türkiye Geneli › Veri › Excel dosyası al` (telefon ve bilgisayar; üçü birlikte seçilebilir). Sütunlar başlık adından
+  bulunur, sıra değişse de okunur. Büyük sayfa akışla okunur (`XLSXIO.eachRowStream`): 40 bin satırlık eşleşme tablosu
+  (açılmış hâli ~80 MB) 50 MB bellekle alınır.
+- **Kişisel veri:** bağışçı adı soyadı, hasta kodu, notlar ve serbest metinler **depoya alınmaz**; kurye ve gider bağışçısı adları
+  sıra numarasına çevrilir. Kalan tek kimlik bağışçı barkodudur (bekleyen kaydı Excel'de bulmak için). Depo bu cihazda
+  IndexedDB'dedir (anahtar `gm`); `DT_Turkiye_Verisi.json` olarak başka cihaza aktarılır.
+- **Sayfalar:** yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), bölgeler (ölçüte göre sıralama, bölge
+  karnesi, bölge ayrıntısı), eşleşme, mihmandarlık, mali işler (aylık birim maliyetler), uyarılar, veri (Excel'in kendi
+  toplamlarıyla mutabakat) ve yönetici raporu (PDF, `GM.rapor`).
+- **Tanımlar:** dönem göstergelerinde talep talep tarihine, numune alımı ve DTL teslimi kendi tarihine göre sayılır; oranlar
+  dönemde talebi gelen kayıtların bugünkü durumudur. Toplanan ürün `TOPLAMA DURUMU = TOPLANDI`, ayı ürün taşıma tarihidir.
+  Birim maliyetler Genel Müdürlüğün Aylık Rapor hesabıdır (gider ÷ sayı; ay, giderdeki `AY` sütunu).
+- **Testler:** `node tests/gm.test.js` (uydurma dosyalar: `tests/gm-ornek.js`). Depoya **gerçek Genel Müdürlük dosyası, ondan
+  alınmış veri ya da ekran görüntüsü konmaz.**
+- Bölge paketleriyle çalışan ekranlar (`#/turkiye`, yukarıda) ayrıca durur.
+
 ## Bilgisayar sürümü (Windows)
 
 `masaustu/` klasörü aynı sayfaları Windows programı olarak açar (Electron). `.github/workflows/masaustu.yml`

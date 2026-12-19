@@ -97,7 +97,11 @@
   }
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
   if (ROL === 'genel') B.length = 0;
-  var TURKIYE = [['/turkiye', 'Türkiye Geneli', 'Bütün bölge kan merkezleri: özet'], ['/turkiye/merkezler', 'Merkez karşılaştırması', 'Merkezler yan yana'],
+  var TURKIYE = [['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', 'Bölge karnesi ve sıralama'],
+    ['/gm/eslesme', 'Türkiye · Eşleşme', 'Talep, numune, DTL teslimi, son durum'], ['/gm/surec', 'Türkiye · Mihmandarlık', 'Sağlık kontrolü, toplama, ürün taşıma'],
+    ['/gm/mali', 'Türkiye · Mali işler', 'Gider, bütçe, birim maliyetler'], ['/gm/uyari', 'Türkiye · Uyarılar', 'Bekleyen numuneler, tarihi geçmiş süreçler'],
+    ['/gm/veri', 'Türkiye · Veri', 'Genel Müdürlük Excel dosyaları, mutabakat'],
+    ['/turkiye', 'Bölge paketleri', 'Bölge uygulamalarından gelen paketler: özet'], ['/turkiye/merkezler', 'Merkez karşılaştırması', 'Merkezler yan yana'],
     ['/turkiye/eslesme', 'Türkiye · Eşleşme', 'Donör süreci ve tipi, merkezlere göre'], ['/turkiye/mali', 'Türkiye · Mali ve Mesai', 'Harcama, yemek kartı, fazla mesai'],
     ['/turkiye/veri', 'Türkiye · Veri ve Power BI', 'Ortak klasör, merkez paketleri, Power BI dosyası']];
   window.addEventListener('dt-rol', function () { location.reload(); });
@@ -132,7 +136,8 @@
   }
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
-    if (ROL !== 'genel' && ACIK('/turkiye')) ust = ust.concat([['turkiye', '/turkiye', 'Türkiye Geneli', I.chart]]);
+    if (ROL !== 'genel' && ACIK('/gm')) ust = ust.concat([['turkiye', '/gm', 'Türkiye Geneli', I.chart]]);
+    else if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
     }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
