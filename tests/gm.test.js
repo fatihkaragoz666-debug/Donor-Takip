@@ -204,6 +204,17 @@ test('harita verisi: 18 bölge, 81 il (İstanbul iki yakada), kapalı sınırlar
   assert.strictEqual(iller['Ankara'], 'OABKM'); assert.strictEqual(iller['Van'], 'GDBKM'); assert.strictEqual(iller['Kayseri'], 'IABKM'); assert.strictEqual(iller['Denizli'], 'GEBKM');
 });
 
+test('Koordinasyon Birimi merkezi: bölge değildir, bağlı birimleri 18 bölgedir', function () {
+  var m = DT.merkezVarsayilan('Koordinasyon');
+  assert.strictEqual(m.kod, 'KOOR'); assert.strictEqual(m.gvm, 'Koordinasyon'); assert.strictEqual(m.il, 'ANKARA'); assert.strictEqual(m.kbm.length, 18);
+  assert.ok(m.kbm.indexOf('Orta Anadolu BKM') >= 0);
+  var n = DT.merkezNormal({ gvm: 'Koordinasyon', kod: 'baska', ad: '', birim: '', il: 'Ankara', ilceler: 'Çankaya, Mamak', kbm: 'Ege BKM\nAvrupa BKM' });
+  assert.strictEqual(n.kod, 'KOOR'); assert.strictEqual(n.gvm, 'Koordinasyon'); assert.deepStrictEqual(n.kbm, ['Ege BKM', 'Avrupa BKM']); assert.strictEqual(n.ad, 'Koordinasyon Birimi');
+  assert.strictEqual(DT.merkezNormal({ gvm: 'Ege GVM' }).kod, 'EBKM', 'bölge merkezleri eskisi gibi');
+  assert.strictEqual(DT.merkezAyarla(m).kod, 'KOOR');
+  DT.merkezAyarla(DT.merkezVarsayilan('OABKM'));
+});
+
 (function calistir(i) {
   if (i >= testler.length) { console.log('Türkiye Geneli (gm.js) testleri: ' + gecen + ' / ' + testler.length + ' geçti'); if (gecen !== testler.length) process.exit(1); return; }
   var t = testler[i];

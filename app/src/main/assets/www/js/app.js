@@ -1,7 +1,11 @@
 /* Donör Takip – arayüz */
 (function () {
   'use strict';
-  var KEY = 'donorTakip.v1', PREV = 'donorTakip.onceki';
+  // Veri profili: Koordinasyon rolleri ('koordinasyon', 'koor-…'; Birim Yöneticisi'nin anahtarı 'koordinator' bunlardan DEĞİLDİR) kendi ayrı veri alanında çalışır; bölgenin kayıtlarıyla karışmaz.
+  // Profil açılışta kayıtlı rolden belirlenir; rol değişip profil değişince sayfa yeniden açılır (rolUygula). Bölge profilinde anahtarlar eskisi gibidir.
+  var PROFIL = (function () { try { return /^(koordinasyon$|koor-)/.test(localStorage.getItem('donorTakip.rol') || '') ? 'koor' : ''; } catch (e) { return ''; } })();
+  var PON = PROFIL ? PROFIL + '/' : '';
+  var KEY = 'donorTakip.v1' + (PROFIL ? '.' + PROFIL : ''), PREV = 'donorTakip.onceki' + (PROFIL ? '.' + PROFIL : '');
   var qs = new URLSearchParams(location.search);
   if (qs.get('today')) { var tq = DT.fromIso(qs.get('today')); if (tq) window.__TODAY = tq; }
   var NB = window.AndroidBridge || null;
@@ -117,6 +121,8 @@
   function load() {
     try { var s = localStorage.getItem(KEY); state = s ? migrate(JSON.parse(s)) : DT.newState(window.DT_DEFAULT_LISTS); }
     catch (e) { console.error(e); state = DT.newState(window.DT_DEFAULT_LISTS); }
+    // Koordinasyon profili bir bölge değildir: merkez olarak Koordinasyon Birimi (merkez ili Ankara, bağlı birimler 18 bölge)
+    if (PROFIL === 'koor' && !(state.settings && state.settings.merkez)) { state.settings = state.settings || {}; state.settings.merkez = DT.merkezVarsayilan('Koordinasyon'); }
   }
   function migrate(s) {
     var base = DT.newState(window.DT_DEFAULT_LISTS);
@@ -362,11 +368,27 @@
    * rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
   var ROLLER = [['koordinator', 'Birim Yöneticisi', 'Bütün bölümler ve sayfalar; personel görünümünü ve rol şifresini yönetir'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
-    ['koordinasyon', 'Koordinasyon Birimi', 'Birim Yöneticisi gibi bütün bölümler (Personel Mesai yok) ve 18 bölgenin haritası: bölgeye girilir, durumuna bakılır'],
+    ['koordinasyon', 'Koordinasyon Birimi', 'Üç birim birlikte: Eşleşme, Mihmandarlık, Mali İşler (Personel Mesai yok) ve 18 bölgenin haritası. Kayıtları bölgeninkinden ayrıdır'],
+    ['koor-es', 'Koordinasyon · Eşleşme', 'Koordinasyon Eşleşme birimi: yalnız Eşleşme bölümü ve 18 bölgenin haritası'],
+    ['koor-mih', 'Koordinasyon · Mihmandarlık', 'Koordinasyon Mihmandarlık birimi: yalnız Mihmandarlık bölümü ve 18 bölgenin haritası'],
+    ['koor-mali', 'Koordinasyon · Mali İşler', 'Koordinasyon Mali İşler birimi: yalnız Mali İşler bölümü ve 18 bölgenin haritası'],
     ['genel', 'Genel Müdürlük', 'Türkiye geneli: Genel Müdürlük Excel dosyalarından yönetici özeti, bölge karnesi, eşleşme, mihmandarlık, mali işler ve uyarılar']];
-  // Koordinasyon Birimi (1.0.87): ana sayfası ve sekmeleri Birim Yöneticisi’ninkiyle aynıdır (ROL_SEKME’de yoktur); Personel Mesai kapalıdır,
-  // ana sayfasında 18 bölgenin haritası (Türkiye Geneli › Bölgeler) vardır.
-  var ROL_GECERLI = { personel: 1, koordinasyon: 1, genel: 1 }, KOOR_KAPALI = [/^\/mesai(\/|$)/, /^\/g\/mesai$/];
+  // Koordinasyon rolleri (1.0.88): ayrı veri profilinde çalışır (PROFIL 'koor'); ana sayfa ve sekmeler Birim Yöneticisi’ninki gibidir (ROL_SEKME’de
+  // yoktur), Personel Mesai kapalıdır, ana sayfada 18 bölgenin haritası vardır. 'koordinasyon' üç birimi birlikte görür; birim rolleri
+  // ('koor-es', 'koor-mih', 'koor-mali') yalnız kendi bölümünü (ve Dashboard’da kendi istatistiklerini), haritayı ve Ayarlar’ı görür.
+  var ROL_GECERLI = { personel: 1, koordinasyon: 1, 'koor-es': 1, 'koor-mih': 1, 'koor-mali': 1, genel: 1 }, KOOR_KAPALI = [/^\/mesai(\/|$)/, /^\/g\/mesai$/];
+  var KOOR_BIRIM = { koordinasyon: '', 'koor-es': 'eslesme', 'koor-mih': 'mihmandarlik', 'koor-mali': 'harcama' }, KOOR_AD = { eslesme: 'Eşleşme', mihmandarlik: 'Mihmandarlık', harcama: 'Mali İşler' };
+  var KOOR_GM = { eslesme: 'es', mihmandarlik: 'mih', harcama: 'mali' }, KOOR_GMSAYFA = { eslesme: 'eslesme', mihmandarlik: 'surec', harcama: 'mali' };
+  var KOOR_DASH = { genel: 'mihmandarlik', surec: 'mihmandarlik', personel: 'mihmandarlik', eslesme: 'eslesme', harcama: 'harcama', raporlar: '*' };
+  var KOOR_RAPOR = { eslesme: ['eslesme', 'nakil'], harcama: ['harcama', 'yemek', 'dli'] };   // öbür raporlar Mihmandarlık’ındır
+  var KOOR_ORTAK = [/^\/$/, /^\/ayarlar(\/|$)/, /^\/bolumler$/, /^\/arsiv\/kilavuz$/, /^\/g\/dashboard$/, /^\/gm\/(bolgeler|veri)$/, /^\/gm\/bolge\/.+/, /^\/turkiye(\/|$)/];
+  function koorMu() { return Object.prototype.hasOwnProperty.call(KOOR_BIRIM, rol); }
+  function koorBirim() { return koorMu() ? KOOR_BIRIM[rol] : ''; }
+  function koorRaporAcik(tur) {
+    var b = koorBirim(); if (!b) return true;
+    if (KOOR_RAPOR[b]) return KOOR_RAPOR[b].indexOf(tur) >= 0;
+    return KOOR_RAPOR.eslesme.indexOf(tur) < 0 && KOOR_RAPOR.harcama.indexOf(tur) < 0;
+  }
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['gorevler', '/gorevlerim', 'Görevlerim', I.cal], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesaim', I.clock]],
     genel: [['home', '/', 'Türkiye', I.chart], ['bolgeler', '/gm/bolgeler', 'Bölgeler', I.grid], ['eslesme', '/gm/eslesme', 'Eşleşme', I.link], ['surec', '/gm/surec', 'Mihmandarlık', I.users], ['mali', '/gm/mali', 'Mali', I.tl]]
@@ -390,7 +412,16 @@
   var PERS_KAPALI = [/^\/es\/personel(\/|$)/];
   function personelMi() { return rol === 'personel'; }
   function erisim(yol) {
-    if (rol === 'koordinasyon') { var ky = S(yol || '/').split('?')[0]; return !KOOR_KAPALI.some(function (r) { return r.test(ky); }); }
+    if (koorMu()) {
+      var ky = S(yol || '/').split('?')[0].replace(/\/+$/, '') || '/', kb = KOOR_BIRIM[rol];
+      if (KOOR_KAPALI.some(function (r) { return r.test(ky); })) return false;
+      if (!kb) return true;
+      if (KOOR_ORTAK.some(function (r) { return r.test(ky); }) || ky === '/gm/' + KOOR_GMSAYFA[kb]) return true;
+      if (/^\/gm(\/|$)/.test(ky)) return false;
+      var kd = dashBaslik(ky);
+      if (kd) return KOOR_DASH[kd.k] === '*' || KOOR_DASH[kd.k] === kb;
+      return topOf(groupOf(ky)) === kb;
+    }
     if (rol !== 'personel') return true;
     yol = S(yol || '/').split('?')[0].replace(/\/+$/, '') || '/';
     if (PERS_KAPALI.some(function (r) { return r.test(yol); })) return false;
@@ -452,10 +483,15 @@
     try { localStorage.setItem(KILIT_KEY, JSON.stringify(o)); } catch (e) { /* yok */ }
     return dogru;
   }
-  function sekmeler() { return ROL_SEKME[rol] || TABS; }
+  function sekmeler() {
+    if (ROL_SEKME[rol]) return ROL_SEKME[rol];
+    if (!koorBirim()) return TABS;
+    // Koordinasyon birim rolü: Ana Sayfa, kendi bölümü, Dashboard ve 18 bölge
+    return TABS.filter(function (t) { return erisim(t[1]); }).concat([['bolgeler', '/gm/bolgeler', '18 Bölge', I.grid]]);
+  }
   // seçili alt sekme: Birim Yöneticisi’nde bölüm; Personel ve Genel Müdürlük’te sekmenin sayfası, geri kalan her yer ana sayfa
   function sekmeSec(yol, gk) {
-    if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
+    if (!ROL_SEKME[rol]) return koorBirim() && /^\/(gm|turkiye)(\/|$)/.test(yol) ? 'bolgeler' : topOf(gk) || 'home';
     if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
     if (rol === 'genel') {
       var tp = /^\/gm(\/|$)/.test(yol) ? yol.split('/')[2] || '' : '';
@@ -575,7 +611,7 @@
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
     var yol = '/' + p.join('/');
     var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0) || p[0] === 'bolumler' ||
-      (!!ROL_SEKME[rol] && sekmeler().some(function (s) { return s[1] === yol; }));
+      ((!!ROL_SEKME[rol] || !!koorBirim()) && sekmeler().some(function (s) { return s[1] === yol; }));
     $('#btnBack').hidden = !(out.back || !kok);
     $('#topActions').innerHTML = out.actions || '';
     ipucuGizle();
@@ -668,11 +704,11 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today;
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(rol === 'koordinasyon' ? 'KOORDİNASYON BİRİMİ' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     html += merkezUyari();
-    if (rol === 'koordinasyon') html += gmAnaHarita();
-    if (!state.donors.length) html += noDataCard();
+    if (koorMu()) html += gmAnaHarita();
+    if (!state.donors.length && erisim('/mihmandarlik')) html += noDataCard();
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
@@ -694,13 +730,14 @@
     var yarinG = DT.calendarTasks(pool, D, t + 1, t + 2, ''), atanmamis = yarinG.filter(function (k) { return !(k.slot === 7 && k.yd) && !D[k.i].pers[k.slot]; }).length;
     var gi = DT.gunIci(state, D, pool, t, giSimdi());
     var mihOzet = [atanmamis ? 'Yarın ' + atanmamis + ' görev atanmamış' : '', gi.items.length ? 'Gün içi ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : '', giU ? giU + ' gün içi uyarı' : ''].filter(Boolean).join(' · ');
+    // rolün göremediği bölümün düğmesi çıkmaz (Koordinasyon birim rolleri yalnız kendi bölümünü görür)
     return '<div class="anabtns">' +
-      btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri ve devirler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
-        (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
-      btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
-      btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
+      (!erisim('/g/eslesme') ? '' : btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri ve devirler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
+        (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })())) +
+      (!erisim('/mihmandarlik') ? '' : btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet)) +
+      (!erisim('/g/harcama') ? '' : btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı')) +
       (erisim('/mesai') ? btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) : '') +
-      btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Bütün istatistikler ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
+      btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, koorBirim() ? KOOR_AD[koorBirim()] + ' istatistikleri ve raporlar' : 'Bütün istatistikler ve raporlar', erisim('/dashboard') ? Y + ': ' + topY + ' toplama gerçekleşti' : '') + '</div>';
   }
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
   /* ---------------- BÖLÜMLER: bütün bölümler (Birim Yöneticisi’nin Ana Sayfa’sı); Personel’de yalnız açık bölümler ---------------- */
@@ -753,8 +790,9 @@
   }
   /* ---------------- Personel: kapalı sayfa, bölümler, görevlerim ---------------- */
   function scrKapali() {
-    if (rol === 'koordinasyon') return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
-      '<h2>Bu sayfa Koordinasyon Birimi görünümünde kapalı</h2><div class="small muted">Koordinasyon Birimi’nde Personel Mesai bölümü yoktur; öbür bütün bölümler ve 18 bölgenin haritası açıktır.</div>' +
+    if (koorMu()) return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
+      '<h2>Bu sayfa ' + h(rolAd(rol)) + ' görünümünde kapalı</h2><div class="small muted">' + (koorBirim() ? 'Bu birim yalnız ' + h(KOOR_AD[koorBirim()]) + ' bölümünü, kendi istatistiklerini ve 18 bölgenin haritasını görür.' :
+        'Koordinasyon Birimi’nde Personel Mesai bölümü yoktur; öbür bütün bölümler ve 18 bölgenin haritası açıktır.') + '</div>' +
       '<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="goto" data-h="/">Ana Sayfa</button><button class="btn" data-act="goto" data-h="/gm/bolgeler">18 bölge</button></div></div></div>' };
     return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
       '<h2>Bu sayfa Personel görünümünde kapalı</h2><div class="small muted">Personel görünümünde eşleşme, donör kayıt ve arşiv, size atanan işler ve görevler ve kendi mesainiz açıktır. ' +
@@ -3619,7 +3657,7 @@
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
-    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon Birimi rolü (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, yalnız Personel Mesai yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
@@ -6620,7 +6658,7 @@
     try { m = rpModel(); } catch (e) { console.error(e); err = e; }
     var opt = function (v, ad, sel) { return '<option value="' + h(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + h(ad) + '</option>'; };
     var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/raporlar') +
-      '<div class="sec-title">Rapor</div><div class="card rpturler">' + RP.TURLER.filter(function (t) { return t[0] !== 'mesai' || erisim('/mesai'); }).map(function (t) {
+      '<div class="sec-title">Rapor</div><div class="card rpturler">' + RP.TURLER.filter(function (t) { return (t[0] !== 'mesai' || erisim('/mesai')) && koorRaporAcik(t[0]); }).map(function (t) {
         return '<button class="rptur' + (ui.rpTur === t[0] ? ' on' : '') + '" data-act="rpTur" data-v="' + t[0] + '"><span class="dot"></span><span class="grow"><b>' + h(t[1]) + '</b><span>' + h(t[2]) + '</span></span></button>';
       }).join('') + '</div>' +
       '<div class="sec-title">Tarih aralığı</div><div class="card pad"><div class="chips">' + (ui.rpTur === 'mesai' ? msRpCipler().concat(RP.HAZIR.filter(function (z) { return ['buay', 'gecenay', 'son3'].indexOf(z[0]) < 0; })) : RP.HAZIR).map(function (z) {
@@ -6806,7 +6844,7 @@
     catch (e) { return 'CIHAZ'; }
   }
   function dkKullanici() { var v = ''; try { v = localStorage.getItem(DK_KULLANICI) || ''; } catch (e) { v = ''; } return v || (personelMi() ? benGecerli() : ''); }
-  function dkAnahtar(c, n) { return 'dk:' + c + ':' + ('0000000000' + n).slice(-10); }
+  function dkAnahtar(c, n) { return PON + 'dk:' + c + ':' + ('0000000000' + n).slice(-10); }
   function dkBaslat() { try { dkOnce = window.VD ? VD.anlik(state, null) : null; } catch (e) { console.error(e); dkOnce = null; } }
   function dkDonorEt(id) {
     var x = byId[id], d = x ? x.d : (state.donors || []).filter(function (q) { return q.id === id; })[0];
@@ -6856,11 +6894,11 @@
     dkKuyruk = dkKuyruk.then(function () {
       return IDB.open().then(function (db) {
         return new Promise(function (res) {
-          var tx = db.transaction('dosya', 'readwrite'), st = tx.objectStore('dosya'), q = st.get('dk_meta:' + c);
+          var tx = db.transaction('dosya', 'readwrite'), st = tx.objectStore('dosya'), q = st.get(PON + 'dk_meta:' + c);
           q.onsuccess = function () {
             var m = q.result || { son: 0, h: '' };
             satir.forEach(function (e) { e.n = ++m.son; e.ph = m.h; e.h = VD.ozet(e); m.h = e.h; st.put(e, dkAnahtar(c, e.n)); });
-            st.put(m, 'dk_meta:' + c);
+            st.put(m, PON + 'dk_meta:' + c);
           };
           tx.oncomplete = function () { if (dkCache) dkCache = dkCache.concat(satir); res(); };
           tx.onerror = tx.onabort = function () { res(); };
@@ -6874,7 +6912,7 @@
     return dkKuyruk.then(function () {
       return IDB.open().then(function (db) {
         return new Promise(function (res, rej) {
-          var st = db.transaction('dosya', 'readonly').objectStore('dosya'), r = IDBKeyRange.bound('dk:', 'dk:￿');
+          var st = db.transaction('dosya', 'readonly').objectStore('dosya'), r = IDBKeyRange.bound(PON + 'dk:', PON + 'dk:￿');
           if (st.getAll) { var q = st.getAll(r); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { rej(q.error); }; return; }
           var out = [], cq = st.openCursor(r);
           cq.onsuccess = function () { var cur = cq.result; if (cur) { out.push(cur.value); cur.continue(); } else res(out); };
@@ -6896,7 +6934,7 @@
             var k = dkAnahtar(e.c, e.n), q = st.get(k);
             q.onsuccess = function () { if (!q.result) st.put(e, k); };
           });
-          if (enSon) { var mq = st.get('dk_meta:' + c); mq.onsuccess = function () { var m = mq.result; if (!m || m.son < enSon.n) st.put({ son: enSon.n, h: enSon.h }, 'dk_meta:' + c); }; }
+          if (enSon) { var mq = st.get(PON + 'dk_meta:' + c); mq.onsuccess = function () { var m = mq.result; if (!m || m.son < enSon.n) st.put({ son: enSon.n, h: enSon.h }, PON + 'dk_meta:' + c); }; }
           tx.oncomplete = function () { dkCache = null; res(); };
           tx.onerror = tx.onabort = function () { res(); };
         });
@@ -6990,9 +7028,17 @@
   // rolü uygular: sekmeler, sabah tablosu ve bildirimler role göre yeniden kurulur; bilgisayarda sol menü de
   function rolUygula(yeni) {
     try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
+    // Koordinasyon ile bölge ayrı veri alanlarıdır: profil değişiyorsa bekleyen eşleşme kaydı yazılır ve sayfa öbür profille yeniden açılır
+    if ((/^(koordinasyon$|koor-)/.test(yeni) ? 'koor' : '') !== PROFIL) {
+      try { sessionStorage.setItem('dt.rolBildirim', '1'); } catch (e) { /* yok */ }
+      busy(true, 'Veri alanı değişiyor…');
+      clearTimeout(esSaveTimer);
+      (esData ? IDB.put('eslesme', esData) : Promise.resolve()).catch(function () { /* geç */ }).then(function () { location.hash = '#/'; location.reload(); });
+      return;
+    }
     rol = rolAl(); sekmeleriKur(); syncReminder(); giBildirimGuncelle(true);
     if (!erisim('/' + route().join('/'))) go('/', true); else render(true);
-    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'genel' ? 'Türkiye Geneli' : rol === 'koordinasyon' ? 'bölümler ve 18 bölge' : 'bölümler') + ' oldu');
+    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'genel' ? 'Türkiye Geneli' : koorMu() ? (koorBirim() ? KOOR_AD[koorBirim()] + ' ve 18 bölge' : 'bölümler ve 18 bölge') : 'bölümler') + ' oldu');
     tgKendi = null; tgOnbellek = {};
     try { window.dispatchEvent(new CustomEvent('dt-rol', { detail: rol })); } catch (e) { /* yok */ }
   }
@@ -7320,7 +7366,10 @@
         r.onerror = function () { rej(r.error || new Error('Depo açılamadı')); };
       });
     },
+    // profile özel anahtar: Türkiye verisi ('gm') ve bölge paketleri ('turkiye') bütün profillerde ortaktır
+    yol: function (k) { return k === 'gm' || k === 'turkiye' ? k : PON + k; },
     put: function (k, v) {
+      k = IDB.yol(k);
       return IDB.open().then(function (db) {
         return new Promise(function (res, rej) {
           var tx = db.transaction('dosya', 'readwrite'); tx.objectStore('dosya').put(v, k);
@@ -7329,6 +7378,7 @@
       });
     },
     get: function (k) {
+      k = IDB.yol(k);
       return IDB.open().then(function (db) {
         return new Promise(function (res, rej) {
           var q = db.transaction('dosya', 'readonly').objectStore('dosya').get(k);
@@ -7679,7 +7729,7 @@
   }
   /** kendiliğinden güncelleme açıksa dosyayı ms sonra yazar (art arda kayıtlarda bir kez) */
   function pbPlanla(ms) {
-    if (!pbMasaustu() || personelMi()) return;
+    if (!pbMasaustu() || personelMi() || PROFIL) return;   // Koordinasyon profili bölgenin Power BI dosyasının üstüne yazmaz
     var d = pbDurum();
     if (!d || !d.oto) return;
     clearTimeout(pbZaman);
@@ -7792,7 +7842,7 @@
   }
   // bu merkezin güncel paketi (kayıt değişince yeniden hazırlanır)
   function tgKendiPaket() {
-    if (!window.TG || rol === 'genel' || !tgMerkezHazir() || (!state.donors.length && !esYuklu())) return null;
+    if (!window.TG || rol === 'genel' || PROFIL || !tgMerkezHazir() || (!state.donors.length && !esYuklu())) return null;
     if (!tgKendi) tgKendi = TG.paket(tgBaglam(), { personelAdlari: !!tgAyar().personelAdlari });
     return tgKendi;
   }
@@ -7852,7 +7902,7 @@
     setTimeout(function () { tgKlasordenOku(true).then(function () { if (route()[0] === 'turkiye' || (!route().length && rol === 'genel')) render(true); }); }, 50);
   }
   function tgPlanla(ms) {
-    if (!tgMasaustu() || rol === 'genel' || !tgMerkezHazir()) return;
+    if (!tgMasaustu() || rol === 'genel' || PROFIL || !tgMerkezHazir()) return;
     var d = tgDurum();
     if (!d || !d.secildi || !d.oto) return;
     clearTimeout(tgZaman);
@@ -8206,13 +8256,21 @@
       .then(function () { gmOn = {}; var p = route(); if (p[0] === 'gm' || p[0] === 'turkiye' || p[0] === 'bolumler' || !p.length) render(true); });
   }
   function gmKaydet() { gmOn = {}; return IDB.put('gm', GM.disa(gmDepo)).catch(function (e) { toast('Türkiye verisi saklanamadı: ' + ((e && e.message) || e)); }); }
-  function gmVar() { return !!(gmDepo && (gmDepo.es || gmDepo.mih || gmDepo.mali)); }
+  function gmAlan() { var b = koorBirim(); return b ? KOOR_GM[b] : ''; }   // Koordinasyon birim rolünün Türkiye verisindeki alanı (es | mih | mali)
+  function gmVar() { var a = gmAlan(); return !!(gmDepo && (a ? gmDepo[a] : (gmDepo.es || gmDepo.mih || gmDepo.mali))); }
   // 18 bölgeye bakan roller: Türkiye Geneli ekranları veri yokken de açılır (harita, boş durum)
-  function gmRolu() { return rol === 'genel' || rol === 'koordinasyon'; }
+  function gmRolu() { return rol === 'genel' || koorMu(); }
   function gmDonem() { var k = ui.gmHz || 'buyil'; return k === 'tumu' ? { from: null, to: null } : RP.hazir(k, today); }
   function gmModel() {
     var r = gmDonem(), key = (ui.gmHz || 'buyil') + '|' + today + '|' + ['es', 'mih', 'mali'].map(function (a) { return gmDepo[a] ? gmDepo[a].zaman : 0; }).join(',');
-    if (gmOn.key !== key) gmOn = { key: key, m: GM.model(gmDepo, r.from, r.to, today, r.from == null ? null : RP.oncekiDonem(r.from, r.to, today)) };
+    var a = gmAlan(); key += '|' + a;
+    if (gmOn.key !== key) {
+      var d = gmDepo;
+      if (a) { d = GM.bos(); d[a] = gmDepo[a]; }   // birim rolü: model yalnız kendi dosyasından
+      var m = GM.model(d, r.from, r.to, today, r.from == null ? null : RP.oncekiDonem(r.from, r.to, today));
+      if (a) m.uyari = m.uyari.filter(function (u) { return !(u.alan === 'veri' && /yüklenmedi$/.test(u.baslik)); });
+      gmOn = { key: key, m: m };
+    }
     return gmOn.m;
   }
   function gmTL(v) { return v == null ? '–' : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' Mn ₺' : tl(v); }
@@ -8340,7 +8398,7 @@
     var donemli = sub !== 'veri' && sub !== 'uyari';
     var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', 'Genel Müdürlük · ' + (n ? n + ' / 3 Excel dosyası' : 'Excel dosyası bekleniyor') + (donemli && n ? ' · ' + h(RP.donemAd(r.from, r.to)) : ''));
     // bölge rollerinde veri yokken yalnız Veri sayfası açıktır: sekme şeridi gösterilmez
-    if (n || gmRolu()) o += '<div class="seg">' + GM_SAYFA.map(function (s) {
+    if (n || gmRolu()) o += '<div class="seg">' + GM_SAYFA.filter(function (s) { return erisim('/gm' + (s[0] ? '/' + s[0] : '')); }).map(function (s) {
       var on = s[0] === sub || (sub === 'bolge' && s[0] === 'bolgeler');
       var uy = s[0] === 'uyari' && M ? M.uyari.filter(function (u) { return u.onem === 2; }).length : 0;
       return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="/gm' + (s[0] ? '/' + s[0] : '') + '" data-replace="1">' + h(s[1]) + (uy ? '<span class="c">' + uy + '</span>' : '') + '</button>';
@@ -8522,7 +8580,7 @@
   function gmAnaHarita() {
     var H = window.DT_HARITA, M = null, canli = '';
     if (gmVar()) try { M = gmModel(); } catch (e) { M = null; }
-    if (M) { var kr = M.uyari.filter(function (u) { return u.onem === 2 && u.alan !== 'veri'; }).reduce(function (a, u) { return a + u.sayi; }, 0); canli = (kr ? num(kr) + ' kritik uyarı' : 'Kritik uyarı yok') + (M.es ? ' · ' + num(M.es.T.bekleyen) + ' bekleyen numune' : ''); }
+    if (M) { var kr = M.uyari.filter(function (u) { return u.onem === 2 && u.alan !== 'veri'; }).reduce(function (a, u) { return a + u.sayi; }, 0); canli = (kr ? num(kr) + ' kritik uyarı' : 'Kritik uyarı yok') + (M.es ? ' · ' + num(M.es.T.bekleyen) + ' bekleyen numune' : M.mih ? ' · ' + num(M.mih.T.plan30) + ' planlı toplama' : ''); }
     else canli = gmDepo === null ? 'Yükleniyor…' : 'Sayılar için Genel Müdürlük Excel dosyalarını alın';
     var mini = H ? '<svg class="mini" viewBox="0 0 ' + H.gen + ' ' + H.yuk + '" aria-hidden="true"><g transform="scale(0.1)" stroke="#fff" stroke-width="12" stroke-linejoin="round">' +
       Object.keys(H.bolge).map(function (k) { return '<path d="' + H.bolge[k].d + '" fill="' + GM_HRENK[k] + '"/>'; }).join('') + '</g></svg>' : '';
@@ -8733,7 +8791,7 @@
 
   /* ---- veri: Excel dosyaları, mutabakat, başka cihaza aktarma ---- */
   function gmVeriHtml(M) {
-    var html = '<div class="card pad"><h2>Genel Müdürlük Excel dosyaları</h2>' + ['es', 'mih', 'mali'].map(function (a) {
+    var html = '<div class="card pad"><h2>Genel Müdürlük Excel dosyaları</h2>' + ['es', 'mih', 'mali'].filter(function (a) { return !gmAlan() || a === gmAlan(); }).map(function (a) {
       var d = gmDepo[a];
       return '<div class="gmdf' + (d ? ' var' : '') + '"><span class="s">' + (d ? '✓' : '–') + '</span><div class="grow"><div class="b">' + h(GM.AD[a]) + '</div><div class="m">' +
         (d ? h(d.dosya || 'dosya') + ' · ' + num(d.n) + ' kayıt · ' + h(gmZaman(d.zaman)) : a === 'es' ? 'ANA TABLO sayfası olan eşleşme çalışma kitabı' : a === 'mih' ? 'URUN_TASIMA sayfası olan çalışma kitabı' : 'GİDER sayfası olan çalışma kitabı') + '</div></div></div>';
@@ -8839,7 +8897,7 @@
 
   /* ---- Merkez ayarı (Ayarlar › Merkez) ---- */
   function merkezUyari() {
-    if (tgMerkezHazir() || rol === 'genel' || rol === 'koordinasyon') return '';
+    if (tgMerkezHazir() || rol === 'genel' || koorMu()) return '';
     return '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0 0 4px">Merkezinizi seçin</h2><div class="small muted">Donör Takip artık Türkiye genelinde kullanılıyor. ' +
       'Bu cihazın bölge kan merkezini seçin: şehir içi / dışı hesapları, eşleşme listeleri ve Türkiye geneli paylaşım buna göre çalışır.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/ayarlar/merkez" style="margin-top:10px">Merkezi seç</button></div>';
@@ -8856,7 +8914,7 @@
     var m = tgMerkezHazir() ? DT.merkezNormal(state.settings.merkez) : null, v = m || DT.merkezVarsayilan('OABKM'), bos = !state.donors.length;
     var html = '<div class="page">' + gBaslik(TG_RENK, I.users, 'MERKEZ', m ? h(v.ad) : 'Bu cihazın bölge kan merkezini seçin') +
       '<form id="mform"><div class="card pad">' +
-      '<div class="field"><label for="mf_gvm">Bölge kan merkezi</label><select class="inp" id="mf_gvm" name="gvm">' + DT.MERKEZLER.map(function (r) {
+      '<div class="field"><label for="mf_gvm">Bölge kan merkezi</label><select class="inp" id="mf_gvm" name="gvm">' + (PROFIL === 'koor' ? '<option value="Koordinasyon"' + (v.gvm === 'Koordinasyon' ? ' selected' : '') + '>Koordinasyon Birimi (18 bölge)</option>' : '') + DT.MERKEZLER.map(function (r) {
         return '<option value="' + h(r[0]) + '"' + (r[0] === v.gvm ? ' selected' : '') + '>' + h(r[1]) + '</option>';
       }).join('') + '</select><div class="hint">Eşleşme tablosundaki GVM’nizle aynıdır; devir bölgeleri bundan çıkarılır.</div></div>' +
       '<div class="grid2"><div class="field"><label for="mf_kod">Kısa kod</label><input class="inp" id="mf_kod" name="kod" value="' + h(v.kod) + '" maxlength="12" autocapitalize="characters"></div>' +
@@ -9533,6 +9591,7 @@
   esYukle();
   tgYukle();
   gmYukle();
+  try { if (sessionStorage.getItem('dt.rolBildirim')) { sessionStorage.removeItem('dt.rolBildirim'); setTimeout(function () { toast('Rol: ' + rolAd(rol) + (PROFIL ? ' · Koordinasyon kayıtları bölgeninkinden ayrıdır' : ' · bölgenin kayıtları')); }, 400); } } catch (e) { /* yok */ }
   setTimeout(function () { tgPlanla(0); }, 9000);   // bilgisayar: açılışta merkez paketi tazelenir
   setTimeout(syncReminder, 500);
   setTimeout(function () { pbPlanla(0); }, 6000);   // bilgisayar: açılışta Power BI dosyası tazelenir

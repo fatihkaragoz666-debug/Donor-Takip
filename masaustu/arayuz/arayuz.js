@@ -136,7 +136,7 @@
   }
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
-    if (ROL === 'koordinasyon') ust = ust.concat([['bolgeler', '/gm/bolgeler', '18 Bölge · Harita', I.grid]]);
+    if (/^(koordinasyon$|koor-)/.test(ROL)) ust = ust.concat([['bolgeler', '/gm/bolgeler', '18 Bölge · Harita', I.grid]]);
     if (ROL !== 'genel' && ACIK('/gm')) ust = ust.concat([['turkiye', '/gm', 'Türkiye Geneli', I.chart]]);
     else if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
@@ -161,7 +161,7 @@
   var yan = doc.createElement('aside');
   yan.id = 'dt-yan';
   yan.innerHTML =
-    '<div class="dt-logo"><span class="dt-amblem"><img src="img/hilal.png" alt=""></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : ROL === 'koordinasyon' ? 'Koordinasyon Birimi · 18 bölge' : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
+    '<div class="dt-logo"><span class="dt-amblem"><img src="img/hilal.png" alt=""></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : /^(koordinasyon$|koor-)/.test(ROL) ? ({ 'koor-es': 'Koordinasyon · Eşleşme', 'koor-mih': 'Koordinasyon · Mihmandarlık', 'koor-mali': 'Koordinasyon · Mali İşler' }[ROL] || 'Koordinasyon Birimi · 18 bölge') : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
       '<button class="dt-daralt" title="Menüyü daralt / genişlet">' + (I.left || '‹') + '</button></div>' +
     '<label class="dt-ara">' + (I.search || '') + '<input id="dt-ara" type="search" placeholder="Sayfa ara" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>' +
     '<div class="dt-sonuc" hidden></div>' +

@@ -126,24 +126,66 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       }
       if (EKRAN) await p.screenshot({ path: path.join(EKRAN, k.ad + '_' + (rota || 'ana').replace(/\//g, '-') + '.png') });
     }
-    // Koordinasyon Birimi rolü: ana sayfa Birim Yöneticisi gibi (Personel Mesai yok), 18 bölgenin haritası, bölgeye giriş
+    // Koordinasyon rolleri: ayrı veri alanı (bölgenin kayıtları karışmaz), Personel Mesai yok, 18 bölgenin haritası, bölgeye giriş;
+    // birim rolleri (Eşleşme, Mihmandarlık, Mali İşler) yalnız kendi bölümünü görür
     rota = '(koordinasyon)';
-    await p.evaluate(() => { localStorage.setItem('donorTakip.rol', 'koordinasyon'); location.hash = '#/'; location.reload(); });
-    await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0, null, { timeout: 15000 });
-    await p.waitForTimeout(700);
+    const rolAc = async (r) => {
+      await p.evaluate((x) => { if (x) localStorage.setItem('donorTakip.rol', x); else localStorage.removeItem('donorTakip.rol'); location.hash = '#/'; location.reload(); }, r);
+      await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0, null, { timeout: 15000 });
+      await p.waitForTimeout(700);
+    };
+    const bolgeDonor = await p.evaluate(() => DTApp.state().donors.length);
+    await rolAc('koordinasyon');
     const kr = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
-      o.rol = DTApp.nav.rol(); o.harita = !!document.querySelector('.anabtn.gmah'); o.mesai = !!document.querySelector('[data-h="/mesai"]'); o.bolum = document.querySelectorAll('.anabtn').length;
+      o.rol = DTApp.nav.rol(); o.donor = DTApp.state().donors.length; o.kod = DT.MERKEZ.kod; o.kbm = DT.MERKEZ.kbm.length;
+      o.harita = !!document.querySelector('.anabtn.gmah'); o.mesai = !!document.querySelector('[data-h="/mesai"]'); o.bolum = document.querySelectorAll('.anabtn').length;
       location.hash = '#/mesai'; await bekle(350); o.mesaiSayfa = document.querySelector('#title').textContent;
       location.hash = '#/bolumler'; await bekle(350); o.mesaiBolum = !!document.querySelector('[data-h="/mesai"], [data-h="/g/mesai"]');
       location.hash = '#/gm/bolgeler'; await bekle(500); o.bolge = document.querySelectorAll('svg.gmhr .hb').length; o.igne = document.querySelectorAll('svg.gmhr .hi').length; o.liste = document.querySelectorAll('.gmbl .gmb').length;
       const b = document.querySelector('svg.gmhr .hb[data-h="/gm/bolge/EBKM"]'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bekle(450);
       o.giris = location.hash; o.baslik = (document.querySelector('.gmbb .ad') || {}).textContent || '';
+      // Koordinasyon'un kendi kaydı: iki donör (bölgenin sekiz donörüne dokunmaz)
+      const s2 = JSON.parse(JSON.stringify(DTApp.state())), t = DT.today();
+      s2.donors = ['KOORDİNASYON DENEME BİR', 'KOORDİNASYON DENEME İKİ'].map((a, i) => ({ id: 'KR' + i, dno: 'T49' + (100 + i), hk: 'KR9' + i + 'P', ad: a, sk: t - 3 + i, top: t + 20 + i, hastane: 'DENEME', yontem: 'PERİFERİK' }));
+      DTApp.replaceState(s2, ''); await bekle(300); o.donorSonra = DTApp.state().donors.length;
       return o;
     });
-    if (!(kr.rol === 'koordinasyon' && kr.harita && !kr.mesai && kr.bolum === 5 && /Erişim|kapalı/i.test(kr.mesaiSayfa) && !kr.mesaiBolum && kr.bolge === 18 && kr.igne === 18 && kr.liste === 18 && kr.giris === '#/gm/bolge/EBKM' && /Ege/.test(kr.baslik)))
+    if (!(kr.rol === 'koordinasyon' && kr.donor === 0 && kr.kod === 'KOOR' && kr.kbm === 18 && kr.harita && !kr.mesai && kr.bolum === 5 && /Erişim|kapalı/i.test(kr.mesaiSayfa) && !kr.mesaiBolum &&
+        kr.bolge === 18 && kr.igne === 18 && kr.liste === 18 && kr.giris === '#/gm/bolge/EBKM' && /Ege/.test(kr.baslik) && kr.donorSonra === 2))
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
+    // birim rolleri: aynı Koordinasyon verisi, yalnız kendi bölümü
+    const BIRIM = { 'koor-es': ['/g/eslesme', ['/mihmandarlik', '/g/harcama', '/harcama', '/donorler', '/gm/surec', '/gm'], '/gm/eslesme'],
+      'koor-mih': ['/mihmandarlik', ['/g/eslesme', '/es/kayitlar', '/g/harcama', '/gm/mali'], '/gm/surec'], 'koor-mali': ['/g/harcama', ['/g/eslesme', '/mihmandarlik', '/donorler', '/gm/eslesme'], '/gm/mali'] };
+    for (const br of Object.keys(BIRIM)) {
+      rota = '(' + br + ')';
+      await rolAc(br);
+      const u = await p.evaluate(async (B) => {
+        const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = { kapali: [], acik: [] };
+        const baslik = async (h) => { location.hash = '#' + h; await bekle(300); return document.querySelector('#title').textContent; };
+        o.donor = DTApp.state().donors.length; o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
+        o.sekme = Array.from(document.querySelectorAll('#tabs button')).map((x) => x.getAttribute('data-h')).join(',');
+        for (const y of B[1]) if (!/Erişim/.test(await baslik(y))) o.kapali.push(y);
+        for (const y of [B[0], B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/g/dashboard', '/ayarlar', '/dash/raporlar']) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
+        await baslik('/gm/bolge/OABKM'); o.kart = Array.from(document.querySelectorAll('.page.gm .kpi .l')).map((x) => x.textContent).join('|');
+        return o;
+      }, BIRIM[br]);
+      const beklenenDugme = '/gm/bolgeler,' + BIRIM[br][0] + ',/g/dashboard', digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
+      if (!(u.donor === 2 && u.dugme === beklenenDugme && u.sekme === '/,' + BIRIM[br][0] + ',/g/dashboard,/gm/bolgeler' && !u.kapali.length && !u.acik.length && u.kart && !digerAlan.test(u.kart)))
+        sonuc.hatalar.push(k.ad + ' ' + br + ' birim rolü: ' + JSON.stringify(u));
+    }
+    // bölge rolüne dönüş: bölgenin kayıtları olduğu gibi
+    // Ayarlar › Kullanım’daki rol düğmesiyle (kullanıcının yolu): veri alanı değişir, sayfa yeniden açılır
+    rota = '(bölgeye dönüş)';
+    await p.evaluate(() => { location.hash = '#/ayarlar'; });
+    await p.waitForTimeout(500);
+    await p.locator('[data-act="rolSec"][data-v="koordinator"]').first().click();
+    await p.waitForTimeout(1500);
+    await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0 && !document.getElementById('busy'), null, { timeout: 15000 });
+    await p.waitForTimeout(500);
+    const geri = await p.evaluate(() => ({ donor: DTApp.state().donors.length, kod: DT.MERKEZ.kod, rol: DTApp.nav.rol() }));
+    if (!(geri.donor === bolgeDonor && bolgeDonor === 8 && geri.kod === 'OABKM' && geri.rol === 'koordinator')) sonuc.hatalar.push(k.ad + ' bölgeye dönüş: ' + JSON.stringify(geri) + ' (önce ' + bolgeDonor + ')');
     await ctx.close();
     s.close();
   }

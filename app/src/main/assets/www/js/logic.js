@@ -79,7 +79,11 @@
   function ilBaslik(v) { return xtrim(v).toLocaleLowerCase('tr-TR').replace(/(^|[\s\-\/])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('tr-TR'); }); }
   DT.ilBaslik = ilBaslik;
   /** listedeki bir merkezin varsayılan profili (gvm adıyla ya da koduyla) */
+  /** Koordinasyon Birimi bir bölge değildir: merkez ili Ankara, “bağlı birimler” 18 bölge kan merkezi (eşleşmede bölge seçimi) */
+  DT.KOORDINASYON = 'Koordinasyon';
   DT.merkezVarsayilan = function (anahtar) {
+    if (eqi(anahtar, DT.KOORDINASYON) || eqi(anahtar, 'KOOR')) return { kod: 'KOOR', ad: 'Koordinasyon Birimi', birim: 'Koordinasyon Birimi', il: 'ANKARA', ilceler: DT.ANKARA_ILCE.slice(), gvm: DT.KOORDINASYON,
+      kbm: DT.MERKEZLER.map(function (r) { return r[1].replace(' Bölge Kan Merkezi', ' BKM'); }) };
     var m = DT.MERKEZLER.filter(function (r) { return eqi(r[0], anahtar) || eqi(r[2], anahtar); })[0] || DT.MERKEZLER[16];
     var oa = m[2] === 'OABKM';
     return { kod: m[2], ad: m[1], birim: 'Kök Hücre Birimi', il: m[3], ilceler: oa ? DT.ANKARA_ILCE.slice() : [], gvm: m[0], kbm: oa ? DT.OABKM_KBM.slice() : [] };
@@ -90,6 +94,7 @@
     var v = DT.merkezVarsayilan(m.gvm);
     var liste = function (a) { return (Array.isArray(a) ? a : S(a).split(/[\n,;]+/)).map(xtrim).filter(Boolean); };
     var kod = xtrim(m.kod).toLocaleUpperCase('tr-TR').replace(/[^A-ZÇĞİÖŞÜ0-9]/g, '').replace(/[ÇĞİÖŞÜ]/g, function (c) { return { Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' }[c]; }).slice(0, 12);
+    if (eqi(m.gvm, DT.KOORDINASYON)) kod = 'KOOR';
     return { kod: kod || v.kod, ad: xtrim(m.ad) || v.ad, birim: xtrim(m.birim) || v.birim, il: ilBuyuk(m.il != null ? m.il : v.il),
       ilceler: liste(m.ilceler).map(ilBuyuk), gvm: v.gvm, kbm: liste(m.kbm) };
   };

@@ -100,10 +100,17 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   alınmış veri ya da ekran görüntüsü konmaz.**
 - Bölge paketleriyle çalışan ekranlar (`#/turkiye`, yukarıda) ayrıca durur.
 
-### Koordinasyon Birimi rolü ve 18 bölgenin haritası (1.0.87)
+### Koordinasyon rolleri ve 18 bölgenin haritası (1.0.87, 1.0.88)
 
-- **Rol** (`koordinasyon`, Ayarlar › Kullanım): Birim Yöneticisi gibi çalışır; ana sayfa ve sekmeler aynıdır, **Personel Mesai kapalıdır**
-  (`KOOR_KAPALI`, `erisim`). Ana sayfanın başında 18 BÖLGE düğmesi vardır. Türkiye Geneli ekranları bu rolde veri yokken de açılır.
+- **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
+  (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
+  girilir; **Personel Mesai kapalıdır** (`KOOR_KAPALI`). Birim rolü yalnız kendi bölümünü, Dashboard'da kendi istatistik ve raporlarını,
+  18 bölgenin haritasını ve Ayarlar'ı görür (`erisim`, `KOOR_BIRIM`, `KOOR_DASH`, `KOOR_RAPOR`); Türkiye Geneli'nde yalnız kendi alanı vardır.
+- **Ayrı veri alanı (1.0.88):** Koordinasyon rolleri `PROFIL = 'koor'` ile açılır; kayıtlar bölgeninkinden ayrı anahtarlarda durur
+  (`donorTakip.v1.koor`, IndexedDB'de `koor/eslesme`, `koor/dk:…`, `koor/sablon`). Türkiye verisi (`gm`) ve bölge paketleri (`turkiye`)
+  ortaktır. Rol değişip profil değişince sayfa yeniden açılır (`rolUygula`). Dikkat: Birim Yöneticisi'nin anahtarı `koordinator`
+  Koordinasyon rolü değildir. Koordinasyon profilinde merkez “Koordinasyon Birimi”dir (`DT.merkezVarsayilan('Koordinasyon')`: kod `KOOR`,
+  merkez ili Ankara, bağlı birimler 18 bölge); merkez paketi ve Power BI dosyası kendiliğinden yazılmaz.
 - **Harita** (`gmHarita`, veri `js/harita.js`): 18 bölge kan merkezi üç boyutlu görünümde (SVG: yatırılmış düzlem, yan yüzler, yer gölgesi),
   merkez şehirlerinde iğneler. Bölgeye ya da iğnesine dokununca bölge açılır (`#/gm/bolge/KOD`): iller, uyarı durumu, Genel Müdürlük
   dosyalarından sayılar, varsa bölgenin paketinden günlük işleyiş. Harita bölge renkleriyle ya da ölçüte göre renklenir.
