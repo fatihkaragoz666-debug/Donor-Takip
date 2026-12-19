@@ -100,6 +100,17 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   alınmış veri ya da ekran görüntüsü konmaz.**
 - Bölge paketleriyle çalışan ekranlar (`#/turkiye`, yukarıda) ayrıca durur.
 
+### Koordinasyon Birimi rolü ve 18 bölgenin haritası (1.0.87)
+
+- **Rol** (`koordinasyon`, Ayarlar › Kullanım): Birim Yöneticisi gibi çalışır; ana sayfa ve sekmeler aynıdır, **Personel Mesai kapalıdır**
+  (`KOOR_KAPALI`, `erisim`). Ana sayfanın başında 18 BÖLGE düğmesi vardır. Türkiye Geneli ekranları bu rolde veri yokken de açılır.
+- **Harita** (`gmHarita`, veri `js/harita.js`): 18 bölge kan merkezi üç boyutlu görünümde (SVG: yatırılmış düzlem, yan yüzler, yer gölgesi),
+  merkez şehirlerinde iğneler. Bölgeye ya da iğnesine dokununca bölge açılır (`#/gm/bolge/KOD`): iller, uyarı durumu, Genel Müdürlük
+  dosyalarından sayılar, varsa bölgenin paketinden günlük işleyiş. Harita bölge renkleriyle ya da ölçüte göre renklenir.
+- **Harita verisi** `araclar/harita-olustur.py` ile üretilir: Natural Earth 1:10m il sınırları (kamu malı) 18 bölgeye birleştirilir,
+  ortak sınırlar iki komşuda aynı kalacak biçimde sadeleştirilir. Bölge – il eşlemesi betiğin başındaki `BOLGE` sözlüğündedir
+  (Türk Kızılay bölge kan merkezleri haritasına göre; İstanbul iki yakaya ayrılır). Eşleme değişirse sözlük düzeltilip betik yeniden çalıştırılır.
+
 ## Bilgisayar sürümü (Windows)
 
 `masaustu/` klasörü aynı sayfaları Windows programı olarak açar (Electron). `.github/workflows/masaustu.yml`

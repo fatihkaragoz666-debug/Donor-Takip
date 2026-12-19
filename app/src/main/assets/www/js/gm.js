@@ -749,6 +749,7 @@
       ekle('es', 0, 'DTL’ye teslim edilmiş, sonucu girilmemiş eski kayıt', syT, 'Talebi iki yıldan eski olup “Durum Nedenleri” boş kalan kayıtlar. Yıllara göre: ' +
         R.seri.es.sonucYokYil.map(function (y) { return y[0] + ': ' + y[1].toLocaleString('tr-TR'); }).join(' · '));
       ekle('es', 1, 'Eşleşme tablosunda veri kontrol uyarısı', vkN, sirala(vk).slice(0, 6).map(function (x) { return x[0] + ' (' + x[1].toLocaleString('tr-TR') + ')'; }).join(' · '), bol(vkB));
+      if (vkN) U[U.length - 1].kalite = true;   // veri kalitesi: bölgenin işleyiş durumuna (harita iğnesi) sayılmaz
     }
     if (depo.mih) {
       var M = depo.mih, Mh = mihHazirla(M), Q = M.k, skB = {}, tpB = {}, sdB = {}, erB = {}, sor = 0, j;

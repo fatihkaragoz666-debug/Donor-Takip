@@ -362,13 +362,17 @@
    * rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
   var ROLLER = [['koordinator', 'Birim Yöneticisi', 'Bütün bölümler ve sayfalar; personel görünümünü ve rol şifresini yönetir'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
+    ['koordinasyon', 'Koordinasyon Birimi', 'Birim Yöneticisi gibi bütün bölümler (Personel Mesai yok) ve 18 bölgenin haritası: bölgeye girilir, durumuna bakılır'],
     ['genel', 'Genel Müdürlük', 'Türkiye geneli: Genel Müdürlük Excel dosyalarından yönetici özeti, bölge karnesi, eşleşme, mihmandarlık, mali işler ve uyarılar']];
+  // Koordinasyon Birimi (1.0.87): ana sayfası ve sekmeleri Birim Yöneticisi’ninkiyle aynıdır (ROL_SEKME’de yoktur); Personel Mesai kapalıdır,
+  // ana sayfasında 18 bölgenin haritası (Türkiye Geneli › Bölgeler) vardır.
+  var ROL_GECERLI = { personel: 1, koordinasyon: 1, genel: 1 }, KOOR_KAPALI = [/^\/mesai(\/|$)/, /^\/g\/mesai$/];
   var ROL_SEKME = {
     personel: [['home', '/', 'Bugün', I.bugun], ['gorevler', '/gorevlerim', 'Görevlerim', I.cal], ['eslesme', '/g/eslesme', 'Eşleşme', I.link], ['donorler', '/donorler', 'Donörler', I.users], ['mesai', '/mesai', 'Mesaim', I.clock]],
     genel: [['home', '/', 'Türkiye', I.chart], ['bolgeler', '/gm/bolgeler', 'Bölgeler', I.grid], ['eslesme', '/gm/eslesme', 'Eşleşme', I.link], ['surec', '/gm/surec', 'Mihmandarlık', I.users], ['mali', '/gm/mali', 'Mali', I.tl]]
   };
   // kayıtlı rol artık yoksa (1.0.84’te kalkan 'yonetici') kayıt silinir: cihaz Birim Yöneticisi olarak açılır
-  function rolAl() { try { var r = localStorage.getItem(ROL_KEY); if (r && !ROL_SEKME[r]) localStorage.removeItem(ROL_KEY); return ROL_SEKME[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
+  function rolAl() { try { var r = localStorage.getItem(ROL_KEY); if (r && !ROL_GECERLI[r]) localStorage.removeItem(ROL_KEY); return ROL_GECERLI[r] ? r : 'koordinator'; } catch (e) { return 'koordinator'; } }
   var rol = rolAl();
   function rolAd(k) { var r = ROLLER.filter(function (z) { return z[0] === k; })[0]; return r ? r[1] : ''; }
   function benAl() { try { return localStorage.getItem(BEN_KEY) || ''; } catch (e) { return ''; } }
@@ -386,6 +390,7 @@
   var PERS_KAPALI = [/^\/es\/personel(\/|$)/];
   function personelMi() { return rol === 'personel'; }
   function erisim(yol) {
+    if (rol === 'koordinasyon') { var ky = S(yol || '/').split('?')[0]; return !KOOR_KAPALI.some(function (r) { return r.test(ky); }); }
     if (rol !== 'personel') return true;
     yol = S(yol || '/').split('?')[0].replace(/\/+$/, '') || '/';
     if (PERS_KAPALI.some(function (r) { return r.test(yol); })) return false;
@@ -663,9 +668,10 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today;
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(rol === 'koordinasyon' ? 'KOORDİNASYON BİRİMİ' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     html += merkezUyari();
+    if (rol === 'koordinasyon') html += gmAnaHarita();
     if (!state.donors.length) html += noDataCard();
     html += anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
@@ -693,7 +699,7 @@
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })()) +
       btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet) +
       btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı') +
-      btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) +
+      (erisim('/mesai') ? btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) : '') +
       btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Bütün istatistikler ve raporlar', Y + ': ' + topY + ' toplama gerçekleşti') + '</div>';
   }
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
@@ -747,6 +753,9 @@
   }
   /* ---------------- Personel: kapalı sayfa, bölümler, görevlerim ---------------- */
   function scrKapali() {
+    if (rol === 'koordinasyon') return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
+      '<h2>Bu sayfa Koordinasyon Birimi görünümünde kapalı</h2><div class="small muted">Koordinasyon Birimi’nde Personel Mesai bölümü yoktur; öbür bütün bölümler ve 18 bölgenin haritası açıktır.</div>' +
+      '<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="goto" data-h="/">Ana Sayfa</button><button class="btn" data-act="goto" data-h="/gm/bolgeler">18 bölge</button></div></div></div>' };
     return { title: 'Erişim yok', back: true, kapali: true, html: '<div class="page"><div class="card pad kapali"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span>' +
       '<h2>Bu sayfa Personel görünümünde kapalı</h2><div class="small muted">Personel görünümünde eşleşme, donör kayıt ve arşiv, size atanan işler ve görevler ve kendi mesainiz açıktır. ' +
       'Öbür sayfalar için birim yöneticinize başvurun.</div><div class="btns" style="margin-top:14px"><button class="btn pri" data-act="goto" data-h="/">Bugün</button>' +
@@ -3610,6 +3619,7 @@
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon Birimi rolü (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, yalnız Personel Mesai yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
@@ -6610,7 +6620,7 @@
     try { m = rpModel(); } catch (e) { console.error(e); err = e; }
     var opt = function (v, ad, sel) { return '<option value="' + h(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + h(ad) + '</option>'; };
     var html = '<div class="page flush">' + groupSeg('dashboard', '/dash/raporlar') +
-      '<div class="sec-title">Rapor</div><div class="card rpturler">' + RP.TURLER.map(function (t) {
+      '<div class="sec-title">Rapor</div><div class="card rpturler">' + RP.TURLER.filter(function (t) { return t[0] !== 'mesai' || erisim('/mesai'); }).map(function (t) {
         return '<button class="rptur' + (ui.rpTur === t[0] ? ' on' : '') + '" data-act="rpTur" data-v="' + t[0] + '"><span class="dot"></span><span class="grow"><b>' + h(t[1]) + '</b><span>' + h(t[2]) + '</span></span></button>';
       }).join('') + '</div>' +
       '<div class="sec-title">Tarih aralığı</div><div class="card pad"><div class="chips">' + (ui.rpTur === 'mesai' ? msRpCipler().concat(RP.HAZIR.filter(function (z) { return ['buay', 'gecenay', 'son3'].indexOf(z[0]) < 0; })) : RP.HAZIR).map(function (z) {
@@ -6982,7 +6992,7 @@
     try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
     rol = rolAl(); sekmeleriKur(); syncReminder(); giBildirimGuncelle(true);
     if (!erisim('/' + route().join('/'))) go('/', true); else render(true);
-    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'genel' ? 'Türkiye Geneli' : 'bölümler') + ' oldu');
+    toast('Rol: ' + rolAd(rol) + ' · ana sayfa ' + (rol === 'personel' ? 'Bugün' : rol === 'genel' ? 'Türkiye Geneli' : rol === 'koordinasyon' ? 'bölümler ve 18 bölge' : 'bölümler') + ' oldu');
     tgKendi = null; tgOnbellek = {};
     try { window.dispatchEvent(new CustomEvent('dt-rol', { detail: rol })); } catch (e) { /* yok */ }
   }
@@ -8197,6 +8207,8 @@
   }
   function gmKaydet() { gmOn = {}; return IDB.put('gm', GM.disa(gmDepo)).catch(function (e) { toast('Türkiye verisi saklanamadı: ' + ((e && e.message) || e)); }); }
   function gmVar() { return !!(gmDepo && (gmDepo.es || gmDepo.mih || gmDepo.mali)); }
+  // 18 bölgeye bakan roller: Türkiye Geneli ekranları veri yokken de açılır (harita, boş durum)
+  function gmRolu() { return rol === 'genel' || rol === 'koordinasyon'; }
   function gmDonem() { var k = ui.gmHz || 'buyil'; return k === 'tumu' ? { from: null, to: null } : RP.hazir(k, today); }
   function gmModel() {
     var r = gmDonem(), key = (ui.gmHz || 'buyil') + '|' + today + '|' + ['es', 'mih', 'mali'].map(function (a) { return gmDepo[a] ? gmDepo[a].zaman : 0; }).join(',');
@@ -8328,7 +8340,7 @@
     var donemli = sub !== 'veri' && sub !== 'uyari';
     var o = gBaslik(TG_RENK, I.chart, 'TÜRKİYE GENELİ', 'Genel Müdürlük · ' + (n ? n + ' / 3 Excel dosyası' : 'Excel dosyası bekleniyor') + (donemli && n ? ' · ' + h(RP.donemAd(r.from, r.to)) : ''));
     // bölge rollerinde veri yokken yalnız Veri sayfası açıktır: sekme şeridi gösterilmez
-    if (n || rol === 'genel') o += '<div class="seg">' + GM_SAYFA.map(function (s) {
+    if (n || gmRolu()) o += '<div class="seg">' + GM_SAYFA.map(function (s) {
       var on = s[0] === sub || (sub === 'bolge' && s[0] === 'bolgeler');
       var uy = s[0] === 'uyari' && M ? M.uyari.filter(function (u) { return u.onem === 2; }).length : 0;
       return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="/gm' + (s[0] ? '/' + s[0] : '') + '" data-replace="1">' + h(s[1]) + (uy ? '<span class="c">' + uy + '</span>' : '') + '</button>';
@@ -8392,7 +8404,133 @@
     return tgKart((Bt.yil || '') + ' bütçesi', html, (Bt.birim != null ? 'Tüp başı bedel ' + tl(Bt.birim, true) + '. ' : '') + 'Mali İşler dosyasının Gelir-Gider Raporu sayfasından; seçili dönemden bağımsızdır.');
   }
 
-  /* ---- bölgeler: karne ---- */
+
+  /* ---- 18 bölgenin haritası (js/harita.js · DT_HARITA) ----
+   * Üç boyutlu görünüm SVG ile kurulur: bölgeler hafif yatırılmış düzlemde, altlarında koyu yan yüzler ve yer gölgesi; fareyle
+   * üzerine gelinen bölge yükselir. Bölgeye ya da merkezindeki iğneye dokununca bölge açılır (#/gm/bolge/KOD). Renkler bölgeyi
+   * (Kızılay bölge haritasındaki gibi) ya da seçilen ölçütü gösterir; iğnenin rengi ve işareti bölgenin uyarı durumudur. */
+  var GM_HRENK = { ABKM: '#9FD4EE', KMBKM: '#F3C9A2', BKBKM: '#CFC9EC', GMBKM: '#BFE384', BANBKM: '#DCC768', EBKM: '#F2B3D3', GEBKM: '#86BBC6', BAKBKM: '#F5A28F', OABKM: '#C9C4B5', IABKM: '#D09CB4',
+    OKBKM: '#88BCC7', DKBKM: '#E9CB58', DANBKM: '#C1C576', GDBKM: '#DBAC94', GABKM: '#C4BBEC', GBABKM: '#8ABAC5', DAKBKM: '#FAB0BC', OAKBKM: '#95BDE2' };
+  // etiketin yeri: ağırlık merkezinden kayma [dx, dy]; üçüncü değer 1 ise etiket bölgenin dışındadır (çizgiyle bağlanır)
+  var GM_HETIKET = { KMBKM: [58, -52, 1], ABKM: [-24, -8], BKBKM: [34, 6], GMBKM: [-22, 12], OAKBKM: [-30, -2], EBKM: [16, -6], OABKM: [-6, 34], OKBKM: [-4, 22], DKBKM: [-44, 10], DAKBKM: [30, 14] };
+  var GM_HIGNE = { ABKM: -24, KMBKM: 24 };   // yan yana iki merkez (İstanbul): iğneler ayrı yana yatık
+  function gmKoyu(hex, o) {
+    var n = parseInt(hex.slice(1), 16), k = [n >> 16, (n >> 8) & 255, n & 255], t = [23, 50, 90];
+    return '#' + k.map(function (v, i) { v = Math.round(v * (1 - o) + t[i] * o); return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+  }
+  var gmKodBolge = null;
+  function gmBolgeKod(kod) {
+    if (!gmKodBolge) { gmKodBolge = {}; GM.BOLGE.slice(0, 18).forEach(function (b) { gmKodBolge[b.kod] = b; }); }
+    return gmKodBolge[kod] || null;
+  }
+  function gmMerkezIl(kod) { var m = DT.MERKEZLER.filter(function (r) { return r[2] === kod; })[0]; return m && m[3] ? DT.ilBaslik(m[3]) : ''; }
+  // bölgenin açık uyarıları: { KOD: { k: kritik, d: dikkat } } (veri denetimi uyarıları sayılmaz)
+  function gmBolgeDurum(M) {
+    var o = {};
+    if (M) M.uyari.forEach(function (u) {
+      if (u.onem < 1 || u.alan === 'veri' || u.kalite || !u.bolge) return;
+      u.bolge.forEach(function (b) { if (b[0] >= 18) return; var k = GM.BOLGE[b[0]].kod; o[k] = o[k] || { k: 0, d: 0 }; o[k][u.onem === 2 ? 'k' : 'd'] += b[1]; });
+    });
+    return o;
+  }
+  // sec: GM_OLCU satırı (ölçüte göre renk) ya da null (bölge renkleri)
+  function gmHarita(M, sec) {
+    var H = window.DT_HARITA;
+    if (!H || !window.GM) return '';
+    var SQ = 0.86, DR = 15, UST = 50, W = H.gen, HT = Math.round(H.yuk * SQ + UST + DR + 18), yy = function (y) { return y * SQ + UST; };
+    var kodlar = Object.keys(H.bolge).sort(function (a, b) { return H.bolge[a].c[1] - H.bolge[b].c[1]; });   // kuzeyden güneye: yükselen bölge kuzey komşusunun üstünde kalır
+    var durum = gmBolgeDurum(M), deger = {}, renk = {}, sirali = [];
+    kodlar.forEach(function (k) {
+      var b = M && sec ? M.bolgeler[gmBolgeKod(k).i] : null, v = b ? sec[3](b) : null;
+      deger[k] = v != null && v > 0 ? v : null;
+      if (deger[k] != null) sirali.push(deger[k]);
+    });
+    sirali.sort(function (a, b) { return a - b; });
+    kodlar.forEach(function (k) {
+      if (!sec) { renk[k] = GM_HRENK[k]; return; }
+      if (deger[k] == null) { renk[k] = '#E7EAF0'; return; }
+      var i = 0; while (i < sirali.length - 1 && sirali[i] < deger[k]) i++;
+      renk[k] = ['#DCE8FF', '#BCD2FF', '#94B6FA', '#6C97F0', '#4479E4'][Math.min(4, Math.floor(i / sirali.length * 5))];
+    });
+    var dy = (DR * 10 / SQ), svg = '<svg class="gmhr" viewBox="0 0 ' + W + ' ' + HT + '" role="img" aria-label="Türkiye haritası: 18 bölge kan merkezi. Bölgeler aşağıda liste olarak da vardır.">';
+    svg += '<defs>' + kodlar.map(function (k) { return '<path id="hb' + k + '" d="' + H.bolge[k].d + '"/>'; }).join('') +
+      '<filter id="hbgolge" x="-10%" y="-20%" width="120%" height="150%"><feGaussianBlur stdDeviation="70"/></filter>' +
+      '<linearGradient id="hbisik" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#17325A" stop-opacity=".10"/></linearGradient></defs>';
+    svg += '<g transform="translate(0,' + UST + ') scale(0.1,' + (0.1 * SQ).toFixed(4) + ')">';
+    // yer gölgesi
+    svg += '<g filter="url(#hbgolge)" opacity=".30" transform="translate(40,' + (dy + 150).toFixed(0) + ')" fill="#0B1F3A">' + kodlar.map(function (k) { return '<use href="#hb' + k + '"/>'; }).join('') + '</g>';
+    // yan yüzler: aşağı kaydırılmış koyu kopyalar
+    svg += '<g stroke-linejoin="round" stroke-width="16">' + kodlar.map(function (k) {
+      var c = gmKoyu(renk[k], 0.42);
+      return [1, 0.66, 0.33].map(function (j) { return '<use href="#hb' + k + '" transform="translate(0,' + (dy * j).toFixed(0) + ')" fill="' + c + '" stroke="' + c + '"/>'; }).join('');
+    }).join('') + '</g>';
+    // üst yüzler
+    svg += kodlar.map(function (k) {
+      var b = gmBolgeKod(k), o = H.bolge[k], ip = b.tam + (deger[k] != null ? ' · ' + sec[1] + ': ' + sec[4](deger[k]) : '') + (o.il.length ? ' · ' + o.il.join(', ') : '');
+      return '<g class="hb" data-act="goto" data-h="/gm/bolge/' + k + '"><title>' + h(ip) + '</title><use href="#hb' + k + '" fill="' + renk[k] + '" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>' +
+        '<use href="#hb' + k + '" fill="url(#hbisik)" pointer-events="none"/>' + (o.i ? '<path d="' + o.i + '" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>' : '') + '</g>';
+    }).join('') + '</g>';
+    // etiketler
+    svg += '<g class="hl" pointer-events="none" text-anchor="middle">' + kodlar.map(function (k) {
+      var o = H.bolge[k], e = GM_HETIKET[k], x = o.c[0] + (e ? e[0] : 0), y = yy(o.c[1]) + (e ? e[1] : 0), ad = gmBolgeKod(k).ad.split(' '), st = [];
+      if (ad.length >= 3) st = [ad.slice(0, 2).join(' '), ad.slice(2).join(' ')]; else st = ad;
+      if (deger[k] != null) st = st.concat([sec[4](deger[k])]);
+      var y0 = y - (st.length - 1) * 7.5;
+      // elle yer verilmemişse ve etiket merkez iğnesiyle çakışıyorsa: iğne bölgenin güneyindeyse etiket iğnenin üstüne, değilse altına
+      if (!e) {
+        var gen = Math.max.apply(null, st.map(function (t) { return t.length; })) * 7.6 / 2, px0 = o.m[0], py0 = yy(o.m[1]);
+        if (x - gen < px0 + 14 && x + gen > px0 - 14 && y0 - 12 < py0 + 4 && y0 + (st.length - 1) * 15 + 4 > py0 - 35) {
+          x = px0;
+          y0 = o.m[1] > o.c[1] + 8 ? py0 - 40 - (st.length - 1) * 15 : py0 + 17;
+          y = y0 + (st.length - 1) * 7.5;
+        }
+      }
+      e = e || [0, 0];
+      var cizgi = e[2] ? '<line x1="' + o.c[0].toFixed(1) + '" y1="' + yy(o.c[1]).toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (y + st.length * 7.5).toFixed(1) + '" stroke="#17325A" stroke-width="1.2"/>' : '';
+      return cizgi + '<text x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '">' + st.map(function (t, q) {
+        return '<tspan x="' + x.toFixed(1) + '"' + (q ? ' dy="15"' : '') + (deger[k] != null && q === st.length - 1 ? ' class="v"' : '') + '>' + h(t) + '</tspan>';
+      }).join('') + '</text>';
+    }).join('') + '</g>';
+    // merkez iğneleri (durum rengi ve işaretiyle)
+    svg += kodlar.map(function (k) {
+      var o = H.bolge[k], d = durum[k], x = o.m[0], y = yy(o.m[1]), aci = GM_HIGNE[k] || 0;
+      var c = !M ? '#C8102E' : d && d.k ? GM_DURUM[2][0] : d && d.d ? GM_DURUM[1][0] : GM_IYI, isaret = !M ? '' : d && d.k ? '!' : d && d.d ? '•' : '✓';
+      return '<g class="hi" data-act="goto" data-h="/gm/bolge/' + k + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><title>' + h(gmBolgeKod(k).tam + (gmMerkezIl(k) ? ' · ' + gmMerkezIl(k) : '')) + '</title>' +
+        '<ellipse cx="0" cy="1" rx="6" ry="2.4" fill="#0B1F3A" opacity=".35"/><g transform="rotate(' + aci + ')"><circle cx="0" cy="-21" r="17" fill="#fff" fill-opacity="0"/>' +
+        '<path d="M0 0C-7.5-10-11-14.5-11-20.5a11 11 0 1 1 22 0C11-14.5 7.5-10 0 0z" fill="' + c + '" stroke="#fff" stroke-width="1.6"/><circle cx="0" cy="-20.5" r="5.6" fill="#fff"/>' +
+        (isaret ? '<text x="0" y="-17.2" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + c + '" transform="rotate(' + (-aci) + ' 0 -20.5)">' + isaret + '</text>' : '') + '</g></g>';
+    }).join('');
+    svg += '</svg>';
+    // açıklama
+    var acik = '';
+    if (sec && sirali.length) acik = '<div class="gmha"><span>' + h(sec[1]) + ':</span><span>' + h(sec[4](sirali[0])) + '</span><i style="background:#DCE8FF"></i><i style="background:#BCD2FF"></i><i style="background:#94B6FA"></i><i style="background:#6C97F0"></i><i style="background:#4479E4"></i><span>' + h(sec[4](sirali[sirali.length - 1])) + '</span></div>';
+    if (M) acik += '<div class="gmha"><span>İğne:</span><span><b style="color:' + GM_DURUM[2][0] + '">!</b> kritik uyarı</span><span><b style="color:' + GM_DURUM[1][0] + '">•</b> dikkat</span><span><b style="color:' + GM_IYI + '">✓</b> açık uyarı yok</span></div>';
+    return '<div class="card gmhc"><div class="tscroll gmhk"><div class="gmhi">' + svg + '</div></div>' + acik +
+      '<div class="note gmhn">Bölgeye ya da merkezindeki iğneye dokununca o bölge açılır.<span class="dar"> Haritayı yana kaydırabilirsiniz.</span></div></div>';
+  }
+  // bölge listesi: haritanın altında, dokunmak için (küçük bölgeler ve ekran okuyucu için de)
+  function gmBolgeListe(M, sec) {
+    var H = window.DT_HARITA, durum = gmBolgeDurum(M);
+    return '<div class="gmbl">' + GM.BOLGE.slice(0, 18).map(function (b) {
+      var d = durum[b.kod], il = H && H.bolge[b.kod] ? H.bolge[b.kod].il.length : 0, mb = M ? M.bolgeler[b.i] : null, v = mb && sec ? sec[3](mb) : null;
+      return '<button class="gmb" data-act="goto" data-h="/gm/bolge/' + b.kod + '"><i style="background:' + GM_HRENK[b.kod] + '"></i><span class="grow"><b>' + h(b.ad) + '</b><small>' + h([gmMerkezIl(b.kod), il ? il + ' il' : ''].filter(Boolean).join(' · ')) + '</small></span>' +
+        (v != null ? '<span class="v">' + h(sec[4](v)) + '</span>' : '') +
+        (M ? d && d.k ? '<span class="u" style="--uc:' + GM_DURUM[2][0] + '">! ' + num(d.k) + '</span>' : d && d.d ? '<span class="u" style="--uc:' + GM_DURUM[1][0] + '">• ' + num(d.d) + '</span>' : '<span class="u" style="--uc:' + GM_IYI + '">✓</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  // Koordinasyon Birimi ana sayfası: 18 bölgenin haritasına giriş (küçük harita görünümüyle)
+  function gmAnaHarita() {
+    var H = window.DT_HARITA, M = null, canli = '';
+    if (gmVar()) try { M = gmModel(); } catch (e) { M = null; }
+    if (M) { var kr = M.uyari.filter(function (u) { return u.onem === 2 && u.alan !== 'veri'; }).reduce(function (a, u) { return a + u.sayi; }, 0); canli = (kr ? num(kr) + ' kritik uyarı' : 'Kritik uyarı yok') + (M.es ? ' · ' + num(M.es.T.bekleyen) + ' bekleyen numune' : ''); }
+    else canli = gmDepo === null ? 'Yükleniyor…' : 'Sayılar için Genel Müdürlük Excel dosyalarını alın';
+    var mini = H ? '<svg class="mini" viewBox="0 0 ' + H.gen + ' ' + H.yuk + '" aria-hidden="true"><g transform="scale(0.1)" stroke="#fff" stroke-width="12" stroke-linejoin="round">' +
+      Object.keys(H.bolge).map(function (k) { return '<path d="' + H.bolge[k].d + '" fill="' + GM_HRENK[k] + '"/>'; }).join('') + '</g></svg>' : '';
+    return '<div class="anabtns"><button class="anabtn gmah" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/bolgeler"><span class="ai">' + I.grid + '</span>' +
+      '<span class="grow"><span class="gt">18 BÖLGE</span><span class="gs">Türkiye haritası: bölgeye girin, durumuna bakın</span><span class="gc">' + h(canli) + '</span></span>' + mini + '</button></div>';
+  }
+
+  /* ---- bölgeler: harita, sıralama, karne ---- */
   var GM_OLCU = [
     ['talep', 'Eşleşme talebi', 'es', function (b) { return b.es.talep; }, num, 0], ['nOran', 'Numune alma oranı', 'es', function (b) { return b.es.nOran; }, pct, 1],
     ['dtlOran', 'DTL teslim oranı', 'es', function (b) { return b.es.dtlOran; }, pct, 1], ['vazOran', 'Vazgeçme oranı', 'es', function (b) { return b.es.vazOran; }, pct, -1],
@@ -8402,11 +8540,17 @@
     ['topBasi', 'Ürün başına mihmandarlık gideri', 'mali', function (b) { return b.mih ? b.topBasi : null; }, gmTL, -1]];
   function gmOlculer(M) { return GM_OLCU.filter(function (o) { return M.var[o[2]]; }); }
   function gmBolgelerHtml(M) {
-    var O = gmOlculer(M), sec = O.filter(function (o) { return o[0] === ui.gmOlcu; })[0] || O[0], B = M.bolgeler.slice(0, 18);
-    if (!sec) return '<div class="card pad">' + emptyBox('Veri yok') + '</div>';
-    var html = '<div class="chips" style="margin:0 2px 10px">' + O.map(function (o) { return '<button class="chip' + (o === sec ? ' on' : '') + '" data-act="gmOlcu" data-v="' + o[0] + '">' + h(o[1]) + '</button>'; }).join('') + '</div>';
-    var L = B.map(function (b) { return [b.ad, sec[3](b)]; }).filter(function (r) { return r[1] != null && r[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
-    html += tgKart(sec[1], gmYatay(L, GM_S[0], sec[1], sec[4]), sec[5] > 0 ? 'Yüksek olması iyidir.' : sec[5] < 0 ? 'Düşük olması iyidir.' : '');
+    var O = M ? gmOlculer(M) : [], sec = O.filter(function (o) { return o[0] === ui.gmOlcu; })[0] || null, B = M ? M.bolgeler.slice(0, 18) : [];
+    var html = gmHarita(M, sec);
+    if (M) html += '<div class="lbl" style="margin:2px 4px 6px">Haritayı ve listeyi şuna göre göster</div><div class="chips" style="margin:0 2px 10px"><button class="chip' + (!sec ? ' on' : '') + '" data-act="gmOlcu" data-v="">Bölgeler</button>' +
+      O.map(function (o) { return '<button class="chip' + (o === sec ? ' on' : '') + '" data-act="gmOlcu" data-v="' + o[0] + '">' + h(o[1]) + '</button>'; }).join('') + '</div>';
+    html += gmBolgeListe(M, sec);
+    if (!M) return html + '<div class="card pad"><div class="small muted" style="margin-bottom:10px">Bölgelerin sayıları (eşleşme, mihmandarlık, gider, uyarılar) Genel Müdürlük Excel dosyaları alınınca gelir.</div>' +
+      '<button class="btn pri block" data-act="goto" data-h="/gm/veri">' + I.down + 'Excel dosyası al</button></div>';
+    if (sec) {
+      var L = B.map(function (b) { return [b.ad, sec[3](b)]; }).filter(function (r) { return r[1] != null && r[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+      html += tgKart(sec[1], gmYatay(L, GM_S[0], sec[1], sec[4]), sec[5] > 0 ? 'Yüksek olması iyidir.' : sec[5] < 0 ? 'Düşük olması iyidir.' : '');
+    }
     // ısı tablosu: sütun içinde beşte birlik dilimler, koyu = yüksek
     var kol = O.map(function (o) {
       var v = B.map(function (b) { return o[3](b); }).filter(function (x) { return x != null && x > 0; }).sort(function (a, b) { return a - b; });
@@ -8434,10 +8578,22 @@
     return '';
   }
   function gmBolgeHtml(M, kod) {
-    var b = M.bolgeler.slice(0, 18).filter(function (x) { return x.kod === kod; })[0];
-    if (!b) return '<div class="card pad">' + emptyBox('Bölge bulunamadı', kod) + '</div>';
+    var bg = gmBolgeKod(kod);
+    if (!bg) return '<div class="card pad">' + emptyBox('Bölge bulunamadı', kod) + '</div>';
+    var H = window.DT_HARITA, hb = H && H.bolge[kod], b = M ? M.bolgeler[bg.i] : { i: bg.i, kod: kod, ad: bg.ad, tam: bg.tam }, il = gmMerkezIl(kod);
+    var pk = tgData ? tgPaketler().filter(function (p) { return p.merkez && p.merkez.kod === kod; })[0] : null, dr = gmBolgeDurum(M)[kod];
+    var html = '<div class="gmbb" style="--kc:' + GM_HRENK[kod] + '"><div class="ad">' + h(bg.tam) + '</div><div class="alt">' + h([il ? 'Merkez: ' + il : '', hb ? hb.il.length + ' il' : ''].filter(Boolean).join(' · ')) + '</div>' +
+      (hb ? '<div class="il">' + hb.il.map(function (x) { return '<span>' + h(x) + '</span>'; }).join('') + '</div>' : '') +
+      (M ? '<div class="dr">' + (dr && dr.k ? '<span style="--uc:' + GM_DURUM[2][0] + '">! ' + num(dr.k) + ' kritik uyarı</span>' : '') + (dr && dr.d ? '<span style="--uc:' + GM_DURUM[1][0] + '">• ' + num(dr.d) + ' dikkat</span>' : '') +
+        (!dr ? '<span style="--uc:' + GM_IYI + '">✓ Açık uyarı yok</span>' : '') + '</div>' : '') + '</div>';
+    html += '<div class="card pad tam"><h2>Bölgenin kendi uygulamasından</h2>' + (pk ? '<div class="small" style="margin-bottom:10px">Son paket: <b>' + h(S(pk.olusturma).slice(0, 10).split('-').reverse().join('.')) + '</b>. Günlük işleyiş (donör süreci, görevler, harcama) bölge paketindedir.</div>' +
+      '<button class="btn pri block" data-act="goto" data-h="/turkiye/merkez/' + h(kod) + '">' + I.open + 'Bölgenin günlük işleyişini aç</button>' :
+      '<div class="small muted">Bu bölgeden paket gelmedi. Bölge, Donör Takip’te merkez paketini ortak klasöre yazınca ya da paylaşınca günlük işleyişi (donör süreci, görevler, harcama) burada açılır.</div>' +
+      '<button class="btn sm" style="margin-top:10px" data-act="goto" data-h="/turkiye/veri">Bölge paketleri</button>') + '</div>';
+    if (!M) return html + '<div class="card pad tam"><div class="small muted" style="margin-bottom:10px">Bölgenin eşleşme, mihmandarlık ve gider sayıları Genel Müdürlük Excel dosyaları alınınca gelir.</div>' +
+      '<button class="btn pri block" data-act="goto" data-h="/gm/veri">' + I.down + 'Excel dosyası al</button></div>';
     var olcu = function (k) { return GM_OLCU.filter(function (o) { return o[0] === k; })[0]; };
-    var html = '<div class="sec-title">' + h(b.tam) + '</div>', E = b.es, Q = b.mih, F = b.mali, TE = M.es && M.es.T, TQ = M.mih && M.mih.T;
+    var E = b.es, Q = b.mih, F = b.mali, TE = M.es && M.es.T, TQ = M.mih && M.mih.T;
     var kp = function (k, renk, alt) { var o = olcu(k), v = o[3](b), s2 = gmSira(M, o, b); return [v == null ? '–' : o[4](v), o[1], [s2 ? 'sıra ' + s2 : '', alt || ''].filter(Boolean).join(' · '), renk]; };
     if (E) {
       html += gmKpis([kp('talep', GM_S[0], 'Türkiye’nin ' + pct(TE.talep ? E.talep / TE.talep : null) + '’i'), kp('nOran', GM_S[1], 'Türkiye ' + pct(TE.nOran)), kp('dtlOran', GM_S[2], 'Türkiye ' + pct(TE.dtlOran)),
@@ -8607,15 +8763,15 @@
     if (gmDepo === false) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye geneli bu sürümde yok') + '</div>' };
     if (gmDepo === null) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye verisi yükleniyor…') + '</div>' };
     // Genel Müdürlük verisi yokken bölge rolleri bölge paketleri ekranını görür (Veri sayfası hep açıktır: dosya oradan alınır)
-    if (!gmVar() && rol !== 'genel' && sub !== 'veri') return scrTurkiye('', null);
+    if (!gmVar() && !gmRolu() && sub !== 'veri') return scrTurkiye('', null);
     var M = null, err = null;
     if (gmVar()) try { M = gmModel(); } catch (e) { console.error(e); err = e; }
     var html = '<div class="page home gm">' + gmUst(sub, M);
     if (err) html += '<div class="card pad"><b>Türkiye geneli hesaplanamadı.</b><div class="small muted">' + h(err.message) + '</div></div>';
     else if (sub === 'veri') html += gmVeriHtml(M);
-    else if (!M) html += gmBosHtml();
     else if (sub === 'bolgeler') html += gmBolgelerHtml(M);
     else if (sub === 'bolge') html += '<div class="gmgrid">' + gmBolgeHtml(M, yolCoz(arg || '')) + '</div>';
+    else if (!M) html += gmBosHtml();
     else if (sub === 'eslesme') html += '<div class="gmgrid">' + gmEslesmeHtml(M) + '</div>';
     else if (sub === 'surec') html += '<div class="gmgrid">' + gmSurecHtml(M) + '</div>';
     else if (sub === 'mali') html += '<div class="gmgrid">' + gmMaliHtml(M) + '</div>';
@@ -8683,7 +8839,7 @@
 
   /* ---- Merkez ayarı (Ayarlar › Merkez) ---- */
   function merkezUyari() {
-    if (tgMerkezHazir() || rol === 'genel') return '';
+    if (tgMerkezHazir() || rol === 'genel' || rol === 'koordinasyon') return '';
     return '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0 0 4px">Merkezinizi seçin</h2><div class="small muted">Donör Takip artık Türkiye genelinde kullanılıyor. ' +
       'Bu cihazın bölge kan merkezini seçin: şehir içi / dışı hesapları, eşleşme listeleri ve Türkiye geneli paylaşım buna göre çalışır.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/ayarlar/merkez" style="margin-top:10px">Merkezi seç</button></div>';
@@ -8850,7 +9006,7 @@
     tgHz: function (el) { ui.tgHz = el.dataset.v; render(true); },
     // Türkiye geneli · Genel Müdürlük Excel dosyaları
     gmHz: function (el) { ui.gmHz = el.dataset.v; render(true); },
-    gmOlcu: function (el) { ui.gmOlcu = el.dataset.v; render(true); },
+    gmOlcu: function (el) { ui.gmOlcu = el.dataset.v || ''; render(true); },
     gmAl: function () { pickFile('gm'); },
     gmPaylas: function (el) { gmPaylas(el.dataset.t === 'save' ? 'save' : 'share'); },
     gmPdf: function () { gmPdf(); },
@@ -9135,7 +9291,7 @@
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
     rolSec: function (el) {
       var yeni = el.dataset.v;
-      if (yeni !== 'koordinator' && !ROL_SEKME[yeni]) return;
+      if (yeni !== 'koordinator' && !ROL_GECERLI[yeni]) return;
       if (yeni === rol) return;
       if (yeni === 'personel') { personelKurSheet(); return; }
       if (rol === 'personel') { kilitSor('Görünümü değiştir', 'Personel görünümünden çıkmak için rol şifresi gerekir.', function () { rolUygula(yeni); }); return; }

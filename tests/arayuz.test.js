@@ -126,6 +126,24 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       }
       if (EKRAN) await p.screenshot({ path: path.join(EKRAN, k.ad + '_' + (rota || 'ana').replace(/\//g, '-') + '.png') });
     }
+    // Koordinasyon Birimi rolü: ana sayfa Birim Yöneticisi gibi (Personel Mesai yok), 18 bölgenin haritası, bölgeye giriş
+    rota = '(koordinasyon)';
+    await p.evaluate(() => { localStorage.setItem('donorTakip.rol', 'koordinasyon'); location.hash = '#/'; location.reload(); });
+    await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0, null, { timeout: 15000 });
+    await p.waitForTimeout(700);
+    const kr = await p.evaluate(async () => {
+      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
+      o.rol = DTApp.nav.rol(); o.harita = !!document.querySelector('.anabtn.gmah'); o.mesai = !!document.querySelector('[data-h="/mesai"]'); o.bolum = document.querySelectorAll('.anabtn').length;
+      location.hash = '#/mesai'; await bekle(350); o.mesaiSayfa = document.querySelector('#title').textContent;
+      location.hash = '#/bolumler'; await bekle(350); o.mesaiBolum = !!document.querySelector('[data-h="/mesai"], [data-h="/g/mesai"]');
+      location.hash = '#/gm/bolgeler'; await bekle(500); o.bolge = document.querySelectorAll('svg.gmhr .hb').length; o.igne = document.querySelectorAll('svg.gmhr .hi').length; o.liste = document.querySelectorAll('.gmbl .gmb').length;
+      const b = document.querySelector('svg.gmhr .hb[data-h="/gm/bolge/EBKM"]'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bekle(450);
+      o.giris = location.hash; o.baslik = (document.querySelector('.gmbb .ad') || {}).textContent || '';
+      return o;
+    });
+    if (!(kr.rol === 'koordinasyon' && kr.harita && !kr.mesai && kr.bolum === 5 && /Erişim|kapalı/i.test(kr.mesaiSayfa) && !kr.mesaiBolum && kr.bolge === 18 && kr.igne === 18 && kr.liste === 18 && kr.giris === '#/gm/bolge/EBKM' && /Ege/.test(kr.baslik)))
+      sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
+    if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     await ctx.close();
     s.close();
   }

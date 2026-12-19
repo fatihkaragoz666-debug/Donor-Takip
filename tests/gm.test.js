@@ -186,6 +186,24 @@ test('yönetici raporu: model kişisel bilgi taşımaz, PDF üretilir', function
   });
 });
 
+test('harita verisi: 18 bölge, 81 il (İstanbul iki yakada), kapalı sınırlar', function () {
+  require(path.join(W, 'harita.js'));
+  var H = global.DT_HARITA, kodlar = Object.keys(H.bolge), iller = {};
+  assert.strictEqual(kodlar.length, 18);
+  GM.BOLGE.slice(0, 18).forEach(function (b) { assert.ok(H.bolge[b.kod], b.kod + ' haritada yok'); });
+  DT.MERKEZLER.forEach(function (m) { assert.ok(m[3], m[2] + ' merkez ili boş'); });
+  kodlar.forEach(function (k) {
+    var o = H.bolge[k];
+    assert.ok(/^M-?\d+ -?\d+(l-?\d+ ?-?\d+)+z/.test(o.d) && /z$/.test(o.d), k + ' sınırı bozuk');
+    assert.ok(o.m[0] > 0 && o.m[0] < H.gen && o.m[1] > 0 && o.m[1] < H.yuk && o.c[0] > 0 && o.c[0] < H.gen, k + ' merkez / ağırlık merkezi düzlemin dışında');
+    assert.ok(o.a > 300 && o.il.length >= 1, k);
+    o.il.forEach(function (il) { assert.ok(!iller[il], il + ' iki bölgede'); iller[il] = k; });
+  });
+  assert.strictEqual(Object.keys(iller).length, 82, '80 il + İstanbul’un iki yakası');
+  assert.strictEqual(iller['İstanbul (Avrupa yakası)'], 'ABKM'); assert.strictEqual(iller['İstanbul (Anadolu yakası)'], 'KMBKM');
+  assert.strictEqual(iller['Ankara'], 'OABKM'); assert.strictEqual(iller['Van'], 'GDBKM'); assert.strictEqual(iller['Kayseri'], 'IABKM'); assert.strictEqual(iller['Denizli'], 'GEBKM');
+});
+
 (function calistir(i) {
   if (i >= testler.length) { console.log('Türkiye Geneli (gm.js) testleri: ' + gecen + ' / ' + testler.length + ' geçti'); if (gecen !== testler.length) process.exit(1); return; }
   var t = testler[i];

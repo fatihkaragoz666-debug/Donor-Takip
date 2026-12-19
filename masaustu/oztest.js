@@ -117,6 +117,14 @@ module.exports = async function oztest(ctx) {
       adim('Türkiye Geneli: ad soyad, hasta kodu, not ve kurye adı depoya girmiyor', gm.saklandi && gm.sizinti.length === 0, gm.saklandi ? gm.sizinti.join(', ') : 'depo okunamadı');
       adim('Türkiye Geneli: yönetici özeti açılıyor', gm.ekran >= 4, gm.ekran + ' gösterge · ' + gm.baslik);
     } catch (e) { adim('Türkiye Geneli: Genel Müdürlük Excel dosyaları alınıyor', false, e && e.stack); }
+    // Türkiye haritası: 18 bölge çiziliyor, bölgeye tıklayınca bölge sayfası açılıyor
+    try {
+      const hr = JSON.parse(await js('(async function(){ location.hash = "#/gm/bolgeler"; await new Promise(function (r) { setTimeout(r, 700); }); var o = { bolge: document.querySelectorAll("svg.gmhr .hb").length, igne: document.querySelectorAll("svg.gmhr .hi").length, liste: document.querySelectorAll(".gmbl .gmb").length }; ' +
+        'var b = document.querySelector("svg.gmhr .hb[data-h=\\"/gm/bolge/OABKM\\"]"); if (b) b.dispatchEvent(new MouseEvent("click", { bubbles: true })); await new Promise(function (r) { setTimeout(r, 600); }); ' +
+        'o.yol = location.hash; o.ad = (document.querySelector(".gmbb .ad") || {}).textContent || ""; o.il = document.querySelectorAll(".gmbb .il span").length; return JSON.stringify(o); })()'));
+      adim('Türkiye haritası: 18 bölge ve merkez iğneleri', hr.bolge === 18 && hr.igne === 18 && hr.liste === 18, JSON.stringify(hr));
+      adim('Türkiye haritası: bölgeye tıklayınca bölge açılıyor', hr.yol === '#/gm/bolge/OABKM' && /Orta Anadolu/.test(hr.ad) && hr.il === 7, hr.yol + ' · ' + hr.ad + ' · ' + hr.il + ' il');
+    } catch (e) { adim('Türkiye haritası: 18 bölge ve merkez iğneleri', false, e && e.stack); }
     for (const r of ROTALAR) {
       await js('location.hash = "#/' + r + '"');
       await bekle(900);

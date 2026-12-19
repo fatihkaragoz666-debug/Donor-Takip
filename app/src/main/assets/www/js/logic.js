@@ -67,8 +67,8 @@
     ['Doğu Akdeniz GVM', 'Doğu Akdeniz Bölge Kan Merkezi', 'DAKBKM', 'GAZİANTEP'], ['Doğu Anadolu GVM', 'Doğu Anadolu Bölge Kan Merkezi', 'DANBKM', 'ERZURUM'],
     ['Doğu Karadeniz GVM', 'Doğu Karadeniz Bölge Kan Merkezi', 'DKBKM', 'TRABZON'], ['Ege GVM', 'Ege Bölge Kan Merkezi', 'EBKM', 'İZMİR'],
     ['Güney Anadolu GVM', 'Güney Anadolu Bölge Kan Merkezi', 'GABKM', 'DİYARBAKIR'], ['Güney Batı Anadolu GVM', 'Güney Batı Anadolu Bölge Kan Merkezi', 'GBABKM', 'MALATYA'],
-    ['Güney Doğu GVM', 'Güney Doğu Bölge Kan Merkezi', 'GDBKM', ''], ['Güney Ege GVM', 'Güney Ege Bölge Kan Merkezi', 'GEBKM', ''],
-    ['Güney Marmara GVM', 'Güney Marmara Bölge Kan Merkezi', 'GMBKM', 'BURSA'], ['İç Anadolu GVM', 'İç Anadolu Bölge Kan Merkezi', 'IABKM', ''],
+    ['Güney Doğu GVM', 'Güney Doğu Bölge Kan Merkezi', 'GDBKM', 'VAN'], ['Güney Ege GVM', 'Güney Ege Bölge Kan Merkezi', 'GEBKM', 'DENİZLİ'],
+    ['Güney Marmara GVM', 'Güney Marmara Bölge Kan Merkezi', 'GMBKM', 'BURSA'], ['İç Anadolu GVM', 'İç Anadolu Bölge Kan Merkezi', 'IABKM', 'KAYSERİ'],
     ['Kuzey Marmara GVM', 'Kuzey Marmara Bölge Kan Merkezi', 'KMBKM', 'İSTANBUL'], ['Orta Akdeniz GVM', 'Orta Akdeniz Bölge Kan Merkezi', 'OAKBKM', 'ADANA'],
     ['Orta Anadolu GVM', 'Orta Anadolu Bölge Kan Merkezi', 'OABKM', 'ANKARA'], ['Orta Karadeniz GVM', 'Orta Karadeniz Bölge Kan Merkezi', 'OKBKM', 'SAMSUN']];
   DT.ANKARA_ILCE = ['ALTINDAĞ', 'AYAŞ', 'BALA', 'BEYPAZARI', 'ÇAMLIDERE', 'ÇANKAYA', 'ÇUBUK', 'ELMADAĞ', 'ETİMESGUT', 'EVREN', 'GÖLBAŞI', 'GÜDÜL', 'HAYMANA',
