@@ -1304,7 +1304,7 @@
       B.push(T({ sheet: 'Eşleşme aşaması', cols: [col('Talep', 'date', { a: 'c' }), col('Bağışçı'), col('Unit No'), col('Hasta türü'), col('Numune'), col('Numune tarihi', 'date', { a: 'c' }), col('Durum'), col('Talepten gün', 'int')],
         xw: [11, 22, 16, 16, 12, 12, 18, 10], rows: E.map(function (r) {
           var b = function (v) { return ES.bos(v) ? '' : S(v).trim(); };
-          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, b(r.durum) || 'Sonuç girilmemiş', t - r.talep];
+          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, b(r.durum), t - r.talep];
         }), pdf: o.ayrinti, uzun: true, empty: 'Son 90 günde sonucu beklenen eşleşme yok' }));
     }
     var info = [];
@@ -1367,7 +1367,7 @@
     var bagli = Kb.filter(donorOf);
     var MK = ES.mukerrer(E, c.today), mz = function (r) { return MK.sira[r.id] || {}; };
     var mkD = K.filter(function (r) { return mz(r).n > 1 && !mz(r).fazla; }), mkH = K.filter(function (r) { return mz(r).hn > 1 && !mz(r).fazla; }), mkC = K.filter(function (r) { return mz(r).cift; }),
-      mkO = K.filter(function (r) { return mz(r).onceki; }), mkHk = K.filter(function (r) { return mz(r).hk; }).length;
+      mkHk = K.filter(function (r) { return mz(r).hk; }).length;
     var nAl = Kb.filter(alindi).length, nBek = Kb.filter(function (r) { return eqx(r.nDurum, 'Beklemede'); }).length, nAlma = Kb.filter(function (r) { return eqx(r.nDurum, 'Alınmadı'); }).length;
     var vaz = Kb.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ina = Kb.filter(function (r) { return eqx(r.durum, 'Sistem İnaktivasyonu'); }).length;
     var nakil = Kb.filter(function (r) { return eqx(r.durum, 'Nakil'); }).length;
@@ -1482,7 +1482,6 @@
         B.push(H('Mükerrer ve çoklu eşleşme', K.length + ' eşleşme · bağışçının ve hastanın bütün kayıtlarına göre'));
         B.push(T({ cols: [col('Gösterge'), col('Eşleşme', 'intz'), col('Pay', 'pct')], rows: [
           ['Mükerrer eşleşme (bağışçının 2. ve sonraki eşleşmesi)', mkD.length, div(mkD.length, K.length)],
-          ['Yeni talebi geldiği halde önceki sonucu girilmemiş eşleşme', mkO.length, div(mkO.length, K.length)],
           ['Hasta kodu yazılı eşleşme', mkHk, div(mkHk, K.length)],
           ['Çok eşleşmeli hastanın eşleşmesi (aynı hasta koduyla birden çok)', mkH.length, div(mkH.length, K.length)],
           ['Çift kayıt şüphesi (aynı bağışçı, aynı talep tarihi)', mkC.length, div(mkC.length, K.length)]],
@@ -1516,8 +1515,6 @@
       bul.push(BUL(K.length + ' eşleşme talebi; ' + K.filter(giden).length + ' başka merkeze devredildi, ' + K.filter(gelen).length + ' devir alındı.'));
       bul.push(BUL('Konfirmasyon numunesi ' + nAl + ' eşleşmede alındı (' + yz(nAl, Kb.length) + ')' + (ortS(Kb) != null ? '; talepten ortalama ' + fmt(ortS(Kb), 'dec1') + ' gün sonra' : '') + '.'));
       if (nBek) bul.push(BUL(nBek + ' eşleşmede numune bekleniyor.', 'uyari'));
-      var sGir = Kb.filter(function (r) { return alindi(r) && dur(r) === 'Sonuç girilmemiş'; }).length;
-      if (sGir) bul.push(BUL('Numunesi alınan ' + sGir + ' eşleşmenin sonucu girilmemiş.', 'uyari'));
       if (nakil) bul.push(BUL('Nakil: ' + nakil + ' eşleşme (' + yz(nakil, Kb.length) + ').', 'iyi'));
       if (vaz + ina) bul.push(BUL('Bağışçı vazgeçti ' + vaz + ', sistem inaktivasyonu ' + ina + '.', 'kotu'));
       bul.push(BUL('Donör Takip’e geçen bağışçı: ' + bagli.length + ' (' + yz(bagli.length, Kb.length) + ').'));

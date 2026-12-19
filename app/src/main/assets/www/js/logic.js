@@ -885,7 +885,7 @@
       var nd = esUp(es.nDurum);
       adim('es', 'Konfirmasyon numunesi', es.numune, nd === 'ALINDI' ? 'tamam' : nd === 'BEKLEMEDE' ? 'bekliyor' : nd ? 'bilgi' : 'eksik',
         nd === 'ALINDI' ? (es.numune != null && es.talep != null && es.numune >= es.talep ? 'talepten ' + (es.numune - es.talep) + ' gün sonra alındı' : 'alındı') : esV(es.nDurum) || 'durum girilmemiş');
-      adim('es', 'Eşleşme sonucu', null, 'bilgi', esV(es.durum) || 'sonuç girilmemiş');
+      if (esV(es.durum)) adim('es', 'Eşleşme sonucu', null, 'bilgi', esV(es.durum));   // sonuç yalnız girilmişse görünür (1.0.92)
     } else adim('es', 'Eşleşme', null, 'yok', o.esYuklu ? 'Eşleşme tablosunda bu donör no yok' : 'Eşleşme tablosu yüklenmemiş');
     // 2 · sağlık kontrolü
     adim('sk', 'Sağlık kontrolü', d.sk, d.sk != null ? dz(d.sk) : (d.top != null && d.top <= t ? 'eksik' : 'bekliyor'),
@@ -1832,7 +1832,7 @@
       var ek = function (g, tur, baslik, ayr) { L.push({ id: o.id || '', es: r.id, sure: o.sure || 0, g: typeof g === 'number' ? g : null, kat: 'eslesme', tur: tur, baslik: baslik, ayr: ayr.filter(Boolean), esDurum: v('durum') }); };
       var bilgi = [v('oran') ? v('oran').replace('\\', '/') + ' eşleşme' : '', v('tur'), v('yas'), v('kbm') || v('gvm'), v('alim') ? 'alım: ' + v('alim') : ''].filter(Boolean).join(' · ');
       var alindi = fold(v('nDurum')) === fold('Alındı');
-      var sonuc = [v('durum') ? 'sonuç: ' + v('durum') : alindi ? 'sonuç girilmemiş' : '', v('neden') ? 'neden: ' + v('neden') : ''].filter(Boolean).join(' · ');
+      var sonuc = [v('durum') ? 'sonuç: ' + v('durum') : '', v('neden') ? 'neden: ' + v('neden') : ''].filter(Boolean).join(' · ');
       if (typeof r.talep === 'number') ek(r.talep, 'esTalep', 'Eşleşme talebi', [bilgi, sonuc, v('pers') ? 'personel: ' + v('pers') : '', v('not')]);
       var dv = fold(xtrim(r.devir));
       if (dv === fold('Devreden GVM')) ek(r.devirT, 'esDevir', 'Devirle geldi', [v('devreden')]);

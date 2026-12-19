@@ -1714,7 +1714,7 @@
       if (esV(r.pers)) chips.push('<span class="pillx p-grey">' + h(esV(r.pers)) + '</span>');
       var t2 = [esV(r.oran) ? esV(r.oran).replace('\\', '/') + ' eşleşme' : '', esV(r.tur), esV(r.yas), esV(r.kbm) || esV(r.gvm)].filter(Boolean).join(' · ');
       return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">Talep ' + h(r.talep != null ? DT.fmt(r.talep) : r.talepTx ? '“' + r.talepTx + '”' : 'tarihi yok') + '</span>' +
-        '<span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' + (t2 ? '<div class="t2">' + h(t2) + '</div>' : '') +
+        '' + esDurumPill(r) + '</div>' + (t2 ? '<div class="t2">' + h(t2) + '</div>' : '') +
         (esV(r.neden) ? '<div class="t2">Neden: ' + h(esV(r.neden)) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') +
         (esV(r.not) ? '<div class="t2 muted ellipsis">' + h(r.not) + '</div>' : '') + '</a>';
     }).join('') + '</div>';
@@ -2994,7 +2994,7 @@
   }
   function srEsSatir(r) {
     var g = today - r.talep;
-    return '<div class="srrow" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
+    return '<div class="srrow" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span>' + esDurumPill(r) + '</div>' +
       '<div class="t2 ellipsis">' + h([esV(r.unit), esV(r.tur), esV(r.yas), esV(r.oran).replace('\\', '/')].filter(Boolean).join(' · ')) + '</div>' + srCubuk(0, null, false, false) +
       '<div class="t3">' + h('Talep ' + DT.fmtShort(r.talep) + ' · ' + (g === 0 ? 'bugün' : g + ' gün önce') + ' · numune ' + (esV(r.nDurum) || '?').toLocaleLowerCase('tr') + (r.numune != null ? ' ' + DT.fmtShort(r.numune) : '') + ' · Donör Takip kaydı yok') + '</div></div>';
   }
@@ -3696,8 +3696,8 @@
     ['Eşleşme: mükerrer donör ve çok eşleşmeli hasta', 'Aynı bağışçıya yeniden eşleşme gelebilir; bir hastaya da birden çok eşleşme gelebilir. Uygulama aynı bağışçıyı Bağışçı Unit No’dan (ilk 12 rakam) tanır: ' +
       'eşleşme kaydı yazılırken Unit No’nun altında bağışçının öbür eşleşmeleri (talep tarihi, sonucu, numunesi, nedeni) görünür; satıra dokununca kaydın özeti açılır. Aynı bağışçı aynı talep tarihiyle yeniden yazılırsa “çift kayıt olabilir” diye sorar. ' +
       'Bir hastaya gelen eşleşmeleri birlikte görmek için kayıttaki Hasta kodu alanını doldurun (TÜRKÖK hasta kodu, Donör Kayıt’taki kodla aynı; TC kimlik numarası yazılmaz ve alınmaz): aynı kodu taşıyan eşleşmeler hastanın altında toplanır, Hasta Kartı’nda da görünür. ' +
-      'EŞLEŞME › Mükerrer ve Çoklu sayfasında üç liste vardır: Mükerrer donör (bağışçının eşleşmeleri, en yenisi üstte), Çok eşleşmeli hasta (hastaya eşleşen bağışçılar ve sonuçları) ve Çift kayıt. Üstteki kutucuklar sayıları ve yeni talebi geldiği halde ' +
-      'eski eşleşmesinin sonucu girilmemiş kayıtları gösterir; altta yıllara göre mükerrer eşleşme tablosu durur. Hasta kodu boş eşleşmeler için “Hasta kodlarını al”, Donör Takip’teki sürecin hasta kodunu eşleşme kaydına yazar (onayla). ' +
+      'EŞLEŞME › Mükerrer ve Çoklu sayfasında üç liste vardır: Mükerrer donör (bağışçının eşleşmeleri, en yenisi üstte), Çok eşleşmeli hasta (hastaya eşleşen bağışçılar ve sonuçları) ve Çift kayıt. Üstteki kutucuklar sayıları ve ' +
+      'son 12 ayda yeniden eşleşen bağışçıları gösterir; altta yıllara göre mükerrer eşleşme tablosu durur. Sonuç (Durum) boşken uyarı verilmez: kartta sonuç yalnız girilince görünür. Hasta kodu boş eşleşmeler için “Hasta kodlarını al”, Donör Takip’teki sürecin hasta kodunu eşleşme kaydına yazar (onayla). ' +
       'Kayıt listesinde “Mükerrer · 2. eşleşme”, “Hasta … · 3 eşleşme” ve “Çift kayıt?” rozetleri ile Mükerrer donör ve Çok eşleşmeli hasta süzgeçleri vardır; çift kayıtlar Veri Kontrolü’nde de çıkar. ' +
       'Hasta Kodu Excel’de ANA TABLO’nun son sütunudur; Excel’den yeniden alırken uygulamadaki kod korunur. Excel’e aktarınca “Mükerrer ve Çoklu” sayfası da gelir. Donörün hasta kodu yazılıysa süreci, aynı hasta kodunu taşıyan eşleşmeye bağlanır. ' +
       'Daha önce bağış yapmış (Donör Takip’te eski süreci olan) bir bağışçıya yeni eşleşme gelirse, bu eşleşme TAKİP › Donör Süreci’nde eşleşme aşamasında görünür.'],
@@ -4616,7 +4616,6 @@
     if (!z) return o;
     if (z.cift) o.push('<span class="pillx p-red">Çift kayıt?</span>');
     if (z.top > 1) o.push('<span class="pillx p-mk">Mükerrer · ' + z.n + '. eşleşme</span>');
-    if (z.onceki) o.push('<span class="pillx p-or">Yeni talebi var · sonucu girilmemiş</span>');
     if (z.hk) o.push('<span class="pillx p-hs">Hasta ' + h(ES.hastaYaz(r.hasta)) + (z.hn > 1 ? ' · ' + z.hn + ' eşleşme' : '') + '</span>');
     return o;
   }
@@ -4626,15 +4625,16 @@
   function esDonor(x) { return esData && esData.kayitlar.length ? ES.donorKaydi(esDizin(), x.d, today) : null; }
   function esYuklu() { return !!(esData && esData.kayitlar.length); }
   function esV(v) { return ES.bos(v) ? '' : S(v).trim(); }
+  // Sonuç (Durum) boşken uyarı verilmez (1.0.92): kartta sonuç rozeti yalnız Durum girilmişse görünür; numune durumu kendi rozetinde durur
   function esDurumCls(r) {
     var d = DT.fold(esV(r.durum));
-    if (!d) return ES.eqx(r.nDurum, 'Alındı') ? 'p-red' : 'p-pri';
     if (d === 'nakil') return 'p-top';
     if (/rezerve/.test(d)) return 'p-asi';
     if (/serbest/.test(d)) return 'p-sk';
     return 'p-grey';
   }
-  function esDurumAd(r) { return esV(r.durum) || (ES.eqx(r.nDurum, 'Alındı') ? 'Sonuç girilmemiş' : esV(r.nDurum) || 'Durum yok'); }
+  function esDurumAd(r) { return esV(r.durum); }
+  function esDurumPill(r) { return esV(r.durum) ? '<span class="pillx ' + esDurumCls(r) + '">' + h(esV(r.durum)) + '</span>' : ''; }
   function esBos(baslik) {
     return '<div class="card pad"><h2>' + h(baslik || 'Eşleşme tablosunu yükleyin') + '</h2><div class="small muted" style="margin-bottom:12px">YENİ EŞLEŞME TABLOSU ' + h(ES.KOD) + ' Excel dosyanızı seçin; ANA TABLO’daki bütün eşleşmeler uygulamaya alınır, istatistikler Excel’deki gibi hesaplanır. Veriler yalnızca bu telefonda saklanır.</div>' +
       '<div class="btns"><button class="btn pri" data-act="esPick">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="esYeni">' + I.plus + 'Elle ekle</button></div></div>';
@@ -4723,7 +4723,7 @@
     if (ES.eqx(r.devir, 'Devir Yapılan GVM')) chips.push('<span class="pillx p-or">Devredildi: ' + h(esV(r.devirYapilan).replace(' GVM', '') || '?') + '</span>');
     if (esV(r.tur)) chips.push('<span class="pillx p-grey">' + h(esV(r.tur)) + (esV(r.yas) ? ' · ' + h(esV(r.yas)) : '') + '</span>');
     if (esV(r.pers)) chips.push('<span class="pillx p-grey">' + h(esV(r.pers)) + '</span>');
-    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"' + basHarfRozet(esV(r.ad) || esV(r.unit)) + '><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
+    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"' + basHarfRozet(esV(r.ad) || esV(r.unit)) + '><div class="t1"><span class="name">' + h(esV(r.ad) || esV(r.unit) || '(adsız)') + '</span>' + esDurumPill(r) + '</div>' +
       '<div class="t2 ellipsis">' + h(t2) + '</div>' + (ek ? '<div class="t2">' + ek + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') +
       (esV(r.gorus) ? '<div class="t2 muted ellipsis">Görüş: ' + h(r.gorus) + '</div>' : '') +
       (esV(r.not) ? '<div class="t2 muted ellipsis">' + h(r.not) + '</div>' : '') + '</a>';
@@ -4846,7 +4846,7 @@
           var once = yeni ? {} : ES.benzer(esData, r).cift.reduce(function (m, z) { m[z.id] = 1; return m; }, {});
           var cf = ES.benzer(esData, o).cift.filter(function (z) { return !once[z.id]; });
           if (cf.length) {
-            confirmSheet('Çift kayıt olabilir', (esV(cf[0].ad) || esV(cf[0].unit)) + ' · talep ' + DT.fmt(cf[0].talep) + ' zaten kayıtlı (' + esDurumAd(cf[0]) + ').\n\n' +
+            confirmSheet('Çift kayıt olabilir', (esV(cf[0].ad) || esV(cf[0].unit)) + ' · talep ' + DT.fmt(cf[0].talep) + ' zaten kayıtlı' + (esDurumAd(cf[0]) ? ' (' + esDurumAd(cf[0]) + ')' : '') + '.\n\n' +
               'Aynı eşleşmeyse kaydetmeyin. Aynı gün başka bir hasta için gelen ayrı bir eşleşmeyse iki kayda da Hasta Kodu yazın.', 'Yine de kaydet', true, kaydet);
             return;
           }
@@ -4857,7 +4857,7 @@
           var z = [hastaIcin ? esV(q.ad) || esV(q.unit) || '(adsız)' : '', q.talep != null ? 'Talep ' + DT.fmt(q.talep) : q.talepTx ? 'Talep “' + q.talepTx + '”' : 'Talep tarihi yok'].filter(Boolean).join(' · ');
           var alt = [ES.eqx(q.nDurum, 'Alındı') ? 'numune alındı' + (q.numune != null ? ' ' + DT.fmt(q.numune) : '') : esV(q.nDurum) ? 'numune: ' + esV(q.nDurum).toLocaleLowerCase('tr') : '',
             !hastaIcin && ES.hastaAnahtar(q.hasta) ? 'hasta ' + ES.hastaYaz(q.hasta) : '', esV(q.neden), esV(q.pers)].filter(Boolean).join(' · ');
-          return '<button type="button" class="esbs" data-act="esBag" data-id="' + h(q.id) + '"><span class="l1"><b>' + h(z) + '</b><span class="pillx ' + esDurumCls(q) + '">' + h(esDurumAd(q)) + '</span></span>' +
+          return '<button type="button" class="esbs" data-act="esBag" data-id="' + h(q.id) + '"><span class="l1"><b>' + h(z) + '</b>' + esDurumPill(q) + '</span>' +
             (alt ? '<span class="l2">' + h(alt) + '</span>' : '') + '</button>';
         };
         var bagListe = function (L, hastaIcin) { return '<div class="esbl">' + L.slice(0, 4).map(function (q) { return bagSatir(q, hastaIcin); }).join('') + '</div>' + (L.length > 4 ? '<div class="l3">ve ' + (L.length - 4) + ' kayıt daha: Mükerrer ve Çoklu sayfasında.</div>' : ''); };
@@ -5255,7 +5255,7 @@
     var tur = ui.esBek || 'numune', nb = ES.bekleyenListe(esData, 'numune'), sn = ES.bekleyenListe(esData, 'sonuc'), list = tur === 'sonuc' ? sn : nb, lim = ui.esBLim || 100;
     html += '<div class="seg sub"><button class="' + (tur === 'numune' ? 'on' : '') + '" data-act="esBek" data-v="numune">Numune bekleyen<span class="c">' + nb.length + '</span></button>' +
       '<button class="' + (tur === 'sonuc' ? 'on' : '') + '" data-act="esBek" data-v="sonuc">Sonucu girilmemiş<span class="c">' + sn.length + '</span></button></div>' +
-      '<div class="summary">' + (tur === 'sonuc' ? 'Numune “Alındı” ama Durum seçilmemiş eşleşmeler.' : 'Konfirmasyon numunesi durumu “Beklemede” olan eşleşmeler.') + ' Devrettiklerimiz hariç. Gün: talepten bugüne. Düzeltmek için kayda dokunun.</div>';
+      '<div class="summary">' + (tur === 'sonuc' ? 'Numunesi alınmış, Durum’u henüz seçilmemiş eşleşmeler. Sonucu girmek için kayda dokunun.' : 'Konfirmasyon numunesi durumu “Beklemede” olan eşleşmeler. Düzeltmek için kayda dokunun.') + ' Devrettiklerimiz hariç. Gün: talepten bugüne.</div>';
     if (!list.length) html += '<div class="card">' + emptyBox('Şu anda bu listede kayıt yok') + '</div>';
     else html += '<div class="card list">' + list.slice(0, lim).map(function (r) {
       var gun = r.talep != null ? today - r.talep : null;
@@ -5268,12 +5268,11 @@
    * Mükerrer donör: aynı bağışçının (Bağışçı Unit No) birden çok eşleşmesi. Çok eşleşmeli hasta: aynı hasta koduyla birden çok eşleşme.
    * Çift kayıt: aynı bağışçı aynı talep tarihiyle iki kez girilmiş. Hesap ES.mukerrer’dedir; gruplar en son talebi yeni olan üstte. */
   var MK_TAB = [['donor', 'Mükerrer donör'], ['hasta', 'Çok eşleşmeli hasta'], ['cift', 'Çift kayıt']];
-  var MK_F = { donor: [['', 'Tümü'], ['yeni', 'Son 12 ayda yeni talep'], ['onceki', 'Önceki sonucu girilmemiş']], hasta: [['', 'Tümü'], ['cokdonor', 'Birden çok bağışçı'], ['acik', 'Açık eşleşmesi olan']], cift: [] };
+  var MK_F = { donor: [['', 'Tümü'], ['yeni', 'Son 12 ayda yeni talep']], hasta: [['', 'Tümü'], ['cokdonor', 'Birden çok bağışçı'], ['acik', 'Açık eşleşmesi olan']], cift: [] };
   function mkSure(n) { return n <= 45 ? n + ' gün' : n < 365 ? Math.round(n / 30.4) + ' ay' : (Math.round(n / 36.5) / 10).toLocaleString('tr-TR') + ' yıl'; }
   function mkGruplar() {
     var M = esMk(), tab = ui.mkTab || 'donor', f = ui.mkF || '', q = DT.fold((ui.mkAra || '').trim()), terms = q ? q.split(/\s+/) : [];
     var L = tab === 'hasta' ? M.hasta : tab === 'cift' ? M.cift : M.donor;
-    if (tab === 'donor' && f === 'onceki') L = L.filter(function (g) { return g.onceki; });
     if (tab === 'donor' && f === 'yeni') L = L.filter(function (g) { return g.sonT != null && g.sonT >= today - 365; });
     if (tab === 'hasta' && f === 'cokdonor') L = L.filter(function (g) { return g.donor > 1; });
     if (tab === 'hasta' && f === 'acik') L = L.filter(function (g) { return g.acik; });
@@ -5290,13 +5289,12 @@
     var chips = [];
     if (tab === 'donor' && z.top > 1) chips.push('<span class="pillx p-mk">' + z.n + '. eşleşme</span>');
     if (tab === 'hasta' && z.top > 1) chips.push('<span class="pillx p-mk">Bağışçının ' + z.n + '. eşleşmesi</span>');
-    if (z.onceki) chips.push('<span class="pillx p-or">Sonucu girilmemiş</span>');
     chips = chips.concat(esEkRozet(r));
     if (esV(r.nDurum)) chips.push('<span class="pillx ' + (ES.eqx(r.nDurum, 'Alındı') ? 'p-top' : ES.eqx(r.nDurum, 'Beklemede') ? 'p-asi' : 'p-grey') + '">Numune: ' + h(esV(r.nDurum)) + (r.numune != null ? ' ' + DT.fmtShort(r.numune) : '') + '</span>');
     if (ES.eqx(r.devir, 'Devreden GVM')) chips.push('<span class="pillx p-sk">Gelen: ' + h(esV(r.devreden).replace(' GVM', '') || '?') + '</span>');
     if (ES.eqx(r.devir, 'Devir Yapılan GVM')) chips.push('<span class="pillx p-or">Devredildi: ' + h(esV(r.devirYapilan).replace(' GVM', '') || '?') + '</span>');
     if (esV(r.pers)) chips.push('<span class="pillx p-grey">' + h(esV(r.pers)) + '</span>');
-    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(ad) + '</span><span class="pillx ' + esDurumCls(r) + '">' + h(esDurumAd(r)) + '</span></div>' +
+    return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(ad) + '</span>' + esDurumPill(r) + '</div>' +
       (t2 ? '<div class="t2 ellipsis">' + h(t2) + '</div>' : '') + (esV(r.neden) ? '<div class="t2">Neden: ' + h(esV(r.neden)) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') + '</a>';
   }
   function mkGrupHtml(g, tab) {
@@ -5307,7 +5305,6 @@
       if (g.say.nakil) cip.push('<span class="pillx p-top">Nakil ' + g.say.nakil + '</span>');
       if (g.say.rezerve) cip.push('<span class="pillx p-asi">Rezerve ' + g.say.rezerve + '</span>');
       if (g.say.serbest) cip.push('<span class="pillx p-sk">Serbest ' + g.say.serbest + '</span>');
-      if (g.say.acik) cip.push('<span class="pillx p-pri">Sonucu girilmemiş ' + g.say.acik + '</span>');
       if (g.say.diger) cip.push('<span class="pillx p-grey">Öteki ' + g.say.diger + '</span>');
     } else if (tab === 'cift') {
       ad = g.ad || g.unit || '(adsız)';
@@ -5316,7 +5313,6 @@
     } else {
       ad = g.ad || g.unit || '(adsız)';
       alt = [g.ad ? g.unit : '', g.L.length + ' eşleşme', g.aralik != null ? 'son iki talep arası ' + mkSure(g.aralik) : '', g.hasta > 1 ? g.hasta + ' ayrı hasta' : ''].filter(Boolean).join(' · ');
-      if (g.onceki) cip.push('<span class="pillx p-or">Önceki sonucu girilmemiş' + (g.onceki > 1 ? ' ' + g.onceki : '') + '</span>');
       if (g.cift) cip.push('<span class="pillx p-red">Çift kayıt?</span>');
     }
     var hkart = tab === 'hasta' && erisim('/hastalar') && !!(mkHkSet && mkHkSet[g.k]);
@@ -5343,7 +5339,7 @@
     var M = esMk(), tab = ui.mkTab || 'donor', L = mkGruplar(), lim = ui.mkLim || 30, tum = tab === 'hasta' ? M.hasta : tab === 'cift' ? M.cift : M.donor;
     var ozet = tab === 'hasta' ? 'Aynı hasta koduyla birden çok eşleşme. Hastaya eşleşen bağışçılar ve sonuçları bir arada; talep sırasıyla.' :
       tab === 'cift' ? 'Aynı bağışçı aynı talep tarihiyle birden çok kez girilmiş. Aynı eşleşmeyse fazla olanı açıp silin; aynı gün iki ayrı hasta içinse ikisine de hasta kodu yazın.' :
-      'Aynı bağışçının (Bağışçı Unit No) birden çok eşleşmesi; en yeni talep üstte. Önceki eşleşmenin sonucu, numunesi ve nedeni yeni talepte yol gösterir.';
+      'Aynı bağışçının (Bağışçı Unit No) birden çok eşleşmesi; en yeni talep üstte. Önceki eşleşmenin numunesi, girilmişse sonucu ve nedeni yeni talepte yol gösterir.';
     var html = '<div class="summary">' + (L.length === tum.length ? num(L.length) : num(L.length) + ' / ' + num(tum.length)) + ' ' + (tab === 'hasta' ? 'hasta' : tab === 'cift' ? 'çift kayıt grubu' : 'bağışçı') + ' · ' + ozet + '</div>';
     if (!L.length) {
       if (tab === 'hasta' && !M.ozet.hastaKodlu) return html + '<div class="card pad"><b>Hasta kodu yazılmış eşleşme yok</b><div class="small muted" style="margin-top:6px">Bir hastaya gelen eşleşmeleri birlikte görmek için eşleşme kaydındaki ' +
@@ -5361,7 +5357,7 @@
     var tile = function (n, l, s2, t, ff, cls) { return '<button class="tile' + (cls ? ' ' + cls : '') + '" data-act="mkTile" data-v="' + t + '" data-f="' + (ff || '') + '"><div class="n">' + h(n) + '</div><div class="l">' + h(l) + '</div><div class="s">' + h(s2) + '</div></button>'; };
     html += '<div class="tiles">' + tile(num(o.mkDonor), 'Mükerrer donör', num(o.mkKayit) + ' yeniden eşleşme', 'donor', '') +
       tile(num(o.cokHasta), 'Çok eşleşmeli hasta', o.hastaKodlu ? num(o.cokDonorlu) + ' hastada birden çok bağışçı' : 'Hasta kodu yazılı kayıt yok', 'hasta', '') +
-      tile(num(o.onceki), 'Önceki sonucu girilmemiş', o.onceki ? 'Yeni talep gelmiş, eski eşleşmenin durumu boş' : 'Sorun yok', 'donor', 'onceki', o.onceki ? 'warn' : 'ok') +
+      tile(num(M.donor.filter(function (g) { return g.sonT != null && g.sonT >= today - 365; }).length), 'Son 12 ayda yeni talep', 'Yeniden eşleşen bağışçı', 'donor', 'yeni') +
       tile(num(o.ciftGrup), 'Çift kayıt şüphesi', o.ciftGrup ? 'Aynı bağışçı, aynı talep tarihi' : 'Sorun yok', 'cift', '', o.ciftGrup ? 'warn' : 'ok') + '</div>';
     var say = { donor: o.mkDonor, hasta: o.cokHasta, cift: o.ciftGrup };
     html += '<div class="seg sub">' + MK_TAB.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="mkTab" data-v="' + t[0] + '">' + t[1] + '<span class="c">' + num(say[t[0]]) + '</span></button>'; }).join('') + '</div>';

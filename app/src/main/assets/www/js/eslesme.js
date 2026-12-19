@@ -468,7 +468,8 @@
    * · Çok eşleşmeli hasta: aynı hasta koduyla birden çok eşleşme (hastaya birden çok bağışçı eşleşmiş ya da aynı bağışçıdan yeniden talep).
    * · Çift kayıt: aynı bağışçı ve aynı talep tarihi; büyük olasılıkla iki kez girilmiş. İkisinin de hasta kodu yazılı ve farklıysa çift kayıt
    *   sayılmaz (aynı gün iki hasta için gelen iki ayrı eşleşmedir). Çift kayıtların ilki asıl kayıttır; ötekiler (fazla) eşleşme sayılmaz.
-   * · Önceki sonucu girilmemiş: bağışçının daha sonraki bir talebi varken Durum’u boş kalmış eski eşleşme (devrettiklerimiz hariç).
+   * · Önceki sonucu girilmemiş (onceki): bağışçının daha sonraki bir talebi varken Durum’u boş kalmış eski eşleşme (devrettiklerimiz hariç).
+   *   1.0.92’den beri yalnız hesapta durur: sonuç (Durum) boşken ekranda, raporda ve Excel’de uyarı verilmez.
    * sira[id]: { n: bağışçının kaçıncı eşleşmesi, top: bağışçının eşleşme sayısı, cift, fazla, onceki, hn: hastanın eşleşme sayısı, hd: hastanın
    * bağışçı sayısı, dk, hk }. Gruplar en son talebi yeni olan üstte. yil: talep yılına göre eşleşme ve mükerrer (bağışçının 2. ve sonraki eşleşmesi). */
   ES.hastaAnahtar = function (v) { return ES.bos(v) ? '' : DT.fold(S(v).trim()).replace(/\s+/g, ''); };
@@ -765,7 +766,7 @@
   ES.mukerrerOzetSatir = function (MK) {
     var o = MK.ozet;
     return [['Eşleşme kaydı', o.kayit], ['Bağışçı (tekil Unit No)', o.donor], ['Mükerrer donör (birden çok eşleşmesi olan bağışçı)', o.mkDonor], ['Mükerrer eşleşme (bağışçının 2. ve sonraki eşleşmesi)', o.mkKayit],
-      ['Önceki eşleşmesinin sonucu girilmemiş kayıt', o.onceki], ['Çift kayıt şüphesi (fazla kayıt)', o.ciftFazla], ['Hasta kodu yazılı eşleşme', o.hastaKodlu], ['Hasta (tekil hasta kodu)', o.hasta],
+      ['Çift kayıt şüphesi (fazla kayıt)', o.ciftFazla], ['Hasta kodu yazılı eşleşme', o.hastaKodlu], ['Hasta (tekil hasta kodu)', o.hasta],
       ['Çok eşleşmeli hasta', o.cokHasta], ['Birden çok bağışçısı eşleşen hasta', o.cokDonorlu]];
   };
   ES.exportXlsx = function (data, today, personel) {
@@ -820,7 +821,7 @@
       L.forEach(function (r, i) {
         var z = MK.sira[r.id] || {};
         mk.push([tur, grup, i + 1, S(r.unit), S(r.ad), S(r.hasta), r.talep != null ? dt(r.talep) : S(r.talepTx), ES.bos(r.nDurum) ? '' : S(r.nDurum), ES.bos(r.durum) ? '' : S(r.durum), ES.bos(r.pers) ? '' : S(r.pers),
-          [z.cift ? 'çift kayıt' : '', z.onceki ? 'önceki sonucu girilmemiş' : ''].filter(Boolean).join(' · ')]);
+          z.cift ? 'çift kayıt' : '']);
       });
     };
     MK.donor.forEach(function (g) { mkSatir('Mükerrer donör', g.unit || g.ad, g.L); });

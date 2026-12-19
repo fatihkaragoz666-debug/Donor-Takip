@@ -481,8 +481,7 @@ Aynı bağışçıya yeniden eşleşme gelebilir (mükerrer); bir hastaya da bir
   **TC kimlik numarası yazılmaz**: 11 rakamlı değer formda kaydedilmez, Excel’den alınmaz (`ES.hastaSorun`).
 - **Mükerrer donör**: birden çok eşleşmesi olan bağışçı. **Çok eşleşmeli hasta**: aynı hasta koduyla birden çok eşleşme (birden çok bağışçı
   ya da aynı bağışçıdan yeni talep). **Çift kayıt**: aynı bağışçı aynı talep tarihiyle iki kez girilmiş; ikisinin de hasta kodu yazılı ve
-  farklıysa çift sayılmaz. Çift kayıtların fazlası eşleşme sayılmaz. **Önceki sonucu girilmemiş**: bağışçının sonraki bir talebi varken
-  Durum’u boş kalmış eski eşleşme (devrettiklerimiz hariç).
+  farklıysa çift sayılmaz. Çift kayıtların fazlası eşleşme sayılmaz.
 
 Ekranlar:
 
@@ -492,7 +491,7 @@ Ekranlar:
 - **EŞLEŞME › Mükerrer ve Çoklu** (`/es/mukerrer`): dört kutucuk ve üç liste (Mükerrer donör, Çok eşleşmeli hasta, Çift kayıt), arama,
   süzgeçler, yıllara göre mükerrer eşleşme tablosu. “Hasta kodlarını al”: hasta kodu boş olan ve bağışçısının Donör Takip’te süreci bulunan
   eşleşmelere sürecin hasta kodunu yazar (onayla; yazılı kodlar değişmez; Personel görünümünde yok).
-- **Kayıt listesi**: “Mükerrer · 2. eşleşme”, “Hasta … · 3 eşleşme”, “Çift kayıt?”, “Önceki sonucu girilmemiş” rozetleri; Mükerrer donör ve
+- **Kayıt listesi**: “Mükerrer · 2. eşleşme”, “Hasta … · 3 eşleşme”, “Çift kayıt?” rozetleri; Mükerrer donör ve
   Çok eşleşmeli hasta süzgeçleri; arama hasta kodunu da arar. **Veri Kontrolü**’nde çift kayıt kuralı. **Dashboard › Eşleşme › Özet**’te kart.
 - **Hasta Kartı**: hasta koduyla yazılmış eşleşmeler de listelenir (Donör Takip süreci açılmamış bağışçılar dahil).
 - **Donör–eşleşme bağı** (`ES.donorKaydi`): donörün hasta kodu yazılıysa süreç önce aynı hasta kodunu taşıyan eşleşmeye bağlanır; başka bir
@@ -504,6 +503,20 @@ Ekranlar:
 - **Dışa aktarma**: Excel’e aktarınca Hasta Kodu sütunu, İstatistikler’de mükerrer göstergeleri ve “Mükerrer ve Çoklu” sayfası gelir. Eşleşme
   raporunda “Mükerrer ve çoklu eşleşme” tablosu. Power BI `Eslesme` tablosunda yalnız sayılar vardır (Bağışçının Eşleşme Sırası / Sayısı,
   Hastanın Eşleşme Sayısı, Çift Kayıt); **hasta kodu Power BI’a ve merkez paketine yazılmaz**.
+
+### Eşleşmede sonuç (Durum) uyarısı yok (1.0.92)
+
+Sonuç (Durum) boş kalan eşleşme için uyarı verilmez; sonuç yalnız girilince görünür:
+
+- **Kartlarda** (Eşleşme Kayıtları, Bekleyen Listesi, Mükerrer ve Çoklu, Donör ve Hasta Kartı’ndaki eşleşmeler, Donör Süreci’nde eşleşme
+  aşaması, kayıt formundaki “öbür eşleşmeler”) sağ üstteki sonuç rozeti yalnız Durum girilmişse çıkar (`esDurumPill`). Eskiden boşken
+  kırmızı “Sonuç girilmemiş”, “Beklemede” ya da “Durum yok” yazardı; numune durumu kendi rozetinde durur.
+- **Donör Kartı** süreç adımlarında “Eşleşme sonucu” adımı ve geçmişte “sonuç: …” yalnız sonuç girilmişse yazılır (`DT.surec`, `DT.esOlaylar`).
+- **Mükerrer ve Çoklu**: “Önceki sonucu girilmemiş” kutucuğu, süzgeci ve rozetleri kalktı; üçüncü kutucuk “Son 12 ayda yeni talep” oldu.
+  `ES.mukerrer` içindeki `onceki` alanı yalnız hesapta durur.
+- **Rapor ve Excel**: Eşleşme raporundaki “Numunesi alınan N eşleşmenin sonucu girilmemiş” uyarı bulgusu ve mükerrer tablosundaki ilgili
+  satır, Excel’deki gösterge ve not kalktı. Durum dağılımı tablolarındaki “Sonuç / Durum girilmemiş” satırı istatistik olarak durur.
+- Uyarı olmayan listeler duruyor: Bekleyen Listesi’ndeki “Sonucu girilmemiş” sekmesi ve Eşleşme Kayıtları’ndaki aynı adlı süzgeç.
 
 ### Personel görünümü (1.0.83)
 
