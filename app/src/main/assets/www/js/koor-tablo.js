@@ -35,11 +35,13 @@
       kat: [['acik', 'Açık (durum girilmemiş)'], ['nakil', 'Nakil'], ['hazir', 'Rezerve / Serbest'], ['vaz', 'Vazgeçme / İptal'], ['inak', 'İnaktivasyon'], ['diger', 'Diğer']]
     },
     mih: {
-      ad: 'Mihmandarlık – Ürün Taşıma', kisa: 'Mihmandarlık', sayfa: ['URUN_TASIMA', 'ÜRÜN TAŞIMA'], isaret: ['T00 BARKOD', 'SÜRECİ TAKİP EDEN KHBM', 'TOPLAMA DURUMU', 'TALEBİN GELDİĞİ TARİH'],
+      ad: 'Mihmandarlık – Ürün Taşıma', kisa: 'Mihmandarlık', sayfa: ['URUN_TASIMA', 'ÜRÜN TAŞIMA', 'ANA SAYFA'], baslik: mihBaslik, ustune: ['sonsk'], isaret: ['T00 BARKOD', 'SÜRECİ TAKİP EDEN KHBM', 'TOPLAMA DURUMU', 'TALEBİN GELDİĞİ TARİH'],
       a: { no: 'SIRA NO', barkod: 'T00 BARKOD', surec: 'AYNI BAĞIŞÇI SÜREÇ SIRASI', ad: 'BAĞIŞÇI ADI SOYADI', hasta: 'HASTA KODU', yurt: 'YURT İÇİ/DIŞI', yontem: 'YÖNTEM', talep: 'TALEBİN GELDİĞİ TARİH', cesit: 'TALEP ÇEŞİDİ',
         bolge: 'SÜRECİ TAKİP EDEN KHBM', tm: 'TOPLAMA (AFEREZ) MERKEZİ', sk: 'SK TARİHİ', skg: 'SK GİDİLDİ Mİ?', rsk: 'REVİZE SK TARİHİ', sonsk: 'SON SK TARİHİ', vazT: 'BAĞIŞÇI VAZGEÇME TARİHİ',
         sds: 'SAĞLIK DEĞERLENDİRME SONUCU', gcsf: 'GCSF BAŞLAMA TARİHİ', top: 'ÜRÜN TOPLAMA TARİHİ', tie: 'ÜRÜN TOPLAMA ERTELEME/İPTAL', rtop: 'REVİZE ÜRÜN TOPLAMA TARİHİ', rtie: 'REVİZE ÜRÜN TOPLAMA ERTELEME/İPTAL',
-        tasPlan: 'ÜRÜN TAŞIMA PLANI YAPILDI', tast: 'ÜRÜN TAŞIMA TARİHİ', kurye: '1. KURYE', nm: 'TESLİM NAKİL MERKEZİ', toplandi: 'TOPLAMA DURUMU', teslimT: 'TESLİM TARİHİ', teslim: 'TESLİM DURUMU', not: 'NOTLAR' },
+        tasPlan: 'ÜRÜN TAŞIMA PLANI YAPILDI', tast: 'ÜRÜN TAŞIMA TARİHİ', kurye: '1. KURYE', nm: 'TESLİM NAKİL MERKEZİ', toplandi: 'TOPLAMA DURUMU', teslimT: 'TESLİM TARİHİ', teslim: 'TESLİM DURUMU', not: 'NOTLAR',
+        htur: 'HASTA TÜRÜ', il: 'BAĞIŞÇININ ADRES İLİ', tmIl: 'TOPLAMA (AFEREZ) MERKEZİ İLİ', ski: 'SK İPTAL/ERTELEME/VAZGEÇME', skiN: 'SK İPTAL/ERTELEME/VAZGEÇME NEDENİ', sdsN: 'DURUMUN NEDENİ', idm: 'IDM TEKRARI',
+        gcsfYer: '^GCSF YAPTIRDIĞI YER', tieN: 'ÜRÜN TOPLAMA ERTELEME/İPTAL NEDENİ', top2: 'İKİNCİ GÜN ÜRÜN TOPLAMA TARİHİ', kurye2: '^2. KURYE', vasita: 'VASITA', nmIl: 'NAKİL MERKEZİ İLİ', sicak: 'ÜRÜN SICAKLIĞI', kBolge: 'BÖLGE ADI' },
       dolu: ['barkod', 'ad', 'bolge', 'talep'], zorunlu: ['barkod', 'bolge', 'talep'], tarih: 'talep', sira: 'no', ara: ['barkod', 'ad', 'hasta', 'bolge', 'tm', 'nm', 'kurye', 'not'], uzun: ['not'],
       bolum: [['Bağışçı ve talep', 'SIRA NO'], ['Sağlık kontrolü', 'SK TARİHİ'], ['Numune ve G-CSF', 'IDM TEKRARI'], ['Ürün toplama', 'ÜRÜN TOPLAMA TARİHİ'], ['Ürün taşıma', 'ÜRÜN TAŞIMA PLANI YAPILDI'], ['Notlar', 'NOTLAR']],
       kat: [['surec', 'Süreçte'], ['toplandi', 'Toplandı'], ['teslim', 'Teslim edildi'], ['olumsuz', 'İptal / red / vazgeçme']]
@@ -53,17 +55,47 @@
     }
   };
 
+  /* ---------------- başlıklar ----------------
+   * Mihmandarlık'ın kendi çalışma kitabında (ANA SAYFA) bazı başlıklar tekrarlanır: “İPTAL/ERTELEME/VAZGEÇME” iki kez (SK ve revize SK için),
+   * “ERTELEME/İPTAL” iki kez (toplama ve revize toplama için); numune teslimleri yalnız “NAKİL MERKEZİ, HALK SAĞLIĞI, KIZILAY” yazar.
+   * Her sütuna ait olduğu adımın adı eklenir (Power BI dosyasındaki adlar): G görünen ad, K programın tanıdığı ad. */
+  function mihBaslik(H) {
+    var sahip = '', numune = false, K = [], G = [], ie1 = slashsiz('İPTAL/ERTELEME/VAZGEÇME'), ie2 = slashsiz('ERTELEME/İPTAL'), ned = ' ' + bk('NEDENİ');
+    H.forEach(function (h0, c) {
+      var h = S(h0).replace(/\s+/g, ' ').trim(), f = slashsiz(h), k = h;
+      if (!h) { K[c] = ''; G[c] = ''; return; }
+      if (f === bk('SK TARİHİ')) sahip = 'SK'; else if (f === bk('REVİZE SK TARİHİ')) sahip = 'REVİZE SK'; else if (f === bk('ÜRÜN TOPLAMA TARİHİ')) sahip = 'ÜRÜN TOPLAMA'; else if (f === bk('REVİZE ÜRÜN TOPLAMA TARİHİ')) sahip = 'REVİZE ÜRÜN TOPLAMA';
+      if (f === bk('IDM TEKRARI')) numune = true; else if (f.indexOf('gcsf') === 0) numune = false;
+      var nedenMi = f.length > ned.length && f.slice(-ned.length) === ned, govde = nedenMi ? f.slice(0, -ned.length) : f;
+      if (govde === ie1 && sahip.indexOf('SK') >= 0) k = sahip + ' İPTAL/ERTELEME/VAZGEÇME' + (nedenMi ? ' NEDENİ' : '');
+      else if (govde === ie2 && sahip.indexOf('TOPLAMA') >= 0) k = sahip + ' ERTELEME/İPTAL' + (nedenMi ? ' NEDENİ' : '');
+      else if (numune && [bk('NAKİL MERKEZİ'), bk('HALK SAĞLIĞI'), bk('KIZILAY'), bk('KARGO')].indexOf(f) >= 0) k = 'NUMUNE TESLİMİ - ' + h;
+      else if (f === bk('GCSF BAŞL. TARİHİ')) k = 'GCSF BAŞLAMA TARİHİ';
+      else if (f.replace(/\s/g, '') === bk('1.KURYE')) k = '1. KURYE';
+      K[c] = k; G[c] = k === 'GCSF BAŞLAMA TARİHİ' || k === '1. KURYE' ? h : k;
+    });
+    return { K: K, G: G };
+  }
+  function slashsiz(s) { return bk(s).replace(/\s*\/\s*/g, '/'); }
+  // uygulamaya alınmayan sütunlar: kimlik numarası tabloya okunmaz, gösterilmez, yazılmaz (Excel dosyasında olduğu gibi kalır)
+  var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /pasaport/];
+  function gizliMi(h) { var f = bk(h); return GIZLI.some(function (r) { return r.test(f); }); }
+
   /* ---------------- okuma ---------------- */
   function sayfaBul(N, adlar) { for (var j = 0; j < adlar.length; j++) for (var i = 0; i < N.length; i++) if (bk(N[i]) === bk(adlar[j])) return N[i]; return null; }
   function baslikUyar(h, ad) { var k = bk(ad.replace(/^\^/, '')), g = bk(h); return ad.charAt(0) === '^' ? g.indexOf(k) === 0 : g === k; }
   /** alan adı → sütun (0'dan); yoksa -1 */
   function sutunlar(T) {
     var tn = KT.TANIM[T.tur], C = {};
-    Object.keys(tn.a).forEach(function (a) { C[a] = -1; for (var c = 0; c < T.nc; c++) if (T.H[c] && baslikUyar(T.H[c], tn.a[a])) { C[a] = c; break; } });
+    var H = T.HK || T.H;
+    Object.keys(tn.a).forEach(function (a) { C[a] = -1; for (var c = 0; c < T.nc; c++) if (H[c] && baslikUyar(H[c], tn.a[a])) { C[a] = c; break; } });
     return C;
   }
   function hazirla(T) {
-    Object.defineProperty(T, '_', { value: { C: sutunlar(T), m: [], f: [], v: 0, on: {} }, enumerable: false, writable: true });
+    var tn = KT.TANIM[T.tur], C = sutunlar(T), uy = {};
+    (tn.ustune || []).forEach(function (a) { if (C[a] >= 0) uy[C[a]] = 1; });   // formüllü olsa da elle değer yazılabilen sütunlar
+    if (!T._) Object.defineProperty(T, '_', { value: null, enumerable: false, writable: true });
+    T._ = { C: C, m: (T._ && T._.m) || [], f: [], v: 0, on: {}, uy: uy };
     return T;
   }
   KT.C = function (T, a) { return T._.C[a] == null ? -1 : T._.C[a]; };
@@ -78,20 +110,27 @@
     var bas = 0, H = [];
     return wb.eachRow(sayfa, { maxRow: 12, maxCol: 200 }, function (r, c) {
       var say = 0; Object.keys(c).forEach(function (k) { if (tn.isaret.some(function (a) { return typeof c[k] === 'string' && baslikUyar(c[k], a); })) say++; });
-      if (say >= 2) { bas = r; Object.keys(c).forEach(function (k) { H[+k - 1] = S(c[k]).replace(/\s+/g, ' ').trim(); }); return false; }
+      if (say >= 2) { bas = r; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string') H[+k - 1] = S(c[k]).replace(/\s+/g, ' ').trim(); }); return false; }
     }).then(function () {
       if (!bas) throw new Error(sayfa + ' sayfasında başlık satırı bulunamadı (' + tn.isaret.slice(0, 3).join(', ') + ')');
-      var nc = H.length, T = { surum: KT.SURUM, tur: tur, dosya: S(o.dosya), zaman: o.zaman || Date.now(), sayfa: sayfa, bas: bas, nc: nc, H: [], tip: [], fm: [], n: 0, n0: 0, sat: [], k: [], d: [], sonSatir: bas, deg: {} };
-      var M = [], sayi = [], yazi = [], tarihA = [], fmSay = [], c;
-      for (c = 0; c < nc; c++) { T.H.push(H[c] || ''); T.k.push([]); T.d.push([]); M.push(new Map()); sayi.push(0); yazi.push(0); tarihA.push(0); fmSay.push(0); }
+      var nc = H.length, T = { surum: KT.SURUM, tur: tur, dosya: S(o.dosya), zaman: o.zaman || Date.now(), sayfa: sayfa, bas: bas, nc: nc, H: [], HK: null, tip: [], fm: [], fz: [], gz: [], n: 0, n0: 0, sat: [], k: [], d: [], sonSatir: bas, deg: {} };
+      var M = [], sayi = [], yazi = [], tarihA = [], fmSay = [], FZ = [], c, hd = tn.baslik ? tn.baslik(H) : null;
+      for (c = 0; c < nc; c++) { T.H.push(hd ? hd.G[c] || '' : H[c] || ''); T.gz.push(gizliMi(H[c] || '') ? 1 : 0); T.k.push([]); T.d.push([]); M.push(new Map()); sayi.push(0); yazi.push(0); tarihA.push(0); fmSay.push(0); FZ.push(null); }
+      if (hd) T.HK = hd.K;
       hazirla(T);
-      var dolu = tn.dolu.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; });
+      var dolu = tn.dolu.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; }), hazir = {}, hazirSay = 0;
       return wb.eachRow(sayfa, { minRow: bas + 1, maxCol: nc, f: true }, function (r, hc, fm) {
         var var_ = false, j;
         for (j = 0; j < dolu.length; j++) { var dv = hc[dolu[j] + 1]; if (dv != null && dv !== '' && !(fm && fm[dolu[j] + 1])) { var_ = true; break; } }
-        if (!var_) return;   // boş şablon satırı (yalnız formül)
+        if (!var_) {   // kayıt değil: boş şablon satırı (yalnız formül) ya da önceden hazırlanmış satır (yalnız varsayılan değerler)
+          var hz = null;
+          for (var hk in hc) { var hq = +hk - 1; if (hq < nc && !T.gz[hq] && !(fm && fm[hk]) && hc[hk] !== '' && hc[hk] != null && typeof hc[hk] !== 'boolean') (hz = hz || {})[hq] = hc[hk]; }
+          if (hz && hazirSay < 300) { hazir[r] = hz; hazirSay++; }
+          return;
+        }
         for (var q = 0; q < nc; q++) {
           var v = hc[q + 1], kod = -1;
+          if (T.gz[q]) { T.k[q].push(-1); continue; }   // kimlik numarası okunmaz
           if (v !== undefined && v !== null && v !== '') {
             if (typeof v === 'boolean') v = v ? 'DOĞRU' : 'YANLIŞ';
             kod = M[q].get(v);
@@ -100,7 +139,7 @@
           }
           T.k[q].push(kod);
         }
-        if (fm) for (var fk in fm) fmSay[+fk - 1]++;
+        if (fm) for (var fk in fm) { if (+fk > nc) continue; fmSay[+fk - 1]++; (FZ[+fk - 1] || (FZ[+fk - 1] = []))[T.n] = 1; }
         T.sat.push(r); T.n++;
       }).then(function () {
         if (!T.n) throw new Error(sayfa + ' sayfasında kayıt bulunamadı');
@@ -108,8 +147,16 @@
           var top = sayi[c] + yazi[c], tAd = bk(T.H[c]).indexOf('tarih') >= 0;
           T.tip.push(tAd && (!top || tarihA[c] >= top * 0.5) ? 'tarih' : top && sayi[c] >= top * 0.8 ? 'sayi' : 'metin');
           T.fm.push(fmSay[c] > T.n / 2 ? 1 : 0);
+          // kimi satırda formül, kimi satırda elle yazılmış değer taşıyan sütun: hangi kayıtta formül olduğu saklanır
+          var z = null; if (fmSay[c] > 0 && fmSay[c] < T.n) { z = []; for (var q2 = 0; q2 < T.n; q2++) z.push(FZ[c][q2] ? 1 : 0); }
+          T.fz.push(z);
         }
         T.n0 = T.n; T.sonSatir = T.sat[T.n - 1];
+        // son kayıttan sonraki hazır satırlar (ör. TALEP ÇEŞİDİ ve SK GİDİLDİ Mİ? önceden doldurulmuş): yeni kayıt o satıra yazılır, değerleri forma gelir
+        T.hz = {}; Object.keys(hazir).forEach(function (r) { if (+r > T.sonSatir) T.hz[r] = hazir[r]; });
+        // Mihmandarlık çalışma kitabı: “REVİZE SK TARİHİ” formülle geçerli SK tarihini verir (ayrı SON SK sütunu yoktur) → program onu SON SK sayar
+        if (tur === 'mih' && T._.C.sonsk < 0 && T._.C.rsk >= 0 && (T.fm[T._.C.rsk] || T.fz[T._.C.rsk])) { T.HK = (T.HK || T.H).slice(); T.HK[T._.C.rsk] = 'SON SK TARİHİ'; }
+        hazirla(T);
         T._.m = M;
         return T;
       });
@@ -118,18 +165,18 @@
 
   /* ---------------- saklama ---------------- */
   /** IndexedDB'ye yazılacak temel tablo (dosyadaki hâli) · yalnız alınınca ve Excel'e yazılınca çağrılır */
-  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, tip: T.tip, fm: T.fm, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0 }; };
+  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, HK: T.HK || null, tip: T.tip, fm: T.fm, fz: T.fz || null, gz: T.gz || null, hz: T.hz || null, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0 }; };
   KT.dogrula = function (b) { return !!b && b.surum === KT.SURUM && !!KT.TANIM[b.tur] && Array.isArray(b.k) && Array.isArray(b.d) && b.k.length === b.nc && typeof b.n0 === 'number'; };
   /** uygulamada yapılan, Excel'e yazılmamış değişiklikler: { deg: { kayıt: { sütun: [eski, yeni] } }, yeni: [ { sütun: değer } ] } */
   KT.delta = function (T) {
     var yeni = [];
-    for (var i = T.n0; i < T.n; i++) { var o = {}; for (var c = 0; c < T.nc; c++) { var v = KT.al(T, i, c); if (v != null && !T.fm[c]) o[c] = v; } yeni.push(o); }
+    for (var i = T.n0; i < T.n; i++) { var o = {}; for (var c = 0; c < T.nc; c++) { var v = KT.al(T, i, c); if (v != null && yazilir(T, c)) o[c] = v; } yeni.push(o); }
     return { surum: KT.SURUM, tur: T.tur, zaman: Date.now(), deg: T.deg, yeni: yeni };
   };
   /** saklanan temel tablo + değişiklikler → çalışılan tablo */
   KT.yukle = function (b, delta) {
     if (!KT.dogrula(b)) return null;
-    var T = b; T.n = T.n0; T.deg = {};
+    var T = b; T.n = T.n0; T.deg = {}; T.fz = T.fz || []; T.gz = T.gz || []; T.hz = T.hz || {};
     hazirla(T);
     if (delta && delta.tur === T.tur) {
       Object.keys(delta.deg || {}).forEach(function (i) {
@@ -174,10 +221,16 @@
   /** kaydın Excel'deki satırı (uygulamada eklenen kayıt: son veri satırından sonra, eklenme sırasıyla) */
   KT.satir = function (T, i) { return i < T.n0 ? T.sat[i] : T.sonSatir + 1 + (i - T.n0); };
   KT.yeniMi = function (T, i) { return i >= T.n0; };
+  /** sıradaki yeni kaydın yazılacağı Excel satırında önceden duran değerler ({ sütun: değer }); yeni kayıt formu bunlarla açılır */
+  KT.yeniVarsayilan = function (T) { return (T.hz && T.hz[T.sonSatir + 1 + (T.n - T.n0)]) || {}; };
   KT.degistiMi = function (T, i) { return i >= T.n0 || !!T.deg[i]; };
   KT.degisenler = function (T) { var L = Object.keys(T.deg).map(Number); for (var i = T.n0; i < T.n; i++) L.push(i); return L; };
   KT.degisimSay = function (T) { return { deg: Object.keys(T.deg).length, yeni: T.n - T.n0 }; };
-  KT.hesapMi = function (T, c) { return T.fm[c] === 1; };
+  KT.hesapMi = function (T, c) { return T.fm[c] === 1 && !T._.uy[c]; };
+  KT.gizliMi = function (T, c) { return !!(T.gz && T.gz[c]); };
+  function yazilir(T, c) { return !KT.gizliMi(T, c) && (!T.fm[c] || !!T._.uy[c]); }   // Excel'e yazılabilen sütun
+  /** kaydın o hücresi dosyada formül mü (formüllü sütunda elle yazılmış değer olabilir) */
+  KT.formulMu = function (T, i, c) { if (i >= T.n0) return !!T.fm[c]; return T.fz && T.fz[c] ? T.fz[c][i] === 1 : T.fm[c] === 1; };
 
   /* ---------------- alan bilgisi (kayıt kartı) ---------------- */
   var SEC_EN = 40, ONER_EN = 400;
@@ -192,8 +245,9 @@
       var b = null;
       tn.bolum.forEach(function (z) { if (baslikUyar(T.H[c], z[1])) b = z[0]; });
       if (b || !cur) { cur = { ad: b || tn.bolum[0][0], alan: [] }; out.push(cur); }
-      var al = { c: c, ad: T.H[c], tip: T.tip[c], hesap: KT.hesapMi(T, c), uzun: !!uzun[c], sec: null, oner: null };
-      if (al.tip === 'metin' && !al.hesap && !al.uzun && !serbest[c]) {
+      var al = { c: c, ad: T.H[c], tip: T.tip[c], hesap: KT.hesapMi(T, c), gizli: KT.gizliMi(T, c), ustune: !!(T.fm[c] && T._.uy[c]), uzun: !!uzun[c], sec: null, oner: null };
+      if (al.ustune && al.tip !== 'tarih' && bk(T.H[c]).indexOf('tarih') >= 0) al.tip = 'tarih';
+      if (al.tip === 'metin' && !al.hesap && !al.gizli && !al.uzun && !serbest[c]) {
         var L = T.d[c].filter(function (x) { return typeof x === 'string'; });
         if (L.length && L.length <= ONER_EN) { L = L.slice().sort(function (x, y) { return x.localeCompare(y, 'tr'); }); if (L.length <= SEC_EN) al.sec = L; else al.oner = L; }
       }
@@ -331,7 +385,7 @@
         });
       });
     }
-    var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, kat = s.kat || '';
+    var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, kat = s.kat || '', arsiv = s.arsiv == null ? null : !!s.arsiv, acikKat = T.tur === 'es' ? 'acik' : 'surec';
     for (i = 0; i < T.n; i++) {
       if (s.degisen && !KT.degistiMi(T, i)) continue;
       if (bolge != null && KT.bolge(T, i) !== bolge) continue;
@@ -341,7 +395,7 @@
         for (var q = 0; q < isaret.length && hep; q++) { var bir = false; for (c = 0; c < AC.length; c++) { var kk = T.k[AC[c]][i]; if (kk >= 0 && isaret[q][c][kk]) { bir = true; break; } } hep = bir; }
         if (!hep) continue;
       }
-      if (kat && KT.durum(T, i, today)[2] !== kat) continue;
+      if (kat || arsiv != null) { var dk = KT.durum(T, i, today)[2]; if (kat && dk !== kat) continue; if (arsiv != null && (dk !== acikKat) !== arsiv) continue; }   // arşiv: süreci kapanmış kayıtlar
       out.push(i);
     }
     var tk = tc >= 0 ? T.k[tc] : null, td = tc >= 0 ? T.d[tc] : null, n0 = T.n0;
@@ -396,6 +450,57 @@
       sirala(gA, false);
     }
     return G;
+  };
+
+  /* ---------------- Mihmandarlık: haftalık plan, takvim, donör kartı ---------------- */
+  var gunNo = function (v) { return isNum(v) && v > 20000 && v < 80000 ? Math.floor(v) : null; };
+  /** [from, to] aralığındaki işler: { i, gun, tip: 'sk' | 'top' | 'top2' | 'tas' | 'teslim', durum, plansiz } · iptal edilen toplama ve SK alınmaz */
+  KT.mihOlaylar = function (T, from, to, bolge) {
+    var out = [], b = bolge == null || bolge === '' ? null : +bolge, ekle = function (i, g, tip, o) { if (g != null && g >= from && g <= to) { o = o || {}; o.i = i; o.gun = g; o.tip = tip; out.push(o); } };
+    for (var i = 0; i < T.n; i++) {
+      if (b != null && KT.bolge(T, i) !== b) continue;
+      var a = function (k) { return KT.alan(T, i, k); }, toplandi = !bosMu(a('toplandi')), teslim = !bosMu(a('teslim'));
+      // sağlık kontrolü: geçerli tarih (son SK; yoksa revize, yoksa ilk); iptal ya da vazgeçme işlenmişse alınmaz
+      var sk = gunNo(a('sonsk')) != null ? gunNo(a('sonsk')) : gunNo(a('rsk')) != null ? gunNo(a('rsk')) : gunNo(a('sk')), skIe = ieKod(a('ski'));
+      if (sk != null && skIe !== 1 && skIe !== 3) ekle(i, sk, 'sk', { durum: fold(a('skg')) === 'evet' ? 'tamam' : fold(a('skg')).indexOf('bekl') === 0 || bosMu(a('skg')) ? 'bekliyor' : 'diger' });
+      // toplama: revize tarih varsa o; iptal edilmiş ya da ertelenip yeni tarihi girilmemişse alınmaz
+      var rt = gunNo(a('rtop')), t0 = gunNo(a('top')), top = rt != null ? rt : t0, ie = rt != null ? ieKod(a('rtie')) : ieKod(a('tie'));
+      if (top != null && (toplandi || !ie)) ekle(i, top, 'top', { durum: toplandi ? 'tamam' : 'bekliyor', plansiz: !toplandi && bosMu(a('tasPlan')) && gunNo(a('tast')) == null });
+      if (gunNo(a('top2')) != null && (toplandi || !ie)) ekle(i, gunNo(a('top2')), 'top2', { durum: toplandi ? 'tamam' : 'bekliyor' });
+      if (gunNo(a('tast')) != null) ekle(i, gunNo(a('tast')), 'tas', { durum: teslim ? 'tamam' : 'bekliyor' });
+      var tt = gunNo(a('teslimT')); if (tt != null && tt !== gunNo(a('tast'))) ekle(i, tt, 'teslim', { durum: teslim ? 'tamam' : 'bekliyor' });
+    }
+    var SIRA = { sk: 0, top: 1, top2: 2, tas: 3, teslim: 4 };
+    return out.sort(function (x, y) { return x.gun - y.gun || SIRA[x.tip] - SIRA[y.tip] || x.i - y.i; });
+  };
+  /** donör kartındaki süreç adımları: [ { k, ad, durum: 'tamam' | 'bekliyor' | 'sorun' | 'yok', ana, alt, bolum } ] · bolum: kayıt kartındaki bölüm sırası */
+  KT.mihAdimlar = function (T, i, today) {
+    var a = function (k) { return KT.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); }, tr = function (k) { var g = gunNo(a(k)); return g != null ? DT.fmt(g) : st(k); };
+    var bol = {}, B = KT.alanlar(T); B.forEach(function (b, j) { b.alan.forEach(function (x) { bol[x.c] = j; }); });
+    var bolum = function (k) { var c = KT.C(T, k); return c >= 0 && bol[c] != null ? bol[c] : 0; }, L = [], kat = function () { return Array.prototype.filter.call(arguments, Boolean).join(' · '); };
+    L.push({ k: 'talep', ad: 'Talep', durum: a('talep') != null ? 'tamam' : 'yok', ana: a('talep') != null ? tr('talep') : 'tarih yok', alt: kat(st('cesit') && basHarf(st('cesit')), st('yontem') && basHarf(st('yontem')), st('yurt') && basHarf(st('yurt'))), bolum: bolum('talep') });
+    var sk = a('sonsk') != null ? 'sonsk' : a('rsk') != null ? 'rsk' : 'sk', skIe = ieKod(a('ski')), skg = fold(a('skg'));
+    L.push({ k: 'sk', ad: 'Sağlık kontrolü', durum: skIe === 1 || skIe === 3 ? 'sorun' : skg === 'evet' ? 'tamam' : a(sk) != null ? 'bekliyor' : 'yok', ana: a(sk) != null ? tr(sk) : 'tarih yok',
+      alt: kat(st('skg') && 'Gidildi mi: ' + basHarf(st('skg')), st('ski') && basHarf(st('ski')), st('skiN') && basHarf(st('skiN')), st('tm')), bolum: bolum('sk') });
+    var sds = st('sds'), sf = fold(sds);
+    L.push({ k: 'sds', ad: 'Sağlık değerlendirme', durum: !sds ? 'yok' : sf === 'uygun' ? 'tamam' : sf.indexOf('ertele') >= 0 ? 'bekliyor' : 'sorun', ana: sds ? basHarf(sds) : 'sonuç girilmemiş', alt: kat(st('sdsN') && basHarf(st('sdsN')), st('idm') && 'IDM tekrarı: ' + basHarf(st('idm'))), bolum: bolum('sds') });
+    if (KT.C(T, 'gcsf') >= 0) L.push({ k: 'gcsf', ad: 'G-CSF', durum: a('gcsf') != null ? (gunNo(a('gcsf')) != null && gunNo(a('gcsf')) > today ? 'bekliyor' : 'tamam') : 'yok', ana: a('gcsf') != null ? tr('gcsf') : 'başlama tarihi yok', alt: st('gcsfYer'), bolum: bolum('gcsf') });
+    var rt = gunNo(a('rtop')), top = rt != null ? 'rtop' : 'top', ie = rt != null ? ieKod(a('rtie')) : ieKod(a('tie')), toplandi = !bosMu(a('toplandi'));
+    L.push({ k: 'top', ad: 'Ürün toplama', durum: toplandi ? 'tamam' : ie === 1 || ie === 3 ? 'sorun' : a(top) != null ? 'bekliyor' : 'yok', ana: a(top) != null ? tr(top) + (rt != null ? ' (revize)' : '') : 'tarih yok',
+      alt: kat(toplandi && 'Toplandı', st(rt != null ? 'rtie' : 'tie') && basHarf(st(rt != null ? 'rtie' : 'tie')), rt == null && st('tieN') && basHarf(st('tieN')), a('top2') != null && 'İkinci gün ' + tr('top2'), rt != null && a('top') != null && 'ilk tarih ' + tr('top')), bolum: bolum('top') });
+    var teslim = !bosMu(a('teslim'));
+    L.push({ k: 'tas', ad: 'Ürün taşıma', durum: teslim ? 'tamam' : a('tast') != null || !bosMu(a('tasPlan')) ? 'bekliyor' : 'yok', ana: a('tast') != null ? tr('tast') : !bosMu(a('tasPlan')) ? 'plan yapıldı, tarih yok' : 'plan yapılmadı',
+      alt: kat(st('kurye') && 'Kurye: ' + st('kurye') + (st('kurye2') ? ' / ' + st('kurye2') : ''), st('vasita') && basHarf(st('vasita')), st('kBolge')), bolum: bolum('tast') });
+    L.push({ k: 'teslim', ad: 'Teslim', durum: teslim ? 'tamam' : 'yok', ana: teslim ? (a('teslimT') != null ? tr('teslimT') : 'teslim edildi') : 'teslim edilmedi', alt: kat(st('nm'), st('nmIl'), st('sicak') && 'Ürün sıcaklığı ' + st('sicak')), bolum: bolum('teslim') });
+    return L;
+  };
+  /** aynı alandaki (barkod, hasta kodu…) öbür kayıtlar, yeni tarih üstte */
+  KT.ayniOlan = function (T, i, alan) {
+    var c = KT.C(T, alan), k = c >= 0 ? T.k[c][i] : -1, out = [];
+    if (k < 0) return out;
+    for (var j = 0; j < T.n; j++) if (j !== i && T.k[c][j] === k) out.push(j);
+    var tc = KT.C(T, KT.TANIM[T.tur].tarih);
+    return out.sort(function (x, y) { return (KT.al(T, y, tc) || 0) - (KT.al(T, x, tc) || 0); });
   };
 
   /* ---------------- denetim ve kayıt ---------------- */
@@ -458,13 +563,19 @@
     }
     if (T.tur === 'mih') {   // SON SK TARİHİ: revize varsa revize, yoksa ilk SK (elle değiştirilmediyse birlikte güncellenir)
       var c1 = KT.C(T, 'sk'), c2 = KT.C(T, 'rsk'), c3 = KT.C(T, 'sonsk');
-      if (c3 >= 0 && !T.fm[c3] && (c1 in V || c2 in V)) {
+      var sessiz, sessizVar = false;
+      if (c3 >= 0) {
         var eskiT = KT.al(T, i, c2) != null ? KT.al(T, i, c2) : KT.al(T, i, c1), yeniSk = c2 in V ? V[c2] : KT.al(T, i, c2), yeniT = yeniSk != null ? yeniSk : (c1 in V ? V[c1] : KT.al(T, i, c1));
-        var mevcut = KT.al(T, i, c3), elle = c3 in V && !ayni(V[c3], mevcut);
-        if (!elle && (mevcut == null || ayni(mevcut, eskiT))) V[c3] = yeniT;
+        var mevcut = KT.al(T, i, c3), elle = c3 in V && V[c3] != null && !ayni(V[c3], mevcut);
+        if (!T.fm[c3]) { if ((c1 in V || c2 in V) && !elle && (mevcut == null || ayni(mevcut, eskiT))) V[c3] = yeniT; }
+        else if (!elle) {   // formüllü geçerli SK tarihi: elle değiştirilmediyse Excel hesaplar; uygulamada SK tarihiyle birlikte gösterilir
+          delete V[c3];
+          if (c1 in V && KT.formulMu(T, i, c3) && !(T.deg[i] && T.deg[i][c3]) && (mevcut == null || ayni(mevcut, eskiT))) { sessiz = yeniT; sessizVar = true; }
+        }
       }
     }
-    Object.keys(V).forEach(function (c) { c = +c; if (c >= 0 && c < T.nc && !T.fm[c] && yazHucre(T, i, c, V[c], true)) n++; });
+    Object.keys(V).forEach(function (c) { c = +c; if (c >= 0 && c < T.nc && yazilir(T, c) && !(T.fm[c] && V[c] == null) && yazHucre(T, i, c, V[c], true)) n++; });
+    if (sessizVar) T.k[c3][i] = sessiz == null ? -1 : kod(T, c3, sessiz);
     turet(T, i);
     return { i: i, degisen: n, yeni: yeni };
   };
@@ -493,14 +604,22 @@
   /* ---------------- Excel'e yazma ---------------- */
   /** XLSXT.tabloYaz girdisi: yalnız değişen hücreler ve yeni kayıtlar (sütun numaraları 1'den) */
   KT.yazim = function (T) {
-    var deg = {}, yeni = [];
-    Object.keys(T.deg).forEach(function (i) { var o = {}; Object.keys(T.deg[i]).forEach(function (c) { o[+c + 1] = T.deg[i][c][1]; }); deg[T.sat[i]] = o; });
-    for (var i = T.n0; i < T.n; i++) { var y = {}; for (var c = 0; c < T.nc; c++) { var v = KT.al(T, i, c); if (v != null && !T.fm[c]) y[c + 1] = v; } yeni.push(y); }
-    return { sayfa: T.sayfa, sonSatir: T.sonSatir, deg: deg, yeni: yeni };
+    var deg = {}, yeni = [], ustune = {};
+    Object.keys(T._.uy).forEach(function (c) { if (T.fm[c] || (T.fz && T.fz[c])) ustune[+c + 1] = 1; });
+    Object.keys(T.deg).forEach(function (i) { var o = {}; Object.keys(T.deg[i]).forEach(function (c) { if (yazilir(T, +c)) o[+c + 1] = T.deg[i][c][1]; }); deg[T.sat[i]] = o; });
+    for (var i = T.n0; i < T.n; i++) {
+      var y = {}, hz = (T.hz && T.hz[KT.satir(T, i)]) || null;
+      for (var c = 0; c < T.nc; c++) { var v = KT.al(T, i, c); if (v != null && yazilir(T, c)) y[c + 1] = v; else if (v == null && hz && hz[c] != null && yazilir(T, c) && !T.fm[c]) y[c + 1] = null; }   // satırda önceden duran, kullanıcının sildiği değer boşaltılır
+      yeni.push(y);
+    }
+    return { sayfa: T.sayfa, sonSatir: T.sonSatir, deg: deg, yeni: yeni, ustune: ustune };
   };
   /** Excel'e yazıldıktan sonra: yazılan dosya yeni temel olur (değişiklik listesi boşalır, yeni kayıtlar satır numarası alır) */
   KT.temelYap = function (T, dosyaAd) {
-    for (var i = T.n0; i < T.n; i++) T.sat[i] = T.sonSatir + 1 + (i - T.n0);
+    var c, i;
+    // elle değer yazılan formül hücreleri artık formül değil; yeni kayıtlar formüllü sütunda formül taşır (elle yazılmadıysa)
+    if (T.fz) for (c = 0; c < T.nc; c++) if (T.fz[c]) { Object.keys(T.deg).forEach(function (k) { if (T.deg[k][c]) T.fz[c][+k] = 0; }); for (i = T.n0; i < T.n; i++) T.fz[c][i] = KT.al(T, i, c) != null && T._.uy[c] ? 0 : 1; }
+    for (i = T.n0; i < T.n; i++) { T.sat[i] = T.sonSatir + 1 + (i - T.n0); if (T.hz) delete T.hz[T.sat[i]]; }
     T.sonSatir += T.n - T.n0; T.n0 = T.n; T.deg = {}; T.yazildi = Date.now();
     if (dosyaAd) T.dosya = dosyaAd;
     T._.v++; T._.on = {};
@@ -514,15 +633,18 @@
   /* ---------------- Türkiye istatistikleri (GM) tablodan ---------------- */
   /** tabloyu GM okuyucusuna çalışma kitabı gibi verir; öbür sayfalar (bütçe, Kontrol…) gerçek çalışma kitabından (varsa) okunur */
   KT.vekil = function (T, wb) {
+    // tablonun sayfası GM okuyucusuna bilinen adıyla verilir (ANA SAYFA → URUN_TASIMA) ve başlıklar programın tanıdığı adlarla
+    var kanon = KT.TANIM[T.tur].sayfa[0], adlar = wb ? wb.sheetNames.filter(function (n) { return n !== T.sayfa && n !== kanon; }) : [], HB = T.HK || T.H;
+    adlar.push(kanon);
     return {
-      sheetNames: wb ? wb.sheetNames : [T.sayfa],
-      has: function (n) { return n === T.sayfa || !!(wb && wb.has(n)); },
+      sheetNames: adlar,
+      has: function (n) { return n === kanon || n === T.sayfa || !!(wb && wb.has(n)); },
       sheet: function (n, o) { return wb ? wb.sheet(n, o) : Promise.resolve(null); },
       eachRow: function (name, opt, cb) {
-        if (name !== T.sayfa) return wb ? wb.eachRow(name, opt, cb) : Promise.resolve(-1);
+        if (name !== T.sayfa && name !== kanon) return wb ? wb.eachRow(name, opt, cb) : Promise.resolve(-1);
         opt = opt || {};
         var minR = opt.minRow || 1, maxR = opt.maxRow || Infinity, maxC = Math.min(opt.maxCol || T.nc, T.nc), say = 0, c;
-        if (T.bas >= minR && T.bas <= maxR) { var hc = {}; for (c = 0; c < maxC; c++) if (T.H[c]) hc[c + 1] = T.H[c]; say++; if (cb(T.bas, hc) === false) return Promise.resolve(say); }
+        if (T.bas >= minR && T.bas <= maxR) { var hc = {}; for (c = 0; c < maxC; c++) if (HB[c]) hc[c + 1] = HB[c]; say++; if (cb(T.bas, hc) === false) return Promise.resolve(say); }
         for (var i = 0; i < T.n; i++) {
           var r = KT.satir(T, i);
           if (r < minR) continue;

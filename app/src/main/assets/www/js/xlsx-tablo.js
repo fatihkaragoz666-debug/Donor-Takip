@@ -1355,7 +1355,8 @@
    * buf: özgün dosya · o: { sayfa, sonSatir, deg: { satırNo: { sütunNo: değer } }, yeni: [ { sütunNo: değer } ], onProg }
    * değer: null (boş), sayı ya da yazı. Öbür sayfalar, formüller, biçimler ve değişmeyen zip parçaları olduğu gibi kalır; sayfa akışla
    * (satır satır) yazıldığı için 80 MB'lık eşleşme sayfası da belleğe bütün alınmaz.
-   * Formül hücresinin üstüne yazılmaz (atlanan sayısı döner). Yeni kayıtlar son veri satırından sonraki satırlara yazılır: satır dosyada
+   * Formül hücresinin üstüne yazılmaz (atlanan sayısı döner); yalnız o.ustune'da ({ sütunNo: 1 }) sayılan sütunlarda, kullanıcı elle değer
+   * yazdıysa formülün yerine değer geçer (paylaşılan formülün ustası giderse bağlı hücrelere formül açık yazılır). Yeni kayıtlar son veri satırından sonraki satırlara yazılır: satır dosyada
    * varsa (formülleri hazır şablon satırı) giriş hücreleri doldurulur; yoksa son veri satırının biçimi ve formülleriyle yeni satır eklenir,
    * sayfanın tablosu (ListObject), süzgeci, koşullu biçim ve doğrulama aralıkları yeni son satıra uzatılır. Excel dosyayı açınca yeniden hesaplar.
    * Promise<{ bytes, degisen (hücre), eklenen (kayıt), formulAtlandi }> */
@@ -1377,7 +1378,7 @@
       yol = sheetMap(wbx, r[1])[o.sayfa];
       var sayfaE = yol && by[yol];
       if (!sayfaE) throw new Error('Dosyada “' + o.sayfa + '” sayfası yok.');
-      var ustalar = {}, model = null, modelAttr = '', siradaki = 0;   // paylaşılan formül ustaları · son veri satırının hücreleri · yazılmamış ilk yeni kayıt
+      var ustalar = {}, kirik = {}, kirikVar = false, ustune = o.ustune || {}, model = null, modelAttr = '', siradaki = 0;   // paylaşılan formül ustaları · son veri satırının hücreleri · yazılmamış ilk yeni kayıt
       var formul = function (inner, col, rn) {   // hücrenin formül metni (paylaşılansa ustasından kaydırılır); yoksa null
         var fm = /<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/.exec(inner); if (!fm) return null;
         var t = attrOf(fm[1], 't');
@@ -1390,7 +1391,11 @@
         cellsOfRow(body).forEach(function (c) { map[c.col] = c; });
         Object.keys(ch).forEach(function (k) {
           var col = +k, old = map[col];
-          if (formulVar(old)) { R.formulAtlandi++; return; }
+          if (formulVar(old)) {
+            if (!ustune[col] || ch[k] == null || ch[k] === '') { R.formulAtlandi++; return; }
+            var fo = /<f\b([^>]*)/.exec(old.inner);   // paylaşılan formülün ustasıysa bağlı hücreler formülsüz kalmasın
+            if (fo && attrOf(fo[1], 't') === 'shared' && attrOf(fo[1], 'ref') && attrOf(fo[1], 'si') != null) { kirik[attrOf(fo[1], 'si')] = 1; kirikVar = true; }
+          }
           map[col] = { col: col, xml: cellXml(X.colName(col) + rn, old ? old.s : (model && model[col] ? model[col].s : null), spec(ch[k])) };
           R.degisen++;
         });
@@ -1402,7 +1407,7 @@
         Object.keys(ch).forEach(function (k) { cols[k] = 1; });
         Object.keys(cols).map(Number).sort(function (a, b) { return a - b; }).forEach(function (col) {
           var md = model && model[col], ref = X.colName(col) + rn;
-          if (md && md.f != null) { out += cellXml(ref, md.s, { t: 'f', f: shiftFormula(md.f, rn - eskiSon, 0) }); if (ch[col] != null && ch[col] !== '') R.formulAtlandi++; return; }
+          if (md && md.f != null && !(ustune[col] && ch[col] != null && ch[col] !== '')) { out += cellXml(ref, md.s, { t: 'f', f: shiftFormula(md.f, rn - eskiSon, 0) }); if (ch[col] != null && ch[col] !== '') R.formulAtlandi++; return; }
           var sp = spec(ch[col]); if (sp !== E) R.degisen++;
           out += cellXml(ref, md ? md.s : null, sp);
         });
@@ -1418,7 +1423,7 @@
           var b0 = /^<row\b[^>]*?(?:\/>|>([\s\S]*)<\/row>)$/.exec(rowXml);
           cellsOfRow((b0 && b0[1]) || '').forEach(function (c) {
             var fm = /<f\b([^>]*)>([\s\S]*?)<\/f>/.exec(c.inner);
-            if (fm && attrOf(fm[1], 't') === 'shared' && attrOf(fm[1], 'ref') && attrOf(fm[1], 'si') != null) ustalar[attrOf(fm[1], 'si')] = { c: c.col, r: rn, f: fm[2] };
+            if (fm && attrOf(fm[1], 't') === 'shared' && attrOf(fm[1], 'ref') && attrOf(fm[1], 'si') != null) { ustalar[attrOf(fm[1], 'si')] = { c: c.col, r: rn, f: fm[2] }; delete kirik[attrOf(fm[1], 'si')]; }
           });
         }
         var on = rn > eskiSon ? bekleyenYaz(rn) : '', ch = deg[rn], j = rn > eskiSon && rn - eskiSon - 1 === siradaki && siradaki < yeni.length ? siradaki : -1, degisti = false;
@@ -1430,6 +1435,18 @@
           }
           if (ch) { rowXml = satirYaz(attrs.replace(/\/\s*$/, ''), body, rn, ch); degisti = true; }
           else if (j >= 0) { rowXml = satirYaz(attrs.replace(/\/\s*$/, ''), body, rn, yeni[j]); siradaki++; R.eklenen++; degisti = true; }
+        }
+        // ustası değerle değiştirilen paylaşılan formülün bağlı hücreleri: formül açık yazılır
+        if (kirikVar && rowXml.indexOf('t="shared"') >= 0) {
+          var onceki = rowXml;
+          rowXml = rowXml.replace(/<c\b([^>]*)>((?:(?!<\/c>)[\s\S])*?)<\/c>/g, function (all, a, inner) {
+            if (inner.indexOf('t="shared"') < 0) return all;
+            var fm = /<f\b([^>]*?)(\/>|>([\s\S]*?)<\/f>)/.exec(inner); if (!fm) return all;
+            var si = attrOf(fm[1], 'si'), u = ustalar[si], ref = attrOf(a, 'r');
+            if (!kirik[si] || attrOf(fm[1], 'ref') || !u || !ref) return all;
+            return all.replace(fm[0], '<f>' + shiftFormula(u.f, rn - u.r, X.colIndex(ref) - u.c) + '</f>');
+          });
+          if (rowXml !== onceki) degisti = true;
         }
         return on ? on + rowXml : degisti ? rowXml : null;
       };
@@ -1453,6 +1470,17 @@
           : wbx.replace(/(<pivotCaches|<extLst|<\/workbook>)/, '<calcPr fullCalcOnLoad="1"/>$1');
         if (yeni.length) wb2 = wb2.replace(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g, function (all, a, v) { return xmlDec(v).indexOf(o.sayfa) >= 0 ? '<definedName' + a + '>' + uzat(v) + '</definedName>' : all; });
         if (wb2 !== wbx) isler.push(setText(wbE, wb2));
+        // bu sayfadan beslenen özet tablolar (pivot): dosya açılınca yenilensin, kaynak aralığı yeni son satıra uzasın
+        list.forEach(function (e) {
+          if (!/^xl\/pivotCache\/pivotCacheDefinition\d+\.xml$/.test(e.name)) return;
+          isler.push(entryText(e).then(function (px) {
+            var ws = /<worksheetSource\b([^>]*)>/.exec(px);
+            if (!ws || xmlDec(S(attrOf(ws[1], 'sheet'))) !== o.sayfa) return null;
+            var p2 = px.replace(/<pivotCacheDefinition\b([^>]*)>/, function (all, a) { return /refreshOnLoad=/.test(a) ? all : '<pivotCacheDefinition' + a + ' refreshOnLoad="1">'; });
+            if (yeni.length) p2 = p2.replace(ws[0], refUzat(ws[0]));
+            return p2 !== px ? setText(e, p2) : null;
+          }));
+        });
         var rp = by[relsYolu(yol)];
         if (yeni.length && rp) isler.push(entryText(rp).then(function (rx) {
           var m = relsMap(rx), alt = [];

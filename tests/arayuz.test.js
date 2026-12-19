@@ -157,15 +157,22 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
-    for (rota of ['kt/es', 'kt/es/takip', 'kt/mih', 'kt/mih/takip', 'kt/mih/dosya', 'kt/mih/kayit/3', 'kt/mali', 'kt/mali/kayit/yeni']) await sayfaBak();
+    for (rota of ['kt/es', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/kayit/yeni']) await sayfaBak();
     rota = '(koordinasyon tabloları)';
     const kt = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
       location.hash = '#/'; await bekle(400); o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
       location.hash = '#/kt/mih'; await bekle(400);
-      o.ozet = (document.querySelector('.summary') || {}).textContent || ''; o.oge = document.querySelectorAll('#ktlist .item').length;
-      const ara = document.querySelector('[data-ui="ktAra"]'); ara.value = 'uyd-hk-213'; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(450);
-      o.arama = document.querySelectorAll('#ktlist .item').length; ara.value = ''; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(350);
+      // Mihmandarlık: Donör Kayıt = süreci süren iş emirleri, Arşiv = kapananlar; kayıt donör kartını açar
+      const Tm = DTApp.kt('mih'); o.aktif = KT.liste(Tm, { arsiv: false }, DT.today()).length; o.arsivN = KT.liste(Tm, { arsiv: true }, DT.today()).length;
+      o.ozet = parseInt((document.querySelector('.summary') || {}).textContent || '', 10); o.oge = document.querySelectorAll('#ktlist .item').length; o.ilk = (document.querySelector('#ktlist .item') || { getAttribute() { return ''; } }).getAttribute('data-h');
+      const ara = document.querySelector('[data-ui="ktAra"]'); ara.value = 'uyd-hk-21'; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(450);
+      o.arama = document.querySelectorAll('#ktlist .item').length; o.aramaB = Math.min(60, KT.liste(Tm, { ara: 'uyd-hk-21', arsiv: false }, DT.today()).length); ara.value = ''; ara.dispatchEvent(new Event('input', { bubbles: true })); await bekle(350);
+      location.hash = '#/kt/mih/arsiv'; await bekle(400); o.arsivOzet = parseInt((document.querySelector('.summary') || {}).textContent || '', 10);
+      location.hash = '#/kt/mih/plan'; await bekle(400); o.gun = document.querySelectorAll('.ktgr').length;
+      document.querySelector('[data-act="ktPlanKip"][data-v="ay"]').click(); await bekle(350); o.ay = document.querySelectorAll('.cal .day').length;
+      document.querySelector('.cal .day:not(.out)').click(); await bekle(350); o.haftaya = document.querySelectorAll('.ktgr').length;
+      location.hash = '#/kt/mih/kart/5'; await bekle(400); o.adim = document.querySelectorAll('.ktad').length; o.bolumYol = (document.querySelector('.ktad .btn') || { getAttribute() { return ''; } }).getAttribute('data-h');
       location.hash = '#/kt/mih/kayit/5'; await bekle(400);
       o.alan = document.querySelectorAll('#ktform [name]').length; o.sutun = DTApp.kt('mih').nc;
       const not = Array.from(document.querySelectorAll('#ktform label')).find((x) => x.textContent === 'NOTLAR'), giris = document.getElementById(not.getAttribute('for'));
@@ -179,7 +186,8 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       document.querySelector('[data-act="ktDeg"]').click(); await bekle(350); o.rozet = document.querySelectorAll('#ktlist .item').length === 1 && !!document.querySelector('#ktlist .p-mk');
       return o;
     });
-    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && /216 kayıt/.test(kt.ozet) && kt.oge === 60 && kt.arama === 1 && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
+    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
+        kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.adim === 7 && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
     // Excel’e yaz: dosya iner, değişiklik listesi boşalır; inen dosya yeniden okununca düzeltme içinde
     const [inen] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.ktbant [data-act="ktYaz"]').click()]);

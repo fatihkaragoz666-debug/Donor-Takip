@@ -147,6 +147,81 @@ test('geri alma ve silme', function () {
   for (var c = 0; c < simdi.nc; c++) for (var i = 0; i < simdi.n0; i++) assert.strictEqual(KT.al(T.es, i, c), once.k[c][i] < 0 ? null : once.d[c][once.k[c][i]], 'geri alınmadı: ' + T.es.H[c]);
 });
 
+/* ---- Mihmandarlık'ın kendi çalışma kitabı biçimi: ANA SAYFA, tekrarlanan başlıklar, kimlik no, hazır satır ---- */
+function anaSayfaKitap() {
+  var Hh = ['SIRA NO', 'HASTA TÜRÜ ', 'BAĞIŞÇI KİMLİK NO ', 'T00 BARKOD', 'BAĞIŞÇI ADI SOYADI', 'HASTA KODU', 'YÖNTEM', 'TALEBİN GELDİĞİ TARİH', 'TALEP ÇEŞİDİ', 'SÜRECİ TAKİP EDEN KHBM', 'TOPLAMA (AFEREZ) MERKEZİ ', 'SK TARİHİ', 'SK GİDİLDİ Mİ?',
+    'İPTAL/ ERTELEME/VAZGEÇME', 'İPTAL/ERTELEME/VAZGEÇME NEDENİ', 'REVİZE SK TARİHİ ', 'REVİZE SK GİDİLDİ Mİ?', 'İPTAL/ ERTELEME/VAZGEÇME', 'İPTAL/ERTELEME/VAZGEÇME NEDENİ', 'SAĞLIK DEĞERLENDİRME SONUCU', 'IDM TEKRARI', 'NAKİL MERKEZİ', 'HALK SAĞLIĞI', 'KIZILAY',
+    'GCSF BAŞL. TARİHİ ', 'ÜRÜN TOPLAMA TARİHİ ', 'ERTELEME/İPTAL', 'ERTELEME/İPTAL NEDENİ', 'REVİZE ÜRÜN TOPLAMA TARİHİ', 'ERTELEME/İPTAL', 'ÜRÜN TAŞIMA PLANI YAPILDI', 'ÜRÜN TAŞIMA TARİHİ', '1.KURYE', 'NAKİL MERKEZİ İLİ ', 'TESLİM NAKİL MERKEZİ ', 'TOPLAMA DURUMU', 'TESLİM TARİHİ', 'TESLİM DURUMU ', 'NOTLAR'];
+  var N = Hh.length, bos = function () { var r = []; for (var i = 0; i < N; i++) r.push(''); return r; }, rows = [['UYDURMA TAKİP DOSYASI'], Hh], t = BUGUN;
+  var satir = function (o) { var r = bos(); Object.keys(o).forEach(function (h) { var c = Hh.indexOf(h); if (c < 0) throw new Error('başlık yok: ' + h); r[c] = o[h]; }); return r; };
+  // 1: teslim edilmiş · 2: bu hafta toplaması planlı, taşıma planı yok · 3: toplaması iptal · 4: sağlık kontrolü bekliyor
+  rows.push(satir({ 'SIRA NO': 1, 'BAĞIŞÇI KİMLİK NO ': 11111111110, 'T00 BARKOD': 'T00770000001', 'BAĞIŞÇI ADI SOYADI': 'UYDURMA ANA BİR', 'HASTA KODU': 'UYD-A1', 'YÖNTEM': 'PERİFERİK', 'TALEBİN GELDİĞİ TARİH': t - 60, 'TALEP ÇEŞİDİ': 'TÜM SÜREÇ', 'SÜRECİ TAKİP EDEN KHBM': 'EGE KHBM', 'SK TARİHİ': t - 40, 'SK GİDİLDİ Mİ?': 'EVET', 'REVİZE SK TARİHİ ': t - 40, 'SAĞLIK DEĞERLENDİRME SONUCU': 'UYGUN', 'NAKİL MERKEZİ': 'VAR', 'ÜRÜN TOPLAMA TARİHİ ': t - 10, 'ÜRÜN TAŞIMA PLANI YAPILDI': 'EVET', 'ÜRÜN TAŞIMA TARİHİ': t - 10, '1.KURYE': 'UYDURMA KURYE', 'NAKİL MERKEZİ İLİ ': 'UYDURMA İL', 'TOPLAMA DURUMU': 'TOPLANDI', 'TESLİM TARİHİ': t - 10, 'TESLİM DURUMU ': 'TESLİM EDİLDİ' }));
+  rows.push(satir({ 'SIRA NO': 2, 'BAĞIŞÇI KİMLİK NO ': 22222222220, 'T00 BARKOD': 'T00770000002', 'BAĞIŞÇI ADI SOYADI': 'UYDURMA ANA İKİ', 'HASTA KODU': 'UYD-A2', 'YÖNTEM': 'PERİFERİK', 'TALEBİN GELDİĞİ TARİH': t - 30, 'TALEP ÇEŞİDİ': 'TÜM SÜREÇ', 'SÜRECİ TAKİP EDEN KHBM': 'ORTA ANADOLU KHBM', 'SK TARİHİ': t - 12, 'SK GİDİLDİ Mİ?': 'EVET', 'REVİZE SK TARİHİ ': t - 12, 'SAĞLIK DEĞERLENDİRME SONUCU': 'UYGUN', 'ÜRÜN TOPLAMA TARİHİ ': t + 1 }));
+  rows.push(satir({ 'SIRA NO': 3, 'T00 BARKOD': 'T00770000003', 'BAĞIŞÇI ADI SOYADI': 'UYDURMA ANA ÜÇ', 'HASTA KODU': 'UYD-A2', 'YÖNTEM': 'KEMİK İLİĞİ', 'TALEBİN GELDİĞİ TARİH': t - 25, 'TALEP ÇEŞİDİ': 'TÜM SÜREÇ', 'SÜRECİ TAKİP EDEN KHBM': 'EGE KHBM', 'SK TARİHİ': t - 9, 'SK GİDİLDİ Mİ?': 'EVET', 'REVİZE SK TARİHİ ': t - 9, 'SAĞLIK DEĞERLENDİRME SONUCU': 'UYGUN', 'ÜRÜN TOPLAMA TARİHİ ': t + 2, 'ERTELEME/İPTAL': 'iptal ', 'ERTELEME/İPTAL NEDENİ': 'HASTA KAYNAKLI' }));
+  rows.push(satir({ 'SIRA NO': 4, 'T00 BARKOD': 'T00770000004', 'BAĞIŞÇI ADI SOYADI': 'UYDURMA ANA DÖRT', 'HASTA KODU': 'UYD-A4', 'YÖNTEM': 'PERİFERİK', 'TALEBİN GELDİĞİ TARİH': t - 5, 'TALEP ÇEŞİDİ': 'TÜM SÜREÇ', 'SÜRECİ TAKİP EDEN KHBM': 'AVRUPA KHBM', 'SK TARİHİ': t + 3, 'SK GİDİLDİ Mİ?': 'BEKLİYOR', 'İPTAL/ ERTELEME/VAZGEÇME': '', 'REVİZE SK TARİHİ ': t + 3 }));
+  rows.push(satir({ 'TALEP ÇEŞİDİ': 'TÜM SÜREÇ', 'SK GİDİLDİ Mİ?': 'BEKLİYOR' }));   // hazır satır: yalnız varsayılan değerler
+  var b = X.buildXlsx([{ name: 'ANA SAYFA', cols: Hh.map(function () { return 14; }), rows: rows }, { name: 'LİSTE', cols: [14], rows: [['İL'], ['UYDURMA İL']] }]);
+  return b instanceof Uint8Array ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b;
+}
+var TA = null;
+test('Mihmandarlık çalışma kitabı (ANA SAYFA): tekrarlanan başlıklar ayrılır, kimlik no okunmaz, hazır satır kayıt sayılmaz', function () {
+  var buf = anaSayfaKitap();
+  return X.openWorkbook(buf).then(function (wb) {
+    assert.strictEqual(GM.tani(wb.sheetNames), null, 'sayfa adından tanınmaz; başlıklarla doğrulanır');
+    return KT.oku(wb, 'mih', { dosya: 'takip.xlsx' }).then(function (T0) {
+      TA = T0;
+      assert.strictEqual(TA.sayfa, 'ANA SAYFA'); assert.strictEqual(TA.bas, 2); assert.strictEqual(TA.n, 4); assert.strictEqual(TA.sonSatir, 6);
+      ['SK İPTAL/ERTELEME/VAZGEÇME', 'SK İPTAL/ERTELEME/VAZGEÇME NEDENİ', 'REVİZE SK İPTAL/ERTELEME/VAZGEÇME', 'ÜRÜN TOPLAMA ERTELEME/İPTAL', 'ÜRÜN TOPLAMA ERTELEME/İPTAL NEDENİ', 'REVİZE ÜRÜN TOPLAMA ERTELEME/İPTAL', 'NUMUNE TESLİMİ - NAKİL MERKEZİ', 'NUMUNE TESLİMİ - KIZILAY']
+        .forEach(function (h) { assert.ok(TA.H.indexOf(h) >= 0, 'başlık ayrılmadı: ' + h); });
+      assert.ok(TA.H.indexOf('NAKİL MERKEZİ İLİ') >= 0 && TA.H.indexOf('1.KURYE') >= 0 && KT.C(TA, 'kurye') >= 0 && KT.C(TA, 'gcsf') >= 0 && KT.C(TA, 'tie') >= 0 && KT.C(TA, 'nmIl') >= 0);
+      var ck = TA.H.indexOf('BAĞIŞÇI KİMLİK NO');
+      assert.ok(ck >= 0 && KT.gizliMi(TA, ck) && TA.d[ck].length === 0, 'kimlik no tabloya okunmamalı');
+      assert.ok(JSON.stringify(KT.disa(TA)).indexOf('1111111111') < 0, 'kimlik no saklanan tabloda');
+      assert.ok(KT.alanlar(TA).some(function (b) { return b.alan.some(function (a) { return a.gizli; }); }));
+      assert.deepStrictEqual(Object.keys(TA.hz), ['7'], 'hazır satır'); var vs = KT.yeniVarsayilan(TA);
+      assert.strictEqual(vs[KT.C(TA, 'cesit')], 'TÜM SÜREÇ'); assert.strictEqual(vs[KT.C(TA, 'skg')], 'BEKLİYOR');
+      // Türkiye istatistikleri: tablo, okuyucuya bilinen sayfa adı ve bilinen başlıklarla verilir
+      return KT.gmVeri(TA, wb, null).then(function (D) {
+        assert.strictEqual(D.n, 4);
+        var R = GM.model({ es: null, mih: D, mali: null }, null, null, BUGUN);
+        assert.strictEqual(R.mih.T.top, 1, 'toplanan'); assert.strictEqual(R.mih.T.tasima, 1); assert.strictEqual(R.mih.T.topIptal, 1, 'toplama iptali (“iptal ” yazımıyla)');
+      });
+    });
+  });
+});
+
+test('Mihmandarlık: haftalık plan, donör kartı adımları, arşiv ve aynı hastanın kayıtları', function () {
+  var O = KT.mihOlaylar(TA, BUGUN - 1, BUGUN + 6), ozet = O.map(function (e) { return e.tip + ':' + KT.alan(TA, e.i, 'no') + (e.plansiz ? ':plansız' : ''); }).join(' ');
+  assert.strictEqual(ozet, 'top:2:plansız sk:4', 'iptal edilen toplama (3) plana girmez: ' + ozet);
+  assert.strictEqual(KT.mihOlaylar(TA, BUGUN - 1, BUGUN + 6, GM.bolgeIdx('AVRUPA')).length, 1);
+  assert.strictEqual(KT.mihOlaylar(TA, BUGUN - 10, BUGUN - 10).map(function (e) { return e.tip + ':' + e.durum; }).join(' '), 'top:tamam tas:tamam', 'teslim günü taşıma günüyle aynıysa tek iş');
+  var A = {}; KT.mihAdimlar(TA, 2, BUGUN).forEach(function (d) { A[d.k] = d; });
+  assert.strictEqual(A.top.durum, 'sorun'); assert.ok(/İptal/i.test(A.top.alt) && /Hasta Kaynaklı/i.test(A.top.alt)); assert.strictEqual(A.sk.durum, 'tamam'); assert.strictEqual(A.teslim.durum, 'yok');
+  var B4 = {}; KT.mihAdimlar(TA, 3, BUGUN).forEach(function (d) { B4[d.k] = d; }); assert.strictEqual(B4.sk.durum, 'bekliyor'); assert.strictEqual(B4.sds.durum, 'yok');
+  var bol = KT.alanlar(TA); assert.strictEqual(bol[A.top.bolum].ad, 'Ürün toplama'); assert.strictEqual(bol[A.sk.bolum].ad, 'Sağlık kontrolü'); assert.strictEqual(bol[A.tas.bolum].ad, 'Ürün taşıma');
+  assert.deepStrictEqual(KT.liste(TA, { arsiv: false }, BUGUN).sort(), [1, 3], 'süreci süren iş emirleri'); assert.deepStrictEqual(KT.liste(TA, { arsiv: true }, BUGUN).sort(), [0, 2], 'arşiv');
+  assert.deepStrictEqual(KT.ayniOlan(TA, 1, 'hasta'), [2]); assert.deepStrictEqual(KT.ayniOlan(TA, 0, 'barkod'), []);
+});
+
+test('Mihmandarlık: yeni iş emri hazır satıra yazılır; kimlik no sütununa dokunulmaz', function () {
+  var buf = anaSayfaKitap(), C = function (a) { return KT.C(TA, a); }, Y = Object.assign({}, KT.yeniVarsayilan(TA));
+  Y[C('barkod')] = 'T00770000005'; Y[C('ad')] = 'UYDURMA ANA BEŞ'; Y[C('bolge')] = 'EGE KHBM'; Y[C('talep')] = BUGUN; Y[C('skg')] = null;   // hazır “BEKLİYOR” silindi
+  var V = {}; V[C('tie')] = 'ERTELEME'; V[C('rtop')] = BUGUN + 9; V[TA.H.indexOf('BAĞIŞÇI KİMLİK NO')] = 999;
+  var r = KT.kaydet(TA, 1, V), y = KT.kaydet(TA, -1, Y);
+  assert.strictEqual(r.degisen, 2, 'kimlik no yazılmaz'); assert.strictEqual(KT.satir(TA, y.i), 7); assert.strictEqual(KT.durum(TA, 1, BUGUN)[0], 'Toplama planlı', 'revize tarihle yeniden planlı');
+  var yz = KT.yazim(TA); assert.strictEqual(yz.yeni[0][C('skg') + 1], null, 'silinen hazır değer boşaltılır'); assert.strictEqual(yz.yeni[0][C('cesit') + 1], 'TÜM SÜREÇ');
+  return XT.tabloYaz(buf, yz).then(function (R) {
+    return X.openWorkbook(ab(R.bytes)).then(function (wb) {
+      var kim = {}, ck = TA.H.indexOf('BAĞIŞÇI KİMLİK NO') + 1;
+      return wb.eachRow('ANA SAYFA', { minRow: 3 }, function (rn, c) { kim[rn] = c[ck]; }).then(function () { return KT.oku(wb, 'mih', {}); }).then(function (T3) {
+        assert.strictEqual(kim[3], 11111111110, 'dosyadaki kimlik no yerinde'); assert.strictEqual(kim[4], 22222222220); assert.strictEqual(kim[7], undefined);
+        assert.strictEqual(T3.n, 5); assert.strictEqual(Object.keys(T3.hz).length, 0, 'hazır satır kayda dönüştü');
+        for (var i = 0; i < T3.n; i++) for (var c = 0; c < T3.nc; c++) assert.strictEqual(KT.al(T3, i, c), KT.al(TA, i, c), 'satır ' + i + ' · ' + T3.H[c]);
+      });
+    });
+  });
+});
+
 /* ---- formüllü, tablolu, şablon satırlı küçük çalışma kitabı (elle) ---- */
 var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 function kucukKitap() {
@@ -189,6 +264,19 @@ test('Excel’e yazma: formül hücresine dokunulmaz, şablon satırı doldurulu
         assert.strictEqual(satirlar[5].c[1], 'c'); assert.strictEqual(satirlar[5].c[2], 30); assert.strictEqual(satirlar[5].c[4], 'şablon satırına'); assert.ok(satirlar[5].f[3]);
         assert.strictEqual(satirlar[6].c[1], 'd'); assert.strictEqual(satirlar[6].c[2], 40); assert.ok(satirlar[6].f && satirlar[6].f[3]);
       });
+    });
+  });
+});
+
+test('Excel’e yazma: izin verilen sütunda formülün yerine elle değer geçer; ustası giden paylaşılan formül bağlı hücrelere açık yazılır', function () {
+  var k = kucukKitap();
+  return XT.tabloYaz(ab(k), { sayfa: 'VERİ', sonSatir: 4, deg: { 3: { 3: 99 } }, yeni: [{ 1: 'c', 3: 55 }], ustune: { 3: 1 } }).then(function (R) {
+    assert.strictEqual(R.formulAtlandi, 0);
+    return X.readZip(ab(R.bytes)).text('xl/worksheets/sheet1.xml').then(function (s) {
+      assert.ok(s.indexOf('<c r="C3" s="3"><v>99</v></c>') > 0, 'C3 değer oldu');
+      assert.ok(s.indexOf('<f>B4*2+$B$3</f>') > 0, 'C4 formülü açık yazıldı: ' + (/<row r="4"[\s\S]*?<\/row>/.exec(s) || [''])[0]);
+      assert.ok(s.indexOf('<c r="C5" s="3"><v>55</v></c>') > 0, 'yeni kayıtta elle değer formülün yerine geçti');
+      assert.ok(s.indexOf('t="shared"') < 0, 'bağlı paylaşılan formül kalmadı');
     });
   });
 });

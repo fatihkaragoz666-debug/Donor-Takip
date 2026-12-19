@@ -114,6 +114,14 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   **Gizlilik:** kayıt tablosu ad soyad, hasta kodu ve not içerir; yalnız cihazda durur (IndexedDB `kt:`, `ktd:`, `ktf:`), Türkiye
   verisine (`gm`), paylaşılan özete ve bölge paketlerine girmez. Bölge biçimindeki bölümler (donör kayıt, planlama, bölge eşleşme
   tablosu, donör harcaması, mesai) Koordinasyon rollerinde kapalıdır. Testler: `node tests/koor-tablo.test.js`.
+- **Koordinasyon Mihmandarlık: iş emri, donör kartı, haftalık plan (1.0.91):** Mihmandarlık'ın kendi çalışma kitabı da alınır
+  (kayıtlar `ANA SAYFA`'da, başlık 2. satırda). Tekrarlanan başlıklar (“İPTAL/ERTELEME/VAZGEÇME”, “ERTELEME/İPTAL”) ait oldukları adımın
+  adıyla ayrılır (`mihBaslik`); **kimlik numarası sütunu tabloya okunmaz, gösterilmez, yazılmaz** (dosyada olduğu gibi kalır).
+  Kimi satırda formül, kimi satırda elle değer taşıyan sütun (geçerli SK tarihi) düzenlenebilir: elle tarih yazılırsa o kayıtta
+  formülün yerine geçer; paylaşılan formülün ustası giderse bağlı hücrelere formül açık yazılır. Son kayıttan sonraki hazır satırların
+  varsayılan değerleri yeni iş emri formuna gelir ve kayıt o satıra yazılır. Bu sayfadan beslenen pivot önbellekleri dosya açılınca
+  yenilenir (`refreshOnLoad`). Ekranlar: Donör Kayıt (süreci süren iş emirleri), Arşiv, donör kartı (süreç adımları, adım adım
+  düzenleme: red / erteleme / iptal), Planlama (hafta görünümü ve aylık takvim), Takip.
 
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
