@@ -132,18 +132,24 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   adı geçen kuryelerle birleştirilir. Seçim listesi bölgeye göre gruplanır, kişinin o haftaki görev sayısı ve aynı gün çakışması
   gösterilir; Personel görünümü bütün personeli haftalık görevleriyle listeler. Önceki “Planlama” (hafta ve takvim) “Takip” oldu.
 
-- **Koordinasyon Eşleşme çalışma masası (1.0.97):** Eşleşme bölümü (`/kt/es`) birimin dört işini düğmelerle açar; Koordinasyon ·
-  Eşleşme rolünde aynı masa Ana Sayfa'nın en üstündedir (`keMasaHtml`). İş mantığı `js/koor-es.js` (`KE`), ekranlar `app.js`
-  (`scrKe…`), görünüm `css/app.css` (`ke…`). Tablo yalnız okunur; kayıt düzenleme kayıt kartındadır (`/kt/es/kayit/…`), kayıt listesi
-  `/kt/es/kayitlar`a taşındı, eski `/kt/es/takip` Bekleyenler'i açar.
+- **Koordinasyon Eşleşme çalışma masası (1.0.97, 1.0.98):** Eşleşme bölümü (`/kt/es`) birimin dört işini düğmelerle açar
+  (`keMasaHtml`). Masa Eşleşme bölümünün ilk sayfasıdır; 1.0.98'den beri Ana Sayfa'da durmaz (Ana Sayfa'daki Eşleşme düğmesi ve alttaki
+  Eşleşme sekmesi masayı açar). İş mantığı `js/koor-es.js` (`KE`), ekranlar `app.js` (`scrKe…`), görünüm `css/app.css` (`ke…`). Tablo
+  yalnız okunur; kayıt düzenleme kayıt kartındadır (`/kt/es/kayit/…`), kayıt listesi `/kt/es/kayitlar`a taşındı, eski `/kt/es/takip`
+  Bekleyenler'i açar.
+  - **Sonuç beklemek izlenmez (1.0.98):** “sonuç bekleyen” listesi, rozeti ve adımı yoktur. Numunesi DTL'ye teslim edilmiş, sonucu
+    girilmemiş kayıt (Durum Nedenleri boş ya da “DTL Teslim Edildi”) `dtl` aşamasındadır: “DTL teslim edildi” diye görünür, bekleyen
+    sayılmaz. Numunesi alınmayan, durumu yazılmamış kayıt `alinmadi` aşamasındadır: bekleyenlerde görünmez, süreç izleğinde DTL teslim
+    adımı taşımaz. **Kayıtlarda son durum yok:** kayıt listesinde ve kayıt kartında durum rozeti yalnız Durum Nedenleri yazılmışsa
+    görünür (`ktDurumPill`); Excel'in “Son Durum” sütunu kayıt kartında gösterilmez (sütun dosyada durur, Excel hesaplamayı sürdürür).
+    Süzgeçler ve Türkiye istatistikleri değişmedi.
   - **Bağışçı Sorgula** (`/kt/es/sorgu`, `KE.ara`): Unit No'nun bir parçası ya da hasta kodu (en az 3 karakter; boşluk, tire ayırmaz).
-    Bağışçının bütün eşleşmeleri tek kartta (`KE.bagisci`), her eşleşme dört adımlı süreç izleğiyle: Talep → Numune → DTL teslim → Sonuç
-    (`KE.kayit`; adım durumu `tamam`, `simdi`, `bekle`, `yok`, `atla`, `dur`). Bekleyen adımda bekleme günü yazar. “Durumu kopyala”
-    soran kişiye gönderilecek metni üretir (`KE.durumMetni`); metne hasta kodu ve not girmez.
-  - **Bekleyenler** (`/kt/es/bekleyen`, `KE.bekleyen`): numune bekleyen, DTL teslimi bekleyen, sonuç bekleyen, durumu girilmemiş;
-    en uzun bekleyen üstte, bölge ve bekleme süresi (30 / 60 / 90 gün) süzgeci. Durum Nedenleri “DTL Teslim Edildi” olan kayıt sonuç
-    bekleyen sayılır. Devredilen kayıt devir yapılan bölgede izlenir (`KE.bolge`). Bölge seçilince “Bölgeye hatırlatma metni”
-    (`KE.bekleyenMetin`) o bölgenin bekleyenlerini e-postaya hazır listeler.
+    Bağışçının bütün eşleşmeleri tek kartta (`KE.bagisci`), her eşleşme süreç izleğiyle: Talep → Numune → DTL teslim; sonuç girilmişse
+    Sonuç (`KE.kayit`; adım durumu `tamam`, `simdi`, `bekle`, `yok`, `atla`, `dur`). Bekleyen adımda bekleme günü yazar. “Durumu
+    kopyala” soran kişiye gönderilecek metni üretir (`KE.durumMetni`); metne hasta kodu ve not girmez.
+  - **Bekleyenler** (`/kt/es/bekleyen`, `KE.bekleyen`): numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş; en uzun
+    bekleyen üstte, bölge ve bekleme süresi (30 / 60 / 90 gün) süzgeci. Devredilen kayıt devir yapılan bölgede izlenir (`KE.bolge`).
+    Bölge seçilince “Bölgeye hatırlatma metni” (`KE.bekleyenMetin`) o bölgenin bekleyenlerini e-postaya hazır listeler.
   - **Devam Etmeyenler** (`/kt/es/devam`, `KE.devam`): vazgeçme, iptal, inaktivasyon; tür, kalıcı / geçici red, neden, bölge, yıl
     süzgeçleri ve arama. İlk açılışta içinde bulunulan yıl seçilidir.
   - **İzin Yazıları** (`/kt/es/izin`, `KE.izin…`): Sağlık Bakanlığından e-postayla gelen yazı kaydedilir (Unit No, bölge, geliş tarihi;

@@ -99,7 +99,7 @@
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
   if (ROL === 'genel') B.length = 0;
   var TURKIYE = [['/kt/es', 'Koordinasyon · Eşleşme çalışma masası', 'Bağışçı sorgula, bekleyen eşleşmeler, devam etmeyenler, izin yazıları'],
-    ['/kt/es/sorgu', 'Koordinasyon · Bağışçı sorgula', 'Unit No ya da hasta koduyla bağışçının süreci ve durumu'], ['/kt/es/bekleyen', 'Koordinasyon · Bekleyen eşleşmeler', 'Numune, DTL teslimi ve sonuç bekleyenler; bölgeye hatırlatma metni'],
+    ['/kt/es/sorgu', 'Koordinasyon · Bağışçı sorgula', 'Unit No ya da hasta koduyla bağışçının süreci ve durumu'], ['/kt/es/bekleyen', 'Koordinasyon · Bekleyen eşleşmeler', 'Numune ve DTL teslimi bekleyenler; bölgeye hatırlatma metni'],
     ['/kt/es/devam', 'Koordinasyon · Devam etmeyenler', 'Vazgeçme, iptal, inaktivasyon; kalıcı ve geçici red, nedenler'], ['/kt/es/izin', 'Koordinasyon · İzin yazıları', 'Sağlık Bakanlığından gelen yazılar: bölgelere gönderim takibi'],
     ['/kt/es/kayitlar', 'Koordinasyon · Eşleşme kayıtları', 'Türkiye eşleşme tablosu: kayıt listesi, yeni kayıt, Excel’e yazma'], ['/kt/mih', 'Koordinasyon · Mihmandarlık iş emirleri', 'Donör kayıt, donör kartı, takip, Excel’e yazma'], ['/kt/mih/plan', 'Koordinasyon · Haftalık ürün taşıma planı', 'Personel ataması: bütün bölgelerin personeli, haftalık görevler'], ['/kt/mih/takip', 'Koordinasyon · Mihmandarlık takip ve takvim', 'Haftanın toplama, ürün taşıma ve sağlık kontrolleri; aylık takvim; bekleyen işler'],
     ['/kt/mih/arsiv', 'Koordinasyon · Mihmandarlık arşivi', 'Tamamlanan ve kapanan iş emirleri'],

@@ -723,7 +723,7 @@
     var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     html += merkezUyari();
-    if (koorMu()) html += (koorBirim() === 'eslesme' && window.KE ? keMasaHtml() : '') + gmAnaHarita() + ktAnaBtns() + '</div>';   // Koordinasyon · Eşleşme: çalışma masası en üstte
+    if (koorMu()) html += gmAnaHarita() + ktAnaBtns() + '</div>';   // Koordinasyon · Eşleşme’nin çalışma masası Eşleşme bölümündedir (/kt/es)
     else html += (state.donors.length ? '' : noDataCard()) + anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
@@ -3678,12 +3678,12 @@
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
     ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
-    ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Koordinasyon · Eşleşme rolünde Ana Sayfa’nın en üstünde de durur). ' +
-      'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç dört adımda görünür (Talep, Numune, DTL teslim, Sonuç), bekleyen adımda kaç gündür beklendiği yazar. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
-      'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen, sonuç bekleyen ve durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. Durum Nedenleri “DTL Teslim Edildi” olan kayıt sonuç bekleyen sayılır. ' +
+    ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Ana Sayfa’daki Eşleşme düğmesi ya da alttaki Eşleşme sekmesi). ' +
+      'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç adım adım görünür (Talep, Numune, DTL teslim; sonuç girilmişse Sonuç), bekleyen adımda kaç gündür beklendiği yazar. Numune alınmadıysa DTL teslim adımı gösterilmez. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
+      'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen ve numune durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Numunesi alınmayan kayıt ve DTL’ye teslim edilmiş kayıt bekleyen sayılmaz; sonuç beklemek izlenmez. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. ' +
       'Devam Etmeyenler: vazgeçme, iptal ve inaktivasyonla kapanan kayıtlar; türe, kalıcı ya da geçici redde, nedene, bölgeye ve yıla göre süzülür, Unit No ya da hasta koduyla aranır. ' +
       'İzin Yazıları: Sağlık Bakanlığından e-postayla gelen yazıyı “Gelen yazıyı kaydet” ile girin (Unit No yazınca bölge tablodan gelir). Yazı “Gönderilecek” listesinde bekler; bölgeye iletince “Bölgeye gönderildi”ye dokunun. “Gönderim metni” e-postaya yazılacak notu hazırlar. Liste bu cihazda durur; Excel’e aktarılır ve başka cihazdan Excel’den alınır (yeni yazılar eklenir, gönderim tarihleri işlenir, bu cihazdaki bilgi silinmez). Ad soyad ve TC Kimlik numarası kaydedilmez. ' +
-      'Tüm kayıtlar, yeni kayıt, Excel dosyası ve istatistik masanın altındaki düğmelerdedir.'],
+      'Tüm kayıtlar, yeni kayıt, Excel dosyası ve istatistik masanın altındaki düğmelerdedir. Kayıtlarda durum rozeti yalnız Durum Nedenleri yazılmışsa görünür; Excel’in “Son Durum” sütunu kayıt listesinde ve kayıt kartında gösterilmez.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Mihmandarlık › Ayın Özeti’ndedir.'],
@@ -8910,11 +8910,14 @@
   function ktTurAyarla(tur) { if (ui.ktTur !== tur) { ui.ktTur = tur; ui.ktAra = ''; ui.ktBolge = ''; ui.ktYil = ''; ui.ktKat = ''; ui.ktDeg = false; ui.ktLim = 60; ui.ktAc = {}; ui.ktSub = ''; } }
   // Mihmandarlık: Donör Kayıt = süreci süren iş emirleri, Arşiv = tamamlanan ve kapananlar
   function ktSuz() { return { ara: ui.ktAra || '', bolge: ui.ktBolge == null ? '' : ui.ktBolge, yil: ui.ktYil || '', kat: ui.ktKat || '', degisen: !!ui.ktDeg, arsiv: ui.ktTur === 'mih' && !ui.ktDeg ? ui.ktSub === 'arsiv' : null }; }
+  // Eşleşme kayıtlarında “son durum” (Excel’in hesapladığı ara durum: numune bekleniyor, teslim bekleniyor, sonuç girilmemiş…) gösterilmez (1.0.98):
+  // durum rozeti yalnız Durum Nedenleri yazılmışsa görünür; numune ve DTL teslimi kendi rozetlerinde durur. Süzgeçler ve istatistikler değişmez.
+  function ktDurumPill(tur, o) { return tur === 'es' && o.durum[2] === 'acik' ? '' : '<span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span>'; }
   function ktItem(T, tur, i, ek) {
     var o = KT.ozet(T, i, today), R = o.rozet.map(function (z) { return '<span class="pillx ' + z[1] + '">' + h(z[0]) + '</span>'; });
     if (KT.yeniMi(T, i)) R.unshift('<span class="pillx p-mk">Yeni · Excel’e yazılmadı</span>'); else if (KT.degistiMi(T, i)) R.unshift('<span class="pillx p-mk">Değişti · Excel’e yazılmadı</span>');
     return '<a class="item" data-act="goto" data-h="/kt/' + tur + (tur === 'mih' ? '/kart/' : '/kayit/') + i + '"' + basHarfRozet(o.ad) + '><div class="t1"><span class="name">' + h(o.ad) + '</span>' +
-      (o.tutar != null ? '<span class="kttl">' + tl(o.tutar, 2) + '</span>' : '') + '<span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div>' +
+      (o.tutar != null ? '<span class="kttl">' + tl(o.tutar, 2) + '</span>' : '') + ktDurumPill(tur, o) + '</div>' +
       '<div class="t2 ellipsis">' + h(o.alt) + '</div>' + (ek ? '<div class="t2"><b>' + h(ek) + '</b></div>' : '') + (R.length ? '<div class="t3">' + R.join('') + '</div>' : '') +
       (o.not ? '<div class="t2 muted ellipsis">' + h(o.not) + '</div>' : '') + '</a>';
   }
@@ -9204,13 +9207,16 @@
     var ust = '';
     if (!yeni) {
       var o = KT.ozet(T, i, today);
-      ust = '<div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted">' + h(o.alt) + '</div>' +
+      ust = '<div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2>' + ktDurumPill(tur, o) + '</div><div class="small muted">' + h(o.alt) + '</div>' +
         (o.rozet.length ? '<div class="t3" style="margin-top:8px">' + o.rozet.map(function (z) { return '<span class="pillx ' + z[1] + '">' + h(z[0]) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="note">Excel satırı ' + KT.satir(T, i) + (KT.yeniMi(T, i) ? ' · uygulamada eklendi, Excel’e yazılmadı' : KT.degistiMi(T, i) ? ' · ' + Object.keys(T.deg[i]).length + ' alan değişti, Excel’e yazılmadı' : '') + '</div></div>';
     } else ust = '<div class="card pad"><h2>' + (mih ? 'Yeni iş emri' : 'Yeni kayıt') + '</h2><div class="small muted">' + h(tn.ad) + ' tablosunun sonuna eklenir (Excel satırı ' + (T.sonSatir + 1 + (T.n - T.n0)) + '). Formüllü sütunları Excel doldurur.' +
       (Object.keys(VS).length ? ' Excel’de bu satırda hazır duran değerler forma getirildi.' : '') + '</div></div>';
+    // Eşleşme kayıt kartında Excel’in “Son Durum” sütunu gösterilmez (1.0.98); sütun dosyada durur, Excel hesaplamayı sürdürür
+    var sonC = tur === 'es' ? KT.C(T, 'son') : -1;
     var html = '<div class="page kt">' + ust + '<form id="ktform" autocomplete="off">' + BL.map(function (b, j) {
-      return bn >= 0 && j !== bn ? '' : '<div class="card pad"><div class="formsec">' + h(b.ad) + '</div><div class="ktgrid">' + b.alan.map(alanHtml).join('') + '</div></div>';
+      var AL = sonC >= 0 ? b.alan.filter(function (a) { return a.c !== sonC; }) : b.alan;
+      return (bn >= 0 && j !== bn) || !AL.length ? '' : '<div class="card pad"><div class="formsec">' + h(b.ad) + '</div><div class="ktgrid">' + AL.map(alanHtml).join('') + '</div></div>';
     }).join('') + '<div class="btns"><button class="btn pri" type="submit">' + (yeni ? (mih ? 'İş emrini ekle' : 'Kaydı ekle') : 'Kaydet') + '</button>' +
       (!yeni && KT.yeniMi(T, i) ? '<button type="button" class="btn danger" data-act="ktKayitSil" data-v="' + tur + '" data-i="' + i + '">Kaydı sil</button>' : '') +
       (!yeni && !KT.yeniMi(T, i) && KT.degistiMi(T, i) ? '<button type="button" class="btn" data-act="ktKayitGeri" data-v="' + tur + '" data-i="' + i + '">Değişiklikleri geri al</button>' : '') + '</div></form></div>';
@@ -9270,6 +9276,8 @@
 
   /* ================= KOORDİNASYON · EŞLEŞME ÇALIŞMA MASASI (js/koor-es.js) =================
    * Birimin dört işi düğmelerle açılır: Bağışçı Sorgula · Bekleyen Eşleşmeler · Devam Etmeyenler · İzin Yazıları.
+   * Sonuç beklemek izlenmez (1.0.98): “sonuç bekleyen” listesi, rozeti ve adımı yoktur; Sonuç yalnız Durum Nedenleri yazılınca görünür.
+   * Numunesi alınmayan kayıt bekleyenlerde görünmez ve süreç izleğinde DTL teslim adımı taşımaz.
    * İlk üçü Türkiye eşleşme tablosundan (ktT.es) okunur; tabloya yazmaz (kayıt düzenleme kayıt kartındadır: /kt/es/kayit/…).
    * İzin yazıları bu cihazda ayrı durur (IndexedDB · 'keizin', Koordinasyon profilinde); Excel’e aktarılır, Excel’den alınır.
    * Türkiye istatistiklerine, Power BI çıktısına ve merkez paketine girmez. Ad soyad ve TC Kimlik numarası tutulmaz. */
@@ -9317,7 +9325,7 @@
     }).join('') + '</ol>';
   }
 
-  /* ---- çalışma masası: arama kutusu ve dört iş düğmesi (Koordinasyon · Eşleşme rolünde Ana Sayfa’da da durur) ---- */
+  /* ---- çalışma masası: arama kutusu ve dört iş düğmesi (Eşleşme bölümünün ilk sayfası; 1.0.98’den beri Ana Sayfa’da durmaz) ---- */
   function keMasaHtml() {
     ktYukle('es'); keIzYukle();
     var T = ktT.es, hazir = ktHazir.es === 2, o = T ? KE.ozet(T, today) : null, iz = keIzHazir === 2 ? KE.izinOzet(keIz, today) : null, bekle = hazir ? 'Tablo alınınca açılır' : 'Yükleniyor…';
@@ -9331,7 +9339,7 @@
     return '<div class="kemasa"><button class="kebtn kesor" style="' + renkStil(sr.renk) + '" data-act="keSorguAc"><span class="wm" aria-hidden="true">' + sr.ikon + '</span>' +
       '<span class="keust"><span class="ai">' + sr.ikon + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">Süreci sorulan bağışçının durumu tek ekranda</span></span></span>' +
       '<span class="kekutu">' + I.search + '<span>' + (o ? 'Unit No ya da hasta kodu yazın' : bekle) + '</span></span></button>' +
-      kart('bekleyen', 'Numune, DTL teslimi ve sonuç bekleyen eşleşmeler', o ? (o.bek ? 'En eskisi ' + num(o.enEski == null ? 0 : o.enEski) + ' gün' : 'Bekleyen eşleşme yok') : bekle, o ? o.bek : null) +
+      kart('bekleyen', 'Numune ve DTL teslimi bekleyen eşleşmeler', o ? (o.bek ? 'En eskisi ' + num(o.enEski == null ? 0 : o.enEski) + ' gün' : 'Bekleyen eşleşme yok') : bekle, o ? o.bek : null) +
       kart('devam', 'Vazgeçme, iptal ve inaktivasyonla kapananlar', o ? 'Bu yıl ' + num(o.devamBuYil) + ' kayıt' : bekle, o ? o.devam : null) +
       kart('izin', 'Bakanlıktan gelen yazıların bölgelere gönderimi', iz ? (iz.bekleyen ? (iz.enEski > 0 ? 'En eskisi ' + iz.enEski + ' gün' : 'Bugün geldi') : iz.n ? 'Hepsi gönderildi' : 'Gelen yazıyı kaydedin') : 'Yükleniyor…', iz ? iz.bekleyen : null) + '</div>';
   }
@@ -9362,7 +9370,7 @@
         (r.asama.grup === 'bek' && r.durum.gun != null && r.durum.gun >= 0 ? '<div class="kebek"><b>' + num(r.durum.gun) + ' gündür</b> ' + h(r.asama.cumle) + '</div>' : '') +
         satir('Bölge', r.devir ? bolgeAd(r.bolge) + ' → ' + bolgeAd(r.devir.bolge) + ' (devir' + (r.devir.tarih != null ? ' ' + DT.fmt(r.devir.tarih) : '') + ')' : (bolgeAd(r.bolge) || r.sorumlu.ad)) +
         satir('Hasta', [r.hasta, r.hturu].filter(Boolean).join(' · ')) +
-        (r.asama.grup !== 'bek' ? satir('Durum tarihi', r.dtarih != null ? DT.fmt(r.dtarih) : '') : '') +
+        (r.asama.grup !== 'bek' && r.asama.grup !== 'surec' ? satir('Durum tarihi', r.dtarih != null ? DT.fmt(r.dtarih) : '') : '') +
         satir('Red', r.red) + satir('Neden', r.neden) + (r.not ? '<div class="kenot">' + h(r.not) + '</div>' : '') +
         '<button class="btn sm kekac" data-act="goto" data-h="/kt/es/kayit/' + r.i + '">' + I.edit + 'Kaydı aç</button></section>';
     });
@@ -9413,7 +9421,7 @@
   /* ---- 2. bekleyen eşleşmeler ---- */
   function keBekItem(T, z) {
     var i = z[0], r = KE.kayit(T, i, today), g = z[1];
-    var ek = r.asama.k === 'teslim' && r.adim[1].tarih != null ? 'Numune ' + DT.fmt(r.adim[1].tarih) : r.asama.k === 'sonuc' && r.adim[2].tarih != null ? 'DTL teslim ' + DT.fmt(r.adim[2].tarih) : r.asama.k === 'girilmemis' ? (r.adim[1].d === 'yok' ? 'Numune alınmadı' : 'Numune durumu boş') : '';
+    var ek = r.asama.k === 'teslim' && r.adim[1].tarih != null ? 'Numune ' + DT.fmt(r.adim[1].tarih) : '';
     return '<a class="item" data-act="goto" data-h="/kt/es/bagisci/' + i + '"><div class="t1"><span class="name">' + h(r.unit || '(unit no yok)') + '</span><span class="pillx ' + keGunCls(g) + '">' + (g == null ? 'tarih yok' : num(g) + ' gündür') + '</span></div>' +
       '<div class="t2">' + h([r.sorumlu.ad + (r.devir ? ' (devir)' : ''), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', ek].filter(Boolean).join(' · ')) + '</div></a>';
   }
@@ -9424,12 +9432,12 @@
     var imza = [ui.keBkBolge, ui.keBkMin, ui.keBkGrup].join('|'); if (ui.keBkImza !== imza) { ui.keBkImza = imza; ui.keBkLim = 60; }
     var R = KE.bekleyen(T, today, { bolge: ui.keBkBolge, min: ui.keBkMin }), grup = R.gruplar.filter(function (g) { return g.k === ui.keBkGrup; })[0];
     var html = bas(R.toplam ? num(R.toplam) + ' eşleşme bekliyor · en eskisi ' + num(R.enEski == null ? 0 : R.enEski) + ' gün' : 'Bekleyen eşleşme yok') +
-      '<div class="kepad"><div class="tiles ketiles">' + R.gruplar.map(function (g) {
+      '<div class="kepad"><div class="tiles ketiles keuc">' + R.gruplar.map(function (g) {
         return '<button class="tile' + (grup === g ? ' on' : '') + '" data-act="keBkGrup" data-v="' + g.k + '" aria-pressed="' + (grup === g) + '"><div class="n">' + num(g.n) + '</div><div class="l">' + h(g.ad) + '</div></button>';
       }).join('') + '</div><div class="toolbar">' + keBolgeSec('keBkBolge', R.bolgeler, ui.keBkBolge) +
       '<select class="inp" data-ui="keBkMin" aria-label="Bekleme süresi">' + [['', 'Bütün bekleyenler'], ['30', '30 günü geçenler'], ['60', '60 günü geçenler'], ['90', '90 günü geçenler']].map(function (m) { return '<option value="' + m[0] + '"' + (S(ui.keBkMin) === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
       (ui.keBkBolge !== '' && ui.keBkBolge != null && +ui.keBkBolge < 18 && R.toplam ? '<button class="btn block kehat" data-act="keBkMetin">' + I.mail + 'Bölgeye hatırlatma metni hazırla</button>' : '');
-    if (!R.toplam) html += '<div class="card">' + emptyBox('Bekleyen eşleşme yok', ui.keBkBolge || ui.keBkMin ? 'Bu süzgeçlerle bekleyen kayıt yok.' : 'Bütün eşleşmelerin durumu girilmiş.') + '</div>';
+    if (!R.toplam) html += '<div class="card">' + emptyBox('Bekleyen eşleşme yok', ui.keBkBolge || ui.keBkMin ? 'Bu süzgeçlerle bekleyen kayıt yok.' : 'Numune ya da DTL teslimi bekleyen eşleşme yok.') + '</div>';
     else if (grup) {
       var lim = ui.keBkLim || 60;
       html += '<div class="card pad ktgr"><div class="kth"><h2>' + h(grup.ad) + '</h2><span class="pillx ' + (grup.n ? grup.cls : 'p-grey') + '">' + num(grup.n) + '</span></div><div class="small muted">' + h(grup.acik) + '</div></div>' +

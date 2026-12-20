@@ -45,16 +45,18 @@ test('aşamalar: uydurma Türkiye tablosunda bekleyen ve devam etmeyen sayılar�
   return X.openWorkbook(O.es).then(function (wb) { return KT.oku(wb, 'es', { dosya: 'es.xlsx' }); }).then(function (t) {
     T = t;
     var R = KE.bekleyen(T, BUGUN, {}), g = {}; R.gruplar.forEach(function (x) { g[x.k] = x.n; });
-    assert.strictEqual(g.numune, B.es.bekN); assert.strictEqual(g.teslim, B.es.bekT); assert.strictEqual(g.sonuc, B.es.sonucYok);
-    assert.strictEqual(R.toplam, g.numune + g.teslim + g.sonuc + g.girilmemis);
+    assert.strictEqual(g.numune, B.es.bekN); assert.strictEqual(g.teslim, B.es.bekT); assert.strictEqual(g.sonuc, undefined, '“sonuç bekleyen” grubu yok');
+    assert.deepStrictEqual(R.gruplar.map(function (x) { return x.k; }), ['numune', 'teslim', 'girilmemis']); assert.strictEqual(R.toplam, g.numune + g.teslim + g.girilmemis);
     var D = KE.devam(T, BUGUN, {});
     assert.strictEqual(D.n, B.es.vaz + B.es.inak); assert.strictEqual(D.kalici + D.gecici, D.n);
     var o = KE.ozet(T, BUGUN);
     assert.strictEqual(o.n, B.es.n); assert.strictEqual(o.bek, R.toplam); assert.strictEqual(o.devam, D.n); assert.strictEqual(o.bagisci, KE.bagisciSay(T, BUGUN));
-    // kategoriler KT.durum ile uyumlu: açık = bekleyen; vaz / inak = devam etmeyen
+    // DTL’ye teslim edilmiş, sonucu girilmemiş kayıtlar bekleyen sayılmaz; ayrı aşamadadır
+    assert.strictEqual(o.say[KE.ASAMA.map(function (x) { return x.k; }).indexOf('dtl')], B.es.sonucYok);
+    // kategoriler KT.durum ile uyumlu: açık = bekleyen + süreçte; vaz / inak = devam etmeyen
     for (var i = 0; i < T.n; i++) {
       var kt = KT.durum(T, i, BUGUN)[2], ke = KE.durum(T, i, BUGUN).asama;
-      assert.strictEqual(kt === 'acik', ke.grup === 'bek', 'kayıt ' + i + ': ' + kt + ' / ' + ke.k);
+      assert.strictEqual(kt === 'acik', ke.grup === 'bek' || ke.grup === 'surec', 'kayıt ' + i + ': ' + kt + ' / ' + ke.k);
       assert.strictEqual(kt === 'vaz' || kt === 'inak', ke.grup === 'devam', 'kayıt ' + i);
     }
   });
@@ -66,15 +68,16 @@ test('aşamalar: küçük tabloda her durum doğru aşamaya düşer, bekleme gü
     var d = function (no) { return KE.durum(TK, kayitNo(TK, no), BUGUN); };
     assert.strictEqual(d(1).asama.k, 'numune'); assert.strictEqual(d(1).gun, 10);
     assert.strictEqual(d(2).asama.k, 'teslim'); assert.strictEqual(d(2).gun, 5, 'alım tarihinden');
-    assert.strictEqual(d(3).asama.k, 'sonuc'); assert.strictEqual(d(3).gun, 40, 'teslim tarihinden');
-    assert.strictEqual(d(4).asama.k, 'sonuc', '“DTL Teslim Edildi” sonuç bekleyen sayılır'); assert.strictEqual(d(4).gun, 7); assert.strictEqual(d(4).ad, 'Sonuç bekleniyor');
-    assert.strictEqual(d(5).asama.k, 'girilmemis'); assert.strictEqual(d(10).asama.k, 'girilmemis', 'numune durumu boş');
+    assert.strictEqual(d(3).asama.k, 'dtl', 'DTL’ye teslim edilmiş, sonucu girilmemiş: bekleyen değil'); assert.strictEqual(d(3).gun, null); assert.strictEqual(d(3).ad, 'DTL teslim edildi'); assert.strictEqual(d(3).asama.grup, 'surec');
+    assert.strictEqual(d(4).asama.k, 'dtl', '“DTL Teslim Edildi” kapanış değildir'); assert.strictEqual(d(4).gun, null); assert.strictEqual(d(4).ad, 'DTL Teslim Edildi');
+    assert.strictEqual(d(5).asama.k, 'alinmadi', 'numune alınmadı: bekleyen değil'); assert.strictEqual(d(5).ad, 'Numune alınmadı'); assert.strictEqual(d(5).gun, null);
+    assert.strictEqual(d(10).asama.k, 'girilmemis', 'numune durumu boş'); assert.strictEqual(d(10).gun, 2);
     assert.strictEqual(d(6).asama.k, 'vaz'); assert.strictEqual(d(6).ad, 'Bağışçı Vazgeçti'); assert.strictEqual(d(6).gun, null);
     assert.strictEqual(d(7).asama.k, 'inak'); assert.strictEqual(d(8).asama.k, 'nakil'); assert.strictEqual(d(11).asama.k, 'vaz');
     var R = KE.bekleyen(TK, BUGUN, {}), g = {}; R.gruplar.forEach(function (x) { g[x.k] = x.L.map(function (z) { return +KT.alan(TK, z[0], 'no'); }); });
-    assert.deepStrictEqual(g.numune, [1, 9], 'en eski üstte'); assert.deepStrictEqual(g.teslim, [2]); assert.deepStrictEqual(g.sonuc, [3, 4]); assert.deepStrictEqual(g.girilmemis, [5, 10]);
-    assert.strictEqual(R.toplam, 7); assert.strictEqual(R.enEski, 40); assert.strictEqual(R.uzun, 1);
-    assert.strictEqual(KE.bekleyen(TK, BUGUN, { min: 30 }).toplam, 1);
+    assert.deepStrictEqual(g.numune, [1, 9], 'en eski üstte'); assert.deepStrictEqual(g.teslim, [2]); assert.deepStrictEqual(g.girilmemis, [10]);
+    assert.strictEqual(g.sonuc, undefined); assert.strictEqual(R.toplam, 4, 'numunesi alınmayan (5) ve DTL’ye teslim edilenler (3, 4) bekleyenlerde yok'); assert.strictEqual(R.enEski, 10); assert.strictEqual(R.uzun, 0);
+    assert.strictEqual(KE.bekleyen(TK, BUGUN, { min: 5 }).toplam, 2);
   });
 });
 
@@ -83,8 +86,8 @@ test('bölge: devredilen kayıt devir yapılan bölgede izlenir; bölge süzgeci
   assert.strictEqual(b.i, OA.i); assert.strictEqual(b.ad, 'Orta Anadolu'); assert.strictEqual(b.devir, true);
   assert.strictEqual(KE.bolge(TK, kayitNo(TK, 1), BUGUN).i, EGE.i);
   var oa = KE.bekleyen(TK, BUGUN, { bolge: OA.i }), ege = KE.bekleyen(TK, BUGUN, { bolge: EGE.i });
-  assert.strictEqual(oa.toplam, 1); assert.strictEqual(ege.toplam, 6);
-  assert.strictEqual(oa.bolgeler.length, 2, 'bölge listesi süzgeçten bağımsız'); assert.strictEqual(oa.bolgeler[0].ad, 'Ege'); assert.strictEqual(oa.bolgeler[0].n, 6);
+  assert.strictEqual(oa.toplam, 1); assert.strictEqual(ege.toplam, 3);
+  assert.strictEqual(oa.bolgeler.length, 2, 'bölge listesi süzgeçten bağımsız'); assert.strictEqual(oa.bolgeler[0].ad, 'Ege'); assert.strictEqual(oa.bolgeler[0].n, 3);
 });
 
 test('bağışçı sorgulama: Unit No parçası, boşluklu yazım ve hasta koduyla bulunur; en az 3 karakter', function () {
@@ -104,26 +107,34 @@ test('bağışçı sorgulama: Unit No parçası, boşluklu yazım ve hasta koduy
 test('bağışçı kartı: bütün eşleşmeler yeni talep üstte, adımlar sürece göre', function () {
   var Bg = KE.bagisci(TK, kayitNo(TK, 8), BUGUN);
   assert.strictEqual(Bg.kayit.length, 2); assert.strictEqual(+Bg.kayit[0].no, 1); assert.strictEqual(+Bg.kayit[1].no, 8); assert.strictEqual(Bg.acik, 1);
-  var ad = function (no) { return KE.kayit(TK, kayitNo(TK, no), BUGUN).adim.map(function (x) { return x.d; }).join(','); };
-  assert.strictEqual(ad(1), 'tamam,simdi,bekle,bekle'); assert.strictEqual(ad(2), 'tamam,tamam,simdi,bekle'); assert.strictEqual(ad(3), 'tamam,tamam,tamam,simdi');
-  assert.strictEqual(ad(4), 'tamam,tamam,tamam,simdi'); assert.strictEqual(KE.kayit(TK, kayitNo(TK, 4), BUGUN).adim[2].yazi, 'Teslim edildi');
-  assert.strictEqual(ad(5), 'tamam,yok,atla,bekle'); assert.strictEqual(ad(6), 'tamam,yok,atla,dur'); assert.strictEqual(ad(7), 'tamam,atla,atla,dur'); assert.strictEqual(ad(8), 'tamam,tamam,tamam,tamam');
+  var ad = function (no) { return KE.kayit(TK, kayitNo(TK, no), BUGUN).adim.map(function (x) { return x.k + ':' + x.d; }).join(','); };
+  // Sonuç adımı yalnız sonuç girilmişse vardır; “sonuç bekleniyor” diye bir adım ya da durum yoktur
+  assert.strictEqual(ad(1), 'talep:tamam,numune:simdi,teslim:bekle'); assert.strictEqual(ad(2), 'talep:tamam,numune:tamam,teslim:simdi'); assert.strictEqual(ad(3), 'talep:tamam,numune:tamam,teslim:tamam');
+  assert.strictEqual(ad(4), 'talep:tamam,numune:tamam,teslim:tamam'); assert.strictEqual(KE.kayit(TK, kayitNo(TK, 4), BUGUN).adim[2].yazi, 'Teslim edildi');
+  // numune alınmadıysa DTL teslim adımı görünmez
+  assert.strictEqual(ad(5), 'talep:tamam,numune:yok'); assert.strictEqual(ad(6), 'talep:tamam,numune:yok,sonuc:dur');
+  assert.strictEqual(ad(7), 'talep:tamam,numune:atla,teslim:atla,sonuc:dur'); assert.strictEqual(ad(8), 'talep:tamam,numune:tamam,teslim:tamam,sonuc:tamam'); assert.strictEqual(ad(10), 'talep:tamam,numune:bekle,teslim:bekle');
+  for (var q = 1; q <= 11; q++) KE.kayit(TK, kayitNo(TK, q === 9 ? 9 : q), BUGUN).adim.forEach(function (x) { assert.ok(!/sonuç bekle/i.test(x.yazi) && !(x.k === 'sonuc' && x.d === 'simdi'), 'kayıt ' + q); });
   var r6 = KE.kayit(TK, kayitNo(TK, 6), BUGUN);
-  assert.strictEqual(r6.redTur, 'kalici'); assert.strictEqual(r6.neden, 'Aile Baskısı'); assert.strictEqual(r6.adim[3].yazi, 'Bağışçı Vazgeçti');
+  assert.strictEqual(r6.redTur, 'kalici'); assert.strictEqual(r6.neden, 'Aile Baskısı'); assert.strictEqual(r6.adim[2].yazi, 'Bağışçı Vazgeçti'); assert.strictEqual(r6.adim[2].kisa, 'Vazgeçti');
   assert.strictEqual(KE.kayit(TK, kayitNo(TK, 9), BUGUN).devir.bolge, 'ORTA ANADOLU KHBM');
 });
 
 test('durum metni ve bölge hatırlatması: hasta kodu ve not yazılmaz', function () {
   var m = KE.durumMetni(TK, kayitNo(TK, 1), BUGUN, [{ gelis: BUGUN - 3, gonderim: BUGUN - 2 }, { gelis: BUGUN - 1, gonderim: null }]);
-  assert.ok(/T00UYD000001/.test(m) && /1\. eşleşme/.test(m) && /2\. eşleşme/.test(m) && /Numune: bekleniyor/.test(m) && /Durum: Nakil/.test(m) && /Numune bekleniyor \(10 gündür\)/.test(m), m);
+  assert.ok(/T00UYD000001/.test(m) && /1\. eşleşme/.test(m) && /2\. eşleşme/.test(m) && /Durum: Nakil/.test(m) && /Numune bekleniyor \(10 gündür\)/.test(m), m);
   assert.ok(/bölgeye gönderildi/.test(m) && /bölgeye gönderilecek/.test(m));
   assert.ok(!/UYD-H/.test(m), 'hasta kodu yok');
+  var m3 = KE.durumMetni(TK, kayitNo(TK, 3), BUGUN), m5 = KE.durumMetni(TK, kayitNo(TK, 5), BUGUN);
+  assert.ok(/DTL teslim: \d\d\.\d\d\.\d{4}/.test(m3) && !/Durum:/.test(m3) && !/bekleniyor/i.test(m3), 'DTL’ye teslim edilmiş kayıtta “sonuç bekleniyor” yazmaz: ' + m3);
+  assert.ok(/Numune: alınmadı/.test(m5) && !/DTL/.test(m5) && !/bekleniyor/i.test(m5), m5);
   var m6 = KE.durumMetni(TK, kayitNo(TK, 6), BUGUN);
   assert.ok(/Numune: alınmadı/.test(m6) && /Kalıcı Red · Aile Baskısı/.test(m6) && /Bölge: Orta Anadolu/.test(m6), m6);
   var b = KE.bekleyenMetin(TK, BUGUN, EGE.i);
-  assert.ok(/Ege Bölge Kan Merkezi/.test(b) && /Toplam 6 eşleşme/.test(b) && /Numune bekleyen \(1\)/.test(b) && /T00UYD000003 · talep .* · 40 gündür/.test(b), b);
+  assert.ok(/Ege Bölge Kan Merkezi/.test(b) && /Toplam 3 eşleşme/.test(b) && /Numune bekleyen \(1\)/.test(b) && /T00UYD000002 · talep .* · 5 gündür/.test(b), b);
   assert.ok(!/UYD-H/.test(b) && !/T00UYD000009/.test(b), 'hasta kodu ve başka bölgenin kaydı yok');
-  assert.ok(/… ve 1 kayıt daha/.test(KE.bekleyenMetin(TK, BUGUN, EGE.i, 1)));
+  assert.ok(!/T00UYD000003/.test(b) && !/T00UYD000004/.test(b) && !/T00UYD000005/.test(b) && !/Sonuç/.test(b), 'DTL’ye teslim edilen ve numunesi alınmayan kayıt hatırlatmada yok');
+  assert.ok(/Numune bekleyen/.test(KE.bekleyenMetin(TK, BUGUN, EGE.i, 1)));
 });
 
 test('devam etmeyenler: tür, red, neden, yıl, bölge ve arama süzgeçleri; dağılımlar', function () {
@@ -147,8 +158,8 @@ test('tablo değişince sonuçlar yenilenir (bellekteki tarama eskimez)', functi
   var i1 = kayitNo(TK, 1), V = {}; V[KT.C(TK, 'durum')] = 'Bağışçı Vazgeçti'; V[KT.C(TK, 'dtarih')] = BUGUN;
   assert.strictEqual(KE.durum(TK, i1, BUGUN).asama.k, 'numune');
   KT.kaydet(TK, i1, V);
-  assert.strictEqual(KE.durum(TK, i1, BUGUN).asama.k, 'vaz'); assert.strictEqual(KE.bekleyen(TK, BUGUN, {}).toplam, 6); assert.strictEqual(KE.devam(TK, BUGUN, {}).n, 4);
-  assert.strictEqual(KE.ozet(TK, BUGUN).bek, 6);
+  assert.strictEqual(KE.durum(TK, i1, BUGUN).asama.k, 'vaz'); assert.strictEqual(KE.bekleyen(TK, BUGUN, {}).toplam, 3); assert.strictEqual(KE.devam(TK, BUGUN, {}).n, 4);
+  assert.strictEqual(KE.ozet(TK, BUGUN).bek, 3);
 });
 
 test('izin yazıları: denetim (TC Kimlik numarası kaydedilmez), ekleme, gönderme, sıralama, özet', function () {

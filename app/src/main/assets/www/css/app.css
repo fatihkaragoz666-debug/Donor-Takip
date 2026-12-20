@@ -1421,6 +1421,9 @@ button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .keyan .btn { justify-content: flex-start; }
 .ke .ketiles .tile { cursor: pointer; font: inherit; }
 .ke .ketiles .tile .l { font-size: 13px; line-height: 1.25; }
+.ke .ketiles.keuc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ke .ketiles.keuc .tile { padding: 12px 11px; }
+.ke .ketiles.keuc .tile .l { font-size: 12.5px; }
 .ke .kearama { margin-bottom: 10px; }
 .ke .kearama input { min-height: 50px; font-size: 16px; font-weight: 550; border-radius: 15px; }
 .ke .kearama svg { top: 15px; }
@@ -1443,9 +1446,9 @@ button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .kealt { margin-top: 16px; }
 .kealt .btn.pri { flex: 2; }
 .keizs { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 14px; }
-/* süreç izleği: Talep → Numune → DTL teslim → Sonuç */
-.keizlek { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0 10px; padding: 0; }
-.keizlek li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 0 3px; }
+/* süreç izleği: Talep → Numune → DTL teslim → Sonuç (adım sayısı kayda göre 2–4: numune alınmadıysa DTL teslim, sonuç girilmediyse Sonuç yoktur) */
+.keizlek { list-style: none; display: flex; margin: 16px 0 10px; padding: 0; }
+.keizlek li { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 0 3px; }
 .keizlek li::before { content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 3px; border-radius: 2px; background: var(--line-2); }
 .keizlek li:first-child::before { display: none; }
 .keizlek li.tamam::before, .keizlek li.simdi::before { background: var(--top); }

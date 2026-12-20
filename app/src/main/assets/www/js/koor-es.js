@@ -1,7 +1,7 @@
 /* Donör Takip – Koordinasyon · Eşleşme biriminin çalışma masası (KE).
  * Birimin dört işi Türkiye eşleşme tablosundan (KT · ANA TABLO) ve bu cihazdaki izin yazıları kaydından yürür:
  *   1. Bağışçı sorgulama  · Unit No ya da hasta koduyla bağışçının bütün eşleşmeleri, adım adım süreç ve paylaşılacak durum metni
- *   2. Bekleyen eşleşmeler · numune bekleyen, DTL teslimi bekleyen, sonuç bekleyen, durumu girilmemiş (bekleme günü, bölge)
+ *   2. Bekleyen eşleşmeler · numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş (bekleme günü, bölge)
  *   3. Devam etmeyenler    · vazgeçme, iptal, inaktivasyon; kalıcı / geçici red, neden, bölge, yıl
  *   4. İzin yazıları       · Sağlık Bakanlığından e-postayla gelen yazılar: geldi → bölgeye gönderildi
  * Tablo yalnız okunur (kayıt düzenleme KT’dedir). Tabloda ad soyad yoktur; burada da tutulmaz. TC Kimlik numarası kaydedilmez.
@@ -22,22 +22,26 @@
   KE.anahtar = function (v) { return fold(v).replace(/[^0-9a-zçğöşü]/g, ''); };
 
   /* ---------------- aşamalar ----------------
-   * Açık (Durum Nedenleri boş ya da “DTL Teslim Edildi”): numune → teslim → sonuc; girilmemis = numune alınmadı / numune durumu boş.
+   * Bekleyen (grup 'bek'; Durum Nedenleri boş): numune (numune bekleniyor) → teslim (numune alındı, DTL teslimi bekleniyor); girilmemis = numune
+   *   durumu da boş. Sonuç beklemek izlenen bir iş değildir (1.0.98): “sonuç bekleyen” aşaması yoktur.
+   * Süreçte (grup 'surec'; bekleyen sayılmaz, kapalı da değildir): dtl = numune DTL’ye teslim edilmiş (Durum Nedenleri boş ya da
+   *   “DTL Teslim Edildi”); alinmadi = numune alınmamış, durum yazılmamış.
    * Kapalı: nakil, hazir (Rezerve / Serbest), vaz (vazgeçme / iptal), inak (inaktivasyon), diger. */
   KE.ASAMA = [
     { k: 'numune', cumle: 'numune bekleniyor', ad: 'Numune bekleniyor', kisa: 'Numune bekleyen', acik: 'Bölgeden konfirmasyon numunesi bekleniyor · en eski talep üstte', cls: 'p-sk', grup: 'bek' },
     { k: 'teslim', cumle: 'DTL teslimi bekleniyor', ad: 'DTL teslimi bekleniyor', kisa: 'DTL teslimi bekleyen', acik: 'Numune alındı, DTL teslim tarihi yok · en eski alım üstte', cls: 'p-asi', grup: 'bek' },
-    { k: 'sonuc', cumle: 'sonuç bekleniyor', ad: 'Sonuç bekleniyor', kisa: 'Sonuç bekleyen', acik: 'Numune DTL’ye teslim edildi, sonuç girilmedi · en eski teslim üstte', cls: 'p-or', grup: 'bek' },
-    { k: 'girilmemis', cumle: 'durumu girilmemiş', ad: 'Durumu girilmemiş', kisa: 'Durumu girilmemiş', acik: 'Numune alınmamış ya da numune durumu boş; Durum Nedenleri yazılmamış', cls: 'p-grey', grup: 'bek' },
+    { k: 'girilmemis', cumle: 'numune durumu girilmemiş', ad: 'Numune durumu girilmemiş', kisa: 'Numune durumu girilmemiş', acik: 'Talep var; numune durumu ve Durum Nedenleri yazılmamış · en eski talep üstte', cls: 'p-grey', grup: 'bek' },
+    { k: 'dtl', ad: 'DTL teslim edildi', kisa: 'DTL teslim edildi', cls: 'p-pri', grup: 'surec' },
+    { k: 'alinmadi', ad: 'Numune alınmadı', kisa: 'Numune alınmadı', cls: 'p-grey', grup: 'surec' },
     { k: 'nakil', ad: 'Nakil', kisa: 'Nakil', cls: 'p-top', grup: 'olumlu' },
     { k: 'hazir', ad: 'Rezerve / Serbest', kisa: 'Rezerve / Serbest', cls: 'p-pri', grup: 'olumlu' },
     { k: 'vaz', ad: 'Vazgeçme / İptal', kisa: 'Vazgeçme / İptal', cls: 'p-red', grup: 'devam' },
     { k: 'inak', ad: 'İnaktivasyon', kisa: 'İnaktivasyon', cls: 'p-mk', grup: 'devam' },
     { k: 'diger', ad: 'Diğer', kisa: 'Diğer', cls: 'p-grey', grup: 'diger' }];
-  var A_NUMUNE = 0, A_TESLIM = 1, A_SONUC = 2, A_GIRILMEMIS = 3, A_NAKIL = 4, A_HAZIR = 5, A_VAZ = 6, A_INAK = 7, A_DIGER = 8;
-  KE.BEK = [A_NUMUNE, A_TESLIM, A_SONUC, A_GIRILMEMIS];
+  var A_NUMUNE = 0, A_TESLIM = 1, A_GIRILMEMIS = 2, A_DTL = 3, A_ALINMADI = 4, A_NAKIL = 5, A_HAZIR = 6, A_VAZ = 7, A_INAK = 8, A_DIGER = 9;
+  KE.BEK = [A_NUMUNE, A_TESLIM, A_GIRILMEMIS];   // bekleyen aşamalar dizinin başındadır: a <= A_GIRILMEMIS
 
-  // Durum Nedenleri → aşama (boşsa -1). Kural KT.durum ile aynıdır; “DTL Teslim Edildi” sonuç bekleyen sayılır.
+  // Durum Nedenleri → aşama (boşsa -1). Kural KT.durum ile aynıdır; “DTL Teslim Edildi” kapanış değildir: numunesi teslim edilmiş kayıttır.
   function durumKod(v) {
     var f = bk(v);
     if (!f) return -1;
@@ -45,7 +49,7 @@
     if (f === bk('Rezerve') || f === bk('Serbest')) return A_HAZIR;
     if (f.indexOf('vazge') >= 0 || f.indexOf('iptal') >= 0) return A_VAZ;
     if (f.indexOf('inaktiv') >= 0) return A_INAK;
-    if (f === bk('DTL Teslim Edildi')) return A_SONUC;
+    if (f === bk('DTL Teslim Edildi')) return A_DTL;
     return A_DIGER;
   }
   function numuneKod(v) { var f = bk(v); return f === bk('Alındı') ? 1 : f === bk('Bekliyor') ? 2 : f === bk('Alınmadı') ? 3 : 0; }
@@ -62,17 +66,17 @@
     var bK = cB < 0 || !G ? [] : T.d[cB].map(G.bolgeIdx), dbK = cDb < 0 || !G ? [] : T.d[cDb].map(G.bolgeIdx);
     var dvK = cDv < 0 ? [] : T.d[cDv].map(function (v) { return bk(v) === bk('Devir'); });
     var uK = cU < 0 ? [] : T.d[cU].map(KE.anahtar);
-    var n = T.n, A = new Int8Array(n), B = new Int8Array(n), bas = new Float64Array(n), UM = Object.create(null), say = [0, 0, 0, 0, 0, 0, 0, 0, 0], i, k;
+    var n = T.n, A = new Int8Array(n), B = new Int8Array(n), bas = new Float64Array(n), UM = Object.create(null), say = KE.ASAMA.map(function () { return 0; }), i, k;
     var sayi = function (col, r) { if (col < 0) return null; var kk = T.k[col][r]; if (kk == null || kk < 0) return null; var v = T.d[col][kk]; return isNum(v) ? v : null; };
     var dolu = function (col, r) { if (col < 0) return false; var kk = T.k[col][r]; return kk != null && kk >= 0 && S(T.d[col][kk]).trim() !== ''; };
     for (i = 0; i < n; i++) {
       k = cD < 0 ? -1 : T.k[cD][i];
       var a = k != null && k >= 0 ? dK[k] : -1, acikDurum = a < 0, nk = cN < 0 ? 0 : (T.k[cN][i] >= 0 ? nK[T.k[cN][i]] : 0);
       var talep = sayi(cT, i), alim = sayi(cNA, i), teslim = sayi(cNT, i), dt = sayi(cDT, i), b0;
-      if (acikDurum) a = dolu(cNT, i) ? A_SONUC : nk === 1 ? A_TESLIM : nk === 2 ? A_NUMUNE : A_GIRILMEMIS;
+      if (acikDurum) a = dolu(cNT, i) ? A_DTL : nk === 1 ? A_TESLIM : nk === 2 ? A_NUMUNE : nk === 3 ? A_ALINMADI : A_GIRILMEMIS;
       A[i] = a; say[a]++;
       // beklemenin başladığı gün (açık aşamalarda) ya da durumun tarihi (kapalılarda)
-      b0 = a === A_NUMUNE || a === A_GIRILMEMIS ? talep : a === A_TESLIM ? (alim != null ? alim : talep) : a === A_SONUC ? (teslim != null ? teslim : dt != null ? dt : alim != null ? alim : talep) : (dt != null ? dt : talep);
+      b0 = a === A_NUMUNE || a === A_GIRILMEMIS || a === A_ALINMADI ? talep : a === A_TESLIM ? (alim != null ? alim : talep) : a === A_DTL ? (teslim != null ? teslim : dt != null ? dt : alim != null ? alim : talep) : (dt != null ? dt : talep);
       bas[i] = b0 == null ? NaN : b0;
       // süreci izleyen bölge: devredildiyse devir yapılan bölge, değilse bağışta bulunulan bölge
       var bi = -1;
@@ -89,7 +93,7 @@
   var gunFark = function (today, t) { return t == null || isNaN(t) ? null : today - Math.floor(t); };
   var tarihYaz = function (v) { return isNum(v) ? DT.fmt(Math.floor(v)) : S(v).trim(); };
 
-  /** kaydın aşaması ve gösterilecek durumu: { asama, ad, cls, gun, tarih } · kapalı kayıtta ad tablodaki Durum Nedenleri yazısıdır */
+  /** kaydın aşaması ve gösterilecek durumu: { asama, ad, cls, gun, tarih } · Durum Nedenleri yazılmışsa ad odur; bekleme günü yalnız bekleyen aşamada */
   KE.durum = function (T, i, today) {
     var m = tara(T, today), as = KE.ASAMA[m.A[i]], d = S(KTm().alan(T, i, 'durum')).trim(), acik = as.grup === 'bek';
     return { asama: as, ad: acik || !d ? as.ad : d, cls: as.cls, gun: acik ? gunFark(today, m.bas[i]) : null, tarih: isNaN(m.bas[i]) ? null : m.bas[i] };
@@ -106,18 +110,18 @@
   KE.kayit = function (T, i, today) {
     var K = KTm(), a = function (k) { return K.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); };
     var d = KE.durum(T, i, today), as = d.asama, nk = numuneKod(a('ndurum')), alim = a('nalim'), teslim = a('nteslim'), durTxt = st('durum');
-    var kapali = as.grup !== 'bek', durdu = as.grup === 'devam';
-    var teslimTamam = (teslim != null && S(teslim).trim() !== '') || (as.k === 'sonuc' && durTxt !== '');
+    var kapali = as.grup !== 'bek' && as.grup !== 'surec', durdu = as.grup === 'devam';
+    var teslimVar = teslim != null && S(teslim).trim() !== '', teslimTamam = teslimVar || as.k === 'dtl';
     var numuneTamam = nk === 1 || (nk === 0 && isNum(alim)) || (teslimTamam && nk !== 3);
     var adim = [{ k: 'talep', ad: 'Talep', tarih: gunNo(a('talep')), d: 'tamam', yazi: a('talep') != null ? tarihYaz(a('talep')) : 'tarih yok' }];
-    adim.push({ k: 'numune', ad: 'Numune', tarih: gunNo(alim), d: numuneTamam ? 'tamam' : nk === 3 ? 'yok' : kapali ? 'atla' : nk === 2 || as.k === 'numune' ? 'simdi' : 'bekle',
+    adim.push({ k: 'numune', ad: 'Numune', tarih: gunNo(alim), d: numuneTamam ? 'tamam' : nk === 3 ? 'yok' : kapali ? 'atla' : nk === 2 ? 'simdi' : 'bekle',
       yazi: numuneTamam ? (isNum(alim) ? tarihYaz(alim) : 'Alındı') : nk === 3 ? 'Alınmadı' : kapali ? '–' : nk === 2 ? 'Bekleniyor' : 'Girilmemiş' });
-    adim.push({ k: 'teslim', ad: 'DTL teslim', tarih: gunNo(teslim), d: teslimTamam ? 'tamam' : kapali || nk === 3 ? 'atla' : numuneTamam ? 'simdi' : 'bekle',
-      yazi: teslimTamam ? (teslim != null && S(teslim).trim() !== '' ? tarihYaz(teslim) : 'Teslim edildi') : kapali || nk === 3 ? '–' : numuneTamam ? 'Bekleniyor' : 'Sırada' });
-    var sonDurum = kapali ? (durdu ? 'dur' : 'tamam') : as.k === 'sonuc' ? 'simdi' : 'bekle';
-    // izlekte kısa yazı (dar sütun): tam durum yazısı kartın başındaki rozettedir
-    var kisa = !kapali ? null : as.k === 'vaz' ? (fold(durTxt).indexOf('iptal') >= 0 ? 'İptal' : 'Vazgeçti') : as.k === 'inak' ? 'İnaktif' : as.k === 'diger' ? 'Diğer' : (durTxt || as.ad);
-    adim.push({ k: 'sonuc', ad: 'Sonuç', tarih: kapali ? gunNo(a('dtarih')) : null, d: sonDurum, yazi: kapali ? (durTxt || as.ad) : as.k === 'sonuc' ? 'Bekleniyor' : 'Sırada', kisa: kisa });
+    // numune alınmadıysa DTL teslim adımı yoktur (teslim edilecek numune yok)
+    if (nk !== 3 || teslimTamam) adim.push({ k: 'teslim', ad: 'DTL teslim', tarih: gunNo(teslim), d: teslimTamam ? 'tamam' : kapali ? 'atla' : numuneTamam ? 'simdi' : 'bekle',
+      yazi: teslimTamam ? (teslimVar ? tarihYaz(teslim) : 'Teslim edildi') : kapali ? '–' : numuneTamam ? 'Bekleniyor' : 'Sırada' });
+    // Sonuç adımı yalnız sonuç (Durum Nedenleri) girilmişse; izlekte kısa yazı (dar sütun): tam yazı kartın başındaki rozettedir
+    if (kapali) adim.push({ k: 'sonuc', ad: 'Sonuç', tarih: gunNo(a('dtarih')), d: durdu ? 'dur' : 'tamam', yazi: durTxt || as.ad,
+      kisa: as.k === 'vaz' ? (fold(durTxt).indexOf('iptal') >= 0 ? 'İptal' : 'Vazgeçti') : as.k === 'inak' ? 'İnaktif' : as.k === 'diger' ? 'Diğer' : (durTxt || as.ad) });
     var b = KE.bolge(T, i, today);
     return { i: i, no: st('no'), unit: st('unit'), hasta: st('hasta'), hturu: st('hturu'), cins: st('cins'), il: st('il'), bolge: st('bolge'), sorumlu: b,
       devir: b.devir ? { bolge: st('dbolge'), tarih: gunNo(a('devirT')) } : null, talep: gunNo(a('talep')), adim: adim, durum: d, asama: as,
@@ -129,7 +133,7 @@
     var tal = function (x) { var v = K.alan(T, x, 'talep'); return isNum(v) ? v : -1; };
     L.sort(function (x, y) { return tal(y) - tal(x) || y - x; });
     var R = L.map(function (x) { return KE.kayit(T, x, today); });
-    return { unit: u, key: key, kayit: R, acik: R.filter(function (r) { return r.asama.grup === 'bek'; }).length };
+    return { unit: u, key: key, kayit: R, acik: R.filter(function (r) { return r.asama.grup === 'bek' || r.asama.grup === 'surec'; }).length };
   };
   /** Unit No ya da hasta koduyla arama. { yetersiz, toplam, L: [{ key, unit, i (son kaydı), n, hastaEsi }] } · en az 3 harf/rakam */
   KE.ara = function (T, q, today, lim) {
@@ -169,12 +173,13 @@
       if (Bg.kayit.length > 1) o.push('', (j + 1) + '. eşleşme' + (r.talep != null ? ' · talep ' + DT.fmt(r.talep) : ''));
       else if (r.talep != null) o.push('Talep: ' + DT.fmt(r.talep));
       o.push('Bölge: ' + (r.sorumlu.ad || '–') + (r.devir ? ' (devir' + (r.bolge ? ': ' + r.bolge + ' → ' + r.devir.bolge : '') + ')' : ''));
-      var nm = r.adim[1], ts = r.adim[2];
+      var nm = r.adim[1], ts = r.adim.filter(function (x) { return x.k === 'teslim'; })[0], kapali = r.asama.grup !== 'bek' && r.asama.grup !== 'surec';
       if (nm.d === 'tamam') o.push('Numune: alındı' + (nm.tarih != null ? ' · ' + DT.fmt(nm.tarih) : ''));
       else if (nm.d === 'yok') o.push('Numune: alınmadı');
-      else if (nm.d === 'simdi') o.push('Numune: bekleniyor');
-      if (ts.d === 'tamam') o.push('DTL teslim: ' + (ts.tarih != null ? DT.fmt(ts.tarih) : 'edildi'));
-      o.push('Durum: ' + r.durum.ad + (r.durum.gun != null && r.durum.gun >= 0 ? ' (' + r.durum.gun + ' gündür)' : '') + (r.asama.grup !== 'bek' && r.dtarih != null ? ' · ' + DT.fmt(r.dtarih) : ''));
+      if (ts && ts.d === 'tamam') o.push('DTL teslim: ' + (ts.tarih != null ? DT.fmt(ts.tarih) : 'edildi'));
+      // durum satırı: bekleyen aşamada bekleme günüyle, sonuç girilmişse sonuçla (sonuç girilmemiş kayıtta “bekleniyor” yazılmaz)
+      if (r.asama.grup === 'bek') o.push('Durum: ' + r.durum.ad + (r.durum.gun != null && r.durum.gun >= 0 ? ' (' + r.durum.gun + ' gündür)' : ''));
+      else if (kapali) o.push('Durum: ' + r.durum.ad + (r.dtarih != null ? ' · ' + DT.fmt(r.dtarih) : ''));
       if (r.asama.grup === 'devam' && (r.red || r.neden)) o.push([r.red, r.neden].filter(Boolean).join(' · '));
     });
     (izin || []).forEach(function (z) { o.push('', 'İzin yazısı: ' + DT.fmt(z.gelis) + ' geldi · ' + (z.gonderim != null ? DT.fmt(z.gonderim) + ' bölgeye gönderildi' : 'bölgeye gönderilecek')); });
@@ -183,7 +188,8 @@
   };
 
   /* ---------------- 2. bekleyen eşleşmeler ---------------- */
-  /** s: { bolge: '' | 0–19, min: en az bekleme günü } → { gruplar: [{ k, ad, acik, cls, n, L: [[kayıt, gün | null]] }], toplam, enEski, uzun, bolgeler: [{ i, ad, n }] } */
+  /** numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş (numunesi alınmayan ve DTL’ye teslim edilmiş kayıt bekleyen değildir)
+   *  s: { bolge: '' | 0–19, min: en az bekleme günü } → { gruplar: [{ k, ad, acik, cls, n, L: [[kayıt, gün | null]] }], toplam, enEski, uzun, bolgeler: [{ i, ad, n }] } */
   KE.bekleyen = function (T, today, s) {
     s = s || {};
     var m = tara(T, today), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, min = +s.min || 0, i;
