@@ -46,9 +46,10 @@
       gruplar: ES ? [{ k: 'eskayit', ad: 'KAYIT VE TAKİP', renk: G.eslesme.renk, sayfalar: ES.kayit.map(sayfa) }].concat(nav.DASH ? [] : [{ k: 'esdash', ad: 'DASHBOARD', renk: G.eslesme.renk, sayfalar: ES.dash.map(sayfa) }]) : [],
       sayfalar: ES ? [] : G.eslesme.pages.filter(gorunur).map(sayfa) });
   }
-  [['harcama', sekmeIkon('harcama') || I.tl, true], ['mesai', I.clock, false], ['dashboard', sekmeIkon('dashboard') || I.chart, true]].forEach(function (a) {
+  // Donör Kayıt ve Arşiv 1.0.96’dan beri Mihmandarlık’ın içinde değil, kendi bölümü (ana sayfadaki sırayla: Dashboard’dan önce)
+  [['harcama', sekmeIkon('harcama') || I.tl, true], ['mesai', I.clock, false], ['arsiv', I.doc || '', true], ['dashboard', sekmeIkon('dashboard') || I.chart, true]].forEach(function (a) {
     var g = G[a[0]];
-    if (!g) return;
+    if (!g || BILINEN[a[0]]) return;
     BILINEN[a[0]] = 1;
     var b = { k: a[0], ad: basHarf(g.ad), renk: g.renk, ikon: a[1], giris: a[2] ? { yol: '/g/' + a[0], ad: 'Genel bakış', alt: g.alt } : null, sayfalar: g.pages.filter(gorunur).map(sayfa) };
     // Dashboard: bütün istatistikler altı başlıkta; tek sayfalı başlık kendisi bağlantı, öbürlerinde sayfaları
@@ -92,7 +93,7 @@
       });
     });
     if (ESB && IST.length) ESB.gruplar.push({ k: 'esist', ad: 'İSTATİSTİKLER', renk: ESB.renk, yol: null, sayfalar: IST });
-    var PSIRA = ['eslesme', 'mihmandarlik', 'mesai'];
+    var PSIRA = ['eslesme', 'arsiv', 'mihmandarlik', 'mesai'];   // Donör Kayıt ve Arşiv (1.0.96’dan beri kendi bölümü) eski yerinde: Eşleşme’den sonra
     B.sort(function (a, b) { var i = PSIRA.indexOf(a.k), j = PSIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   }
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
@@ -126,8 +127,9 @@
   (nav.BIRLESIK || []).forEach(function (bb) {
     var bo = null;
     B.forEach(function (b) { (b.gruplar || []).forEach(function (g) { if (g.k === bb.grup) bo = { b: b, g: g }; }); });
+    if (!bo) B.forEach(function (b) { if (b.k === bb.grup) bo = { b: b, g: null }; });   // grubu olmayan bölüm (Donör Kayıt ve Arşiv)
     bb.sayfalar.forEach(function (s) {
-      DUZ.push({ yol: s[0], ad: bb.ad + ' › ' + s[1], yer: bo ? bo.b.ad + ' › ' + basHarf(bo.g.ad) : '', alt: bb.alt, b: bo && bo.b, g: bo && bo.g, sekme: 1 });
+      DUZ.push({ yol: s[0], ad: bb.ad + ' › ' + s[1], yer: bo ? bo.b.ad + (bo.g ? ' › ' + basHarf(bo.g.ad) : '') : '', alt: bb.alt, b: bo && bo.b, g: bo && bo.g, sekme: 1 });
     });
   });
   if (ROL === 'personel') DUZ.push({ yol: '/gorevlerim', ad: 'Görevlerim', yer: '', alt: 'Size atanan işler ve görevler: önümüzdeki iki hafta' });

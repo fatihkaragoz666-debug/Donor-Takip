@@ -286,7 +286,8 @@
    * Sayfaların adresleri değişmedi (eski bağlantılar çalışır); Gün İçi, Eşleşme, Mali İşler ve Personel Mesai'deki istatistik
    * sayfaları menüde Dashboard'a taşındı, o bölümlerde kayıt ve günlük iş sayfaları kaldı. */
   var DASH = [
-    { k: 'genel', ad: 'Genel', alt: 'Donör ve görev istatistikleri, grafikler, ayın özeti', ikon: I.chart, sayfalar: [['/dashboard', 'Genel'], ['/dash/ozet', 'Ayın Özeti']] },
+    // 1.0.96: bölge dashboard’unun ilk başlığı “Genel” yerine “Mihmandarlık” (iç anahtar 'genel' değişmedi; sayfaları Genel ve Ayın Özeti)
+    { k: 'genel', ad: 'Mihmandarlık', alt: 'Donör ve görev istatistikleri, grafikler, ayın özeti', ikon: I.chart, sayfalar: [['/dashboard', 'Genel'], ['/dash/ozet', 'Ayın Özeti']] },
     { k: 'surec', ad: 'Süreç', alt: 'Aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı', ikon: I.track,
       sayfalar: [['/dash/asamalar', 'Aşamalar'], ['/dash/durma', 'İptal · Red · Erteleme'], ['/dash/sonizlem', 'Son İzlem'], ['/dash/asidis', 'Şehir Dışı Aşı']] },
     { k: 'eslesme', ad: 'Eşleşme', alt: 'Donör süreci ve tipi, yıllık eşleşme, devirler, numune süresi, vazgeçme', ikon: I.link,
@@ -336,10 +337,11 @@
   function baslikYolu(yol) { var b = BIR_YOL[yol]; return b ? b.sayfalar[0][0] : null; }
   GROUPS.eslesme.pages = ES_SAYFA.kayit;
   ['gunici', 'harcama', 'mesai'].forEach(function (k) { GROUPS[k].pages = GROUPS[k].pages.filter(function (pg) { return !DASH_YOL[pg[0]]; }); });
-  GROUPS.dashboard.alt = 'Bütün istatistikler: genel, süreç, eşleşme, personel, harcama, raporlar';
+  GROUPS.dashboard.alt = 'Bütün istatistikler: mihmandarlık, süreç, eşleşme, personel, harcama, raporlar';
   GROUPS.dashboard.pages = DASH.map(function (d) { return [d.sayfalar[0][0], d.ad, d.alt]; });
-  // Ana Sayfa'daki dört bölüm; PLANLAMA, TAKİP ve DONÖR KAYIT VE ARŞİV, MİHMANDARLIK'ın içindedir
-  var MIH = { ad: 'MİHMANDARLIK', renk: '#17325A', acik: '#E8EEF6', alt: 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', gruplar: ['planlama', 'takip', 'arsiv', 'gunici'] };
+  // PLANLAMA, TAKİP ve GÜN İÇİ TAKİP, MİHMANDARLIK'ın içindedir. DONÖR KAYIT VE ARŞİV 1.0.96’dan beri Ana Sayfa’da kendi bölümüdür
+  // (Mihmandarlık’ın içinden çıktı): alt sekmede Ana Sayfa seçili kalır, geri düğmesi Ana Sayfa’ya döner. Sayfa adresleri değişmedi.
+  var MIH = { ad: 'MİHMANDARLIK', renk: '#17325A', acik: '#E8EEF6', alt: 'Planlama, takip, gün içi takip', gruplar: ['planlama', 'takip', 'gunici'] };
   function topOf(gk) { return gk && MIH.gruplar.indexOf(gk) >= 0 ? 'mihmandarlik' : gk; }
   function groupOf(path) {
     if (path === '/' || path === '') return null;
@@ -364,7 +366,7 @@
   /* ---------------- roller: bu cihazda uygulama kime göre açılsın (üç rol, 1.0.84) ----------------
    * Birim Yöneticisi (varsayılan; iç adı 'koordinator', eski adı Koordinatör): bütün bölümler ve sayfalar. Personel: kısıtlı ve kişisel
    * görünüm (aşağıda, erisim). Genel Müdürlük: Türkiye geneli ekranları (ortak klasörden). Eski Bölge Birim Yöneticisi rolü ('yonetici')
-   * kaldırıldı: o cihaz Birim Yöneticisi olarak açılır (rolAl); ayın özeti Dashboard › Genel › Ayın Özeti’ndedir. Rol, personelin adı ve
+   * kaldırıldı: o cihaz Birim Yöneticisi olarak açılır (rolAl); ayın özeti Dashboard › Mihmandarlık › Ayın Özeti’ndedir. Rol, personelin adı ve
    * rol şifresinin özeti bu cihazda saklanır, yedeğe girmez. */
   var ROL_KEY = 'donorTakip.rol', BEN_KEY = 'donorTakip.ben';
   var ROLLER = [['koordinator', 'Birim Yöneticisi', 'Bütün bölümler ve sayfalar; personel görünümünü ve rol şifresini yönetir'], ['personel', 'Personel', 'Kendine atanan işler ve görevler, eşleşme, donör kayıt ve arşiv, yalnız kendi mesaisi'],
@@ -401,7 +403,7 @@
   // görevin kişisi (iki kişi “A / B” yazılabilir) bu cihazdaki personel mi
   function benimMi(kim) { var b = benAl(); return !!b && S(kim).split(/\s*[\/,;]\s*/).some(function (p) { return eqi(p, b); }); }
   /* ---------------- Personel rolü: kısıtlı ve kişisel görünüm (1.0.83) ----------------
-   * Personel yalnız şunları görür: EŞLEŞME (personel bazlı istatistik hariç); MİHMANDARLIK’tan DONÖR KAYIT VE ARŞİV (donör kayıt,
+   * Personel yalnız şunları görür: EŞLEŞME (personel bazlı istatistik hariç); DONÖR KAYIT VE ARŞİV (donör kayıt,
    * donör ve hasta kartları, donör raporu); kendine atanan işler ve görevler (Bugün, Görevlerim) ve yalnız kendi mesaisi.
    * Kapalı sayfa menüde, aramada ve bölüm sayfalarında görünmez; adresle açılırsa “Bu sayfa Personel görünümünde kapalı” gelir.
    * Mali bilgiler (donör harcaması, yemek kartı), toplu veri aktarma, yedek, sabah tablosu ve Power BI kapalıdır; görev ataması
@@ -504,7 +506,7 @@
       if (koorBirim() && yol === '/gm/' + KOOR_GMSAYFA[koorBirim()]) return 'dashboard';
       return /^\/(gm|turkiye)(\/|$)/.test(yol) ? 'bolgeler' : 'home';
     }
-    if (!ROL_SEKME[rol]) return topOf(gk) || 'home';
+    if (!ROL_SEKME[rol]) return gk === 'arsiv' ? 'home' : topOf(gk) || 'home';   // Donör Kayıt ve Arşiv Ana Sayfa’nın bölümüdür
     if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
     if (rol === 'genel') {
       var tp = /^\/gm(\/|$)/.test(yol) ? yol.split('/')[2] || '' : '';
@@ -624,7 +626,7 @@
     $('#title').textContent = out.title; sonBaslik = out.title;
     // geri düğmesi: Ana Sayfa ve alt sekmelerdeki bölüm sayfaları dışında
     var yol = '/' + p.join('/');
-    var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0) || p[0] === 'bolumler' ||
+    var kok = p.length === 0 || p[0] === 'mihmandarlik' || (p[0] === 'g' && MIH.gruplar.indexOf(p[1]) < 0 && p[1] !== 'arsiv') || p[0] === 'bolumler' ||
       ((!!ROL_SEKME[rol] || !!koorBirim()) && sekmeler().some(function (s) { return s[1] === yol; }));
     $('#btnBack').hidden = !(out.back || !kok);
     $('#topActions').innerHTML = out.actions || '';
@@ -725,8 +727,8 @@
     else html += (state.donors.length ? '' : noDataCard()) + anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
-  // Ana Sayfa'daki beş bölüm düğmesi (Bölümler sayfasında da). Sıra telefonda ve bilgisayarda aynı:
-  // Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Dashboard (1.0.82; bilgisayar bu sırayı önceden CSS ile kuruyordu).
+  // Ana Sayfa'daki altı bölüm düğmesi (Bölümler sayfasında da). Sıra telefonda ve bilgisayarda aynı:
+  // Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Donör Kayıt ve Arşiv (1.0.96), Dashboard.
   function anaBtns() {
     var t = today;
     var giU = giUyarilar().filter(function (it) { return it.sev >= 1; }).length;
@@ -747,9 +749,11 @@
     return '<div class="anabtns">' +
       (!erisim('/g/eslesme') ? '' : btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Kök hücre eşleşmeleri ve devirler', !esData ? 'Yükleniyor…' : !esData.kayitlar.length ? 'Eşleşme tablosunu yükleyin' :
         (function () { var R = esStats(), j = R.Y.indexOf(Y), kn = esKontrolSay(); return Y + ': ' + num(j >= 0 ? R.yillikTop.v[j] : 0) + ' eşleşme' + (kn ? ' · ' + kn + ' kontrol uyarısı' : ''); })())) +
-      (!erisim('/mihmandarlik') ? '' : btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, donör kayıt ve arşiv, gün içi takip', mihOzet)) +
+      (!erisim('/mihmandarlik') ? '' : btn('/mihmandarlik', MIH.renk, I.users, MIH.ad, 'Planlama, takip, gün içi takip', mihOzet)) +
       (!erisim('/g/harcama') ? '' : btn('/g/harcama', GROUPS.harcama.renk, I.tl, GROUPS.harcama.ad, 'Donör harcaması ve yemek kartı', Y + ': ' + tl(hY) + ' harcama · ' + tl(yY) + ' yemek kartı')) +
       (erisim('/mesai') ? btn('/mesai', GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Fazla mesai, haftalık ve aylık takip, görevlendirme', msCanli()) : '') +
+      (!erisim('/g/arsiv') ? '' : btn('/g/arsiv', GROUPS.arsiv.renk, I.doc, GROUPS.arsiv.ad, 'Donör kayıtları, donör ve hasta kartları, raporlar, arşiv',
+        state.donors.length ? num(state.donors.length) + ' donör kaydı' + (topY ? ' · ' + Y + ': ' + topY + ' toplama' : '') : 'Donör tablosunu yükleyin')) +
       btn('/g/dashboard', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, koorBirim() ? KOOR_AD[koorBirim()] + ' istatistikleri ve raporlar' : 'Bütün istatistikler ve raporlar', erisim('/dashboard') ? Y + ': ' + topY + ' toplama gerçekleşti' : '') + '</div>';
   }
   function ayarDugmesi() { return '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>'; }
@@ -823,7 +827,7 @@
     };
     var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÖLÜMLERİM', 'Personel görünümü' + (ben ? ' · ' + h(ben) : '')) + '<div class="anabtns">' +
       btn('/g/eslesme', GROUPS.eslesme.renk, I.link, GROUPS.eslesme.ad, 'Eşleşme kayıtları, nakil planlama, izin belgesi, bekleyenler') +
-      btn('/g/arsiv', GROUPS.arsiv.renk, I.users, GROUPS.arsiv.ad, 'Mihmandarlık: donör kayıt, donör ve hasta kartları, donör raporu') +
+      btn('/g/arsiv', GROUPS.arsiv.renk, I.users, GROUPS.arsiv.ad, 'Donör kayıt, donör ve hasta kartları, donör raporu') +
       btn('/gorevlerim', MIH.renk, I.cal, 'GÖREVLERİM', 'Size atanan işler ve görevler: önümüzdeki iki hafta') +
       btn('/mesai', GROUPS.mesai.renk, I.clock, 'MESAİM', 'Yalnız kendi mesainiz: günlük giriş, hafta, ay') + '</div>' +
       '<div class="hint" style="margin:4px 4px 8px">Personel görünümü: Mali İşler, Dashboard, raporlar, planlama ve takip sayfaları kapalıdır.</div></div>';
@@ -890,7 +894,7 @@
     html += '<div class="hint" style="margin:8px 4px">Liste Çalışma Programı’ndan hesaplanır: atama değişirse burası da değişir. Bugünün işlerini Bugün ekranında işaretleyin.</div></div>';
     return { title: 'Görevlerim', html: html, actions: ayarDugmesi() };
   }
-  /* ---------------- AYIN ÖZETİ (Dashboard › Genel; 1.0.84’e dek Bölge Birim Yöneticisi rolünün ana sayfası) ----------------
+  /* ---------------- AYIN ÖZETİ (Dashboard › Mihmandarlık; 1.0.84’e dek Bölge Birim Yöneticisi rolünün ana sayfası) ----------------
    * Bu ayın Genel dashboard yönetici özeti (göstergeler geçen ayın aynı gün sayısıyla karşılaştırmalı, öne çıkanlar, grafikler),
    * dikkat isteyen işler ve tek dokunuşla bu ayın Genel dashboard PDF'i. Hesap, Raporlar’daki Genel dashboard’un aynısıdır. */
   var yoOnbellek = null;
@@ -3676,14 +3680,14 @@
     ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
-      'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
+      'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Mihmandarlık › Ayın Özeti’ndedir.'],
     ['Personel görünümü', 'Ayarlar › Kullanım’da Personel seçilince personelin adı sorulur; birim yöneticisi isterse rol şifresi (4–8 rakam) koyar ve bir kez gösterilen kurtarma kodunu not eder. ' +
-      'Personel yalnız şunları görür: EŞLEŞME (kayıtlar, nakil planlama, izin belgesi, bekleyenler, veri kontrolü ve istatistikler; personel bazlısı hariç), MİHMANDARLIK’tan DONÖR KAYIT VE ARŞİV ' +
+      'Personel yalnız şunları görür: EŞLEŞME (kayıtlar, nakil planlama, izin belgesi, bekleyenler, veri kontrolü ve istatistikler; personel bazlısı hariç), DONÖR KAYIT VE ARŞİV ' +
       '(donör kayıt, donör ve hasta kartları, donör raporu), kendine atanan işler ve görevler (Bugün: bugünün ve yarının işleri, işaretleme düğmeleriyle; Görevlerim: Çalışma Programı’ndan önümüzdeki iki hafta, ' +
       'şehir dışı görevlendirmeler, geçmiş) ve yalnız kendi mesaisi (Mesaim). Mali İşler, Dashboard, raporlar, planlama ve takip sayfaları, donör kartlarındaki harcama bilgisi, veri aktarma, yedek, ' +
       'sabah tablosu ve Power BI kapalıdır; görev ataması değiştirilemez. Kapalı bir sayfa açılırsa “Bu sayfa Personel görünümünde kapalı” yazar. Gelen Çalışma Programı Görevlerim’den alınabilir. ' +
       'Şifre konduysa Personel görünümünden çıkmak ve adı değiştirmek şifre ister; 5 yanlış denemede bekleme başlar. Kısıt görünümdedir: veriler bu cihazda olduğu gibi durur.'],
-    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Beş bölüm düğmesi bu sırayla durur: EŞLEŞME, MİHMANDARLIK (PLANLAMA, TAKİP, DONÖR KAYIT VE ARŞİV, GÜN İÇİ TAKİP), MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi) ve DASHBOARD (bütün istatistikler ve raporlar); telefonda ve bilgisayarda sıra aynıdır. Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
+    ['Ana Sayfa', 'Uygulama açılınca gelen ilk sayfa. Altı bölüm düğmesi bu sırayla durur: EŞLEŞME, MİHMANDARLIK (PLANLAMA, TAKİP, GÜN İÇİ TAKİP), MALİ İŞLER (donör harcaması, yemek kartı), PERSONEL MESAİ (fazla mesai takibi), DONÖR KAYIT VE ARŞİV (donör kayıt, donör ve hasta kartları, donör raporu, haftalık kapanış, kalite ve doğrulama) ve DASHBOARD (bütün istatistikler ve raporlar); telefonda ve bilgisayarda sıra aynıdır. DONÖR KAYIT VE ARŞİV Ana Sayfa’nın bölümüdür: sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner. Dashboard’un ilk başlığı MİHMANDARLIK’tır (Genel ve Ayın Özeti sayfaları). Alttaki sekmeler de bu bölümlere gider. MİHMANDARLIK sayfasındaki kutucuklar bugünkü ve yarınki görev sayısını, geri sayım uyarılarını ve kontrol notlarını gösterir; yeni donör ekleme, yarının programı, PDF’ten donör ekleme ve mailden iptal / erteleme düğmeleri de oradadır.'],
     ['Görünüm: renkler, kartlar ve sekmeler', 'Her bölümün kendi rengi vardır ve o bölümdeki üst çubuk, sekme şeridi, kartlar, düğmeler ve tablo başlıkları o renktedir ' +
       '(Mihmandarlık lacivert, Planlama mavi, Takip yeşil, Donör Kayıt ve Arşiv altın, Gün İçi kırmızı, Eşleşme turkuaz, Mali İşler bordo, Personel Mesai turuncu, Dashboard mor). ' +
       'Ana sayfada ve bölüm sayfalarında üstteki geniş renkli alan başlıktır; altındaki renkli kartlara dokununca sayfalar açılır. ' +
@@ -7132,7 +7136,7 @@
     var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
     var html = '<div class="page"><div class="sec-title">Kullanım</div><div class="note" style="margin:-2px 6px 8px">Bu cihazda uygulama kime göre açılsın? ' +
       'Birim Yöneticisi bütün bölümleri görür; Genel Müdürlük Türkiye geneli ekranlarıyla açılır. ' +
-      'Personel rolü kısıtlıdır: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi görünür. Ayın özeti Dashboard › Genel’de.</div>' +
+      'Personel rolü kısıtlıdır: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi görünür. Ayın özeti Dashboard › Mihmandarlık’ta.</div>' +
       '<div class="card rpturler rolsec">' + ROLLER.map(function (r) {
         return '<button class="rptur' + (rol === r[0] ? ' on' : '') + '" data-act="rolSec" data-v="' + r[0] + '"><span class="dot"></span><span class="grow"><b>' + h(r[1]) + '</b><span>' + h(r[2]) + '</span></span></button>';
       }).join('') + '</div>' +

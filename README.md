@@ -201,11 +201,16 @@ Derlemedeki öz test sayfaları, veri saklamayı, köprüyü, ekran görüntüs�
 
 ## Ana sayfa
 
-Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında beş bölüm, bu sırayla: Eşleşme (eşleşme tablosu),
-Mihmandarlık (Planlama, Takip, Donör Kayıt ve Arşiv, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Mali İşler (donör harcaması,
-yemek kartı), Personel Mesai (fazla mesai takibi) ve Dashboard (bütün istatistikler ve raporlar). Sıra telefonda ve bilgisayarda aynıdır
-(1.0.82; `anaBtns`), Bölümler sayfasında da; bilgisayarda Eşleşme ile Mihmandarlık üst sırada eşit genişlikte. Her bölüm kendi renginde bir düğme: simge,
-kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev). Alt sekmeler Personel Mesai dışındaki bölümlerdir.
+Üstte Kızılay görseli, birim adı ve günün tarihi (resmî tatil varsa adı). Altında altı bölüm, bu sırayla: Eşleşme (eşleşme tablosu),
+Mihmandarlık (Planlama, Takip, Gün İçi Takip; günün görevleri, uyarılar, yeni donör), Mali İşler (donör harcaması, yemek kartı), Personel
+Mesai (fazla mesai takibi), Donör Kayıt ve Arşiv (donör kayıt, donör ve hasta kartları, donör raporu, haftalık kapanış, kalite ve doğrulama)
+ve Dashboard (bütün istatistikler ve raporlar). Sıra telefonda ve bilgisayarda aynıdır (`anaBtns`), Bölümler sayfasında da; bilgisayarda
+kartlar üçer üçer, eşit genişlikte. Her bölüm kendi renginde bir düğme: simge, kısa açıklama ve canlı bilgi (ör. yarın atanmamış görev).
+Alt sekmeler Ana Sayfa, Mihmandarlık, Eşleşme, Mali İşler ve Dashboard’dur.
+
+**Donör Kayıt ve Arşiv Ana Sayfa’nın bölümüdür (1.0.96).** Eskiden Mihmandarlık’ın içindeydi (`MIH.gruplar`); artık Ana Sayfa’da kendi
+düğmesi var. Sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner; bilgisayarda sol menüde Dashboard’dan
+önce kendi bölümüdür. Sayfa adresleri (`/g/arsiv`, `/donorler`, `/kartlar` …) ve rol kuralları değişmedi.
 
 ### Roller: Birim Yöneticisi, Personel, Genel Müdürlük (1.0.84)
 
@@ -219,7 +224,7 @@ girmez. 1.0.70’te Koordinatör, Personel ve Yönetici olarak başladı; 1.0.84
 
 Eski **Bölge Birim Yöneticisi** (Yönetici) rolü kaldırıldı: o rolle kaydedilmiş cihaz Birim Yöneticisi olarak açılır (`rolAl`). Onun
 ana sayfası olan **ayın özeti** (bu ayın Genel dashboard göstergeleri geçen ayın aynı gün sayısıyla, öne çıkanlar, dikkat isteyen işler,
-aşama şeridi, eşleşmede donör süreci ve tipi, tek dokunuşla bu ayın PDF raporu) Dashboard › Genel › **Ayın Özeti**’ndedir (`/dash/ozet`).
+aşama şeridi, eşleşmede donör süreci ve tipi, tek dokunuşla bu ayın PDF raporu) Dashboard › Mihmandarlık › **Ayın Özeti**’ndedir (`/dash/ozet`).
 
 ### Dashboard: bütün istatistikler (1.0.71)
 
@@ -228,7 +233,7 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 
 | Başlık | Sayfalar |
 | --- | --- |
-| Genel | Genel (donör ve görev istatistikleri, grafikler; `/dashboard`), Ayın Özeti (`/dash/ozet`, 1.0.84) |
+| Mihmandarlık (1.0.96’ya dek “Genel”) | Genel (donör ve görev istatistikleri, grafikler; `/dashboard`), Ayın Özeti (`/dash/ozet`, 1.0.84) |
 | Süreç | Aşamalar, İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
 | Eşleşme | Özet, Süreç ve Tip, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
 | Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |

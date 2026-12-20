@@ -194,11 +194,10 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .evad { font-size: 30px; letter-spacing: .06em; }
   .evad::after { margin: 14px 0 0; width: 76px; }
   .evtr { font-size: 14.5px; margin-top: 14px; padding: 6px 16px; }
-  /* üst sırada Eşleşme ve Mihmandarlık eşit büyüklükte; altta Mali İşler, Personel Mesai, Dashboard (bölüm renginde kartlar) */
+  /* altı bölüm kartı üçer üçer, eşit büyüklükte: Eşleşme, Mihmandarlık, Mali İşler / Personel Mesai, Donör Kayıt ve Arşiv, Dashboard (1.0.96) */
   .anabtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
   .anabtn { grid-column: span 2; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 168px; padding: 22px 24px 24px; border-radius: 20px; }
-  /* sıra uygulamadan gelir (Eşleşme, Mihmandarlık, Mali İşler, Personel Mesai, Dashboard): ilk ikisi üç, öbürleri iki sütun */
-  .anabtn[data-h="/g/eslesme"], .anabtn[data-h="/mihmandarlik"] { grid-column: span 3; }
+  /* sıra uygulamadan gelir; her kart iki sütun (altı sütunlu ızgarada sırada üç kart) */
   .anabtn:hover, .gbtn:hover, .gcard:hover { transform: translateY(-3px); filter: brightness(1.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 4px 8px rgba(16,24,40,.12), 0 24px 30px -18px var(--bc, #17325A); }
   .anabtn .wm { right: -18px; bottom: -40px; width: 168px; height: 168px; }
   .anabtn::after { width: 220px; height: 220px; right: -60px; top: -90px; }
@@ -361,8 +360,7 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .tb { padding-left: 16px; padding-right: 18px; }
   #dt-tarih { display: none; }
   .anabtns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .anabtn, .anabtn[data-h="/g/eslesme"], .anabtn[data-h="/mihmandarlik"] { grid-column: span 1; }
-  .anabtn[data-h="/g/dashboard"] { grid-column: span 2; }
+  .anabtn { grid-column: span 1; }
   .evbas img { height: 100px; right: 22px; }
   #dlist > .card.list > a.item, .dt-liste-bas { grid-template-columns: minmax(140px, 1fr) minmax(0, 1.7fr) 150px; }
   #dlist > .card.list > a.item > .t3 { grid-row: 2; grid-column: 2; }
