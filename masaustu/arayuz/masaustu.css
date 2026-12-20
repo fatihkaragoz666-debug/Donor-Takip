@@ -402,3 +402,13 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .ke #keizlist .keyazi { margin: 0; }
   .ke .kened { max-width: 720px; }
 }
+/* ---- Koordinasyon · Mihmandarlık ve Mali İşler masaları: arama kartının altında dört iş düğmesi yan yana ---- */
+@media (min-width: 1000px) {
+  .kemasa.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kemasa.k4 .kebtn:not(.kesor) { min-height: 196px; }
+  .ke .kfiki { gap: 16px; }
+  .page.ke > .kebag { max-width: 900px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .kemasa.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

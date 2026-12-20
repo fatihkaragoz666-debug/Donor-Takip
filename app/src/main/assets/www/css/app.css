@@ -1504,3 +1504,54 @@ button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
   .keyan { grid-template-columns: repeat(4, 1fr); }
   .keizlek { margin-left: auto; margin-right: auto; max-width: 560px; }
 }
+
+/* ================= Koordinasyon · Mihmandarlık ve Mali İşler çalışma masaları (js/koor-mih.js · km…, js/koor-mali.js · kf…) =================
+   Eşleşme masasının parçaları (kemasa, kebtn, keizlek, kedag) kullanılır; burada yalnız eklenenler. */
+/* altı adımlı süreç izleği (Talep, SK, Uygunluk, Toplama, Taşıma, Teslim): telefonda sığsın diye küçük yazı */
+.keizlek.k6 li { padding: 0 1px; }
+.keizlek.k6 i { width: 26px; height: 26px; }
+.keizlek.k6 i svg { width: 14px; height: 14px; }
+.keizlek.k6 li::before { top: 12px; }
+.keizlek.k6 li.simdi i::after { width: 8px; height: 8px; }
+.keizlek.k6 b { font-size: 11.5px; margin-top: 6px; }
+.keizlek.k6 span { font-size: 11px; }
+.kebek.plan { background: var(--asi-bg); color: #8A4B00; }
+.kekac.btns { margin-top: 10px; }
+.kekac.btns .btn { flex: 0 1 auto; }
+/* süreçteki işler: beş adım kutusu; telefonda son kutu tam genişlikte */
+.ke .ketiles.kebes .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ke .ketiles .tile .s { font-size: 12px; margin-top: 3px; }
+.ke .ketiles .tile.bilgi { --t1: #5D6B7E; --t2: #3A4656; }
+.ke .ketiles .tile.kftop { cursor: default; }
+.ke .ketiles .tile .n { overflow-wrap: anywhere; }
+/* aylık gider: ay seçimi */
+.kfay .btn { flex: none; width: 44px; padding: 0; }
+.kfay .btn svg { width: 20px; height: 20px; }
+.kfay select.inp { flex: 1; }
+.kfsat { margin: -2px 4px 12px; color: var(--ink-2); line-height: 1.5; }
+.kfsat b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.kfiki .card { margin-bottom: 12px; }
+.kened .kedag b { min-width: 74px; font-variant-numeric: tabular-nums; }
+div.kedag { cursor: default; }
+/* bütçe */
+.kfbutce .kfbig { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.kfbutce .kfbig b { font-size: 26px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kfbutce .kfbig span { color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.kfbar { height: 14px; border-radius: 8px; background: var(--grey-bg); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(16,24,40,.06); }
+.kfbar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--gm), var(--g)); }
+.kfbar.ince { height: 9px; margin: 4px 0 6px; }
+.kfbutce.asti .kfbar i { background: linear-gradient(90deg, #C8372D, #8E1B14); }
+.kfdurum { margin: 8px 0 6px; font-size: 14px; color: var(--ink-2); }
+.kfdurum b { color: var(--top); }
+.kfbutce.asti .kfdurum b { color: var(--red); }
+/* bağışçı giderleri: satırın altında ince oran çubuğu */
+.kfcb { display: block; height: 4px; margin-top: 8px; border-radius: 3px; background: var(--grey-bg); overflow: hidden; }
+.kfcb i { display: block; height: 100%; background: linear-gradient(90deg, var(--gm), var(--g)); border-radius: 3px; }
+.kfbt { font-size: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+@media (min-width: 600px) {
+  .kfiki { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .kfiki .card { margin-bottom: 0; }
+  .ke .kfiki + .btns, .ke .kfiki + .card { margin-top: 12px; }
+  .ke .ketiles.kebes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ke .ketiles.kebes .tile:last-child:nth-child(odd) { grid-column: auto; }
+}

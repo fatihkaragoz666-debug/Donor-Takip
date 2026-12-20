@@ -157,12 +157,14 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
-    for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/kayit/yeni']) await sayfaBak();
+    for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/sorgu', 'kt/mih/bagisci/3', 'kt/mih/surec', 'kt/mih/durdu', 'kt/mih/kayitlar', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/ay', 'kt/mali/butce', 'kt/mali/bagisci', 'kt/mali/bagisci/1', 'kt/mali/kontrol', 'kt/mali/kayitlar', 'kt/mali/kayit/yeni']) await sayfaBak();
     rota = '(koordinasyon tabloları)';
     const kt = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
       location.hash = '#/'; await bekle(400); o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
-      location.hash = '#/kt/mih'; await bekle(400);
+      // Mihmandarlık bölümü çalışma masasıyla açılır (1.0.99); Donör Kayıt listesi /kt/mih/kayitlar’dadır
+      location.hash = '#/kt/mih'; await bekle(400); o.masa = document.querySelectorAll('.kemasa .kebtn').length;
+      location.hash = '#/kt/mih/kayitlar'; await bekle(400);
       // Mihmandarlık: Donör Kayıt = süreci süren iş emirleri, Arşiv = kapananlar; kayıt donör kartını açar
       const Tm = DTApp.kt('mih'); o.aktif = KT.liste(Tm, { arsiv: false }, DT.today()).length; o.arsivN = KT.liste(Tm, { arsiv: true }, DT.today()).length;
       o.ozet = parseInt((document.querySelector('.summary') || {}).textContent || '', 10); o.oge = document.querySelectorAll('#ktlist .item').length; o.ilk = (document.querySelector('#ktlist .item') || { getAttribute() { return ''; } }).getAttribute('data-h');
@@ -196,11 +198,11 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       location.hash = '#/kt/mih/kayit/yeni'; await bekle(400);
       document.querySelector('#ktform button[type=submit]').click(); await bekle(350);
       o.bosHata = /boş bırakılamaz/.test((document.querySelector('.sheet') || document.body).textContent); const kapat = document.querySelector('[data-act="closeSheet"]'); if (kapat) kapat.click(); await bekle(250);
-      location.hash = '#/kt/mih'; await bekle(400); o.bant = !!document.querySelector('.ktbant');
+      location.hash = '#/kt/mih/kayitlar'; await bekle(400); o.bant = !!document.querySelector('.ktbant');
       document.querySelector('[data-act="ktDeg"]').click(); await bekle(350); o.rozet = document.querySelectorAll('#ktlist .item').length === 1 && !!document.querySelector('#ktlist .p-mk');
       return o;
     });
-    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
+    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && kt.masa === 5 && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
         kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.bek === 4 && kt.adim === 7 &&
         kt.planSekme === 'Planlayıcı,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
@@ -250,8 +252,11 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     await p.setInputFiles('#fileInput', maliDosya);
     await p.waitForFunction(() => location.hash === '#/kt/mali' && !document.getElementById('busy'), null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(400);
-    const kd = await p.evaluate(() => ({ yol: location.hash, baslik: document.querySelector('#title').textContent, ozet: (document.querySelector('.summary') || {}).textContent || '', oge: document.querySelectorAll('#ktlist .item').length, durum: DTApp.gmDurum() }));
-    if (!(kd.yol === '#/kt/mali' && /Mali/.test(kd.baslik) && /360 kayıt/.test(kd.ozet) && kd.oge === 60 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası birim sayfasından alınamadı: ' + JSON.stringify(kd));
+    // dosya alınınca bölümün çalışma masası açılır (1.0.99); kayıt listesi /kt/mali/kayitlar’dadır
+    const kd = await p.evaluate(async () => { const o = { yol: location.hash, baslik: document.querySelector('#title').textContent, gs: (document.querySelector('.ghead .gs') || {}).textContent || '', masa: document.querySelectorAll('.kemasa .kebtn').length, durum: DTApp.gmDurum() };
+      location.hash = '#/kt/mali/kayitlar'; await new Promise((r) => setTimeout(r, 400)); o.ozet = (document.querySelector('.summary') || {}).textContent || ''; o.oge = document.querySelectorAll('#ktlist .item').length;
+      location.hash = '#/kt/mali'; await new Promise((r) => setTimeout(r, 400)); return o; });
+    if (!(kd.yol === '#/kt/mali' && /Mali/.test(kd.baslik) && /360 gider satırı/.test(kd.gs) && kd.masa === 5 && /360 kayıt/.test(kd.ozet) && kd.oge === 60 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası birim sayfasından alınamadı: ' + JSON.stringify(kd));
     await p.locator('[data-act="goto"][data-h="/kt/mali/dosya"]').first().click(); await p.waitForTimeout(350);
     await p.locator('[data-act="gmAl"]').first().click();
     await p.setInputFiles('#fileInput', mihDosya);

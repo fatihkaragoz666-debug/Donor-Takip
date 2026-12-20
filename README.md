@@ -160,6 +160,31 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
     sonra alınır. TC Kimlik numarasına benzeyen değer (Unit No, not, yazı sayısı) kaydedilmez ve Excel'den alınmaz; ad soyad alanı yoktur.
   - Testler: `node tests/koor-es.test.js` (uydurma tablo; kalite kapısında).
 
+- **Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları (1.0.99):** iki bölüm de Eşleşme gibi düğmeli masayla açılır
+  (`/kt/mih`, `/kt/mali`; `kbMasaHtml`). Düğmeler birimin Türkiye tablosundaki iş sırasından çıkarıldı. İş mantığı `js/koor-mih.js`
+  (`KM`) ve `js/koor-mali.js` (`KF`), ekranlar `app.js` (`scrKb…`, `scrKm…`, `scrKf…`). Tablo yalnız okunur. Kayıt listeleri
+  `/kt/mih/kayitlar` ve `/kt/mali/kayitlar`a taşındı; kayıt kartı, Takip, Planlama, Arşiv ve Dosya olduğu gibi duruyor. Dosya alınınca masa açılır.
+  - **Mihmandarlık işleyişi:** talep → sağlık kontrolü (SK tarihi, gidildi mi, iptal / erteleme / vazgeçme, revize SK) → uygunluk
+    (sağlık değerlendirme sonucu) → G-CSF → ürün toplama (tarih, erteleme / iptal, revize, 2. gün) → ürün taşıma (plan, tarih, kurye,
+    vasıta) → teslim. `KM.durum` her iş emrinin yerini verir: süreçte (sıradaki adım: `skPlan` SK tarihi verilecek, `sk` sağlık
+    kontrolü, `deg` uygunluk bekleniyor, `topPlan` toplama tarihi verilecek, `top` ürün toplama), durdurulan (`deg` uygunlukta red,
+    `vaz` bağışçı vazgeçti, `top` toplama iptali / vazgeçmesi, `sk` SK iptali / vazgeçmesi; nedeni) ya da biten (toplandı, teslim
+    edildi). KT'nin “süren” saydığı ama SK'de ya da toplamada iptal / vazgeçmeyle kapanmış iş emirleri burada durdurulandır.
+  - **Mihmandarlık masası:** Bağışçı Sorgula (`/kt/mih/sorgu`, `KM.ara`: barkod parçası, ad soyad, hasta kodu; bağışçının bütün
+    süreçleri altı adımlı izlekle; “Durumu kopyala” `KM.durumMetni`, ad / hasta kodu / not yazılmaz) · Süreçteki İşler (`/kt/mih/surec`,
+    `KM.pano`: adımlara göre, planlı adımda tarihi geçen üstte) · Bu Hafta (`/kt/mih/takip`) · Kurye Ataması (`/kt/mih/plan`) ·
+    Durdurulanlar (`/kt/mih/durdu`, `KM.durdu`: aşama, neden, bölge, yıl, arama).
+  - **Mali İşler işleyişi:** bölgelerden gelen her harcama GİDER sayfasına bir satır (bölge, fonksiyon, kalem, kişi, bağışçı, refakatçi,
+    konaklama günü, tutar, tarih, AY); aylık rapor AY sütununa göredir (Genel Müdürlüğün hesabı); yıl bütçesi, tahsilat dilimleri ve tüp
+    Gelir-Gider Raporu sayfasındadır (GM deposundan okunur).
+  - **Mali İşler masası:** Gider Ara (kayıt listesi, arama kutusu açık) · Aylık Gider (`/kt/mali/ay`, `KF.ay`: ay seçimi, fonksiyon,
+    bölge, kalem, önceki ayla fark, yılbaşından bu yana; fonksiyon kutusu ve bölge çubuğu listeyi süzer; `KF.ayMetni` ay özeti) · Bütçe ve
+    Gelir (`/kt/mali/butce`, `KF.butce`: harcanan / bütçe, kalan, aylık ortalama, bu gidişle yıl sonu, aylar, fonksiyonlar, gelir,
+    tahsilat, tüp) · Bağışçı Giderleri (`/kt/mali/bagisci`, `KF.bagiscilar`, `KF.bagisci`: bağışçı başına toplam, satır, bölge,
+    konaklama, refakatçi) · Kontrol (`/kt/mali/kontrol`, `KF.kontrol`: tarihi ya da tutarı eksik, bölgesi ya da fonksiyonu tanınmayan,
+    olası mükerrer; bilgi olarak AY uyuşmazlığı ve eksi tutar). Eski `/kt/mali/takip` Kontrol'ü açar.
+  - Testler: `node tests/koor-mih-mali.test.js` (uydurma tablolar; kalite kapısında).
+
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
   girilir; **Personel Mesai kapalıdır** (`KOOR_KAPALI`). Birim rolü yalnız kendi bölümünü, Dashboard'da kendi istatistik ve raporlarını,
@@ -844,6 +869,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/gm.test.js` — Türkiye Geneli (Genel Müdürlük Excel dosyaları).
 - `node tests/koor-tablo.test.js` — Koordinasyon kayıt tabloları.
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
+- `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
 
 Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer. Arayüz testi
 (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde (pull request) çalışır.
@@ -1126,6 +1152,7 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/veri-al.js` — Excel’den veri al: dosyayı tanıma, sütun eşleme, satır denetimi, mükerrer kayıt, önizleme; süreç ve harcama paneli
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/koor-es.js` — Koordinasyon Eşleşme çalışma masası: bağışçı sorgulama, bekleyenler, devam etmeyenler, izin yazıları
+  - `js/koor-mih.js`, `js/koor-mali.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı
