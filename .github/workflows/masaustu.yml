@@ -42,6 +42,7 @@ jobs:
           node tests/veri-al.test.js
           node tests/gm.test.js
           node tests/koor-tablo.test.js
+          node tests/koor-es.test.js
 
       - name: Paketler
         working-directory: masaustu

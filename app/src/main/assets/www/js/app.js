@@ -723,7 +723,7 @@
     var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
     html += merkezUyari();
-    if (koorMu()) html += gmAnaHarita() + ktAnaBtns() + '</div>';
+    if (koorMu()) html += (koorBirim() === 'eslesme' && window.KE ? keMasaHtml() : '') + gmAnaHarita() + ktAnaBtns() + '</div>';   // Koordinasyon · Eşleşme: çalışma masası en üstte
     else html += (state.donors.length ? '' : noDataCard()) + anaBtns() + '</div>';
     return { title: 'Ana Sayfa', html: html, actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
   }
@@ -3678,6 +3678,12 @@
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
     ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Koordinasyon · Eşleşme rolünde Ana Sayfa’nın en üstünde de durur). ' +
+      'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç dört adımda görünür (Talep, Numune, DTL teslim, Sonuç), bekleyen adımda kaç gündür beklendiği yazar. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
+      'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen, sonuç bekleyen ve durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. Durum Nedenleri “DTL Teslim Edildi” olan kayıt sonuç bekleyen sayılır. ' +
+      'Devam Etmeyenler: vazgeçme, iptal ve inaktivasyonla kapanan kayıtlar; türe, kalıcı ya da geçici redde, nedene, bölgeye ve yıla göre süzülür, Unit No ya da hasta koduyla aranır. ' +
+      'İzin Yazıları: Sağlık Bakanlığından e-postayla gelen yazıyı “Gelen yazıyı kaydet” ile girin (Unit No yazınca bölge tablodan gelir). Yazı “Gönderilecek” listesinde bekler; bölgeye iletince “Bölgeye gönderildi”ye dokunun. “Gönderim metni” e-postaya yazılacak notu hazırlar. Liste bu cihazda durur; Excel’e aktarılır ve başka cihazdan Excel’den alınır (yeni yazılar eklenir, gönderim tarihleri işlenir, bu cihazdaki bilgi silinmez). Ad soyad ve TC Kimlik numarası kaydedilmez. ' +
+      'Tüm kayıtlar, yeni kayıt, Excel dosyası ve istatistik masanın altındaki düğmelerdedir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Mihmandarlık › Ayın Özeti’ndedir.'],
@@ -7238,6 +7244,7 @@
   }
   function onFile(file) {
     if (!file) return;
+    if (fileMode === 'keizin') { keIzDosya(file); return; }   // Koordinasyon · Eşleşme: izin yazıları listesi
     var reader = new FileReader();
     busy(true, 'Dosya okunuyor…');
     reader.onload = function () { processBuffer(reader.result, file.name); };
@@ -9143,6 +9150,10 @@
     ktYukle(tur); ktTurAyarla(tur);
     var baslik = 'Türkiye · ' + tn.kisa, T = ktT[tur];
     if (ktHazir[tur] !== 2) return { title: baslik, html: '<div class="page"><div class="card pad muted">Tablo yükleniyor…</div></div>' };
+    // Koordinasyon · Eşleşme: düğmeli çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları); kayıt listesi /kt/es/kayitlar’dadır
+    var keVar = tur === 'es' && !!window.KE;
+    if (keVar && sub !== 'kayit' && sub !== 'dosya' && sub !== 'kayitlar') return scrKe(sub, arg);
+    if (keVar && sub === 'kayitlar') sub = '';
     if (sub === 'kayit') return scrKtKayit(tur, arg, arg2);
     if (sub === 'kart') return scrKtKart(tur, arg);
     if (sub === 'ata') return scrKtAta(tur, arg);
@@ -9152,8 +9163,8 @@
     var ds = T ? KT.degisimSay(T) : { deg: 0, yeni: 0 }, dn = ds.deg + ds.yeni;
     if (!dn) ui.ktDeg = false;   // değişiklik kalmadıysa “yalnız değişenler” süzgeci de kalkar
     var html = '<div class="page flush kt">' + gBaslik(KT_RENK[tur], KT_IKON[tur], upperTR('Koordinasyon · ' + tn.kisa), T ? num(T.n) + ' kayıt · 18 bölge · ' + h(T.sayfa) : h(tn.sayfa[0]) + ' sayfalı Excel dosyası bekleniyor') +
-      '<div class="seg sub">' + (mih ? [['', 'Donör Kayıt'], ['plan', 'Planlama'], ['takip', 'Takip'], ['arsiv', 'Arşiv'], ['dosya', 'Dosya']] : [['', 'Kayıtlar'], ['takip', 'Takip'], ['dosya', 'Dosya']]).map(function (s) { return '<button class="' + (sub === s[0] ? 'on' : '') + '" data-act="goto" data-h="/kt/' + tur + (s[0] ? '/' + s[0] : '') + '">' + s[1] + '</button>'; }).join('') +
-      '<button data-act="goto" data-h="/gm/' + KT_GMSAYFA[tur] + '">İstatistik</button></div>';
+      (keVar ? keSeg(sub === '' ? 'kayitlar' : sub) : '<div class="seg sub">' + (mih ? [['', 'Donör Kayıt'], ['plan', 'Planlama'], ['takip', 'Takip'], ['arsiv', 'Arşiv'], ['dosya', 'Dosya']] : [['', 'Kayıtlar'], ['takip', 'Takip'], ['dosya', 'Dosya']]).map(function (s) { return '<button class="' + (sub === s[0] ? 'on' : '') + '" data-act="goto" data-h="/kt/' + tur + (s[0] ? '/' + s[0] : '') + '">' + s[1] + '</button>'; }).join('') +
+      '<button data-act="goto" data-h="/gm/' + KT_GMSAYFA[tur] + '">İstatistik</button></div>');
     if (!T) return { title: baslik, html: html + '<div class="page">' + ktBosHtml(tur) + '</div></div>' };
     if (dn && sub !== 'dosya') html += '<div class="ktbant"><span><b>' + [ds.deg ? ds.deg + ' kayıt değişti' : '', ds.yeni ? ds.yeni + ' kayıt eklendi' : ''].filter(Boolean).join(', ') + '</b> · Excel’e yazılmadı</span>' +
       '<button class="btn sm pri" data-act="ktYaz" data-v="' + tur + '">Excel’e yaz</button></div>';
@@ -9245,16 +9256,390 @@
       return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' + (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
-    var ALT = { es: 'Türkiye eşleşme kayıtları: numune, DTL teslim, durum', mih: 'Türkiye süreçleri: sağlık kontrolü, toplama, ürün taşıma', mali: 'Türkiye giderleri: bölge, fonksiyon, harcama kalemi' };
+    var ALT = { es: window.KE ? 'Çalışma masası: sorgu, bekleyenler, devam etmeyenler, izin yazıları' : 'Türkiye eşleşme kayıtları: numune, DTL teslim, durum', mih: 'Türkiye süreçleri: sağlık kontrolü, toplama, ürün taşıma', mali: 'Türkiye giderleri: bölge, fonksiyon, harcama kalemi' };
     var kart = function (tur) {
       if (!ktAcik(tur) || !window.KT) return '';
       ktYukle(tur);
       var T = ktT[tur], ds = T ? KT.degisimSay(T) : null, dn = ds ? ds.deg + ds.yeni : 0;
       return btn('/kt/' + tur, KT_RENK[tur], KT_IKON[tur], upperTR(KT.TANIM[tur].kisa), ALT[tur],
-        ktHazir[tur] !== 2 ? 'Yükleniyor…' : !T ? 'Tabloyu alın (' + KT.TANIM[tur].sayfa[0] + ' sayfalı Excel)' : num(T.n) + ' kayıt · 18 bölge' + (dn ? ' · ' + dn + ' değişiklik Excel’e yazılmadı' : ''));
+        ktHazir[tur] !== 2 ? 'Yükleniyor…' : !T ? 'Tabloyu alın (' + KT.TANIM[tur].sayfa[0] + ' sayfalı Excel)' : (tur === 'es' && window.KE ? keAnaCanli(T) : num(T.n) + ' kayıt · 18 bölge') + (dn ? ' · ' + dn + ' değişiklik Excel’e yazılmadı' : ''));
     };
     return '<div class="anabtns">' + kart('es') + kart('mih') + kart('mali') +
       btn(koorBirim() ? '/gm/' + KOOR_GMSAYFA[koorBirim()] : '/gm', GROUPS.dashboard.renk, I.chart, GROUPS.dashboard.ad, 'Türkiye istatistikleri · 18 bölge birlikte', gmVar() ? 'Tablolarınızdan kendiliğinden güncellenir' : 'Tablo alınınca dolar') + '</div>';
+  }
+
+  /* ================= KOORDİNASYON · EŞLEŞME ÇALIŞMA MASASI (js/koor-es.js) =================
+   * Birimin dört işi düğmelerle açılır: Bağışçı Sorgula · Bekleyen Eşleşmeler · Devam Etmeyenler · İzin Yazıları.
+   * İlk üçü Türkiye eşleşme tablosundan (ktT.es) okunur; tabloya yazmaz (kayıt düzenleme kayıt kartındadır: /kt/es/kayit/…).
+   * İzin yazıları bu cihazda ayrı durur (IndexedDB · 'keizin', Koordinasyon profilinde); Excel’e aktarılır, Excel’den alınır.
+   * Türkiye istatistiklerine, Power BI çıktısına ve merkez paketine girmez. Ad soyad ve TC Kimlik numarası tutulmaz. */
+  var KE_IS = {
+    sorgu: { ad: 'Bağışçı Sorgula', renk: '#0B6B74', ikon: I.search, yol: '/kt/es/sorgu' },
+    bekleyen: { ad: 'Bekleyen Eşleşmeler', kisa: 'Bekleyenler', renk: '#99500F', ikon: I.clock, yol: '/kt/es/bekleyen' },
+    devam: { ad: 'Devam Etmeyenler', renk: '#6E2A63', ikon: IK.ban, yol: '/kt/es/devam' },
+    izin: { ad: 'İzin Yazıları', renk: '#2A5D9A', ikon: I.mail, yol: '/kt/es/izin' } };
+  var KE_TIK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>',
+    KE_CARPI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg>';
+  var keIz = null, keIzHazir = 0, keIzSorun = false, keMetin = null, keAraT = null;
+  function keIzYukle() {
+    if (keIzHazir || !window.KE) return;
+    keIzHazir = 1;
+    IDB.get('keizin').then(function (d) { keIz = KE.izinDogrula(d) ? d : KE.izinBos(); }, function () { keIz = KE.izinBos(); keIzSorun = true; })
+      .then(function () { keIzHazir = 2; var p = route(); if (p[0] === 'kt' || !p.length) render(true); });
+  }
+  function keIzKaydet() { return IDB.put('keizin', keIz).catch(function (e) { toast('İzin yazıları saklanamadı: ' + ((e && e.message) || e)); }); }
+  // sayfanın renkleri işin renginde (düğmeler, seçili sekme, başlık çizgisi)
+  function keTon(renk) {
+    var kst = document.documentElement.style, GT = tonlar(renk);
+    kst.setProperty('--g', GT.bc); kst.setProperty('--g1', GT.b1); kst.setProperty('--gm', GT.bm); kst.setProperty('--g2', GT.b2);
+    kst.setProperty('--g-isik', renkRgba(GT.b1, 0.16)); kst.setProperty('--g-isik2', renkRgba(GT.bc, 0.07));
+  }
+  function keSeg(cur) {
+    var izn = keIzHazir === 2 ? KE.izinOzet(keIz, today).bekleyen : 0;
+    var L = [['', 'Masa'], ['sorgu', 'Sorgula'], ['bekleyen', 'Bekleyen'], ['devam', 'Devam etmeyen'], ['izin', 'İzin yazıları', izn], ['kayitlar', 'Kayıtlar'], ['dosya', 'Dosya']];
+    // alt sayfalar arasında geçiş geçmişe eklenmez (geri tuşu masaya döner); “Masa” düğmesi masadan gelindiyse bir adım geri gider
+    return '<div class="seg sub">' + L.map(function (s) {
+      return '<button class="' + (cur === s[0] ? 'on' : '') + '" ' + (cur && !s[0] ? 'data-act="keMasa"' : 'data-act="goto" data-h="/kt/es' + (s[0] ? '/' + s[0] : '') + '"' + (cur ? ' data-replace="1"' : '')) + '>' + s[1] + (s[2] ? '<span class="c">' + s[2] + '</span>' : '') + '</button>';
+    }).join('') + '<button data-act="goto" data-h="/gm/eslesme">İstatistik</button></div>';
+  }
+  function keBolgeSec(uiKey, B, secili, kodlu) {
+    var say = {}; (B || []).forEach(function (b) { say[b.i] = b.n; });
+    var o = '<select class="inp" data-ui="' + uiKey + '" aria-label="Bölge"><option value="">18 bölgenin tümü</option>';
+    GM.BOLGE.forEach(function (b) { var v = kodlu ? b.kod : b.i; o += '<option value="' + v + '"' + (String(secili) === String(v) ? ' selected' : '') + '>' + h(b.ad) + (say[b.i] ? ' (' + num(say[b.i]) + ')' : '') + '</option>'; });
+    (B || []).filter(function (b) { return !(b.i >= 0 && b.i < 18); }).forEach(function (b) { o += '<option value="' + b.i + '"' + (String(secili) === String(b.i) ? ' selected' : '') + '>' + h(b.ad) + ' (' + num(b.n) + ')</option>'; });
+    return o + '</select>';
+  }
+  var keGunCls = function (g) { return g == null ? 'p-grey' : g > 60 ? 'p-red' : g > 30 ? 'p-or' : 'p-grey'; };
+  function keMini(adim) { return '<span class="kemini" aria-hidden="true">' + adim.map(function (a) { return '<i class="' + a.d + '"></i>'; }).join('') + '</span>'; }
+  function keIzlek(r) {
+    return '<ol class="keizlek">' + r.adim.map(function (a) {
+      return '<li class="' + a.d + '"><i aria-hidden="true">' + (a.d === 'tamam' ? KE_TIK : a.d === 'dur' || a.d === 'yok' ? KE_CARPI : '') + '</i><b>' + h(a.ad) + '</b><span>' + h(a.kisa || a.yazi) + '</span></li>';
+    }).join('') + '</ol>';
+  }
+
+  /* ---- çalışma masası: arama kutusu ve dört iş düğmesi (Koordinasyon · Eşleşme rolünde Ana Sayfa’da da durur) ---- */
+  function keMasaHtml() {
+    ktYukle('es'); keIzYukle();
+    var T = ktT.es, hazir = ktHazir.es === 2, o = T ? KE.ozet(T, today) : null, iz = keIzHazir === 2 ? KE.izinOzet(keIz, today) : null, bekle = hazir ? 'Tablo alınınca açılır' : 'Yükleniyor…';
+    var kart = function (k, alt, canli, sayi) {
+      var s = KE_IS[k];
+      return '<button class="kebtn" style="' + renkStil(s.renk) + '" data-act="goto" data-h="' + s.yol + '"><span class="wm" aria-hidden="true">' + s.ikon + '</span><span class="ai">' + s.ikon + '</span>' +
+        '<span class="grow"><span class="gt">' + h(upperTR(s.kisa || s.ad)) + '</span><span class="gs">' + h(alt) + '</span>' + (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span>' +
+        (sayi != null ? '<span class="kn">' + h(num(sayi)) + '</span>' : '<span class="ar">' + I.right + '</span>') + '</button>';
+    };
+    var sr = KE_IS.sorgu;
+    return '<div class="kemasa"><button class="kebtn kesor" style="' + renkStil(sr.renk) + '" data-act="keSorguAc"><span class="wm" aria-hidden="true">' + sr.ikon + '</span>' +
+      '<span class="keust"><span class="ai">' + sr.ikon + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">Süreci sorulan bağışçının durumu tek ekranda</span></span></span>' +
+      '<span class="kekutu">' + I.search + '<span>' + (o ? 'Unit No ya da hasta kodu yazın' : bekle) + '</span></span></button>' +
+      kart('bekleyen', 'Numune, DTL teslimi ve sonuç bekleyen eşleşmeler', o ? (o.bek ? 'En eskisi ' + num(o.enEski == null ? 0 : o.enEski) + ' gün' : 'Bekleyen eşleşme yok') : bekle, o ? o.bek : null) +
+      kart('devam', 'Vazgeçme, iptal ve inaktivasyonla kapananlar', o ? 'Bu yıl ' + num(o.devamBuYil) + ' kayıt' : bekle, o ? o.devam : null) +
+      kart('izin', 'Bakanlıktan gelen yazıların bölgelere gönderimi', iz ? (iz.bekleyen ? (iz.enEski > 0 ? 'En eskisi ' + iz.enEski + ' gün' : 'Bugün geldi') : iz.n ? 'Hepsi gönderildi' : 'Gelen yazıyı kaydedin') : 'Yükleniyor…', iz ? iz.bekleyen : null) + '</div>';
+  }
+  function scrKeMasa() {
+    var tn = KT.TANIM.es, T = ktT.es, ds = T ? KT.degisimSay(T) : { deg: 0, yeni: 0 }, dn = ds.deg + ds.yeni;
+    ui.keHubLen = history.length;
+    var html = '<div class="page kt ke">' + gBaslik(KT_RENK.es, KT_IKON.es, upperTR('Koordinasyon · ' + tn.kisa), T ? num(T.n) + ' kayıt · ' + num(KE.bagisciSay(T, today)) + ' bağışçı · 18 bölge' : h(tn.sayfa[0]) + ' sayfalı Excel dosyası bekleniyor') + keSeg('');
+    if (dn) html += '<div class="ktbant"><span><b>' + [ds.deg ? ds.deg + ' kayıt değişti' : '', ds.yeni ? ds.yeni + ' kayıt eklendi' : ''].filter(Boolean).join(', ') + '</b> · Excel’e yazılmadı</span><button class="btn sm pri" data-act="ktYaz" data-v="es">Excel’e yaz</button></div>';
+    html += '<div class="kepad">' + keMasaHtml() + (T ? '' : ktBosHtml('es')) +
+      '<div class="keyan"><button class="btn" data-act="goto" data-h="/kt/es/kayitlar">' + IK.list + 'Tüm kayıtlar</button><button class="btn" data-act="goto" data-h="/kt/es/kayit/yeni"' + (T ? '' : ' disabled') + '>' + I.plus + 'Yeni kayıt</button>' +
+      '<button class="btn" data-act="goto" data-h="/kt/es/dosya">' + I.doc + 'Excel dosyası</button><button class="btn" data-act="goto" data-h="/gm/eslesme">' + I.chart + 'İstatistik</button></div></div></div>';
+    return { title: 'Türkiye · ' + tn.kisa, html: html, after: function () { keTon(KT_RENK.es); } };
+  }
+
+  /* ---- 1. bağışçı sorgula ---- */
+  function keSonEkle(Bg) {
+    if (!Bg.key) return;
+    ui.keSon = [{ key: Bg.key, unit: Bg.unit, i: Bg.kayit[0].i }].concat((ui.keSon || []).filter(function (x) { return x.key !== Bg.key; })).slice(0, 6);
+  }
+  function keBagisciHtml(i) {
+    var T = ktT.es, Bg = KE.bagisci(T, i, today), r0 = Bg.kayit[0], IZ = keIzHazir === 2 ? KE.izinBagisci(keIz, Bg.unit) : [], cok = Bg.kayit.length > 1;
+    var satir = function (a, b) { return b ? '<div class="ktsr"><span>' + a + '</span><b>' + h(b) + '</b></div>' : ''; };
+    var bolgeAd = function (v) { var b = GM.bolgeIdx(v); return b >= 0 && b < 18 ? GM.BOLGE[b].ad : S(v); };   // “EGE KHBM” → Ege; tanınmayan yazı olduğu gibi
+    var o = '<div class="card pad kebag"><div class="kebh"><div class="grow"><div class="keun">' + h(Bg.unit || '(unit no yok)') + '</div><div class="small muted">' + h([r0.sorumlu.ad, r0.cins, cok ? Bg.kayit.length + ' eşleşme' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<span class="pillx ' + r0.durum.cls + '">' + h(r0.durum.ad) + '</span></div>';
+    Bg.kayit.forEach(function (r, j) {
+      o += '<section class="kekyt">' + (cok ? '<div class="kekb"><b>' + (j + 1) + '. eşleşme</b>' + (j ? '<span class="pillx ' + r.durum.cls + '">' + h(r.durum.ad) + '</span>' : '') + '</div>' : '') + keIzlek(r) +
+        (r.asama.grup === 'bek' && r.durum.gun != null && r.durum.gun >= 0 ? '<div class="kebek"><b>' + num(r.durum.gun) + ' gündür</b> ' + h(r.asama.cumle) + '</div>' : '') +
+        satir('Bölge', r.devir ? bolgeAd(r.bolge) + ' → ' + bolgeAd(r.devir.bolge) + ' (devir' + (r.devir.tarih != null ? ' ' + DT.fmt(r.devir.tarih) : '') + ')' : (bolgeAd(r.bolge) || r.sorumlu.ad)) +
+        satir('Hasta', [r.hasta, r.hturu].filter(Boolean).join(' · ')) +
+        (r.asama.grup !== 'bek' ? satir('Durum tarihi', r.dtarih != null ? DT.fmt(r.dtarih) : '') : '') +
+        satir('Red', r.red) + satir('Neden', r.neden) + (r.not ? '<div class="kenot">' + h(r.not) + '</div>' : '') +
+        '<button class="btn sm kekac" data-act="goto" data-h="/kt/es/kayit/' + r.i + '">' + I.edit + 'Kaydı aç</button></section>';
+    });
+    o += '<div class="formsec">İzin yazıları</div>' + (IZ.length ? IZ.map(function (z) {
+      return '<a class="keizs" data-act="goto" data-h="/kt/es/izin/' + h(z.id) + '"><span>' + DT.fmt(z.gelis) + ' geldi' + (z.sayi ? ' · ' + h(z.sayi) : '') + '</span><span class="pillx ' + (z.gonderim != null ? 'p-top' : 'p-asi') + '">' + (z.gonderim != null ? 'Gönderildi ' + DT.fmt(z.gonderim) : 'Gönderilecek') + '</span></a>';
+    }).join('') : '<div class="small muted">Bu bağışçı için kayıtlı izin yazısı yok.</div>') +
+      '<button class="btn sm kekac" data-act="keIzEkle" data-u="' + h(Bg.unit) + '">' + I.plus + 'İzin yazısı ekle</button>' +
+      '<div class="btns kealt"><button class="btn pri" data-act="keKopya" data-i="' + i + '">' + I.copy + 'Durumu kopyala</button><button class="btn" data-act="kePaylas" data-i="' + i + '">' + I.share + 'Paylaş</button></div></div>';
+    return o;
+  }
+  function keSonucHtml() {
+    var T = ktT.es, q = S(ui.keQ).trim();
+    if (!q) {
+      var son = (ui.keSon || []).filter(function (x) { return KE.unitKaydi(T, x.unit, today) >= 0; });
+      return '<div class="card pad keipucu"><b>Unit No’nun son hanelerini yazmanız yeterli.</b><div class="small muted">Hasta koduyla da arayabilirsiniz. Bağışçının bütün eşleşmeleri, süreci ve izin yazıları tek kartta açılır.</div>' +
+        (son.length ? '<div class="lbl" style="margin-top:12px">Son bakılanlar</div><div class="chips">' + son.map(function (x) { return '<button class="chip" data-act="goto" data-h="/kt/es/bagisci/' + KE.unitKaydi(T, x.unit, today) + '">' + h(x.unit) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+    }
+    var R = KE.ara(T, q, today, 40);
+    if (R.yetersiz) return '<div class="card">' + emptyBox('En az 3 karakter yazın', 'Unit No’nun son hanelerini ya da hasta kodunu yazın.') + '</div>';
+    if (!R.toplam) return '<div class="card">' + emptyBox('Bağışçı bulunamadı', 'Unit No’yu ya da hasta kodunu denetleyin. Kayıt yeniyse tablo eski olabilir: Dosya’dan güncel tabloyu alın.') + '</div>';
+    if (R.toplam === 1) { keSonEkle(KE.bagisci(T, R.L[0].i, today)); return keBagisciHtml(R.L[0].i); }
+    return '<div class="summary">' + num(R.toplam) + ' bağışçı bulundu' + (R.toplam > R.L.length ? ' · ilk ' + R.L.length + ' gösteriliyor, aramayı daraltın' : '') + '</div><div class="card list">' + R.L.map(function (x) {
+      var r = KE.kayit(T, x.i, today);
+      return '<a class="item" data-act="goto" data-h="/kt/es/bagisci/' + x.i + '"><div class="t1"><span class="name">' + h(x.unit) + '</span><span class="pillx ' + r.durum.cls + '">' + h(r.durum.ad) + '</span></div>' +
+        '<div class="t2">' + h([r.sorumlu.ad, r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', x.n > 1 ? x.n + ' eşleşme' : '', x.hastaEsi ? 'hasta kodundan' : ''].filter(Boolean).join(' · ')) + '</div>' + keMini(r.adim) + '</a>';
+    }).join('') + '</div>';
+  }
+  function scrKeSorgu() {
+    var s = KE_IS.sorgu, T = ktT.es;
+    var html = '<div class="page kt ke">' + gBaslik(s.renk, s.ikon, upperTR(s.ad), T ? num(KE.bagisciSay(T, today)) + ' bağışçı · ' + num(T.n) + ' eşleşme kaydı' : 'Türkiye eşleşme tablosu bekleniyor') + keSeg('sorgu');
+    if (!T) return { title: s.ad, html: html + '<div class="kepad">' + ktBosHtml('es') + '</div></div>', after: function () { keTon(s.renk); } };
+    html += '<div class="kepad kesorgu"><div class="search kearama">' + I.search + '<input class="inp" id="keq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="Unit No ya da hasta kodu" value="' + h(ui.keQ || '') + '" aria-label="Bağışçı ara: Unit No ya da hasta kodu"></div>' +
+      '<div id="kesonuc">' + keSonucHtml() + '</div></div></div>';
+    return { title: s.ad, html: html, after: function () {
+      keTon(s.renk);
+      var g = $('#keq'); if (!g) return;
+      g.addEventListener('input', function () { ui.keQ = g.value; clearTimeout(keAraT); keAraT = setTimeout(function () { var l = $('#kesonuc'); if (l) l.innerHTML = keSonucHtml(); }, 160); });
+      if (ui.keOdak) { ui.keOdak = false; g.focus(); try { g.setSelectionRange(g.value.length, g.value.length); } catch (e) { /* desteklenmiyor */ } }
+    } };
+  }
+  function scrKeBagisci(arg) {
+    var s = KE_IS.sorgu, T = ktT.es, i = parseInt(arg, 10);
+    if (!T || !(i >= 0 && i < T.n)) return { title: 'Bağışçı', back: true, html: '<div class="page">' + emptyBox('Bağışçı bulunamadı', 'Tablo yenilenmiş olabilir; yeniden sorgulayın.') + '</div>' };
+    keSonEkle(KE.bagisci(T, i, today));
+    return { title: 'Bağışçı', back: true, html: '<div class="page kt ke">' + keBagisciHtml(i) + '</div>', after: function () { keTon(s.renk); } };
+  }
+
+  /* ---- 2. bekleyen eşleşmeler ---- */
+  function keBekItem(T, z) {
+    var i = z[0], r = KE.kayit(T, i, today), g = z[1];
+    var ek = r.asama.k === 'teslim' && r.adim[1].tarih != null ? 'Numune ' + DT.fmt(r.adim[1].tarih) : r.asama.k === 'sonuc' && r.adim[2].tarih != null ? 'DTL teslim ' + DT.fmt(r.adim[2].tarih) : r.asama.k === 'girilmemis' ? (r.adim[1].d === 'yok' ? 'Numune alınmadı' : 'Numune durumu boş') : '';
+    return '<a class="item" data-act="goto" data-h="/kt/es/bagisci/' + i + '"><div class="t1"><span class="name">' + h(r.unit || '(unit no yok)') + '</span><span class="pillx ' + keGunCls(g) + '">' + (g == null ? 'tarih yok' : num(g) + ' gündür') + '</span></div>' +
+      '<div class="t2">' + h([r.sorumlu.ad + (r.devir ? ' (devir)' : ''), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', ek].filter(Boolean).join(' · ')) + '</div></a>';
+  }
+  function scrKeBekleyen() {
+    var s = KE_IS.bekleyen, T = ktT.es;
+    var bas = function (alt) { return '<div class="page kt ke">' + gBaslik(s.renk, s.ikon, upperTR(s.kisa), alt) + keSeg('bekleyen'); };
+    if (!T) return { title: s.ad, html: bas('Türkiye eşleşme tablosu bekleniyor') + '<div class="kepad">' + ktBosHtml('es') + '</div></div>', after: function () { keTon(s.renk); } };
+    var imza = [ui.keBkBolge, ui.keBkMin, ui.keBkGrup].join('|'); if (ui.keBkImza !== imza) { ui.keBkImza = imza; ui.keBkLim = 60; }
+    var R = KE.bekleyen(T, today, { bolge: ui.keBkBolge, min: ui.keBkMin }), grup = R.gruplar.filter(function (g) { return g.k === ui.keBkGrup; })[0];
+    var html = bas(R.toplam ? num(R.toplam) + ' eşleşme bekliyor · en eskisi ' + num(R.enEski == null ? 0 : R.enEski) + ' gün' : 'Bekleyen eşleşme yok') +
+      '<div class="kepad"><div class="tiles ketiles">' + R.gruplar.map(function (g) {
+        return '<button class="tile' + (grup === g ? ' on' : '') + '" data-act="keBkGrup" data-v="' + g.k + '" aria-pressed="' + (grup === g) + '"><div class="n">' + num(g.n) + '</div><div class="l">' + h(g.ad) + '</div></button>';
+      }).join('') + '</div><div class="toolbar">' + keBolgeSec('keBkBolge', R.bolgeler, ui.keBkBolge) +
+      '<select class="inp" data-ui="keBkMin" aria-label="Bekleme süresi">' + [['', 'Bütün bekleyenler'], ['30', '30 günü geçenler'], ['60', '60 günü geçenler'], ['90', '90 günü geçenler']].map(function (m) { return '<option value="' + m[0] + '"' + (S(ui.keBkMin) === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
+      (ui.keBkBolge !== '' && ui.keBkBolge != null && +ui.keBkBolge < 18 && R.toplam ? '<button class="btn block kehat" data-act="keBkMetin">' + I.mail + 'Bölgeye hatırlatma metni hazırla</button>' : '');
+    if (!R.toplam) html += '<div class="card">' + emptyBox('Bekleyen eşleşme yok', ui.keBkBolge || ui.keBkMin ? 'Bu süzgeçlerle bekleyen kayıt yok.' : 'Bütün eşleşmelerin durumu girilmiş.') + '</div>';
+    else if (grup) {
+      var lim = ui.keBkLim || 60;
+      html += '<div class="card pad ktgr"><div class="kth"><h2>' + h(grup.ad) + '</h2><span class="pillx ' + (grup.n ? grup.cls : 'p-grey') + '">' + num(grup.n) + '</span></div><div class="small muted">' + h(grup.acik) + '</div></div>' +
+        (grup.n ? '<div class="card list">' + grup.L.slice(0, lim).map(function (z) { return keBekItem(T, z); }).join('') + '</div>' + (grup.n > lim ? '<button class="btn block" data-act="keBkMore">Daha fazla göster (' + num(grup.n - lim) + ')</button>' : '') : '') +
+        '<button class="btn block" style="margin-top:10px" data-act="keBkGrup" data-v="">Bütün aşamaları göster</button>';
+    } else R.gruplar.forEach(function (g) {
+      if (!g.n) return;
+      html += '<div class="card pad ktgr"><div class="kth"><h2>' + h(g.ad) + '</h2><span class="pillx ' + g.cls + '">' + num(g.n) + '</span></div><div class="small muted">' + h(g.acik) + '</div></div>' +
+        '<div class="card list">' + g.L.slice(0, 5).map(function (z) { return keBekItem(T, z); }).join('') + '</div>' + (g.n > 5 ? '<button class="btn block kehep" data-act="keBkGrup" data-v="' + g.k + '">Tümünü göster (' + num(g.n) + ')</button>' : '');
+    });
+    return { title: s.ad, html: html + '</div></div>', after: function () { keTon(s.renk); } };
+  }
+
+  /* ---- 3. devam etmeyenler ---- */
+  function keDvSuz() { return { bolge: ui.keDvBolge, yil: ui.keDvYil, tur: ui.keDvTur, red: ui.keDvRed, neden: ui.keDvNeden, ara: ui.keDvAra }; }
+  function keDvItem(T, i) {
+    var r = KE.kayit(T, i, today);
+    return '<a class="item" data-act="goto" data-h="/kt/es/bagisci/' + i + '"><div class="t1"><span class="name">' + h(r.unit || '(unit no yok)') + '</span><span class="pillx ' + r.durum.cls + '">' + h(r.durum.ad) + '</span></div>' +
+      '<div class="t2">' + h([r.sorumlu.ad, r.dtarih != null ? DT.fmt(r.dtarih) : r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', r.neden].filter(Boolean).join(' · ')) + '</div>' +
+      (r.red ? '<div class="t3"><span class="pillx ' + (r.redTur === 'kalici' ? 'p-red' : r.redTur === 'gecici' ? 'p-asi' : 'p-grey') + '">' + h(r.red) + '</span></div>' : '') + '</a>';
+  }
+  function keDvListeHtml() {
+    var T = ktT.es, R = KE.devam(T, today, keDvSuz()), lim = ui.keDvLim || 60;
+    if (!R.n) return '<div class="card">' + emptyBox('Eşleşen kayıt yok', 'Aramayı ya da süzgeçleri değiştirin.') + '</div>';
+    return '<div class="summary">' + num(R.n) + ' kayıt · yeni durum tarihi üstte</div><div class="card list">' + R.L.slice(0, lim).map(function (i) { return keDvItem(T, i); }).join('') + '</div>' +
+      (R.n > lim ? '<button class="btn block" data-act="keDvMore">Daha fazla göster (' + num(R.n - lim) + ')</button>' : '');
+  }
+  function scrKeDevam() {
+    var s = KE_IS.devam, T = ktT.es;
+    var bas = function (alt) { return '<div class="page kt ke">' + gBaslik(s.renk, s.ikon, upperTR(s.ad), alt) + keSeg('devam'); };
+    if (!T) return { title: s.ad, html: bas('Türkiye eşleşme tablosu bekleniyor') + '<div class="kepad">' + ktBosHtml('es') + '</div></div>', after: function () { keTon(s.renk); } };
+    if (ui.keDvYil == null) { var Y0 = KE.devam(T, today, {}); ui.keDvYil = Y0.buYil ? String(DT.year(today)) : ''; }   // ilk açılışta bu yıl (kaydı varsa)
+    var imza = [ui.keDvBolge, ui.keDvYil, ui.keDvTur, ui.keDvRed, ui.keDvNeden].join('|'); if (ui.keDvImza !== imza) { ui.keDvImza = imza; ui.keDvLim = 60; }
+    var R = KE.devam(T, today, keDvSuz()), enN = R.nedenler.length ? R.nedenler[0][1] : 0;
+    var html = bas(num(R.taban) + ' kayıt · ' + (ui.keDvYil ? ui.keDvYil + ' yılı' : 'bütün yıllar') + (R.gecici ? ' · ' + num(R.gecici) + ' geçici red' : '')) + '<div class="kepad">' +
+      (R.turler.length ? '<div class="tiles ketiles">' + R.turler.slice(0, 4).map(function (t) {
+        return '<button class="tile' + (ui.keDvTur === t[2] ? ' on' : '') + '" data-act="keDvTur" data-v="' + h(t[2]) + '" aria-pressed="' + (ui.keDvTur === t[2]) + '"><div class="n">' + num(t[1]) + '</div><div class="l">' + h(t[0]) + '</div></button>';
+      }).join('') + '</div>' : '') +
+      '<div class="search kearama">' + I.search + '<input class="inp" id="kedq" type="search" autocomplete="off" spellcheck="false" placeholder="Unit No ya da hasta kodu" value="' + h(ui.keDvAra || '') + '" aria-label="Devam etmeyenlerde ara"></div>' +
+      '<div class="toolbar">' + keBolgeSec('keDvBolge', R.bolgeler, ui.keDvBolge) + '<select class="inp" data-ui="keDvYil" aria-label="Yıl"><option value="">Bütün yıllar</option>' + R.yillar.map(function (y) { return '<option' + (String(ui.keDvYil) === String(y) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>' +
+      '<div class="chips kechips">' + [['', 'Hepsi', R.taban], ['kalici', 'Kalıcı red', R.kalici], ['gecici', 'Geçici red', R.gecici]].map(function (c) {
+        return '<button class="chip' + ((ui.keDvRed || '') === c[0] ? ' on' : '') + '" data-act="keDvRed" data-v="' + c[0] + '" aria-pressed="' + ((ui.keDvRed || '') === c[0]) + '">' + c[1] + '<span class="c">' + num(c[2]) + '</span></button>';
+      }).join('') + '</div>' +
+      (R.nedenler.length ? '<div class="card pad kened"><h2>Nedenler</h2>' + R.nedenler.slice(0, 5).map(function (n) {
+        return '<button class="kedag' + (ui.keDvNeden === n[2] ? ' on' : '') + '" data-act="keDvNeden" data-v="' + h(n[2]) + '" aria-pressed="' + (ui.keDvNeden === n[2]) + '"><span class="ad">' + h(n[0]) + '</span><span class="cb"><i style="width:' + Math.max(3, Math.round(n[1] / enN * 100)) + '%"></i></span><b>' + num(n[1]) + '</b></button>';
+      }).join('') + (ui.keDvNeden ? '<button class="btn sm" style="margin-top:8px" data-act="keDvNeden" data-v="">Neden süzgecini kaldır</button>' : '') + '</div>' : '') +
+      '<div id="kedlist">' + keDvListeHtml() + '</div></div></div>';
+    return { title: s.ad, html: html, after: function () {
+      keTon(s.renk);
+      var g = $('#kedq'); if (g) g.addEventListener('input', function () { ui.keDvAra = g.value; ui.keDvLim = 60; clearTimeout(keAraT); keAraT = setTimeout(function () { var l = $('#kedlist'); if (l) l.innerHTML = keDvListeHtml(); }, 180); });
+    } };
+  }
+
+  /* ---- 4. izin yazıları ---- */
+  function keIzKart(z) {
+    var T = ktT.es, i = T ? KE.unitKaydi(T, z.unit, today) : -1, g = today - z.gelis, bek = z.gonderim == null;
+    return '<div class="card pad keyazi' + (bek ? '' : ' tamam') + '"><div class="kth"><h2>' + h(z.unit) + '</h2><span class="pillx ' + (bek ? (g > 2 ? 'p-or' : 'p-asi') : 'p-top') + '">' + (bek ? (g <= 0 ? 'Bugün geldi' : g + ' gündür bekliyor') : 'Gönderildi ' + DT.fmt(z.gonderim)) + '</span></div>' +
+      '<div class="small keyb"><b>' + h(KE.bolgeAd(z.bolge)) + '</b> · Geldi ' + DT.fmt(z.gelis) + (z.yaziT != null || z.sayi ? ' · Yazı ' + h([z.yaziT != null ? DT.fmt(z.yaziT) : '', z.sayi].filter(Boolean).join(', ')) : '') + (z.kim !== 'bagisci' ? ' · ' + h(KE.kimAd(z.kim)) : '') + '</div>' +
+      (i >= 0 ? '<a class="keizd" data-act="goto" data-h="/kt/es/bagisci/' + i + '">Eşleşme durumu: <b>' + h(KE.durum(T, i, today).ad) + '</b></a>' : '') + (z.not ? '<div class="kenot">' + h(z.not) + '</div>' : '') +
+      (bek ? '<button class="btn pri block keyas" data-act="keIzGonder" data-id="' + h(z.id) + '">' + IK.check + 'Bölgeye gönderildi</button>' : '') +
+      '<div class="btns keyaz">' + (bek ? '<button class="btn" data-act="keIzMetin" data-id="' + h(z.id) + '">Gönderim metni</button>' : '<button class="btn" data-act="keIzGeri" data-id="' + h(z.id) + '">Gönderimi geri al</button>') +
+      '<button class="btn" data-act="goto" data-h="/kt/es/izin/' + h(z.id) + '">Düzenle</button></div></div>';
+  }
+  function keIzListeHtml() {
+    var d = ui.keIzDurum == null ? 'bekleyen' : ui.keIzDurum, L = KE.izinListe(keIz, { durum: d, bolge: ui.keIzBolge, ara: ui.keIzAra }), lim = ui.keIzLim || 40;
+    if (!L.length) return '<div class="card">' + (ui.keIzAra || ui.keIzBolge ? emptyBox('Eşleşen yazı yok', 'Aramayı ya da bölgeyi değiştirin.') : !keIz.L.length ? emptyBox('Henüz yazı yok', 'Sağlık Bakanlığından gelen izin yazısını “Gelen yazıyı kaydet” ile ekleyin.') :
+      d === 'bekleyen' ? emptyBox('Gönderilecek yazı yok', 'Gelen bütün izin yazıları bölgelere gönderilmiş.') : emptyBox('Gönderilmiş yazı yok', 'Bölgeye iletilen yazılar burada listelenir.')) + '</div>';
+    return L.slice(0, lim).map(keIzKart).join('') + (L.length > lim ? '<button class="btn block" data-act="keIzMore">Daha fazla göster (' + num(L.length - lim) + ')</button>' : '');
+  }
+  function scrKeIzin(arg) {
+    var s = KE_IS.izin;
+    keIzYukle();
+    if (keIzHazir !== 2) return { title: s.ad, html: '<div class="page"><div class="card pad muted">İzin yazıları yükleniyor…</div></div>' };
+    if (arg) return scrKeIzinForm(arg);
+    var o = KE.izinOzet(keIz, today), d = ui.keIzDurum == null ? 'bekleyen' : ui.keIzDurum, bs = Object.keys(o.bolge).map(function (k) { var b = GM.BOLGE.filter(function (x) { return x.kod === k; })[0]; return b ? { i: b.i, n: o.bolge[k] } : null; }).filter(Boolean);
+    var html = '<div class="page kt ke">' + gBaslik(s.renk, s.ikon, upperTR(s.ad), o.bekleyen ? num(o.bekleyen) + ' yazı gönderilecek · ' + (o.enEski > 0 ? 'en eskisi ' + o.enEski + ' gün' : 'bugün geldi') : o.n ? 'Hepsi gönderildi · bu ay ' + num(o.buAy) + ' yazı' : 'Bakanlıktan gelen yazılar: geldi → bölgeye gönderildi') + keSeg('izin') + '<div class="kepad">' +
+      (keIzSorun ? '<div class="card pad"><b>İzin yazıları okunamadı.</b><div class="small muted">Cihazın dosya deposu açılamadı. Uygulamayı kapatıp yeniden açın; sürerse Excel yedeğinizden alın.</div></div>' : '') +
+      '<button class="btn pri block keyeni" data-act="goto" data-h="/kt/es/izin/yeni">' + I.plus + 'Gelen yazıyı kaydet</button>' +
+      '<div class="chips kechips">' + [['bekleyen', 'Gönderilecek', o.bekleyen], ['gonderilen', 'Gönderildi', o.gonderilen], ['', 'Hepsi', o.n]].map(function (c) {
+        return '<button class="chip' + (d === c[0] ? ' on' : '') + '" data-act="keIzDurum" data-v="' + c[0] + '" aria-pressed="' + (d === c[0]) + '">' + c[1] + '<span class="c">' + num(c[2]) + '</span></button>';
+      }).join('') + '</div>' +
+      (o.n > 4 || ui.keIzAra || ui.keIzBolge ? '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" id="keizq" type="search" autocomplete="off" spellcheck="false" placeholder="Unit No ya da yazı sayısı" value="' + h(ui.keIzAra || '') + '" aria-label="İzin yazılarında ara"></div></div><div class="toolbar">' + keBolgeSec('keIzBolge', d === 'bekleyen' ? bs : [], ui.keIzBolge, true) + '</div>' : '') +
+      '<div id="keizlist">' + keIzListeHtml() + '</div>' +
+      '<div class="card pad keexcel"><h2>Liste</h2><div class="small muted">İzin yazıları bu cihazda durur. Birim içinde paylaşmak ya da yedeklemek için Excel’e aktarın; başka cihazdan gelen listeyi Excel’den alın: yeni yazılar eklenir, gönderim tarihleri işlenir, bu cihazdaki bilgi silinmez.</div>' +
+      '<div class="btns" style="margin-top:10px"><button class="btn" data-act="keIzYaz"' + (o.n ? '' : ' disabled') + '>' + I.down + 'Excel’e aktar</button><button class="btn" data-act="keIzYaz" data-m="1"' + (o.n ? '' : ' disabled') + '>' + I.mail + 'E-postayla gönder</button><button class="btn" data-act="keIzAl">' + I.up + 'Excel’den al</button></div></div></div></div>';
+    return { title: s.ad, html: html, after: function () {
+      keTon(s.renk);
+      var g = $('#keizq'); if (g) g.addEventListener('input', function () { ui.keIzAra = g.value; ui.keIzLim = 40; clearTimeout(keAraT); keAraT = setTimeout(function () { var l = $('#keizlist'); if (l) l.innerHTML = keIzListeHtml(); }, 180); });
+    } };
+  }
+  function scrKeIzinForm(arg) {
+    var s = KE_IS.izin, yeni = arg === 'yeni', z = yeni ? null : KE.izinBul(keIz, arg), T = ktT.es;
+    if (!yeni && !z) return { title: 'İzin yazısı', back: true, html: '<div class="page">' + emptyBox('Yazı bulunamadı', 'Silinmiş olabilir; listeye dönün.') + '</div>' };
+    var on = yeni ? (ui.keIzOn || {}) : {}, v = z || { unit: on.unit || '', bolge: on.bolge || '', gelis: today, yaziT: null, sayi: '', kim: 'bagisci', not: '', gonderim: null };
+    if (yeni) ui.keIzOn = null;
+    var tarih = function (ad, et, deger, ipucu) { return '<div class="field"><label for="kz_' + ad + '">' + et + '</label><input class="inp" type="date" id="kz_' + ad + '" name="' + ad + '" max="' + DT.iso(today) + '" value="' + (deger != null ? DT.iso(deger) : '') + '">' + (ipucu ? '<div class="hint">' + ipucu + '</div>' : '') + '</div>'; };
+    var html = '<div class="page kt ke"><form id="keizform" autocomplete="off"><div class="card pad"><div class="formsec">Bağışçı</div><div class="ktgrid">' +
+      '<div class="field"><label for="kz_unit">Bağışçı Unit No</label><input class="inp" id="kz_unit" name="unit" autocapitalize="characters" spellcheck="false" value="' + h(v.unit) + '" placeholder="T00…"><div class="hint" id="kz_uy"></div></div>' +
+      '<div class="field"><label for="kz_bolge">Yazının gönderileceği bölge</label><select class="inp" id="kz_bolge" name="bolge"><option value="">— seçin —</option>' + GM.BOLGE.map(function (b) { return '<option value="' + b.kod + '"' + (v.bolge === b.kod ? ' selected' : '') + '>' + h(b.ad) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="kz_kim">Kimin için</label><select class="inp" id="kz_kim" name="kim">' + KE.IZIN_KIM.map(function (k) { return '<option value="' + k[0] + '"' + (v.kim === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div></div></div>' +
+      '<div class="card pad"><div class="formsec">Yazı</div><div class="ktgrid">' + tarih('gelis', 'Geliş tarihi', v.gelis, 'E-postanın geldiği gün') + tarih('yaziT', 'Yazı tarihi', v.yaziT, 'İsteğe bağlı') +
+      '<div class="field"><label for="kz_sayi">Yazı sayısı</label><input class="inp" id="kz_sayi" name="sayi" value="' + h(v.sayi) + '" spellcheck="false"><div class="hint">İsteğe bağlı</div></div>' +
+      '<div class="field genis"><label for="kz_not">Not</label><textarea class="inp" rows="2" id="kz_not" name="not">' + h(v.not) + '</textarea><div class="hint">Ad soyad ve TC Kimlik numarası yazmayın.</div></div></div></div>' +
+      '<div class="card pad"><div class="formsec">Gönderim</div><div class="ktgrid">' + tarih('gonderim', 'Bölgeye gönderim tarihi', v.gonderim, 'Boş bırakırsanız yazı “Gönderilecek” listesinde bekler.') + '</div></div>' +
+      '<div class="btns"><button class="btn pri" type="submit">' + (yeni ? 'Yazıyı kaydet' : 'Kaydet') + '</button>' + (yeni ? '' : '<button type="button" class="btn danger" data-act="keIzSil" data-id="' + h(z.id) + '">Yazıyı sil</button>') + '</div></form></div>';
+    return { title: yeni ? 'Gelen izin yazısı' : 'İzin yazısı', back: true, html: html, after: function () {
+      keTon(s.renk);
+      var f = $('#keizform'), u = $('#kz_unit'), bs = $('#kz_bolge'), uy = $('#kz_uy'), oto = !v.bolge; if (!f) return;
+      var bak = function () {
+        if (!T) { uy.textContent = ''; return; }
+        var i = u.value.trim().length >= 4 ? KE.unitKaydi(T, u.value, today) : -1;
+        if (i >= 0) { var kod = KE.unitBolge(T, u.value, today); uy.textContent = 'Eşleşme tablosunda bulundu: ' + KE.bolge(T, i, today).ad + ' · ' + KE.durum(T, i, today).ad; uy.className = 'hint kebulundu'; if (kod && (oto || !bs.value)) { bs.value = kod; oto = true; } }
+        else { uy.textContent = u.value.trim().length >= 6 ? 'Bu Unit No eşleşme tablosunda yok. Bölgeyi elle seçin.' : ''; uy.className = 'hint'; }
+      };
+      u.addEventListener('input', function () { clearTimeout(keAraT); keAraT = setTimeout(bak, 200); });
+      bs.addEventListener('change', function () { oto = false; });
+      bak();
+      f.addEventListener('submit', function (e) { e.preventDefault(); keIzFormKaydet(yeni ? null : z.id, f, false); });
+      if (yeni && !v.unit) u.focus();
+    } };
+  }
+  function keIzFormKaydet(id, f, onayli) {
+    var al = function (ad) { return f.elements[ad] ? f.elements[ad].value : ''; }, tr = function (ad) { var x = al(ad); return x ? DT.fromIso(x) : null; };
+    var k = { unit: al('unit'), bolge: al('bolge'), kim: al('kim'), gelis: tr('gelis'), yaziT: tr('yaziT'), sayi: al('sayi'), not: al('not'), gonderim: tr('gonderim') };
+    if (keIzSorun) { toast('İzin yazıları okunamadığı için kaydedilmedi'); return; }
+    var D = KE.izinDenetle(keIz, k, today, id);
+    if (D.hata.length) { openSheet('<h3>Yazı eksik ya da hatalı</h3><div class="sub">' + D.hata.map(h).join('<br>') + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
+    if (D.uyari.length && !onayli) { confirmSheet('Kaydetmeden önce bakın', D.uyari.join(' · '), 'Yine de kaydet', false, function () { keIzFormKaydet(id, f, true); }); return; }
+    if (id) KE.izinGuncelle(keIz, id, k); else KE.izinEkle(keIz, k);
+    keIzKaydet();
+    toast(id ? 'Yazı güncellendi' : k.gonderim != null ? 'Yazı kaydedildi · gönderildi olarak' : 'Yazı kaydedildi · gönderilecekler listesinde');
+    if (!id && k.gonderim == null) ui.keIzDurum = 'bekleyen';
+    history.back();
+  }
+  function keMetinSheet(baslik, m, eposta) {
+    keMetin = m;
+    openSheet('<h3>' + h(baslik) + '</h3>' + (m.konu ? '<div class="sub">Konu: ' + h(m.konu) + '</div>' : '') + '<div class="prog kemetin">' + h(m.metin) + '</div>' +
+      '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="keMetinKopya">' + I.copy + 'Kopyala</button>' + (eposta ? '<button class="btn" data-act="keMetinPosta">' + I.mail + 'E-posta taslağı</button>' : '') + '<button class="btn" data-act="keMetinPaylas">' + I.share + 'Paylaş</button></div>');
+  }
+  // Excel’den al: dosya okunur, bu cihazdaki listeyle karşılaştırılır, onaydan sonra birleştirilir
+  function keIzDosya(file) {
+    var reader = new FileReader();
+    busy(true, 'Dosya okunuyor…');
+    reader.onerror = function () { busy(false); toast('Dosya okunamadı'); };
+    reader.onload = function () {
+      XLSXIO.openWorkbook(reader.result).then(KE.izinOku).then(function (r) {
+        busy(false);
+        if (r.hata) { openSheet('<h3>Dosya alınmadı</h3><div class="sub">' + h(r.hata) + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
+        var K = KE.izinKarsilastir(keIz, r.L), deg = K.yeni.length + K.gonderim.length;
+        var ozet = num(r.L.length) + ' izin yazısı okundu: ' + [K.yeni.length ? K.yeni.length + ' yeni yazı eklenecek' : '', K.gonderim.length ? K.gonderim.length + ' yazının gönderim tarihi işlenecek' : '', K.ayni ? K.ayni + ' yazı zaten kayıtlı' : ''].filter(Boolean).join(', ') + '.' +
+          (r.atlanan ? ' ' + r.atlanan + ' satır alınmayacak (Unit No, bölge ya da geliş tarihi eksik, ya da TC Kimlik numarasına benzeyen değer).' : '');
+        if (!deg) { openSheet('<h3>Eklenecek yazı yok</h3><div class="sub">' + h(file.name) + '<br><br>' + h(ozet) + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
+        confirmSheet('İzin yazılarını al', file.name + '\n\n' + ozet + ' Bu cihazdaki bilgi silinmez.', 'Al', false, function () {
+          if (keIzSorun) { toast('İzin yazıları okunamadığı için alınmadı'); return; }
+          var S2 = KE.izinBirlestir(keIz, K); keIzKaydet(); render(true);
+          toast([S2.eklenen ? S2.eklenen + ' yazı eklendi' : '', S2.gonderim ? S2.gonderim + ' gönderim tarihi işlendi' : ''].filter(Boolean).join(' · '));
+        });
+      }).catch(function (e) { busy(false); console.error(e); toast('Excel dosyası okunamadı: ' + ((e && e.message) || e)); });
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  /* sayfa seçimi: /kt/es → masa · sorgu · bagisci/<kayıt> · bekleyen (eski adı takip) · devam · izin[/yeni | /<id>] */
+  function scrKe(sub, arg) {
+    keIzYukle();
+    if (sub === '') return scrKeMasa();
+    if (sub === 'sorgu') return scrKeSorgu();
+    if (sub === 'bagisci') return scrKeBagisci(arg);
+    if (sub === 'bekleyen' || sub === 'takip') return scrKeBekleyen();
+    if (sub === 'devam') return scrKeDevam();
+    if (sub === 'izin') return scrKeIzin(arg);
+    return scrKeMasa();
+  }
+  var KE_ACT = {
+    keSorguAc: function () { ui.keOdak = true; ui.keQ = ''; go('/kt/es/sorgu'); },   // yeni sorgu: kutu boş ve odakta
+    keMasa: function () { if (ui.keHubLen != null && history.length === ui.keHubLen + 1) history.back(); else go('/kt/es', true); },
+    keKopya: function (el) { var T = ktT.es; if (T) copyText(KE.durumMetni(T, +el.dataset.i, today, keIz ? KE.izinBagisci(keIz, S(KT.alan(T, +el.dataset.i, 'unit'))) : [])); },
+    kePaylas: function (el) { var T = ktT.es; if (T) shareText(KE.durumMetni(T, +el.dataset.i, today, keIz ? KE.izinBagisci(keIz, S(KT.alan(T, +el.dataset.i, 'unit'))) : [])); },
+    keBkGrup: function (el) { ui.keBkGrup = ui.keBkGrup === el.dataset.v ? '' : el.dataset.v; render(); },
+    keBkMore: function () { ui.keBkLim = (ui.keBkLim || 60) + 200; render(true); },
+    keBkMetin: function () { var T = ktT.es, b = +ui.keBkBolge; if (T && b >= 0 && b < 18) keMetinSheet(GM.BOLGE[b].ad + ' · bekleyen eşleşmeler', { konu: 'Bekleyen eşleşmeler · ' + GM.BOLGE[b].ad, metin: KE.bekleyenMetin(T, today, b, 40) }, true); },
+    keDvTur: function (el) { ui.keDvTur = ui.keDvTur === el.dataset.v ? '' : el.dataset.v; ui.keDvNeden = ''; render(true); },
+    keDvRed: function (el) { ui.keDvRed = el.dataset.v; ui.keDvNeden = ''; render(true); },
+    keDvNeden: function (el) { ui.keDvNeden = ui.keDvNeden === el.dataset.v ? '' : el.dataset.v; render(true); },
+    keDvMore: function () { ui.keDvLim = (ui.keDvLim || 60) + 200; var l = $('#kedlist'); if (l) l.innerHTML = keDvListeHtml(); },
+    keIzDurum: function (el) { ui.keIzDurum = el.dataset.v; ui.keIzLim = 40; render(true); },
+    keIzMore: function () { ui.keIzLim = (ui.keIzLim || 40) + 100; var l = $('#keizlist'); if (l) l.innerHTML = keIzListeHtml(); },
+    keIzEkle: function (el) { var T = ktT.es, u = el.dataset.u || ''; ui.keIzOn = { unit: u, bolge: T && u ? KE.unitBolge(T, u, today) : '' }; go('/kt/es/izin/yeni'); },
+    keIzGonder: function (el) { if (keIzSorun || !KE.izinGonder(keIz, el.dataset.id, today)) return; keIzKaydet(); render(true); toast('Bölgeye gönderildi olarak işaretlendi · ' + DT.fmt(today)); },
+    keIzGeri: function (el) { if (keIzSorun || !KE.izinGonder(keIz, el.dataset.id, null)) return; keIzKaydet(); ui.keIzDurum = 'bekleyen'; render(true); toast('Gönderim geri alındı · yazı gönderilecekler listesinde'); },
+    keIzMetin: function (el) { var z = KE.izinBul(keIz, el.dataset.id); if (z) keMetinSheet('Bölgeye gönderim metni · ' + KE.bolgeAd(z.bolge), KE.izinMetin(z), true); },
+    keIzSil: function (el) {
+      var id = el.dataset.id;
+      confirmSheet('Yazıyı sil', 'Bu izin yazısı kaydı bu cihazdan silinecek. E-postadaki yazıya dokunulmaz.', 'Sil', true, function () { if (!keIzSorun && KE.izinSil(keIz, id)) { keIzKaydet(); toast('Yazı silindi'); } history.back(); });
+    },
+    keIzYaz: function (el) {
+      if (!keIz || !keIz.L.length) return;
+      var bytes = KE.izinXlsx(keIz, today), ad = KE.izinDosyaAdi(today);
+      if (el.dataset.m) emailFile(bytes, ad, XLSX_MIME, 'İzin yazıları · Koordinasyon Eşleşme', 'İzin yazıları listesi (' + DT.fmt(today) + '). Donör Takip’te İzin Yazıları › Excel’den al ile alınır.'); else saveFile(bytes, ad, XLSX_MIME);
+    },
+    keIzAl: function () { pickFile('keizin'); },
+    keMetinKopya: function () { if (keMetin) copyText(keMetin.metin); closeSheet(); },
+    keMetinPosta: function () { if (keMetin) emailText(keMetin.konu || '', keMetin.metin); closeSheet(); },
+    keMetinPaylas: function () { if (keMetin) shareText(keMetin.metin); closeSheet(); }
+  };
+
+  // Ana Sayfa’daki Eşleşme düğmesinin canlı yazısı: bekleyen eşleşme ve gönderilecek izin yazısı
+  function keAnaCanli(T) {
+    keIzYukle();
+    var o = KE.ozet(T, today), iz = keIzHazir === 2 ? KE.izinOzet(keIz, today) : null;
+    return num(o.bek) + ' eşleşme bekliyor' + (iz && iz.bekleyen ? ' · ' + iz.bekleyen + ' izin yazısı gönderilecek' : '');
   }
 
   /* ---- dosya alma ---- */
@@ -9839,6 +10224,7 @@
   };
   Object.assign(ACT, MS_ACT);
   Object.assign(ACT, PA_ACT);
+  Object.assign(ACT, KE_ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
     rolSec: function (el) {

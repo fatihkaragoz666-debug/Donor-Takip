@@ -1383,3 +1383,121 @@ button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ktdefter .nbr .grow { order: 3; flex: 1 0 100%; font-weight: 600; }
 .ktdefter .nbr .ktwho { margin-left: auto; max-width: 62%; }
 .ktdefter .nbr .ktwho.ro { max-width: 55%; }
+
+/* ================= Koordinasyon · Eşleşme çalışma masası (js/koor-es.js · ke…) =================
+   Dört iş, dört renk: sorgu (Eşleşme’nin teali), bekleyen (kehribar), devam etmeyen (mürdüm), izin yazıları (lacivert-mavi).
+   Sayfa açılınca düğmeler ve seçili sekme işin rengini alır (keTon). İmza öğe: bağışçı kartındaki dört adımlı süreç izleği. */
+/* bu sayfalarda rozet yazıları açık zeminde en az 4,5:1 karşıtlıkta */
+.ke .p-asi { color: #8A4B00; }
+.ke .p-or { color: #8A3C05; }
+.ke .p-top { color: #116B33; }
+.ke .p-sk { color: #1D4ED8; }
+.kemasa { display: grid; gap: 11px; margin: 0 0 14px; }
+.kebtn { position: relative; overflow: hidden; isolation: isolate; width: 100%; border: 0; color: #fff; text-align: left; font: inherit; display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 14px 14px 14px 15px; border-radius: 20px;
+  background: radial-gradient(58% 72% at 100% 0%, var(--b1, #3D7BE6), rgba(255,255,255,0) 68%), linear-gradient(158deg, var(--bc, #17325A) 0%, var(--bc, #17325A) 38%, var(--b2, #0C1B3A) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 2px 4px rgba(16,24,40,.10), 0 16px 24px -16px var(--bc, #17325A); -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s; }
+.kebtn:active { transform: scale(.985); filter: brightness(.94); }
+.kebtn .wm { position: absolute; z-index: -1; right: -18px; bottom: -38px; width: 122px; height: 122px; color: #fff; opacity: .10; pointer-events: none; transform: rotate(-12deg); }
+.kebtn .wm svg { display: block; width: 100%; height: 100%; stroke-width: 1.4; }
+.kebtn .ai { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; color: #fff; background: rgba(255,255,255,.17);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.30), inset 0 1px 0 rgba(255,255,255,.25), 0 8px 14px -8px rgba(0,0,0,.45); }
+.kebtn .ai svg { width: 26px; height: 26px; }
+.kebtn .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kebtn .gt { font-size: 16.5px; font-weight: 800; letter-spacing: .04em; line-height: 1.2; text-shadow: 0 1px 2px rgba(0,0,0,.22); }
+.kebtn .gs { margin-top: 3px; font-size: 13.5px; font-weight: 500; line-height: 1.32; color: #fff; }
+.kebtn .gc { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; padding: 3px 11px 3px 9px; border-radius: 11px; background: rgba(6,14,30,.30);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); font-size: 12.5px; font-weight: 650; line-height: 1.35; }
+.kebtn .gc::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--altin); box-shadow: 0 0 0 3px rgba(230,200,119,.25); }
+.kebtn .kn { flex: none; min-width: 48px; padding: 6px 11px; border-radius: 15px; background: #fff; color: var(--bc, var(--pri)); font-size: 21px; font-weight: 800; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums;
+  box-shadow: 0 10px 16px -10px rgba(0,0,0,.6); }
+.kebtn .ar { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }
+.kebtn .ar svg { width: 19px; height: 19px; }
+/* sorgu kartı: başlık ve altında arama kutusu görünümlü düğme */
+.kebtn.kesor { flex-direction: column; align-items: stretch; gap: 12px; padding: 15px 15px 16px; }
+.kesor .keust { display: flex; align-items: center; gap: 14px; }
+.kesor .kekutu { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 15px; border-radius: 15px; background: #fff; color: var(--ink-3); font-size: 15px; font-weight: 500; box-shadow: 0 12px 18px -12px rgba(0,0,0,.6); }
+.kesor .kekutu svg { flex: none; width: 20px; height: 20px; color: var(--bc, var(--pri)); }
+.keyan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.keyan .btn { justify-content: flex-start; }
+.ke .ketiles .tile { cursor: pointer; font: inherit; }
+.ke .ketiles .tile .l { font-size: 13px; line-height: 1.25; }
+.ke .kearama { margin-bottom: 10px; }
+.ke .kearama input { min-height: 50px; font-size: 16px; font-weight: 550; border-radius: 15px; }
+.ke .kearama svg { top: 15px; }
+.kechips { margin: 0 0 12px; }
+.ke .kehat, .ke .keyeni { margin-bottom: 12px; }
+.ke .kehep { margin-top: -4px; margin-bottom: 12px; }
+.keipucu b { display: block; margin-bottom: 3px; }
+/* bağışçı kartı */
+.kebag .kebh { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.kebag .kebh .grow { min-width: 0; }
+.keun { font-size: 20px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kekyt { margin-top: 12px; padding-top: 2px; border-top: 1px solid var(--line); }
+.kekyt:first-of-type { border-top: 0; margin-top: 6px; }
+.kekb { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--g); }
+.kekyt .ktsr b { text-align: right; overflow-wrap: anywhere; }
+.kekac { margin-top: 10px; }
+.kenot { margin-top: 8px; padding: 9px 11px; border-radius: 11px; background: var(--grey-bg); color: var(--ink-2); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kebek { margin: 6px 0 8px; padding: 9px 12px; border-radius: 12px; background: var(--orange-bg); color: #8A3C05; font-size: 14px; }
+.kebek b { font-weight: 750; }
+.kealt { margin-top: 16px; }
+.kealt .btn.pri { flex: 2; }
+.keizs { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 14px; }
+/* süreç izleği: Talep → Numune → DTL teslim → Sonuç */
+.keizlek { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0 10px; padding: 0; }
+.keizlek li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 0 3px; }
+.keizlek li::before { content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 3px; border-radius: 2px; background: var(--line-2); }
+.keizlek li:first-child::before { display: none; }
+.keizlek li.tamam::before, .keizlek li.simdi::before { background: var(--top); }
+.keizlek li.atla::before, .keizlek li.dur::before, .keizlek li.yok::before { background: repeating-linear-gradient(90deg, var(--line-2) 0 6px, rgba(255,255,255,0) 6px 10px); }
+.keizlek i { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 2px solid var(--line-2); color: #fff; }
+.keizlek i svg { width: 16px; height: 16px; }
+.keizlek li.tamam i { background: var(--top); border-color: var(--top); }
+.keizlek li.simdi i { border: 3px solid var(--asi); box-shadow: 0 0 0 4px var(--asi-bg); }
+.keizlek li.simdi i::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--asi); }
+.keizlek li.dur i { background: var(--red); border-color: var(--red); }
+.keizlek li.yok i { background: var(--ink-3); border-color: var(--ink-3); }
+.keizlek li.atla i { border-style: dashed; }
+.keizlek b { margin-top: 7px; font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.keizlek span { margin-top: 2px; font-size: 12px; color: var(--ink-2); line-height: 1.25; overflow-wrap: break-word; max-width: 100%; font-variant-numeric: tabular-nums; }
+.keizlek li.bekle b, .keizlek li.atla b { color: var(--ink-3); font-weight: 600; }
+.keizlek li.simdi span { color: #8A4B00; font-weight: 650; }
+.keizlek li.dur span { color: var(--red); font-weight: 650; }
+/* listede küçük izlek: dört nokta */
+.kemini { display: flex; align-items: center; gap: 0; margin-top: 8px; }
+.kemini i { position: relative; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid var(--line-2); margin-right: 22px; }
+.kemini i:last-child { margin-right: 0; }
+.kemini i + i::before { content: ''; position: absolute; right: 100%; top: 50%; width: 22px; height: 2px; margin: -1px 2px 0 0; background: var(--line-2); }
+.kemini i.tamam { background: var(--top); border-color: var(--top); }
+.kemini i.tamam::before, .kemini i.simdi::before { background: var(--top); }
+.kemini i.simdi { border-color: var(--asi); background: var(--asi); box-shadow: 0 0 0 3px var(--asi-bg); }
+.kemini i.dur { background: var(--red); border-color: var(--red); }
+.kemini i.yok { background: var(--ink-3); border-color: var(--ink-3); }
+/* devam etmeyenler: neden dağılımı (satır düğmedir: dokununca süzer) */
+.kened h2 { margin-bottom: 8px; }
+.kedag { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; width: calc(100% + 16px); padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: 10px; background: none; font: inherit; color: var(--ink); text-align: left; }
+.kedag .ad { font-size: 13.5px; font-weight: 550; overflow-wrap: anywhere; }
+.kedag .cb { height: 9px; border-radius: 5px; background: var(--grey-bg); overflow: hidden; }
+.kedag .cb i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--gm), var(--g)); }
+.kedag b { min-width: 30px; text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.kedag.on { background: var(--g-isik2); box-shadow: inset 0 0 0 1.5px var(--g); }
+.kedag:active { background: var(--grey-bg); }
+/* izin yazıları */
+.keyazi { border-left: 4px solid var(--asi); }
+.keyazi.tamam { border-left-color: var(--top); }
+.keyazi .keyb { margin-top: 3px; color: var(--ink-2); }
+.keyazi .keyb b { color: var(--ink); }
+.keizd { display: block; margin-top: 6px; font-size: 13px; color: var(--pri-2); }
+.keyazi h2 { padding-left: 0; }
+.keyazi h2::before { display: none; }
+.keyas { margin-top: 12px; }
+.keyaz { margin-top: 8px; }
+.keyazi.tamam .keyaz { margin-top: 12px; }
+.keyaz .btn { min-height: 40px; padding: 7px 11px; font-size: 14px; }
+.keexcel { margin-top: 16px; }
+.hint.kebulundu { color: var(--top); font-weight: 600; }
+.kemetin { max-height: 42vh; overflow: auto; font: 14px/1.5 var(--font); }
+@media (min-width: 600px) {
+  .keyan { grid-template-columns: repeat(4, 1fr); }
+  .keizlek { margin-left: auto; margin-right: auto; max-width: 560px; }
+}

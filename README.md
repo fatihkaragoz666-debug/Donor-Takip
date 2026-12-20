@@ -132,6 +132,28 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   adı geçen kuryelerle birleştirilir. Seçim listesi bölgeye göre gruplanır, kişinin o haftaki görev sayısı ve aynı gün çakışması
   gösterilir; Personel görünümü bütün personeli haftalık görevleriyle listeler. Önceki “Planlama” (hafta ve takvim) “Takip” oldu.
 
+- **Koordinasyon Eşleşme çalışma masası (1.0.97):** Eşleşme bölümü (`/kt/es`) birimin dört işini düğmelerle açar; Koordinasyon ·
+  Eşleşme rolünde aynı masa Ana Sayfa'nın en üstündedir (`keMasaHtml`). İş mantığı `js/koor-es.js` (`KE`), ekranlar `app.js`
+  (`scrKe…`), görünüm `css/app.css` (`ke…`). Tablo yalnız okunur; kayıt düzenleme kayıt kartındadır (`/kt/es/kayit/…`), kayıt listesi
+  `/kt/es/kayitlar`a taşındı, eski `/kt/es/takip` Bekleyenler'i açar.
+  - **Bağışçı Sorgula** (`/kt/es/sorgu`, `KE.ara`): Unit No'nun bir parçası ya da hasta kodu (en az 3 karakter; boşluk, tire ayırmaz).
+    Bağışçının bütün eşleşmeleri tek kartta (`KE.bagisci`), her eşleşme dört adımlı süreç izleğiyle: Talep → Numune → DTL teslim → Sonuç
+    (`KE.kayit`; adım durumu `tamam`, `simdi`, `bekle`, `yok`, `atla`, `dur`). Bekleyen adımda bekleme günü yazar. “Durumu kopyala”
+    soran kişiye gönderilecek metni üretir (`KE.durumMetni`); metne hasta kodu ve not girmez.
+  - **Bekleyenler** (`/kt/es/bekleyen`, `KE.bekleyen`): numune bekleyen, DTL teslimi bekleyen, sonuç bekleyen, durumu girilmemiş;
+    en uzun bekleyen üstte, bölge ve bekleme süresi (30 / 60 / 90 gün) süzgeci. Durum Nedenleri “DTL Teslim Edildi” olan kayıt sonuç
+    bekleyen sayılır. Devredilen kayıt devir yapılan bölgede izlenir (`KE.bolge`). Bölge seçilince “Bölgeye hatırlatma metni”
+    (`KE.bekleyenMetin`) o bölgenin bekleyenlerini e-postaya hazır listeler.
+  - **Devam Etmeyenler** (`/kt/es/devam`, `KE.devam`): vazgeçme, iptal, inaktivasyon; tür, kalıcı / geçici red, neden, bölge, yıl
+    süzgeçleri ve arama. İlk açılışta içinde bulunulan yıl seçilidir.
+  - **İzin Yazıları** (`/kt/es/izin`, `KE.izin…`): Sağlık Bakanlığından e-postayla gelen yazı kaydedilir (Unit No, bölge, geliş tarihi;
+    isteğe bağlı yazı tarihi, sayısı, not), “Gönderilecek” listesinde bekler, bölgeye iletilince “Bölgeye gönderildi” ile işaretlenir.
+    Unit No yazılınca bölge tablodan önerilir. Kayıt yalnız bu cihazdadır (IndexedDB `koor/keizin`); Türkiye istatistiklerine, Power BI
+    dosyasına ve merkez paketine girmez. Birim içinde paylaşım ve yedek: Excel'e aktar / Excel'den al (`KE.izinXlsx`, `KE.izinOku`,
+    `KE.izinKarsilastir`): yeni yazılar eklenir, boş gönderim tarihi işlenir, bu cihazdaki bilgi silinmez ve ezilmez; onay ekranından
+    sonra alınır. TC Kimlik numarasına benzeyen değer (Unit No, not, yazı sayısı) kaydedilmez ve Excel'den alınmaz; ad soyad alanı yoktur.
+  - Testler: `node tests/koor-es.test.js` (uydurma tablo; kalite kapısında).
+
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
   girilir; **Personel Mesai kapalıdır** (`KOOR_KAPALI`). Birim rolü yalnız kendi bölümünü, Dashboard'da kendi istatistik ve raporlarını,
@@ -815,6 +837,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/veri-al.test.js` — Excel’den veri al.
 - `node tests/gm.test.js` — Türkiye Geneli (Genel Müdürlük Excel dosyaları).
 - `node tests/koor-tablo.test.js` — Koordinasyon kayıt tabloları.
+- `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 
 Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer. Arayüz testi
 (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde (pull request) çalışır.
@@ -1096,6 +1119,7 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/powerbi.js` — Power BI veri dosyası (Excel tabloları, sözlük, takvim)
   - `js/veri-al.js` — Excel’den veri al: dosyayı tanıma, sütun eşleme, satır denetimi, mükerrer kayıt, önizleme; süreç ve harcama paneli
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
+  - `js/koor-es.js` — Koordinasyon Eşleşme çalışma masası: bağışçı sorgulama, bekleyenler, devam etmeyenler, izin yazıları
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı
