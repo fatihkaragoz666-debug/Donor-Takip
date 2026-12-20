@@ -122,7 +122,10 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   varsayılan değerleri yeni iş emri formuna gelir ve kayıt o satıra yazılır. Bu sayfadan beslenen pivot önbellekleri dosya açılınca
   yenilenir (`refreshOnLoad`). Ekranlar: Donör Kayıt (süreci süren iş emirleri), Arşiv, donör kartı (süreç adımları, adım adım
   düzenleme: red / erteleme / iptal), Takip (hafta görünümü, aylık takvim, bekleyen işler).
-- **Koordinasyon Mihmandarlık · Planlama = personel ataması (1.0.92):** haftanın ürün taşımaları listelenir (taşıma tarihi girilmemiş
+- **Koordinasyon Mihmandarlık · Planlama = personel ataması (1.0.93), haftalık planlayıcı görünümü (1.0.94):** planlayıcı bölgedeki
+  Haftalık Plan (defter) görünümündedir: her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma
+  satırları, sağda ürün taşıma personeli düğmesi (toplama ve sağlık kontrolünde izleyen bölge), altta hafta özeti (`ktDefterHtml`).
+  haftanın ürün taşımaları listelenir (taşıma tarihi girilmemiş
   iş emirleri toplama gününde); taşımaya dokununca taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir (`KT.mihAta`; plan işareti
   ve 1. kuryenin bölgesi birlikte işlenir). Personel listesi **bütün bölgelerin personelidir**: çalışma kitabının `LİSTE` sayfasındaki
   personel–bölge sütunlarından okunur (`mihPersonelOku`; başlıksız sayfada, yanındaki sütunu bölge adlarıyla dolu olan sütun), tabloda

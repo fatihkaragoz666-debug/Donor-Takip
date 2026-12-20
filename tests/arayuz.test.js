@@ -177,6 +177,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       document.querySelector('[data-act="ktPlanKip"][data-v="hafta"]').click(); await bekle(250);
       // Planlama: haftalık ürün taşıma planı ve personel ataması; bütün bölgelerin personeli (uydurma dosyanın LİSTE sayfasından 11 kişi)
       location.hash = '#/kt/mih/plan'; await bekle(400); o.planSekme = Array.from(document.querySelectorAll('.ktkip button')).map((x) => x.textContent).join(',');
+      o.defter = document.querySelectorAll('.ktdefter .nb').length; o.ozetTablo = document.querySelectorAll('.ktdefter table.t').length;   // haftalık planlayıcı: yedi gün sayfası ve hafta özeti
       document.querySelector('[data-act="ktAtaKip"][data-v="per"]').click(); await bekle(350); o.per = document.querySelectorAll('#ktper .item').length; o.perGrup = document.querySelectorAll('#ktper .ktgr').length;
       document.querySelector('[data-act="ktAtaKip"][data-v="tas"]').click(); await bekle(250);
       location.hash = '#/kt/mih/ata/7'; await bekle(400); o.ataSecenek = document.querySelectorAll('#kta_kurye option').length; o.ataGrup = document.querySelectorAll('#kta_kurye optgroup').length;
@@ -201,7 +202,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     });
     if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/gm' && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
         kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.bek === 4 && kt.adim === 7 &&
-        kt.planSekme === 'Taşımalar,Personel' && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
+        kt.planSekme === 'Planlayıcı,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
     // Excel’e yaz: dosya iner, değişiklik listesi boşalır; inen dosya yeniden okununca düzeltme içinde
     const [inen] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.ktbant [data-act="ktYaz"]').click()]);
