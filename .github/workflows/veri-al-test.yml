@@ -23,6 +23,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Hesap öz-testi
+        run: node tests/oztest.test.js
+      - name: Power BI testleri
+        run: node tests/powerbi.test.js
       - name: Testler (uydurma veri)
         run: node tests/veri-al.test.js
       - name: Türkiye Geneli testleri (uydurma Genel Müdürlük dosyaları)

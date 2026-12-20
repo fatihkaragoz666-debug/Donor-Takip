@@ -22,6 +22,21 @@ jobs:
       - name: Kodu al
         uses: actions/checkout@v4
 
+      # Kalite kapısı: testlerden biri bile geçmezse APK derlenmez ve sürüm yayımlanmaz. Testler yalnız uydurma veri kullanır.
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testler (biri geçmezse sürüm yayımlanmaz)
+        run: |
+          set -e
+          node tests/oztest.test.js
+          node tests/powerbi.test.js
+          node tests/veri-al.test.js
+          node tests/gm.test.js
+          node tests/koor-tablo.test.js
+
       - name: Java 17
         uses: actions/setup-java@v4
         with:

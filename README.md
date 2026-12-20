@@ -800,6 +800,20 @@ DONÖR KAYIT VE ARŞİV menüsünde üç sayfa; Ayarlar › Kalite ve doğrulama
   değerler yazılı kurallardan elle çıkarılmıştır. PDF tutanak (imza alanlı, `tur: 'oztest'`). Bilgisayar sürümünün derleme öz-testi
   (`masaustu/oztest.js`) bu testi de çalıştırır: biri tutmazsa sürüm yayımlanmaz.
 
+### Kalite kapısı: testler geçmezse sürüm yayımlanmaz (Aralık 2026)
+
+Telefon (`apk.yml`) ve bilgisayar (`masaustu.yml`) derlemeleri, derlemeden önce aşağıdaki testleri çalıştırır; biri bile geçmezse
+derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; gerçek kayıt depoya girmez.
+
+- `node tests/oztest.test.js` — Hesap öz-testi (`VD.ozTest`, uygulamadaki Hesap Doğrulama sayfasının aynısı; 9 grup).
+- `node tests/powerbi.test.js` — Power BI veri dosyası.
+- `node tests/veri-al.test.js` — Excel’den veri al.
+- `node tests/gm.test.js` — Türkiye Geneli (Genel Müdürlük Excel dosyaları).
+- `node tests/koor-tablo.test.js` — Koordinasyon kayıt tabloları.
+
+Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer. Arayüz testi
+(`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde (pull request) çalışır.
+
 ### Aynı kişi: aynı ad soyad kararı (1.0.60)
 
 - **Veri**: `d.kisi` kişi kodu (`K` + 6 harf/rakam, `DT.yeniKisiKod`). Aynı kodu taşıyan kayıtlar aynı kişinin süreçleridir (yeniden sürece
@@ -1047,6 +1061,9 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   `Donorler[Kayıt No]` → Gorevler, Harcama, YemekKarti, Eslesme · `Takvim[Tarih]` → Gorevler, Harcama, YemekKarti, Mesai ·
   `Personel[Personel]` → Gorevler, Mesai · `Eslesme[Eşleşme No]` → NakilPlan. Anahtarlar benzersizdir, Takvim yılları boşluksuz kapsar.
 - `Kişi No`: aynı kişinin bütün süreçlerinde aynı (kişi sayısı için Ayrı say).
+- **Boş tablo** (ör. henüz mesai girilmemiş): Excel bir tabloda en az bir satır ister; bu satır Excel’in kendi boş tablo biçimiyle
+  “ekleme satırı” olarak işaretlenir (`insertRow`), veri değildir. Hangi tabloların boş olduğu **Bilgi › Boş tablolar** satırında yazar;
+  Power BI’daki satır sayısı Bilgi’deki “… satır sayısı” değerleriyle denetlenebilir.
 - Tablo ve sütun adları sabittir; yeni sütun yalnız sona eklenir, kurulan rapor bozulmaz.
 - KVKK: ad soyad, telefon ve serbest açıklamalar yalnız “Ad soyad, telefon ve açıklamalar da eklensin” seçilirse yazılır
   (seçim cihaza özeldir).
@@ -1057,6 +1074,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   yoldan açılırsa Power BI hizmeti zamanlanmış yenileme için ağ geçidi ister.
 - **Telefon**: dosya hazırlanıp paylaşılır (OneDrive, Teams, e-posta) ya da kaydedilir; o anın kopyasıdır.
 - Denetim: `masaustu/oztest.js` Windows'ta dosyayı yazar, uygulamanın Excel okuyucusuyla açar ve açık (kilitli) dosya durumunu dener.
+- Test: `node tests/powerbi.test.js` (uydurma veri): tablo ve sütun adları, türler, benzersiz anahtarlar, ilişkilerin karşılığı,
+  toplamlar (kuruşu kuruşuna), Bilgi satır sayıları, Sözlük, KVKK, boş tablo işareti ve dosyanın açılması.
 
 ## Dosya yapısı
 

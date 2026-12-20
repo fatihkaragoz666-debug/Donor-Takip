@@ -32,6 +32,17 @@ jobs:
         with:
           node-version: '20'
 
+      # Kalite kapısı (telefon sürümüyle aynı testler): biri bile geçmezse program derlenmez ve yayımlanmaz. Yalnız uydurma veri.
+      - name: Testler (biri geçmezse sürüm yayımlanmaz)
+        shell: bash
+        run: |
+          set -e
+          node tests/oztest.test.js
+          node tests/powerbi.test.js
+          node tests/veri-al.test.js
+          node tests/gm.test.js
+          node tests/koor-tablo.test.js
+
       - name: Paketler
         working-directory: masaustu
         run: npm install --no-audit --no-fund

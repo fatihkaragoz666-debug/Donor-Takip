@@ -230,6 +230,9 @@
     bi.satirlar.push(['Kişisel bilgiler', adlar ? 'Eklendi (ad soyad, telefon, açıklama)' : 'Eklenmedi (yalnız donör no ve hasta kodu)']);
     bi.satirlar.push(['Eşleşme tablosu', es ? 'Yüklü' : 'Yüklenmemiş']);
     T.forEach(function (x) { bi.satirlar.push([x.ad + ' satır sayısı', String(x.satirlar.length)]); });
+    // Boş tablo: Excel bir tabloda en az bir satır ister; o satır Excel’in “ekleme satırı” olarak işaretlenir (insertRow) ve
+    // veri değildir. Hangi tabloların boş olduğu burada yazılır: Power BI’daki satır sayısı bu listeyle denetlenebilir.
+    bi.satirlar.push(['Boş tablolar', T.filter(function (x) { return !x.satirlar.length; }).map(function (x) { return x.ad; }).join(', ') || 'Yok']);
     var sz = tablo('Sozluk', 'Sözlük', 'Tabloların ve sütunların açıklaması.', [['Tablo', 'm', ''], ['Sütun', 'm', ''], ['Tür', 'm', ''], ['Açıklama', 'm', '']]);
     var TUR = { m: 'Metin', e: 'Evet / Hayır', t: 'Tarih', s: 'Tam sayı', o: 'Ondalık sayı', p: 'Tutar (₺)' };
     T.concat([bi]).forEach(function (x) {
@@ -286,7 +289,7 @@
         '<tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>' });
       files.push({ name: 'xl/worksheets/_rels/sheet' + n + '.xml.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table' + n + '.xml"/></Relationships>' });
-      files.push({ name: 'xl/tables/table' + n + '.xml', data: X + '<table xmlns="' + NS + '" id="' + n + '" name="' + tb.ad + '" displayName="' + tb.ad + '" ref="' + aralik + '" totalsRowShown="0">' +
+      files.push({ name: 'xl/tables/table' + n + '.xml', data: X + '<table xmlns="' + NS + '" id="' + n + '" name="' + tb.ad + '" displayName="' + tb.ad + '" ref="' + aralik + '"' + (tb.satirlar.length ? '' : ' insertRow="1"') + ' totalsRowShown="0">' +
         '<autoFilter ref="' + aralik + '"/><tableColumns count="' + nc + '">' +
         tb.sutunlar.map(function (k, j) { return '<tableColumn id="' + (j + 1) + '" name="' + esc(k.ad) + '"/>'; }).join('') +
         '</tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>' });
