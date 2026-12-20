@@ -1555,3 +1555,33 @@ div.kedag { cursor: default; }
   .ke .ketiles.kebes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ke .ketiles.kebes .tile:last-child:nth-child(odd) { grid-column: auto; }
 }
+
+/* ---------- Ayarlar (1.0.100): bölümlü, düğmeli ----------
+ * Rol kartı (dokununca rol seçimi alttan açılır), renkli bölüm düğmeleri ve bölüm sayfalarındaki düğme satırları. */
+.kebtn.ayrol { margin: 0 0 11px; }
+.ayrol .kekutu b { flex: 1; min-width: 0; color: var(--ink); font-size: 16px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ayrol .kekutu .ayd { flex: none; color: var(--bc, var(--pri)); font-size: 13px; font-weight: 700; }
+.ayrol .kekutu svg { width: 18px; height: 18px; margin-left: -6px; }
+.gcards.aykartlar { margin: 0 0 6px; }
+.aykart .cs { opacity: .94; }
+.aysatlar { padding: 2px 0; overflow: hidden; }
+.aysat { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 66px; padding: 11px 12px 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit;
+  font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; transition: background .12s; }
+.aysat:last-child { border-bottom: 0; }
+.aysat:active { background: rgba(16,24,40,.05); }
+.aysat .ai { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; color: #fff;
+  background: radial-gradient(70% 80% at 100% 0%, var(--b1, #3D7BE6), rgba(255,255,255,0) 70%), linear-gradient(160deg, var(--bc, #17325A), var(--b2, #0C1B3A));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 12px -9px var(--bc, #17325A); }
+.aysat .ai svg { width: 21px; height: 21px; }
+.aysat .grow { flex: 1; min-width: 0; }
+.aysat b { display: block; color: var(--ink); font-size: 15px; font-weight: 700; line-height: 1.25; }
+.aysat .grow > span { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; }
+.aysat .ar { flex: none; display: grid; place-items: center; color: var(--ink-3); }
+.aysat .ar svg { width: 18px; height: 18px; }
+.aysat.tehlike .ai { background: linear-gradient(160deg, #B3261E, #7F1A14); box-shadow: 0 8px 12px -9px #B3261E; }
+.aysat.tehlike b { color: var(--red); }
+.aysay { line-height: 1.5; }
+#sheet .rolgrup { margin: 12px 4px 6px; color: var(--ink-2); font-size: 13px; font-weight: 700; }
+#sheet .rolgrup:first-of-type { margin-top: 4px; }
+#sheet .rolsec { margin-bottom: 4px; }
+@media (hover: hover) { .aysat:hover { background: rgba(16,24,40,.035); } }

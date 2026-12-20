@@ -264,11 +264,13 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     const kd2 = await p.evaluate(() => ({ yol: location.hash, metin: document.getElementById('view').textContent, mih: DTApp.gmDurum().mih }));
     if (!(kd2.yol === '#/gm/veri' && /rolünde alınmaz/.test(kd2.metin))) sonuc.hatalar.push(k.ad + ' başka birimin dosyası reddedilmedi: ' + JSON.stringify({ yol: kd2.yol, mih: kd2.mih }));
     try { fs.unlinkSync(maliDosya); fs.unlinkSync(mihDosya); } catch (e) { /* geç */ }
-    // Ayarlar › Kullanım’daki rol düğmesiyle (kullanıcının yolu): veri alanı değişir, sayfa yeniden açılır
+    // Ayarlar’daki rol kartıyla (kullanıcının yolu): karta dokununca rol seçimi açılır; veri alanı değişir, sayfa yeniden açılır
     rota = '(bölgeye dönüş)';
     await p.evaluate(() => { location.hash = '#/ayarlar'; });
     await p.waitForTimeout(500);
-    await p.locator('[data-act="rolSec"][data-v="koordinator"]').first().click();
+    await p.locator('[data-act="rolSecAc"]').first().click();
+    await p.waitForTimeout(300);
+    await p.locator('#sheet [data-act="rolSec"][data-v="koordinator"]').first().click();
     await p.waitForTimeout(1500);
     await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0 && !document.getElementById('busy'), null, { timeout: 15000 });
     await p.waitForTimeout(500);

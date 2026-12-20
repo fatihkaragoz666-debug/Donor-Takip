@@ -185,7 +185,7 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
     olası mükerrer; bilgi olarak AY uyuşmazlığı ve eksi tutar). Eski `/kt/mali/takip` Kontrol'ü açar.
   - Testler: `node tests/koor-mih-mali.test.js` (uydurma tablolar; kalite kapısında).
 
-- **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
+- **Roller** (Ayarlar › rol kartı): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde
   girilir; **Personel Mesai kapalıdır** (`KOOR_KAPALI`). Birim rolü yalnız kendi bölümünü, Dashboard'da kendi istatistik ve raporlarını,
   18 bölgenin haritasını ve Ayarlar'ı görür (`erisim`, `KOOR_BIRIM`, `KOOR_DASH`, `KOOR_RAPOR`); Türkiye Geneli'nde yalnız kendi alanı vardır.
@@ -265,9 +265,26 @@ Alt sekmeler Ana Sayfa, Mihmandarlık, Eşleşme, Mali İşler ve Dashboard’du
 düğmesi var. Sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner; bilgisayarda sol menüde Dashboard’dan
 önce kendi bölümüdür. Sayfa adresleri (`/g/arsiv`, `/donorler`, `/kartlar` …) ve rol kuralları değişmedi.
 
+### Ayarlar: bölümlü ve düğmeli (1.0.100)
+
+Ayarlar tek uzun sayfa değil; ana sayfanın dişlisinden açılan bir pano:
+
+- **Rol kartı** en üstte: seçili rol ve açıklaması beyaz kutuda. Karta dokununca rol seçimi alttan açılır; roller
+  *Bölge kan merkezi* (Birim Yöneticisi, Personel), *Koordinasyon Birimi* (dört rol) ve *Genel Müdürlük* başlıklarında.
+  Seçilen rol hemen uygulanır (Personel’e geçişte ad ve şifre penceresi, Personel’den çıkışta rol şifresi eskisi gibi).
+- **Bölüm düğmeleri** (Bölümler sayfasındaki renkli kartlar): Kullanım (Rol şifresi, Merkez), Veri ve paylaşım
+  (Excel aktarma, Yedek ve geri yükleme, WhatsApp tablosu, Power BI), Listeler ve kalite (Listeler, Kalite ve doğrulama),
+  Yardım (Kılavuz, Nasıl çalışır?, bilgisayarda Güncelleme). Düğmelerde canlı bilgi: şifre var/yok, merkez kodu, donör ve personel sayısı,
+  hatırlatma saati.
+- Her düğme kendi sayfasını açar: `/ayarlar/veri`, `/ayarlar/yedek`, `/ayarlar/tablo`, `/ayarlar/powerbi`, `/ayarlar/sifre`,
+  `/ayarlar/kalite`, `/ayarlar/nasil` (Listeler, Merkez ve Kılavuz eskisi gibi). Sayfalarda işlemler açıklamalı düğme satırlarıdır;
+  `data-act` adları değişmedi (import, backup, wipe, tabloWa …). Tüm verileri sil, Yedek ve geri yükleme’nin *Tehlikeli bölge*sinde.
+- Personel görünümünde yalnız ad, görünümü değiştirme ve Kılavuz (ve bilgisayarda Güncelleme) vardır; bölüm sayfaları kapalıdır.
+- Bilgisayarda bölüm sayfaları Ctrl+K aramasında adlarıyla bulunur; menüde Ayarlar seçili kalır.
+
 ### Roller: Birim Yöneticisi, Personel, Genel Müdürlük (1.0.84)
 
-Ayarlar › Kullanım’dan bu cihazda uygulamanın kime göre açılacağı seçilir. Rol ve personelin adı yalnız o cihazda saklanır, yedeğe
+Ayarlar’daki rol kartından (dokununca rol seçimi açılır) bu cihazda uygulamanın kime göre açılacağı seçilir. Rol ve personelin adı yalnız o cihazda saklanır, yedeğe
 girmez. 1.0.70’te Koordinatör, Personel ve Yönetici olarak başladı; 1.0.84’te üç role indi:
 
 - **Birim Yöneticisi** (varsayılan; iç adı `koordinator`, eski adı Koordinatör): bütün bölümler ve sayfalar. Verileri yükler, Personel
@@ -587,7 +604,7 @@ Sonuç (Durum) boş kalan eşleşme için uyarı verilmez; sonuç yalnız girili
 
 ### Personel görünümü (1.0.83)
 
-Ayarlar › Kullanım’da **Personel** seçilince personelin adı sorulur (zorunlu) ve birim yöneticisi isterse **rol şifresi** (4–8 rakam) koyar.
+Ayarlar’daki rol kartında **Personel** seçilince personelin adı sorulur (zorunlu) ve birim yöneticisi isterse **rol şifresi** (4–8 rakam) koyar.
 Personel yalnız şunları görür:
 
 - **EŞLEŞME**: kayıtlar, nakil planlama, izin belgesi, bekleyen listesi, veri kontrolü ve eşleşme istatistikleri (personel bazlısı hariç).

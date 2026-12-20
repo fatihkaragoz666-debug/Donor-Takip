@@ -322,7 +322,8 @@
   var BIR_YOL = {};
   BIRLESIK.forEach(function (b) { b.sayfalar.forEach(function (s) { BIR_YOL[s[0]] = b; }); });
   function birlesikOf(yol) { return BIR_YOL[yol] || null; }
-  var AYAR_SAYFA = { '/arsiv/kilavuz': 1, '/ayarlar/listeler': 1, '/ayarlar/merkez': 1 };   // menüden Ayarlar'a geçen sayfalar
+  var AYAR_SAYFA = { '/arsiv/kilavuz': 1, '/ayarlar/listeler': 1, '/ayarlar/merkez': 1, '/ayarlar/veri': 1, '/ayarlar/yedek': 1, '/ayarlar/tablo': 1, '/ayarlar/powerbi': 1,
+    '/ayarlar/sifre': 1, '/ayarlar/kalite': 1, '/ayarlar/nasil': 1 };   // menüden Ayarlar'a geçen sayfalar (1.0.100: Ayarlar’ın bölüm sayfaları)
   (function () {
     var cik = {};
     BIRLESIK.forEach(function (b) { b.sayfalar.slice(1).forEach(function (s) { cik[s[0]] = 1; }); });
@@ -507,7 +508,7 @@
       return /^\/(gm|turkiye)(\/|$)/.test(yol) ? 'bolgeler' : 'home';
     }
     if (!ROL_SEKME[rol]) return gk === 'arsiv' ? 'home' : topOf(gk) || 'home';   // Donör Kayıt ve Arşiv Ana Sayfa’nın bölümüdür
-    if (yol === '/' || yol === '/ayarlar') return 'home';   // Ayarlar ana sayfadaki dişliden açılır
+    if (yol === '/' || /^\/ayarlar(\/|$)/.test(yol)) return 'home';   // Ayarlar ana sayfadaki dişliden açılır
     if (rol === 'genel') {
       var tp = /^\/gm(\/|$)/.test(yol) ? yol.split('/')[2] || '' : '';
       return tp === 'bolge' ? 'bolgeler' : ['bolgeler', 'eslesme', 'surec', 'mali'].indexOf(tp) >= 0 ? tp : 'home';
@@ -611,6 +612,7 @@
       else if (p[0] === 'dashboard') out = scrDash();
       else if (p[0] === 'ayarlar' && p[1] === 'listeler') out = scrLists();
       else if (p[0] === 'ayarlar' && p[1] === 'merkez') out = scrMerkez();
+      else if (p[0] === 'ayarlar' && AY_SAYFA[p[1]]) out = scrAyar(p[1]);
       else if (p[0] === 'ayarlar') out = scrSettings();
       else out = scrHome();
     } catch (e) {
@@ -763,7 +765,7 @@
     var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
       '<span class="grow"><span class="gt">TÜRKİYE GENELİ</span><span class="gs">' + (gmVar() ? 'Genel Müdürlük verisi: yönetici özeti, bölge karnesi, uyarılar' : 'Bütün bölge kan merkezleri: özet, karşılaştırma, Power BI') + '</span></span><span class="ar">' + I.right + '</span></button></div>';
     var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + merkezUyari() + anaBtns() + tgb +
-      '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar › Kullanım’dan değiştirebilirsiniz.</div></div>';
+      '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar’daki rol kartından değiştirebilirsiniz.</div></div>';
     return { title: 'Bölümler', html: html, actions: ayarDugmesi() };
   }
   /* ---------------- BUGÜN: Personel rolünün ana sayfası ----------------
@@ -3673,11 +3675,11 @@
   /* ---------------- Kılavuz ---------------- */
   function kilavuzMetni() { return [
     ['Türkiye geneli', 'Uygulama ve bilgisayar programı 18 bölge kan merkezinde kullanılır. Ayarlar › Merkez’de bu cihazın merkezi seçilir: kısa kod (ör. ' + DT.MERKEZ.kod + '), merkez ili (şehir içi / dışı: aşı yeri, uyarı günleri, harcama konumu), ilçeler ve bağlı KBM’ler (eşleşme). ' +
-      'Roller (Ayarlar › Kullanım): Birim Yöneticisi, Personel ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
+      'Roller (Ayarlar › rol kartı): Birim Yöneticisi, Personel ve Genel Müdürlük. Her merkezin bilgisayar programı “merkez paketini” (DT_Merkez_KOD.json) Kızılay’ın OneDrive / SharePoint ortak klasörüne kendiliğinden yazar; ' +
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
-    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › rol kartı) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Ana Sayfa’daki Eşleşme düğmesi ya da alttaki Eşleşme sekmesi). ' +
       'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç adım adım görünür (Talep, Numune, DTL teslim; sonuç girilmişse Sonuç), bekleyen adımda kaç gündür beklendiği yazar. Numune alınmadıysa DTL teslim adımı gösterilmez. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
       'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen ve numune durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Numunesi alınmayan kayıt ve DTL’ye teslim edilmiş kayıt bekleyen sayılmaz; sonuç beklemek izlenmez. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. ' +
@@ -3818,9 +3820,12 @@
     ['Taşıma Kayıtları', 'TAKİP › Ürün Taşıma › Kayıtlar. Ürün Taşıma Tablosu’ndan gelen belge kayıtları. Yeni taşımalar programdan sayılır ve haftalık kapanışla Görev Kayıtları’na geçer.'],
     ['İş Yükü', 'Personel başına görev sayıları (görev türüne göre), görevli gün, hafta sonu görevli gün ve izin günü; ana gruplar ve aylık tablo. Sayılar Görev Kayıtları’ndan ve henüz kapatılmamış haftalar için programdan canlı gelir.'],
     ['Taşıma İstatistiği', 'Personel başına şehir içi / şehir dışı ürün taşıma, şehir dışı yöntemi (bizzat gitti, kurye karşılama / teslim), karşı şehir ve aylık dağılım. Yurt dışı ürünleri sayılmaz.'],
-    ['Veriler ve yedek', 'Veriler yalnızca bu telefonda saklanır. Ayarlar’dan düzenli yedek alın; Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.'],
+    ['Ayarlar', 'Ana sayfanın dişlisinden açılır. En üstte bu cihazdaki rol durur: karta dokununca rol seçimi alttan açılır (bölge, Koordinasyon Birimi ve Genel Müdürlük rolleri ayrı başlıklarda). ' +
+      'Altında bölümler düğme düğmedir: Kullanım (Rol şifresi, Merkez), Veri ve paylaşım (Excel aktarma, Yedek ve geri yükleme, WhatsApp tablosu, Power BI), Listeler ve kalite (Listeler, Kalite ve doğrulama) ve Yardım (Kılavuz, Nasıl çalışır?). ' +
+      'Her düğme kendi sayfasını açar; geri düğmesi Ayarlar’a döner. Personel görünümünde yalnız ad, görünümü değiştirme ve Kılavuz vardır.'],
+    ['Veriler ve yedek', 'Veriler yalnızca bu telefonda saklanır. Ayarlar › Yedek ve geri yükleme’den düzenli yedek alın; Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.'],
     ['Veri Denetimi', 'DONÖR KAYIT VE ARŞİV › Kalite ve Doğrulama › Veri Denetimi bütün kayıtları kurallarla tarar: hata (büyük olasılıkla yanlış: tarih sırası ters, olağan dışı tarih, sıfır tutar, çakışan mesai), uyarı (eksik ya da şüpheli: yöntem, hastane, nakil merkezi, hatalı telefon, aynı donör iki açık süreçte, ilerlemeyen süreç, geciken son izlem işi, donöre bağlanmamış harcama) ve bilgi (aynı ad soyad, yarım kalan gün içi işaret). İlk on bir kural Excel’deki KONTROL sütunudur. Her kuralın neden önemli olduğu yazar; kayda dokununca düzeltileceği sayfa açılır. Kurallar kayıtları değiştirmez. PDF ve Excel rapor alınabilir. Donör formunda olağan dışı tarih kaydı engeller; yeni çıkan tarih sırası hatası, hatalı telefon ve mükerrer kayıt kaydetmeden önce sorulur.'],
-    ['Değişiklik Kaydı', 'Her kaydetmede eklenen, silinen ve değişen kayıtlar (donör, son izlem ve gün içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler, eşleşme) alan alan; zaman, sayfa, cihaz ve kullanıcı adıyla tutulur. Kullanıcı adını Ayarlar’dan ya da Değişiklik Kaydı sayfasından yazın. Satırlar zincirlenir (her satır öncekinin SHA-256 özetini taşır): biri sonradan silinir ya da değiştirilirse sayfada “bütünlük bozulmuş” görünür. Toplu işlemler (Excel’den içe aktarma, yedekten yükleme) tek satırda özetlenir. Donör sayfasının altında o donörün geçmişi görünür. Kayıt bu cihazdadır; yedekle taşınır, Excel’e aktarılabilir.'],
+    ['Değişiklik Kaydı', 'Her kaydetmede eklenen, silinen ve değişen kayıtlar (donör, son izlem ve gün içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler, eşleşme) alan alan; zaman, sayfa, cihaz ve kullanıcı adıyla tutulur. Kullanıcı adını Ayarlar › Kalite ve doğrulama’dan ya da Değişiklik Kaydı sayfasından yazın. Satırlar zincirlenir (her satır öncekinin SHA-256 özetini taşır): biri sonradan silinir ya da değiştirilirse sayfada “bütünlük bozulmuş” görünür. Toplu işlemler (Excel’den içe aktarma, yedekten yükleme) tek satırda özetlenir. Donör sayfasının altında o donörün geçmişi görünür. Kayıt bu cihazdadır; yedekle taşınır, Excel’e aktarılabilir.'],
     ['Donör Kartı', 'DONÖR KAYIT VE ARŞİV › Donör Kartları her donörü bir kez gösterir: donör numarası kişiye özel olduğundan aynı donör numaralı kayıtlar tek kartta. En üstte geçmiş (her adım, durum, kayıt değişikliği, harcama ve eşleşme olayları, tarih sırasıyla); sonra donörün bilgileri (en son süreçten; süreçlerde farklı yazılmış telefon, ikamet, hasta kodu, hastane varsa hepsi), süreç, toplama (periferik, kemik iliği), DLİ ve süreci duran sayıları, harcama ve yemek kartı toplamı, eşleşme tablosundaki bütün kayıtları (talep tarihi, oran, hasta türü ve yaşı, numune, devir, sonuç ve nedeni, personel; donör numarasının ilk 12 rakamı Unit No ile), ardından bütün süreçleri sırayla yer alır: her süreç eşleşmeden arşive adımları, tarihleri, durumu, açıklaması ve personeliyle; en sonuncusu açık gelir. Süzgeçler: birden çok süreç, DLİ, süreçte, süreci durdu, aynı ad başka no, numara sorunu. Donör sayfasındaki “Donör kartı” düğmesiyle ve eşleşme kaydından da açılır; yalnız eşleşme tablosunda olan bağışçının kartı eşleşmeleriyle açılır. Bilgileri değiştirmek için süreç kaydı açılır.'],
     ['Hasta Kartı', 'DONÖR KAYIT VE ARŞİV › Hasta Kartları her hastayı (hasta kodu; büyük/küçük harf ve boşluk fark etmez) bir kez gösterir: donörü ya da donörleri, geçmiş (bütün süreçlerin adımları, durumları, ek konsültasyon ve ek görevleri, harcamaları, eşleşme olayları), hasta bilgileri (hasta türü ve yaşı, eşleşme oranı, hastane, nakil merkezi, yöntem, toplama, DLİ, süreci duran, harcama), eşleşme kaydı ve süreçler. Eşleşme tablosunda hasta kodu olmadığından eşleşme kaydı donörün sürecinden bağlanır (donör numarası ve sağlık kontrolünden ya da toplamadan önceki bir yıl içindeki talep). Donör sayfasında, Donör Kartı’nda ve süreçlerde hasta koduna ya da “Hasta kartı” düğmesine dokununca açılır.'],
     ['Donör numarası: mükerrer ve karışma', 'Donör numarası kişiye özeldir (bir harf ve 14 rakam; eşleşme tablosundaki Unit No bunun ilk 12 rakamıdır). Aynı numaralı kayıtlar aynı donörün süreçleridir (yeniden sürece giriş, DLİ, başka hastaya bağış, farklı yöntemle ikinci toplama): donör sayfasında “Aynı donörün süreçleri” olarak birlikte görünür, Donör Kayıt ve Donör Süreci’nde “2. süreç” gibi yazar, Donör Kartı’nda birleşir. ' +
@@ -7124,17 +7129,67 @@
       '<div class="kurtkod" id="kurtKod">' + h(kod) + '</div><div class="btns" style="margin-top:12px"><button class="btn" data-act="kurtKopya" data-v="' + h(kod) + '">' + I.copy + 'Kopyala</button>' +
       '<button class="btn pri" data-act="closeSheet">Not ettim</button></div>');
   }
+  /* ================= AYARLAR (1.0.100): bölümlü, düğmeli =================
+   * Ana sayfa: üstte bu cihazın rolü (dokununca rol seçimi açılır), altında bölümler halinde renkli düğmeler.
+   * Her düğme kendi sayfasını açar: /ayarlar/veri, /yedek, /tablo, /powerbi, /sifre, /kalite, /nasil (Listeler, Merkez ve Kılavuz eskisi gibi).
+   * İşlem düğmelerinin data-act adları değişmedi (import, backup, tabloWa, rolSec …). */
+  var AYAR_RENK = '#17325A', sonHash = '';   // sonHash: bir önceki sayfanın adresi (Merkez kaydedilince Ayarlar’a geri dönmek için)
+  var ROL_RENK = { koordinator: '#17325A', personel: '#1C5E3B', genel: '#A3122A' };   // Koordinasyon rolleri Eşleşme’nin turkuazında
+  var ROL_GRUP = [['Bölge kan merkezi', ['koordinator', 'personel']], ['Koordinasyon Birimi', ['koordinasyon', 'koor-es', 'koor-mih', 'koor-mali']], ['Genel Müdürlük', ['genel']]];
+  function rolRenk(k) { return ROL_RENK[k] || '#0B6B74'; }
+  function aySurum() { return '<div class="note right" style="margin:8px 6px">Donör Takip ' + h(NB && NB.appVersion ? NB.appVersion() : 'web') + '</div>'; }
+  // renkli bölüm düğmesi (Bölümler sayfasındaki kartların biçimi): { ad, alt, ikon, renk, yol | act, n, uy }
+  function ayKart(o) {
+    return '<button class="gcard aykart" style="' + renkStil(o.renk) + '" ' + (o.act ? 'data-act="' + o.act + '"' : 'data-act="goto" data-h="' + o.yol + '"') + '>' +
+      '<span class="wm" aria-hidden="true">' + o.ikon + '</span><span class="ai" aria-hidden="true">' + o.ikon + '</span>' +
+      (o.n ? '<span class="cn' + (o.uy ? ' uy' : '') + '">' + h(o.n) + '</span>' : '') +
+      '<span class="ct">' + h(o.ad) + '</span><span class="cs">' + h(o.alt) + '</span></button>';
+  }
+  function ayBolum(ad, kartlar, ust) {
+    kartlar = kartlar.filter(Boolean);
+    return '<div class="sec-title">' + h(ad) + '</div>' + (ust || '') + (kartlar.length ? '<div class="gcards aykartlar">' + kartlar.map(ayKart).join('') + '</div>' : '');
+  }
+  // bölüm sayfalarındaki düğme satırı: { act, v, yol, ikon, ad, alt, tehlike }
+  function aySatir(o) {
+    return '<button class="aysat' + (o.tehlike ? ' tehlike' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' + (o.v ? ' data-v="' + h(o.v) + '"' : '') : 'data-act="goto" data-h="' + o.yol + '"') + '>' +
+      '<span class="ai" aria-hidden="true">' + o.ikon + '</span><span class="grow"><b>' + h(o.ad) + '</b><span>' + h(o.alt) + '</span></span><span class="ar" aria-hidden="true">' + I.right + '</span></button>';
+  }
+  function ayListe(baslik, renk, satirlar) {
+    return (baslik ? '<div class="sec-title">' + h(baslik) + '</div>' : '') + '<div class="card aysatlar" style="' + renkStil(renk) + '">' + satirlar.filter(Boolean).map(aySatir).join('') + '</div>';
+  }
+  // rol kartı: seçili rol beyaz kutuda; dokununca rol seçimi açılır
+  function ayRolKarti() {
+    var r = ROLLER.filter(function (z) { return z[0] === rol; })[0] || ROLLER[0];
+    return '<button class="kebtn kesor ayrol" style="' + renkStil(rolRenk(r[0])) + '" data-act="rolSecAc" aria-haspopup="dialog" aria-label="Bu cihazdaki rol: ' + h(r[1]) + '. Değiştirmek için dokunun">' +
+      '<span class="wm" aria-hidden="true">' + I.users + '</span>' +
+      '<span class="keust"><span class="ai" aria-hidden="true">' + I.users + '</span><span class="grow"><span class="gt">BU CİHAZDAKİ ROL</span><span class="gs">' + h(r[2]) + '</span></span></span>' +
+      '<span class="kekutu"><b class="grow">' + h(r[1]) + '</b><span class="ayd">Değiştir</span>' + I.right + '</span></button>';
+  }
+  function rolSecimHtml() {
+    var gruplu = {}, gruplar = ROL_GRUP.map(function (g) { g[1].forEach(function (k) { gruplu[k] = 1; }); return [g[0], ROLLER.filter(function (r) { return g[1].indexOf(r[0]) >= 0; })]; });
+    var kalan = ROLLER.filter(function (r) { return !gruplu[r[0]]; });
+    if (kalan.length) gruplar.push(['Diğer', kalan]);
+    return gruplar.filter(function (g) { return g[1].length; }).map(function (g) {
+      return '<div class="rolgrup">' + h(g[0]) + '</div><div class="card rpturler rolsec">' + g[1].map(function (r) {
+        return '<button class="rptur' + (rol === r[0] ? ' on' : '') + '" data-act="rolSec" data-v="' + r[0] + '" aria-pressed="' + (rol === r[0]) + '"><span class="dot"></span><span class="grow"><b>' + h(r[1]) + '</b><span>' + h(r[2]) + '</span></span></button>';
+      }).join('') + '</div>';
+    }).join('');
+  }
   // Personel görünümünün Ayarlar’ı: ad, görünüm (rol şifresiyle), kılavuz; veri aktarma, yedek ve listeler yok
   function scrSettingsPersonel() {
     var ben = benGecerli(), kl = kilitVar();
-    var html = '<div class="page"><div class="sec-title">Kullanım</div><div class="card pad perskart">' +
+    var html = '<div class="page">' + gBaslik(rolRenk('personel'), I.gear, 'AYARLAR', 'Personel görünümü · ' + (ben ? h(ben) : 'ad seçilmedi')) +
+      '<div class="sec-title">Kullanım</div><div class="card pad perskart">' +
       '<div class="row" style="gap:12px;align-items:center"><span class="kapik" aria-hidden="true">' + IK.kilit + '</span><span class="grow"><b>Personel görünümü</b>' +
       '<div class="small muted">' + (ben ? h(ben) : 'Ad seçilmedi') + ' · ' + (kl ? 'rol şifresiyle kilitli' : 'rol şifresi yok') + '</div></span></div>' +
-      '<div class="small" style="margin:10px 0;line-height:1.5"><b>Açık:</b> eşleşme, donör kayıt ve arşiv, size atanan işler ve görevler, kendi mesainiz.<br><b>Kapalı:</b> Mali İşler, Dashboard, raporlar, planlama ve takip, veri aktarma ve yedek.</div>' +
-      '<div class="btns"><button class="btn" data-act="benDegis">' + I.users + (ben ? 'Adı değiştir' : 'Adınızı seçin') + '</button><button class="btn" data-act="rolCik">' + IK.kilit + 'Görünümü değiştir</button></div></div>' +
-      '<div class="sec-title">Yardım</div><div class="card pad"><button class="btn block" data-act="goto" data-h="/arsiv/kilavuz">' + I.doc + 'Kılavuz: sayfaların kullanım açıklamaları</button></div>' +
-      (window.DTMasaustu && NB && NB.guncellemeDenetle ? '<div class="sec-title">Güncelleme</div><div class="card pad"><button class="btn block" data-act="guncelDenetle">' + I.down + 'Güncellemeleri denetle</button></div>' : '') +
-      '<div class="note right" style="margin:8px 6px">Donör Takip ' + h(NB && NB.appVersion ? NB.appVersion() : 'web') + '</div></div>';
+      '<div class="small" style="margin:10px 0 0;line-height:1.5"><b>Açık:</b> eşleşme, donör kayıt ve arşiv, size atanan işler ve görevler, kendi mesainiz.<br><b>Kapalı:</b> Mali İşler, Dashboard, raporlar, planlama ve takip, veri aktarma ve yedek.</div></div>' +
+      '<div class="gcards aykartlar">' +
+      ayKart({ ad: ben ? 'Adı değiştir' : 'Adınızı seçin', alt: ben ? 'Görevler ve mesai bu ada göre' : 'Görevleriniz ve mesainiz için', ikon: I.users, renk: '#1C5E3B', act: 'benDegis', n: ben ? '' : 'Seçin', uy: !ben }) +
+      ayKart({ ad: 'Görünümü değiştir', alt: kl ? 'Rol şifresi sorulur' : 'Başka role geçin', ikon: IK.kilit, renk: '#6E2A63', act: 'rolCik' }) + '</div>' +
+      ayBolum('Yardım', [
+        { ad: 'Kılavuz', alt: 'Sayfaların kullanım açıklamaları', ikon: IK.book, renk: AYAR_RENK, yol: '/arsiv/kilavuz' },
+        window.DTMasaustu && NB && NB.guncellemeDenetle && { ad: 'Güncelleme', alt: 'Yeni sürümü şimdi denetle', ikon: I.down, renk: '#2A5D9A', act: 'guncelDenetle' }
+      ]) + aySurum() + '</div>';
     return { title: 'Ayarlar', back: true, html: html, tab: 'home' };
   }
   function kilitKarti() {
@@ -7145,42 +7200,88 @@
   }
   function scrSettings() {
     if (personelMi()) return scrSettingsPersonel();
-    var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
-    var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
-    var html = '<div class="page"><div class="sec-title">Kullanım</div><div class="note" style="margin:-2px 6px 8px">Bu cihazda uygulama kime göre açılsın? ' +
-      'Birim Yöneticisi bütün bölümleri görür; Genel Müdürlük Türkiye geneli ekranlarıyla açılır. ' +
-      'Personel rolü kısıtlıdır: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi görünür. Ayın özeti Dashboard › Mihmandarlık’ta.</div>' +
-      '<div class="card rpturler rolsec">' + ROLLER.map(function (r) {
-        return '<button class="rptur' + (rol === r[0] ? ' on' : '') + '" data-act="rolSec" data-v="' + r[0] + '"><span class="dot"></span><span class="grow"><b>' + h(r[1]) + '</b><span>' + h(r[2]) + '</span></span></button>';
-      }).join('') + '</div>' +
-      kilitKarti() + merkezKarti() +
-      '<div class="sec-title">Veri</div><div class="card pad">' +
-      '<div class="small muted" style="margin-bottom:12px">' + state.donors.length + ' donör · ' + Object.keys(state.overrides).length + ' personel ataması · ' + state.ekGorevler.length + ' ek görev · ' + state.ekKons.length + ' ek konsültasyon · ' + state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB. Veriler yalnızca bu telefonda saklanır; düzenli yedek alın.</div>' +
-      '<button class="btn pri block" data-act="import" style="margin-bottom:8px">' + I.up + 'Excel’den içe aktar (.xlsx)</button>' +
-      '<button class="btn block" data-act="exportXlsx" style="margin-bottom:8px">' + I.down + 'Excel’e aktar (Donör Kayıt)</button>' +
-      '<button class="btn block" data-act="arsivAl" style="margin-bottom:8px">' + I.up + 'Excel’den yalnızca geçmiş kayıtları al</button>' +
-      '<button class="btn block" data-act="hrImportPick" style="margin-bottom:8px">' + I.up + 'Excel’den donör harcamalarını al</button>' +
-      '<button class="btn block" data-act="ykPick" style="margin-bottom:8px">' + I.up + 'Yemek kartı yükleme detayını al</button>' +
-      '<button class="btn block" data-act="esPick" style="margin-bottom:8px">' + I.up + 'Eşleşme tablosunu Excel’den al</button>' +
-      '<button class="btn block" data-act="msExcelSec" style="margin-bottom:8px">' + I.up + 'Personel mesai tablosunu Excel’den al</button>' +
-      '<div class="btns" style="margin-bottom:8px"><button class="btn" data-act="backup">' + I.down + 'Yedek al</button><button class="btn" data-act="importJson">' + I.up + 'Yedekten yükle</button></div>' +
-      (prev ? '<button class="btn ghost block" data-act="restorePrev">İçe aktarmadan önceki veriye dön</button>' : '') +
-      '</div>' + tabloCard() + (window.PB ? pbCard() : '') + '<div class="sec-title">Listeler</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Personel, hastaneler, resmi tatiller, nakil merkezi anahtar kelimeleri ve programdaki yazılışlar.</div>' +
-      '<button class="btn block" data-act="goto" data-h="/ayarlar/listeler">Listeleri düzenle</button>' +
-      '<button class="btn block" data-act="goto" data-h="/arsiv/kilavuz" style="margin-top:8px">' + I.doc + 'Kılavuz: sayfaların kullanım açıklamaları</button></div>' +
-      '<div class="sec-title">Kalite ve doğrulama</div><div class="card pad">' +
-      '<div class="field"><label>Kullanıcı adı (değişiklik kaydı için)</label><input class="inp" data-act-change="dkKullanici" value="' + h(dkKullanici()) + '" placeholder="Ad soyad" autocapitalize="characters"></div>' +
-      '<div class="btns" style="margin-bottom:8px"><button class="btn" data-act="goto" data-h="/arsiv/denetim">Veri denetimi</button><button class="btn" data-act="goto" data-h="/arsiv/degisiklik">Değişiklik kaydı</button></div>' +
-      '<button class="btn block" data-act="goto" data-h="/arsiv/oztest">Hesap doğrulama (öz-test)</button></div>' +
-      '<div class="sec-title">Nasıl çalışır?</div><div class="card pad small" style="line-height:1.55">' +
-      'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
-      'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve yatış hastanelerinde (Listeler) kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
-      'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
-      '<div class="sec-title">Tehlikeli bölge</div><div class="card pad"><button class="btn danger block" data-act="wipe">Tüm verileri sil</button></div>' +
-      (window.DTMasaustu && NB && NB.guncellemeDenetle ? '<div class="sec-title">Güncelleme</div><div class="card pad"><div class="small muted" style="margin-bottom:10px">Program açılınca ve pencere öne gelince yeni sürüme kendiliğinden bakar; indirilen güncelleme pencere kapanınca kurulur. Hemen bakmak için:</div>' +
-        '<button class="btn block" data-act="guncelDenetle">' + I.down + 'Güncellemeleri denetle</button></div>' : '') +
-      '<div class="note right" style="margin:8px 6px">Donör Takip ' + h(NB && NB.appVersion ? NB.appVersion() : 'web') + '</div></div>';
+    var kl = kilitVar(), mk = tgMerkezHazir() ? DT.MERKEZ : null, t = tabloAyar();
+    var html = '<div class="page">' + gBaslik(AYAR_RENK, I.gear, 'AYARLAR', 'Bölüme dokunun; her bölüm kendi sayfasında açılır') +
+      ayBolum('Kullanım', [
+        { ad: 'Rol şifresi', alt: kl ? 'Personel görünümü kilitli' : 'Personel görünümü şifresiz', ikon: IK.kilit, renk: '#6E2A63', yol: '/ayarlar/sifre', n: kl ? 'Var' : 'Yok' },
+        { ad: 'Merkez', alt: mk ? mk.ad : 'Bu cihazın merkezi seçilmedi', ikon: IK.pin, renk: TG_RENK, yol: '/ayarlar/merkez', n: mk ? mk.kod : 'Seçin', uy: !mk }
+      ], ayRolKarti()) +
+      ayBolum('Veri ve paylaşım', [
+        { ad: 'Excel aktarma', alt: 'Excel’den al, Excel’e ver', ikon: I.grid, renk: '#1C5E3B', yol: '/ayarlar/veri', n: state.donors.length + ' donör' },
+        { ad: 'Yedek ve geri yükleme', alt: 'Yedek al, yedekten yükle, verileri sil', ikon: IK.shield, renk: '#2A5D9A', yol: '/ayarlar/yedek' },
+        { ad: 'WhatsApp tablosu', alt: t.on ? 'Günlük hatırlatma ' + (t.gun === 'hergun' ? 'her gün' : 'hafta içi') : 'Güncel tabloyu gönderin', ikon: I.wa, renk: '#0B6B74', yol: '/ayarlar/tablo', n: t.on ? (t.saat || '08:30') : '' },
+        window.PB && { ad: 'Power BI', alt: pbMasaustu() ? 'Klasördeki veri dosyası' : 'Veri dosyasını paylaşın', ikon: I.chart, renk: '#99500F', yol: '/ayarlar/powerbi' }
+      ]) +
+      ayBolum('Listeler ve kalite', [
+        { ad: 'Listeler', alt: 'Personel, hastaneler, tatiller, yazılışlar', ikon: IK.list, renk: '#7A6113', yol: '/ayarlar/listeler', n: state.lists.personel.length + ' personel' },
+        { ad: 'Kalite ve doğrulama', alt: 'Veri denetimi, değişiklik kaydı, öz-test', ikon: IK.check, renk: '#4B3A86', yol: '/ayarlar/kalite' }
+      ]) +
+      ayBolum('Yardım', [
+        { ad: 'Kılavuz', alt: 'Sayfaların kullanım açıklamaları', ikon: IK.book, renk: AYAR_RENK, yol: '/arsiv/kilavuz' },
+        { ad: 'Nasıl çalışır?', alt: 'Aşı, son izlem ve görev kuralları', ikon: IK.history, renk: '#0B6B74', yol: '/ayarlar/nasil' },
+        window.DTMasaustu && NB && NB.guncellemeDenetle && { ad: 'Güncelleme', alt: 'Yeni sürümü şimdi denetle', ikon: I.down, renk: '#2A5D9A', act: 'guncelDenetle' }
+      ]) + aySurum() + '</div>';
     return { title: 'Ayarlar', back: true, html: html, tab: 'home' };
+  }
+  // Ayarlar’ın bölüm sayfaları: [başlık, renk, ikon, alt yazı, içerik]
+  var AY_SAYFA = { veri: 1, yedek: 1, tablo: 1, powerbi: 1, sifre: 1, kalite: 1, nasil: 1 };
+  function scrAyar(k) {
+    var b;
+    if (k === 'veri') {
+      b = ['Excel aktarma', '#1C5E3B', I.grid, 'Excel tablolarını alın, Donör Kayıt’ı Excel’e verin', function (r) {
+        return ayListe('Excel’den al', r, [
+          { act: 'import', ikon: I.up, ad: 'Excel’den içe aktar (.xlsx)', alt: 'Donör Kayıt tablosu; eşleşme, mesai ve yemek kartı dosyalarını da tanır. Kaydetmeden önce sorar' },
+          { act: 'esPick', ikon: I.up, ad: 'Eşleşme tablosu', alt: 'Bölgenin eşleşme takip tablosu' },
+          { act: 'hrImportPick', ikon: I.up, ad: 'Donör harcamaları', alt: 'Mali İşler’in donör harcaması tablosu' },
+          { act: 'ykPick', ikon: I.up, ad: 'Yemek kartı yükleme detayı', alt: 'Yemek kartına yüklenen tutarlar' },
+          { act: 'msExcelSec', ikon: I.up, ad: 'Personel mesai tablosu', alt: 'Personelin giriş–çıkış saatleri' },
+          { act: 'arsivAl', ikon: IK.history, ad: 'Yalnızca geçmiş kayıtlar', alt: 'Kayıtlı Excel şablonu varsa ondan, yoksa seçtiğiniz dosyadan' }
+        ]) + ayListe('Excel’e ver', r, [
+          { act: 'exportXlsx', ikon: I.down, ad: 'Excel’e aktar (Donör Kayıt)', alt: state.donors.length + ' donör Donör Kayıt tablosu olarak' }
+        ]);
+      }];
+    } else if (k === 'yedek') {
+      b = ['Yedek ve geri yükleme', '#2A5D9A', IK.shield, 'Veriler yalnızca bu cihazda saklanır; düzenli yedek alın', function (r) {
+        var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
+        var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
+        return '<div class="card pad small muted aysay">' + state.donors.length + ' donör · ' + Object.keys(state.overrides).length + ' personel ataması · ' + state.ekGorevler.length + ' ek görev · ' + state.ekKons.length + ' ek konsültasyon · ' +
+          state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB</div>' +
+          ayListe('Yedek', r, [
+            { act: 'backup', ikon: I.down, ad: 'Yedek al', alt: 'Bütün veriler tek dosyada (.json); eşleşme ve değişiklik kaydı dahil' },
+            { act: 'importJson', ikon: I.up, ad: 'Yedekten yükle', alt: 'Yedek dosyasındaki veriler bu cihazdakilerin yerine geçer' },
+            prev && { act: 'restorePrev', ikon: IK.history, ad: 'İçe aktarmadan önceki veriye dön', alt: 'Son içe aktarmadan önceki veri geri yüklenir' }
+          ]) + ayListe('Tehlikeli bölge', r, [
+            { act: 'wipe', ikon: I.warn, ad: 'Tüm verileri sil', alt: 'Bu cihazdaki donör kayıtları, atamalar ve listeler silinir; önce yedek alın', tehlike: true }
+          ]);
+      }];
+    } else if (k === 'tablo') {
+      b = ['WhatsApp tablosu', '#0B6B74', I.wa, 'Güncel Excel tablosu WhatsApp’ta gönderime açılır; Gönder’e siz basarsınız', function () { return tabloCard(true); }];
+    } else if (k === 'powerbi' && window.PB) {
+      b = ['Power BI', '#99500F', I.chart, 'Power BI’ın okuyacağı veri dosyası', function () { return pbCard(true); }];
+    } else if (k === 'sifre') {
+      b = ['Rol şifresi', '#6E2A63', IK.kilit, kilitVar() ? 'Personel görünümü şifreyle kilitli' : 'Personel görünümü şifresiz', function () {
+        return kilitKarti() + '<div class="note" style="margin:8px 6px">Şifre 4–8 rakamdır. Konunca bir kurtarma kodu gösterilir; şifre unutulursa görünüm o kodla açılır.</div>';
+      }];
+    } else if (k === 'kalite') {
+      b = ['Kalite ve doğrulama', '#4B3A86', IK.check, 'Veri denetimi, değişiklik kaydı ve hesap doğrulama', function (r) {
+        return '<div class="card pad"><div class="field" style="margin:0"><label>Kullanıcı adı (değişiklik kaydı için)</label><input class="inp" data-act-change="dkKullanici" value="' + h(dkKullanici()) + '" placeholder="Ad soyad" autocapitalize="characters"></div></div>' +
+          ayListe('Denetim', r, [
+            { yol: '/arsiv/denetim', ikon: IK.check, ad: 'Veri denetimi', alt: 'Kayıtlar kurallarla taranır: hatalar, eksik ve şüpheli alanlar' },
+            { yol: '/arsiv/degisiklik', ikon: IK.history, ad: 'Değişiklik kaydı', alt: 'Eklenen, silinen ve değişen kayıtlar alan alan' },
+            { yol: '/arsiv/oztest', ikon: IK.flask, ad: 'Hesap doğrulama (öz-test)', alt: 'Uydurma verilerle uygulamanın hesapları bu cihazda denenir' }
+          ]);
+      }];
+    } else if (k === 'nasil') {
+      b = ['Nasıl çalışır?', '#0B6B74', IK.history, 'Aşı, son izlem ve görevlerin kendiliğinden oluşması', function () {
+        return '<div class="card pad small" style="line-height:1.55">' +
+          'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
+          'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve yatış hastanelerinde (Listeler) kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
+          'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
+          '<button class="btn block" data-act="goto" data-h="/arsiv/kilavuz" style="margin-top:4px">' + IK.book + 'Kılavuz: sayfaların kullanım açıklamaları</button>';
+      }];
+    }
+    if (!b) return scrSettings();
+    return { title: b[0], back: true, tab: 'home', html: '<div class="page">' + gBaslik(b[1], b[2], upperTR(b[0]), h(b[3])) + b[4](b[1]) + '</div>' };
   }
   function scrLists() {
     var L = state.lists;
@@ -7331,7 +7432,7 @@
           busy(false);
           var r = res.report;
           confirmSheet('Excel’den içe aktar', file.name + '\n\n' + r.donors + ' donör · ' + r.overrides + ' personel ataması · ' + r.ekGorevler + ' ek görev · ' + (r.ekKons || 0) + ' ek konsültasyon · ' + (r.ajanda || 0) + ' ajanda notu · ' + (r.gorevKayit || 0) + ' görev kaydı · ' + (r.tasimaKayit || 0) + ' taşıma kaydı' + (r.lists ? ' · listeler' : '') +
-            '\n\nTelefondaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek. Önceki veri saklanır; Ayarlar’dan geri dönebilirsiniz.', 'İçe aktar', false, function () { dkKaynak = 'Excel’den içe aktarma'; replaceState(res.state, r.donors + ' donör aktarıldı'); saveTemplate(buf, file.name).then(function () { render(true); }, function () { /* şablon saklanamadı */ }); });
+            '\n\nTelefondaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek. Önceki veri saklanır; Ayarlar › Yedek ve geri yükleme’den geri dönebilirsiniz.', 'İçe aktar', false, function () { dkKaynak = 'Excel’den içe aktarma'; replaceState(res.state, r.donors + ' donör aktarıldı'); saveTemplate(buf, file.name).then(function () { render(true); }, function () { /* şablon saklanamadı */ }); });
         }).catch(function (e) { busy(false); console.error(e); toast('İçe aktarılamadı: ' + e.message); });
       }, 30);
     })();
@@ -7730,10 +7831,10 @@
     if (on && !NB) toast('Hatırlatma yalnızca Android uygulamasında çalışır');
     return true;
   }
-  function tabloCard() {
+  function tabloCard(basliksiz) {
     var t = tabloAyar(), sb = state.settings.sablon;
     var mb = function (n) { return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
-    return '<div class="sec-title">WhatsApp’ta güncel tablo</div><div class="card pad">' +
+    return (basliksiz ? '' : '<div class="sec-title">WhatsApp’ta güncel tablo</div>') + '<div class="card pad">' +
       '<div class="small muted" style="margin-bottom:10px">Excel tablonuz uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp’ta gönderime açılır. Gönder’e siz basarsınız. <b>Sade tablo</b>: yalnız Planlama (Takvim, Çalışma Programı, Haftalık Plan), Takip ve Donör Kayıt / Donör Raporu sayfaları; gereksiz hesaplar atıldığı için küçüktür, hızlı açılır. <b>Tam tablo</b>: bütün sayfalar.</div>' +
       '<div class="calc small" style="margin-bottom:10px">' + (sb ? '<b>Excel şablonu:</b> ' + h(sb.ad) + (sb.boyut ? ' · ' + mb(sb.boyut) : '') + (sb.tarih ? ' · ' + (function (dt) { return ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear(); })(new Date(sb.tarih)) : '') : '<b>Excel şablonu yok.</b> Excel’den içe aktardığınızda kendiliğinden saklanır; ya da aşağıdan bir kez seçin.') + '</div>' +
       '<button class="btn block" data-act="tabloSablon" style="margin-bottom:12px">' + I.up + (sb ? 'Excel şablonunu değiştir' : 'Excel şablonunu seç') + '</button>' +
@@ -7837,9 +7938,9 @@
     if (!d.oto) s += '<br><b>Kendiliğinden güncelleme kapalı.</b>';
     return s;
   }
-  function pbCard() {
+  function pbCard(basliksiz) {
     var a = pbAyar(), m = pbMasaustu(), d = m ? pbDurum() || {} : null;
-    var html = '<div class="sec-title">Power BI</div><div class="card pad">' +
+    var html = (basliksiz ? '' : '<div class="sec-title">Power BI</div>') + '<div class="card pad">' +
       '<div class="small muted" style="margin-bottom:10px">Power BI’ın doğrudan okuyacağı veri dosyası (' + PB.DOSYA + '): donörler, görevler, harcama, yemek kartı, mesai, eşleşme, personel ve takvim, her biri ayrı Excel tablosu. ' +
       'Tarihler ve tutarlar doğru türde gelir; tablolar arası bağlantıları Power BI kendisi kurar.</div>';
     if (m) {
@@ -10138,14 +10239,6 @@
       'Bu cihazın bölge kan merkezini seçin: şehir içi / dışı hesapları, eşleşme listeleri ve Türkiye geneli paylaşım buna göre çalışır.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/ayarlar/merkez" style="margin-top:10px">Merkezi seç</button></div>';
   }
-  function merkezKarti() {
-    var m = tgMerkezHazir() ? DT.MERKEZ : null;
-    return '<div class="sec-title">Merkez ve Türkiye geneli</div><div class="card pad">' +
-      (m ? '<div style="font-weight:700">' + h(m.ad) + ' · ' + h(m.birim) + '</div><div class="small muted" style="margin:2px 0 10px">' + h(m.kod) + ' · merkez ili ' + h(DT.ilAd()) + ' · ' + h(m.gvm) +
-        ' · ' + m.kbm.length + ' bağlı KBM</div>' : '<div class="small muted" style="margin-bottom:10px">Bu cihazın merkezi seçilmedi.</div>') +
-      '<div class="btns"><button class="btn' + (m ? '' : ' pri') + '" data-act="goto" data-h="/ayarlar/merkez">' + (m ? 'Merkezi düzenle' : 'Merkezi seç') + '</button>' +
-      '<button class="btn" data-act="goto" data-h="/turkiye/veri">' + I.chart + 'Türkiye geneli paylaşım</button></div></div>';
-  }
   function scrMerkez() {
     var m = tgMerkezHazir() ? DT.merkezNormal(state.settings.merkez) : null, v = m || DT.merkezVarsayilan('OABKM'), bos = !state.donors.length;
     var html = '<div class="page">' + gBaslik(TG_RENK, I.users, 'MERKEZ', m ? h(v.ad) : 'Bu cihazın bölge kan merkezini seçin') +
@@ -10165,7 +10258,8 @@
       (bos ? '<label class="opt" style="padding:6px 2px" id="mf_temizS"' + (v.gvm === 'Orta Anadolu GVM' ? ' hidden' : '') + '><input type="checkbox" name="temizle" checked><span>Hastane listesini boşalt' +
         '<div class="s">Varsayılan liste Orta Anadolu BKM’nin hastaneleridir (ONKOLOJİ, BİLKENT, ETLİK). Kendi hastanelerinizi Ayarlar › Listeler’den girin.</div></span></label>' : '') +
       '<div class="hint" style="margin-top:6px">Şehir içi / dışı hesapları (aşı yeri, uyarı günleri, harcama konumu) merkez iline göre yapılır. Merkez ayarı yedeğe girer.</div>' +
-      '</div><button class="btn pri block">Kaydet</button></form></div>';
+      '</div><button class="btn pri block">Kaydet</button></form>' +
+      (m ? '<button class="btn block" data-act="goto" data-h="/turkiye/veri" style="margin-top:10px">' + I.chart + 'Türkiye geneli paylaşım</button>' : '') + '</div>';
     return {
       title: 'Merkez', back: true, html: html, tab: 'home', after: function () {
         var f = $('#mform');
@@ -10185,7 +10279,7 @@
           tgKendi = null;
           commit(false);
           toast('Merkez kaydedildi: ' + yeni.kod + ' · ' + DT.ilAd());
-          go(m ? '/ayarlar' : '/', true);
+          if (m && /^#\/ayarlar/.test(sonHash || '')) history.back(); else go(m ? '/ayarlar' : '/', true);   // Ayarlar’dan açıldıysa oraya döner (geçmişte çift kayıt olmaz)
         });
       }
     };
@@ -10630,10 +10724,16 @@
     rolSec: function (el) {
       var yeni = el.dataset.v;
       if (yeni !== 'koordinator' && !ROL_GECERLI[yeni]) return;
-      if (yeni === rol) return;
+      if (yeni === rol) { closeSheet(); return; }
       if (yeni === 'personel') { personelKurSheet(); return; }
       if (rol === 'personel') { kilitSor('Görünümü değiştir', 'Personel görünümünden çıkmak için rol şifresi gerekir.', function () { rolUygula(yeni); }); return; }
-      rolUygula(yeni);
+      closeSheet(); rolUygula(yeni);
+    },
+    // Ayarlar’daki rol kartı: rol seçimi alttan açılır (1.0.100)
+    rolSecAc: function () {
+      if (personelMi()) { ACT.rolCik(); return; }
+      openSheet('<h3>Rol seçin</h3><div class="sub">Bu cihazda uygulama kime göre açılsın? Seçtiğiniz rol hemen uygulanır. Personel rolü kısıtlıdır; Koordinasyon rollerinin kayıtları bölgeninkinden ayrıdır.</div>' +
+        rolSecimHtml() + '<div class="btns" style="margin-top:10px"><button class="btn" data-act="closeSheet">Vazgeç</button></div>');
     },
     // Personel Ayarlar’ı: görünümü değiştir (şifre), adı değiştir (şifre)
     rolCik: function () {
@@ -10829,6 +10929,7 @@
   window.addEventListener('hashchange', function (e) {
     var old = (e.oldURL || '').split('#')[1];
     if (old != null) ui.scroll['#' + old] = view.scrollTop;
+    sonHash = old != null ? '#' + old : '';
     closeSheet();
     if (pdfPrefill && !/\/donor\/[^/]+(\/duzenle)?$/.test(location.hash)) pdfPrefill = null;
     render();

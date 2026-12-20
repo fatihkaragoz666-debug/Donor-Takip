@@ -123,6 +123,15 @@
   if (HIZLI && ROL !== 'genel') DUZ.push({ yol: '/bolumler', ad: 'Bölümler', yer: '', alt: 'Bütün bölümler ve sayfalar' });
   TURKIYE.forEach(function (t) { DUZ.push({ yol: t[0], ad: t[1], yer: 'Türkiye geneli', alt: t[2] }); });
   DUZ.push({ yol: '/ayarlar/merkez', ad: 'Merkez', yer: 'Ayarlar', alt: 'Bölge kan merkezi, merkez ili, bağlı KBM’ler' });
+  // Ayarlar’ın bölüm sayfaları (1.0.100): aramada adlarıyla bulunur
+  [['/ayarlar/veri', 'Excel aktarma', 'Excel’den al: donör kayıt, eşleşme, harcama, yemek kartı, mesai; Excel’e ver'],
+    ['/ayarlar/yedek', 'Yedek ve geri yükleme', 'Yedek al, yedekten yükle, önceki veriye dön, verileri sil'],
+    ['/ayarlar/tablo', 'WhatsApp tablosu', 'Güncel Excel tablosu, günlük hatırlatma, Excel şablonu'],
+    ['/ayarlar/powerbi', 'Power BI', 'Veri dosyası, OneDrive / SharePoint klasörü'],
+    ['/ayarlar/sifre', 'Rol şifresi', 'Personel görünümünün şifresi ve kurtarma kodu'],
+    ['/ayarlar/listeler', 'Listeler', 'Personel, hastaneler, resmi tatiller, programdaki yazılışlar'],
+    ['/ayarlar/kalite', 'Kalite ve doğrulama', 'Kullanıcı adı, veri denetimi, değişiklik kaydı, öz-test'],
+    ['/ayarlar/nasil', 'Nasıl çalışır?', 'Aşı, son izlem ve görevlerin kuralları']].forEach(function (a) { DUZ.push({ yol: a[0], ad: a[1], yer: 'Ayarlar', alt: a[2] }); });
   B.forEach(function (b) {
     if (b.giris) DUZ.push({ yol: b.giris.yol, ad: b.ad, yer: 'Genel bakış', alt: b.giris.alt, b: b });
     (b.gruplar || []).forEach(function (g) {
@@ -433,7 +442,7 @@
       return;
     }
     // istatistik / dashboard sayfaları: başlıklı kartlar iki sütunda; geniş tablolar tam genişlikte
-    if (/^\/(ayarlar$|dashboard|dash\/|harcama$|es\/(dashboard|yillik|bolge|tur|bekleyenler|numune|vazgecme|devirvaz|personel)|gunici\/istatistik)/.test(y)) {
+    if (/^\/(dashboard|dash\/|harcama$|es\/(dashboard|yillik|bolge|tur|bekleyenler|numune|vazgecme|devirvaz|personel)|gunici\/istatistik)/.test(y)) {
       panoYap(page);
     }
   }

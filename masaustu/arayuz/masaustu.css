@@ -412,3 +412,10 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
 @media (min-width: 1000px) and (max-width: 1199px) {
   .kemasa.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Ayarlar (1.0.100): rol kartı geniş pencerede yan yana (başlık solda, seçili rol kutusu sağda) */
+@media (min-width: 1000px) {
+  .kebtn.ayrol { flex-direction: row; align-items: center; gap: 30px; padding: 20px 24px; min-height: 0; }
+  .ayrol .keust { flex: 1 1 auto; min-width: 0; }
+  .ayrol .kekutu { flex: 0 1 440px; min-height: 54px; }
+  .page > .aysatlar, .page > .card.aysay, .page > .kilitkart { max-width: 860px; }
+}
