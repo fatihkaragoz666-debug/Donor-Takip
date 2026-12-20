@@ -1370,3 +1370,5 @@ svg.gmhr { display: block; width: 100%; height: auto; overflow: visible; }
 .ktbugun { border: 2px solid var(--pri-2); }
 .cal .day { position: relative; }
 .cal .ktcnt { position: absolute; right: 4px; top: 3px; font-size: 10.5px; font-weight: 700; color: var(--ink-2); }
+.item.ktper { cursor: default; }
+button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; }

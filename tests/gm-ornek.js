@@ -49,7 +49,7 @@
     var MH = ['SIRA NO', 'T00 BARKOD', 'AYNI BAĞIŞÇI SÜREÇ SIRASI', 'BAĞIŞÇI ADI SOYADI', 'HASTA KODU', 'YURT İÇİ/DIŞI', 'YÖNTEM', 'BAĞIŞÇININ ADRES İLİ', 'TALEBİN GELDİĞİ TARİH', 'TALEP ÇEŞİDİ', 'SÜRECİ TAKİP EDEN KHBM',
       'TOPLAMA (AFEREZ) MERKEZİ', 'TOPLAMA (AFEREZ) MERKEZİ İLİ', 'ŞEHİR İÇİ/DIŞI', 'SK TARİHİ', 'SK GİDİLDİ Mİ?', 'SK İPTAL/ERTELEME/VAZGEÇME', 'SK İPTAL/ERTELEME/VAZGEÇME NEDENİ', 'REVİZE SK TARİHİ', 'REVİZE SK GİDİLDİ Mİ?',
       'REVİZE SK İPTAL/ERTELEME/VAZGEÇME', 'SON SK TARİHİ', 'SAĞLIK DEĞERLENDİRME SONUCU', 'IDM TEKRARI', 'GCSF BAŞLAMA TARİHİ', 'ÜRÜN TOPLAMA TARİHİ', 'ÜRÜN TOPLAMA ERTELEME/İPTAL', 'ÜRÜN TOPLAMA ERTELEME/İPTAL NEDENİ',
-      'REVİZE ÜRÜN TOPLAMA TARİHİ', 'REVİZE ÜRÜN TOPLAMA ERTELEME/İPTAL', 'İKİNCİ GÜN ÜRÜN TOPLAMA TARİHİ', 'ÜRÜN TAŞIMA TARİHİ', 'BÖLGE ADI', '1. KURYE', '2. KURYE (TESLİM EDEN)', 'NAKİL MERKEZİ İLİ', 'TESLİM NAKİL MERKEZİ',
+      'REVİZE ÜRÜN TOPLAMA TARİHİ', 'REVİZE ÜRÜN TOPLAMA ERTELEME/İPTAL', 'İKİNCİ GÜN ÜRÜN TOPLAMA TARİHİ', 'ÜRÜN TAŞIMA PLANI YAPILDI', 'ÜRÜN TAŞIMA TARİHİ', 'BÖLGE ADI', '1. KURYE', '2. KURYE (TESLİM EDEN)', 'NAKİL MERKEZİ İLİ', 'TESLİM NAKİL MERKEZİ',
       'TOPLAMA DURUMU', 'TESLİM TARİHİ', 'TESLİM DURUMU', 'ÜRÜN TAŞIMA ŞEHİR İÇİ/DIŞI', 'VASITA', 'NOTLAR'];
     var mih = [MH], NM = 216;
     for (i = 0; i < NM; i++) {
@@ -60,7 +60,7 @@
       var k1 = 'UYDURMA KURYE ' + (i % 9), k2 = 'UYDURMA KURYE ' + ((i + 4) % 9), vas = i % 2 ? 'HAVAYOLU' : 'KARAYOLU';
       mih.push([i + 1, 'T00' + (800000000 + i * 104729), 1, 'UYDURMA BAĞIŞÇI ' + i, 'UYD-HK-' + i, yd ? 'YURT DIŞI' : 'YURT İÇİ', i % 20 === 3 ? 'KEMİK İLİĞİ' : 'PERİFERİK', 'UYDURMA İL', talepM, 'TÜM SÜREÇ', BOLGE[mb] + ' KHBM',
         'UYDURMA AFEREZ MERKEZİ ' + (i % 5), 'UYDURMA İL', i % 3 ? 'ŞEHİR DIŞI' : 'ŞEHİR İÇİ', sk, sk < bugun ? 'EVET' : 'BEKLİYOR', '', '', '', '', '', sk, sk < bugun ? sds : '', '', toplandi ? top - 4 : '', top, tie, tie ? 'BAĞIŞÇI KAYNAKLI' : '',
-        '', '', '', toplandi ? top : '', toplandi ? kb + ' KHBM' : '', toplandi && !yd ? k1 : '', toplandi && !yd ? k2 : '', toplandi ? 'UYDURMA NAKİL İLİ ' + (i % 4) : '', toplandi ? 'UYDURMA NAKİL MERKEZİ' : '',
+        '', '', '', toplandi ? 'EVET' : '', toplandi ? top : '', toplandi ? kb + ' KHBM' : '', toplandi && !yd ? k1 : '', toplandi && !yd ? k2 : '', toplandi ? 'UYDURMA NAKİL İLİ ' + (i % 4) : '', toplandi ? 'UYDURMA NAKİL MERKEZİ' : '',
         toplandi ? 'TOPLANDI' : '', toplandi && !yd ? top : '', toplandi && !yd ? 'TESLİM EDİLDİ' : '', toplandi ? 'ŞEHİR DIŞI' : '', toplandi && !yd ? vas : '', 'UYDURMA MİH NOTU ' + i]);
       B.mih.n++;
       if (sk < bugun) { B.mih.sk++; if (sds === 'UYGUN') B.mih.uygun++; }
@@ -71,7 +71,11 @@
       } else if (k <= 4 && gelecek) B.mih.plan++;
       if (k === 6) B.mih.ertelendi++;
     }
-    var mihBuf = kitap([['URUN_TASIMA', mih]]);
+    // LİSTE sayfası: bütün bölgelerin personeli ve bölgesi (gerçek dosyadaki gibi başlıksız, G ve H sütunlarında); ikisi hiç görev almamış
+    var liste = [];
+    for (var pk = 0; pk < 9; pk++) liste.push(['', '', '', '', '', '', 'UYDURMA KURYE ' + pk, BOLGE[pk % BOLGE.length] + ' KHBM']);
+    liste.push(['', '', '', '', '', '', 'UYDURMA PERSONEL A', BOLGE[0] + ' KHBM']); liste.push(['', '', '', '', '', '', 'UYDURMA PERSONEL B', 'FİRMA']);
+    var mihBuf = kitap([['URUN_TASIMA', mih], ['LİSTE', liste]]);
 
     /* ---- 3. mali işler ---- */
     var GH = ['SIRA NO', 'BÖLGE', 'FONKSİYON', 'HARCAMA KALEMİ', 'KİŞİ', 'BAĞIŞÇI İSMİ', 'REFAKATÇİ DURUMU', 'KONAKLAMA GÜN SAYISI', 'NOT', 'TUTAR', 'TARİH', 'AY'];

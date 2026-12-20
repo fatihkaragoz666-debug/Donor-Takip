@@ -97,7 +97,7 @@
   }
   // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
   if (ROL === 'genel') B.length = 0;
-  var TURKIYE = [['/kt/es', 'Koordinasyon · Eşleşme kayıtları', 'Türkiye eşleşme tablosu: kayıt listesi, takip, Excel’e yazma'], ['/kt/mih', 'Koordinasyon · Mihmandarlık iş emirleri', 'Donör kayıt, donör kartı, takip, Excel’e yazma'], ['/kt/mih/plan', 'Koordinasyon · Haftalık plan ve takvim', 'Haftanın toplama, ürün taşıma ve sağlık kontrolleri; aylık takvim'],
+  var TURKIYE = [['/kt/es', 'Koordinasyon · Eşleşme kayıtları', 'Türkiye eşleşme tablosu: kayıt listesi, takip, Excel’e yazma'], ['/kt/mih', 'Koordinasyon · Mihmandarlık iş emirleri', 'Donör kayıt, donör kartı, takip, Excel’e yazma'], ['/kt/mih/plan', 'Koordinasyon · Haftalık ürün taşıma planı', 'Personel ataması: bütün bölgelerin personeli, haftalık görevler'], ['/kt/mih/takip', 'Koordinasyon · Mihmandarlık takip ve takvim', 'Haftanın toplama, ürün taşıma ve sağlık kontrolleri; aylık takvim; bekleyen işler'],
     ['/kt/mih/arsiv', 'Koordinasyon · Mihmandarlık arşivi', 'Tamamlanan ve kapanan iş emirleri'],
     ['/kt/mali', 'Koordinasyon · Mali İşler kayıtları', 'Türkiye gider tablosu: kayıt listesi, Excel’e yazma'],
     ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],

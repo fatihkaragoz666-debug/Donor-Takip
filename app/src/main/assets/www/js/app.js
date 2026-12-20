@@ -3673,7 +3673,7 @@
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
-    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Planlama sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › Kullanım) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık ürün taşıma planıdır: haftanın taşımaları listelenir, taşımaya dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu uygulamaya alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Genel › Ayın Özeti’ndedir.'],
@@ -8925,8 +8925,8 @@
       'kayıt açar, düzenler, yeni kayıt ekler, işleri takip eder ve değişiklikleri aynı dosyaya geri yazarsınız.</div><button class="btn pri block" style="margin-top:12px" data-act="gmAl">' + I.up + 'Excel dosyası al</button>' +
       '<div class="note">Dosya bu cihazda okunur ve bu cihazda kalır. Türkiye istatistiklerine ad soyad, hasta kodu ve not girmez.</div></div>';
   }
-  function ktTakipHtml(tur) {
-    var T = ktT[tur], G = KT.takip(T, today, ui.ktBolge), o = '<div class="toolbar">' + ktBolgeSec() + '</div>';
+  function ktTakipHtml(tur, bolgesiz) {
+    var T = ktT[tur], G = KT.takip(T, today, ui.ktBolge), o = bolgesiz ? '' : '<div class="toolbar">' + ktBolgeSec() + '</div>';
     G.forEach(function (g) {
       var ac = ui.ktAc && ui.ktAc[g.k], L = g.L.slice(0, ac ? 300 : 6);
       o += '<div class="card pad ktgr"><div class="kth"><h2>' + h(g.ad) + '</h2><span class="pillx ' + (g.L.length ? g.cls : 'p-grey') + '">' + num(g.L.length) + '</span></div><div class="small muted">' + h(g.acik) + '</div></div>' +
@@ -8963,13 +8963,13 @@
       (a('yontem') ? '<span class="pillx p-grey">' + h(KT.basHarf(a('yontem'))) + '</span>' : '') + '</div></a>';
   }
   function ktPlanHtml(tur) {
-    var T = ktT[tur], kip = ui.ktPlanKip === 'ay' ? 'ay' : 'hafta';
-    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['hafta', 'Hafta'], ['ay', 'Ay']].map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktPlanKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' + ktBolgeSec() + '</div>';
+    var T = ktT[tur], kip = ui.ktPlanKip === 'ay' || ui.ktPlanKip === 'bek' ? ui.ktPlanKip : 'hafta';
+    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['hafta', 'Hafta'], ['ay', 'Ay'], ['bek', 'Bekleyen']].map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktPlanKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div></div><div class="toolbar">' + ktBolgeSec() + '</div>';
     if (kip === 'ay') return o + ktAyHtml(T);
+    if (kip === 'bek') return o + ktTakipHtml(tur, true);   // bekleyen işler: planlı ve tarihi geçmiş toplamalar, ertelenenler, sağlık kontrolü bekleyenler
     var buHafta = DT.weekStart(today), bas = ui.ktHafta != null ? ui.ktHafta : buHafta, O = KT.mihOlaylar(T, bas, bas + 6, ui.ktBolge), say = { sk: 0, top: 0, top2: 0, tas: 0, teslim: 0 }, plansiz = 0;
     O.forEach(function (e) { say[e.tip]++; if (e.plansiz) plansiz++; });
-    o += '<div class="calhead"><button class="icon" data-act="ktHafta" data-v="-7" aria-label="Önceki hafta">' + I.left + '</button><div class="m">' + DT.fmtShort(bas) + ' – ' + DT.fmt(bas + 6) + '</div>' +
-      '<button class="icon" data-act="ktHafta" data-v="7" aria-label="Sonraki hafta">' + I.right + '</button></div>' +
+    o += ktHaftaBas(bas) +
       '<div class="summary">' + say.top + ' toplama · ' + say.tas + ' ürün taşıma · ' + say.sk + ' sağlık kontrolü' + (plansiz ? ' · ' + plansiz + ' toplamanın taşıma planı girilmemiş' : '') + '</div>' +
       (bas !== buHafta ? '<div class="toolbar"><button class="btn sm" data-act="ktHafta" data-v="0">Bu haftaya dön</button></div>' : '');
     for (var g = 0; g < 7; g++) {
@@ -9011,6 +9011,102 @@
       grup('Aynı bağışçının öbür süreçleri', KT.ayniOlan(T, i, 'barkod')) + grup('Aynı hastanın öbür bağışçıları', KT.ayniOlan(T, i, 'hasta').filter(function (j) { return KT.alan(T, j, 'barkod') !== KT.alan(T, i, 'barkod'); })) + '</div>';
     return { title: 'Donör kartı', back: true, html: html };
   }
+  /* ---- Koordinasyon Mihmandarlık · Planlama: haftalık ürün taşıma planı ve personel ataması (bütün bölgelerin personeli) ---- */
+  function ktHaftaBas(bas) {
+    return '<div class="calhead"><button class="icon" data-act="ktHafta" data-v="-7" aria-label="Önceki hafta">' + I.left + '</button><div class="m">' + DT.fmtShort(bas) + ' – ' + DT.fmt(bas + 6) + '</div>' +
+      '<button class="icon" data-act="ktHafta" data-v="7" aria-label="Sonraki hafta">' + I.right + '</button></div>';
+  }
+  function ktAtaItem(T, tur, e) {
+    var a = function (k) { return S(KT.alan(T, e.i, k)).trim(); }, ad = a('ad') || a('barkod') || '(adsız)';
+    var yol = [a('tm') || a('tmIl'), a('nm') || a('nmIl')].filter(Boolean).join(' → '), kur = [a('kurye') && '1. ' + a('kurye'), a('kurye2') && '2. ' + a('kurye2')].filter(Boolean);
+    return '<a class="item" data-act="goto" data-h="/kt/' + tur + '/ata/' + e.i + '"' + basHarfRozet(ad) + '><div class="t1"><span class="name">' + h(ad) + '</span>' +
+      '<span class="pillx ' + (e.teslim ? 'p-top' : e.atanan ? 'p-pri' : 'p-or') + '">' + (e.teslim ? 'Teslim edildi' : e.atanan ? e.atanan + ' personel' : 'Personel atanmadı') + '</span></div>' +
+      '<div class="t2 ellipsis">' + h([a('barkod'), a('bolge')].filter(Boolean).join(' · ')) + '</div>' + (yol ? '<div class="t2 ellipsis">' + h(yol) + '</div>' : '') +
+      '<div class="t3">' + (e.top != null ? '<span class="pillx p-top">Toplama ' + DT.fmtShort(e.top) + '</span>' : '') +
+      '<span class="pillx ' + (e.tarihli ? 'p-tas' : 'p-grey') + '">' + (e.tarihli ? 'Taşıma ' + DT.fmtShort(e.gun) : 'Taşıma tarihi girilmemiş') + '</span>' +
+      kur.map(function (k) { return '<span class="pillx p-pri">' + h(k) + '</span>'; }).join('') + (a('vasita') ? '<span class="pillx p-grey">' + h(KT.basHarf(a('vasita'))) + '</span>' : '') + '</div></a>';
+  }
+  function ktPersonelListe(T, tur, bas) {
+    var G = KT.mihGorevler(T, bas, bas + 6), ara = DT.fold(ui.ktPerAra || '').trim(), P = KT.mihPersonel(T).filter(function (p) { return !ara || DT.fold(p.ad + ' ' + p.bolge).indexOf(ara) >= 0; });
+    if (!P.length) return '<div class="card">' + emptyBox('Personel bulunamadı', ara ? 'Aramayı değiştirin.' : 'Çalışma kitabının LİSTE sayfasında personel ve bölge listesi yok; tabloda da kurye adı geçmiyor.') + '</div>';
+    var grup = {}, sira = [], gorevli = 0;
+    P.forEach(function (p) { var b = p.bolge || 'Bölgesi yazılmamış'; if (!grup[b]) { grup[b] = []; sira.push(b); } grup[b].push(p); if (G[KT.adAnahtar(p.ad)]) gorevli++; });
+    return '<div class="summary">' + P.length + ' personel · ' + sira.length + ' bölge · bu hafta ' + gorevli + ' kişi görevli</div>' + sira.map(function (b) {
+      return '<div class="card pad ktgr"><div class="kth"><h2>' + h(b) + '</h2><span class="pillx p-grey">' + grup[b].length + '</span></div></div><div class="card list">' + grup[b].map(function (p) {
+        var gv = (G[KT.adAnahtar(p.ad)] || []).slice().sort(function (x, y) { return x.gun - y.gun; });
+        return '<div class="item ktper"' + basHarfRozet(p.ad) + '><div class="t1"><span class="name">' + h(p.ad) + '</span><span class="pillx ' + (gv.length ? 'p-pri' : 'p-grey') + '">' + (gv.length ? gv.length + ' görev' : 'boş') + '</span></div>' +
+          (gv.length ? '<div class="t3">' + gv.map(function (x) {
+            return '<button class="pillx p-tas ktgv" data-act="goto" data-h="/kt/' + tur + '/ata/' + x.i + '">' + DT.GUNLER[DT.weekday(x.gun) - 1].slice(0, 3) + ' ' + DT.fmtShort(x.gun) + ' · ' + x.rol + '. kurye · ' + h(S(KT.alan(T, x.i, 'nmIl') || KT.alan(T, x.i, 'nm') || KT.alan(T, x.i, 'barkod') || '')) + '</button>';
+          }).join('') + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function ktAtamaHtml(tur) {
+    var T = ktT[tur], kip = ui.ktAtaKip === 'per' ? 'per' : 'tas', buHafta = DT.weekStart(today), bas = ui.ktHafta != null ? ui.ktHafta : buHafta;
+    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['tas', 'Taşımalar'], ['per', 'Personel']].map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktAtaKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      (kip === 'tas' ? ktBolgeSec() : '<div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Personel ya da bölge ara…" value="' + h(ui.ktPerAra || '') + '" data-ui="ktPerAra" aria-label="Personel ara"></div>') + '</div>' +
+      ktHaftaBas(bas) + (bas !== buHafta ? '<div class="toolbar"><button class="btn sm" data-act="ktHafta" data-v="0">Bu haftaya dön</button></div>' : '');
+    if (kip === 'per') return o + '<div id="ktper">' + ktPersonelListe(T, tur, bas) + '</div>';
+    var L = KT.mihTasimalar(T, bas, bas + 6, ui.ktBolge), bekleyen = L.filter(function (e) { return !e.atanan && !e.teslim; }).length;
+    o += '<div class="summary">' + L.length + ' ürün taşıma · ' + L.filter(function (e) { return e.atanan; }).length + ' taşımaya personel atandı' + (bekleyen ? ' · ' + bekleyen + ' taşıma personel bekliyor' : '') + '</div>';
+    if (!L.length) return o + '<div class="card">' + emptyBox('Bu hafta ürün taşıma yok', 'Toplaması ya da taşıması bu haftaya düşen iş emri bulunmuyor.') + '</div>';
+    for (var g = 0; g < 7; g++) {
+      var gun = bas + g, D = L.filter(function (e) { return e.gun === gun; });
+      if (D.length) o += '<div class="card pad ktgr' + (gun === today ? ' ktbugun' : '') + '"><div class="kth"><h2>' + DT.GUNLER[g] + ' · ' + DT.fmtShort(gun) + (gun === today ? ' · bugün' : '') + '</h2><span class="pillx p-pri">' + D.length + '</span></div></div>' +
+        '<div class="card list">' + D.map(function (e) { return ktAtaItem(T, tur, e); }).join('') + '</div>';
+    }
+    return o + '<div class="note">Taşımaya dokunup taşıma tarihini ve personeli seçin. Taşıma tarihi girilmemiş iş emirleri toplama gününde gösterilir. Atamalar tablonun ÜRÜN TAŞIMA TARİHİ, 1. KURYE, 2. KURYE ve VASITA sütunlarına yazılır.</div>';
+  }
+  function scrKtAta(tur, arg) {
+    var T = ktT[tur], i = parseInt(arg, 10);
+    if (!T || tur !== 'mih' || !(i >= 0 && i < T.n)) return { title: 'Personel ataması', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Liste yenilenmiş olabilir; planlamaya dönün.') + '</div>' };
+    var a = function (k) { return KT.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); }, o = KT.ozet(T, i, today), gn = function (v) { return typeof v === 'number' && v > 20000 && v < 80000 ? Math.floor(v) : null; };
+    var rt = gn(a('rtop')), top = rt != null ? rt : gn(a('top')), t2 = gn(a('top2')), tast = gn(a('tast')), oneri = tast != null ? tast : t2 != null ? t2 : top;
+    var hb = DT.weekStart(oneri != null ? oneri : today), G = KT.mihGorevler(T, hb, hb + 6), P = KT.mihPersonel(T), grup = {}, sira = [];
+    P.forEach(function (p) { var b = p.bolge || 'Bölgesi yazılmamış'; if (!grup[b]) { grup[b] = []; sira.push(b); } grup[b].push(p); });
+    var sec = function (ad, deger) {
+      var bulundu = false, ic = sira.map(function (b) {
+        return '<optgroup label="' + h(b) + '">' + grup[b].map(function (p) {
+          var gv = (G[KT.adAnahtar(p.ad)] || []).filter(function (x) { return x.i !== i; }), ayni = oneri != null && gv.some(function (x) { return x.gun === oneri; }), on = !!deger && KT.adAnahtar(deger) === KT.adAnahtar(p.ad);
+          if (on) bulundu = true;
+          return '<option value="' + h(p.ad) + '"' + (on ? ' selected' : '') + '>' + h(p.ad) + (gv.length ? ' · bu hafta ' + gv.length + ' görev' + (ayni ? ' (aynı gün)' : '') : '') + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      return '<select class="inp" id="kta_' + ad + '" name="' + ad + '"><option value="">— atanmadı —</option>' + ic + (deger && !bulundu ? '<option selected>' + h(deger) + '</option>' : '') + '</select>';
+    };
+    var cv = KT.C(T, 'vasita'), va = null; KT.alanlar(T).forEach(function (b) { b.alan.forEach(function (x) { if (x.c === cv) va = x; }); });
+    var vL = va ? (va.sec || va.oner || []) : [], vs = st('vasita');
+    var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
+    var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
+      sr('Toplama', [top != null ? DT.fmt(top) + (t2 != null ? ' ve ' + DT.fmt(t2) : '') : '', st('tm'), st('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [st('nm'), st('nmIl')].filter(Boolean).join(' · ')) + sr('Yöntem', KT.basHarf(st('yontem'))) +
+      '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + '/kart/' + i + '">Donör kartını aç</button></div>' +
+      '<form id="ktata" autocomplete="off"><div class="card pad"><div class="formsec">Ürün taşıma ataması</div>' +
+      (KT.C(T, 'tast') >= 0 ? '<div class="field"><label for="kta_tast">ÜRÜN TAŞIMA TARİHİ</label><input class="inp" type="date" id="kta_tast" name="tast" value="' + (oneri != null ? DT.iso(oneri) : '') + '">' + (tast == null && oneri != null ? '<div class="hint">Toplama tarihinden önerildi; kaydedince tabloya yazılır.</div>' : '') + '</div>' : '') +
+      (KT.C(T, 'kurye') >= 0 ? '<div class="field"><label for="kta_kurye">1. KURYE</label>' + sec('kurye', st('kurye')) + '</div>' : '') +
+      (KT.C(T, 'kurye2') >= 0 ? '<div class="field"><label for="kta_kurye2">2. KURYE (TESLİM EDEN)</label>' + sec('kurye2', st('kurye2')) + '</div>' : '') +
+      (cv >= 0 ? '<div class="field"><label for="kta_vasita">VASITA</label><select class="inp" id="kta_vasita" name="vasita"><option value="">— boş —</option>' + vL.map(function (x) { return '<option' + (x === vs ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + (vs && vL.indexOf(vs) < 0 ? '<option selected>' + h(vs) + '</option>' : '') + '</select></div>' : '') +
+      '<div class="note">Listede bütün bölgelerin personeli bölgesine göre sıralıdır (' + P.length + ' kişi). Görev sayıları ' + DT.fmtShort(hb) + ' – ' + DT.fmt(hb + 6) + ' haftasına göredir.</div></div>' +
+      '<div class="btns"><button class="btn pri" type="submit">Atamayı kaydet</button>' + (st('kurye') || st('kurye2') ? '<button type="button" class="btn danger" data-act="ktAtaKaldir" data-v="' + tur + '" data-i="' + i + '">Personeli kaldır</button>' : '') + '</div></form></div>';
+    return { title: 'Personel ataması', back: true, html: html, after: function () {
+      var f = $('#ktata'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); ktAtaKaydet(tur, i, f, false); });
+    } };
+  }
+  function ktAtaKaydet(tur, i, f, onayli) {
+    var T = ktT[tur]; if (!T) return;
+    var al = function (ad) { var el = f.elements[ad]; return el ? el.value : undefined; }, tv = al('tast'), o = { kurye: al('kurye'), kurye2: al('kurye2'), vasita: al('vasita') };
+    if (tv !== undefined) o.tast = KT.cevir(T, KT.C(T, 'tast'), tv);
+    if (o.kurye && o.kurye2 && KT.adAnahtar(o.kurye) === KT.adAnahtar(o.kurye2)) { toast('1. ve 2. kurye aynı kişi olamaz'); return; }
+    if ((o.kurye || o.kurye2) && typeof o.tast !== 'number') { toast('Personel atamak için ürün taşıma tarihini girin'); return; }
+    if (!onayli && typeof o.tast === 'number') {   // aynı gün başka taşımada görevli personel: uyarılır, engellenmez
+      var G = KT.mihGorevler(T, o.tast, o.tast), cakisan = [o.kurye, o.kurye2].filter(function (ad) { return ad && (G[KT.adAnahtar(ad)] || []).some(function (x) { return x.i !== i; }); });
+      if (cakisan.length) { confirmSheet('Aynı gün başka görevi var', cakisan.join(', ') + ' ' + DT.fmt(o.tast) + ' günü başka bir ürün taşımada da görevli.', 'Yine de ata', false, function () { ktAtaKaydet(tur, i, f, true); }); return; }
+    }
+    var r = KT.mihAta(T, i, o);
+    if (!r.degisen) { toast('Değişiklik yok'); return; }
+    ktDeltaYaz(tur).then(function () { return ktGmYenile(tur); });
+    toast('Atama kaydedildi · Excel’e yazılmadı');
+    history.back();
+  }
   function scrKt(tur, sub, arg, arg2) {
     var tn = window.KT && KT.TANIM[tur];
     if (!tn) return { title: 'Koordinasyon', back: true, html: '<div class="page">' + emptyBox('Sayfa bulunamadı', 'Ana sayfadan bölümünüzü açın.') + '</div>' };
@@ -9019,6 +9115,7 @@
     if (ktHazir[tur] !== 2) return { title: baslik, html: '<div class="page"><div class="card pad muted">Tablo yükleniyor…</div></div>' };
     if (sub === 'kayit') return scrKtKayit(tur, arg, arg2);
     if (sub === 'kart') return scrKtKart(tur, arg);
+    if (sub === 'ata') return scrKtAta(tur, arg);
     var mih = tur === 'mih';
     sub = sub === 'takip' || sub === 'dosya' || (mih && (sub === 'plan' || sub === 'arsiv')) ? sub : '';
     if ((sub === '' || sub === 'arsiv') && ui.ktSub !== sub) { ui.ktSub = sub; ui.ktKat = ''; ui.ktLim = 60; }
@@ -9030,8 +9127,9 @@
     if (!T) return { title: baslik, html: html + '<div class="page">' + ktBosHtml(tur) + '</div></div>' };
     if (dn && sub !== 'dosya') html += '<div class="ktbant"><span><b>' + [ds.deg ? ds.deg + ' kayıt değişti' : '', ds.yeni ? ds.yeni + ' kayıt eklendi' : ''].filter(Boolean).join(', ') + '</b> · Excel’e yazılmadı</span>' +
       '<button class="btn sm pri" data-act="ktYaz" data-v="' + tur + '">Excel’e yaz</button></div>';
-    if (sub === 'takip') return { title: baslik, html: html + ktTakipHtml(tur) + '</div>' };
-    if (sub === 'plan') return { title: baslik, html: html + ktPlanHtml(tur) + '</div>' };
+    // Mihmandarlık: Takip = haftanın işleri, aylık takvim ve bekleyen işler · Planlama = haftalık ürün taşıma planı ve personel ataması
+    if (sub === 'takip') return { title: baslik, html: html + (mih ? ktPlanHtml(tur) : ktTakipHtml(tur)) + '</div>' };
+    if (sub === 'plan') return { title: baslik, html: html + ktAtamaHtml(tur) + '</div>' };
     if (sub === 'dosya') return { title: baslik, html: html + ktDosyaHtml(tur) + '</div>' };
     var Y = KT.yillar(T);
     html += '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="' + h(tur === 'es' ? 'Unit no, hasta kodu, il, not…' : tur === 'mih' ? 'Ad soyad, barkod, hasta kodu, merkez…' : 'Harcama kalemi, ad, not…') + '" value="' + h(ui.ktAra || '') + '" data-ui="ktAra" aria-label="Kayıt ara"></div></div>' +
@@ -9394,6 +9492,14 @@
     ktAc: function (el) { ui.ktAc = ui.ktAc || {}; ui.ktAc[el.dataset.v] = !ui.ktAc[el.dataset.v]; render(true); },
     ktDeg: function () { ui.ktDeg = !ui.ktDeg; ui.ktLim = 60; render(true); },
     ktPlanKip: function (el) { ui.ktPlanKip = el.dataset.v; render(true); },
+    ktAtaKip: function (el) { ui.ktAtaKip = el.dataset.v; render(true); },
+    ktAtaKaldir: function (el) {
+      var tur = el.dataset.v, T = ktT[tur], i = +el.dataset.i;
+      confirmSheet('Personeli kaldır', 'Bu ürün taşımadaki 1. ve 2. kurye ataması kaldırılacak. Taşıma tarihi yerinde kalır.', 'Kaldır', true, function () {
+        if (T && KT.mihAta(T, i, { kurye: null, kurye2: null }).degisen) { ktDeltaYaz(tur).then(function () { return ktGmYenile(tur); }); toast('Personel kaldırıldı · Excel’e yazılmadı'); }
+        history.back();
+      });
+    },
     ktHafta: function (el) { var v = +el.dataset.v; ui.ktHafta = v ? (ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today)) + v : null; render(); },
     ktAy: function (el) { var m = ui.ktAyM + (+el.dataset.v), y = ui.ktAyY; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } ui.ktAyM = m; ui.ktAyY = y; render(true); },
     ktGun: function (el) { ui.ktHafta = DT.weekStart(+el.dataset.v); ui.ktPlanKip = 'hafta'; render(); },
@@ -9786,6 +9892,11 @@
       clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#eslist'); if (l) l.innerHTML = esListeHtml(); }, 150);
       return;
     }
+    if (el.dataset && el.dataset.ui === 'ktPerAra') {
+      ui.ktPerAra = el.value;
+      clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#ktper'); if (l && ktT.mih) l.innerHTML = ktPersonelListe(ktT.mih, 'mih', ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today)); }, 180);
+      return;
+    }
     if (el.dataset && el.dataset.ui === 'ktAra') {
       ui.ktAra = el.value; ui.ktLim = 60;
       clearTimeout(searchTimer); searchTimer = setTimeout(function () { var l = $('#ktlist'); if (l && ui.ktTur && ktT[ui.ktTur]) l.innerHTML = ktListeHtml(ui.ktTur); }, 180);
@@ -9849,7 +9960,7 @@
     }
     if (el.dataset && el.dataset.actChange && paDegisim(el)) return;
     if (el.dataset && el.dataset.actChange && msDegisim(el)) return;
-    if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra' && el.dataset.ui !== 'ktAra' && el.dataset.ui !== 'mkAra' && el.dataset.ui !== 'kartAra' && el.dataset.ui !== 'hsAra') {
+    if (el.dataset && el.dataset.ui && el.dataset.ui !== 'search' && el.dataset.ui !== 'esAra' && el.dataset.ui !== 'ktAra' && el.dataset.ui !== 'ktPerAra' && el.dataset.ui !== 'mkAra' && el.dataset.ui !== 'kartAra' && el.dataset.ui !== 'hsAra') {
       var v = el.type === 'checkbox' ? el.checked : el.value;
       if (el.dataset.type === 'date') { v = DT.fromIso(el.value); if (v == null) return; }
       ui[el.dataset.ui] = v;

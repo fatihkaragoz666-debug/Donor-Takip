@@ -121,7 +121,13 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   formülün yerine geçer; paylaşılan formülün ustası giderse bağlı hücrelere formül açık yazılır. Son kayıttan sonraki hazır satırların
   varsayılan değerleri yeni iş emri formuna gelir ve kayıt o satıra yazılır. Bu sayfadan beslenen pivot önbellekleri dosya açılınca
   yenilenir (`refreshOnLoad`). Ekranlar: Donör Kayıt (süreci süren iş emirleri), Arşiv, donör kartı (süreç adımları, adım adım
-  düzenleme: red / erteleme / iptal), Planlama (hafta görünümü ve aylık takvim), Takip.
+  düzenleme: red / erteleme / iptal), Takip (hafta görünümü, aylık takvim, bekleyen işler).
+- **Koordinasyon Mihmandarlık · Planlama = personel ataması (1.0.92):** haftanın ürün taşımaları listelenir (taşıma tarihi girilmemiş
+  iş emirleri toplama gününde); taşımaya dokununca taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir (`KT.mihAta`; plan işareti
+  ve 1. kuryenin bölgesi birlikte işlenir). Personel listesi **bütün bölgelerin personelidir**: çalışma kitabının `LİSTE` sayfasındaki
+  personel–bölge sütunlarından okunur (`mihPersonelOku`; başlıksız sayfada, yanındaki sütunu bölge adlarıyla dolu olan sütun), tabloda
+  adı geçen kuryelerle birleştirilir. Seçim listesi bölgeye göre gruplanır, kişinin o haftaki görev sayısı ve aynı gün çakışması
+  gösterilir; Personel görünümü bütün personeli haftalık görevleriyle listeler. Önceki “Planlama” (hafta ve takvim) “Takip” oldu.
 
 - **Roller** (Ayarlar › Kullanım): `koordinasyon` (üç birim birlikte) ve birim rolleri `koor-es`, `koor-mih`, `koor-mali`
   (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler). Birim Yöneticisi gibi çalışırlar: aynı ana sayfa ve bölümler, kayıt aynı biçimde

@@ -158,14 +158,14 @@
         if (tur === 'mih' && T._.C.sonsk < 0 && T._.C.rsk >= 0 && (T.fm[T._.C.rsk] || T.fz[T._.C.rsk])) { T.HK = (T.HK || T.H).slice(); T.HK[T._.C.rsk] = 'SON SK TARİHİ'; }
         hazirla(T);
         T._.m = M;
-        return T;
+        return tur === 'mih' ? mihPersonelOku(wb, T) : T;
       });
     });
   };
 
   /* ---------------- saklama ---------------- */
   /** IndexedDB'ye yazılacak temel tablo (dosyadaki hâli) · yalnız alınınca ve Excel'e yazılınca çağrılır */
-  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, HK: T.HK || null, tip: T.tip, fm: T.fm, fz: T.fz || null, gz: T.gz || null, hz: T.hz || null, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0 }; };
+  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, HK: T.HK || null, tip: T.tip, fm: T.fm, fz: T.fz || null, gz: T.gz || null, hz: T.hz || null, per: T.per || null, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0 }; };
   KT.dogrula = function (b) { return !!b && b.surum === KT.SURUM && !!KT.TANIM[b.tur] && Array.isArray(b.k) && Array.isArray(b.d) && b.k.length === b.nc && typeof b.n0 === 'number'; };
   /** uygulamada yapılan, Excel'e yazılmamış değişiklikler: { deg: { kayıt: { sütun: [eski, yeni] } }, yeni: [ { sütun: değer } ] } */
   KT.delta = function (T) {
@@ -176,7 +176,7 @@
   /** saklanan temel tablo + değişiklikler → çalışılan tablo */
   KT.yukle = function (b, delta) {
     if (!KT.dogrula(b)) return null;
-    var T = b; T.n = T.n0; T.deg = {}; T.fz = T.fz || []; T.gz = T.gz || []; T.hz = T.hz || {};
+    var T = b; T.n = T.n0; T.deg = {}; T.fz = T.fz || []; T.gz = T.gz || []; T.hz = T.hz || {}; T.per = T.per || [];
     hazirla(T);
     if (delta && delta.tur === T.tur) {
       Object.keys(delta.deg || {}).forEach(function (i) {
@@ -450,6 +450,83 @@
       sirala(gA, false);
     }
     return G;
+  };
+
+  /* ---------------- Mihmandarlık: personel (kurye) listesi ve haftalık ürün taşıma ataması ----------------
+   * Çalışma kitabının LİSTE sayfasında bütün bölgelerin personeli bölgesiyle durur (BÖLGE ADI formülü kuryenin bölgesini oradan arar).
+   * Sayfada başlık yoktur: yanındaki sütunu bölge adlarıyla dolu olan sütun personel sütunudur. */
+  function mihPersonelOku(wb, T) {
+    var sayfa = null, G = root.GM, col = {};
+    T.per = [];
+    wb.sheetNames.forEach(function (n) { var f = bk(n); if (!sayfa && (f === bk('LİSTE') || f === bk('LISTE') || f === bk('LİSTELER'))) sayfa = n; });
+    if (!sayfa || !G) return Promise.resolve(T);
+    return wb.eachRow(sayfa, { maxRow: 3000, maxCol: 40 }, function (r, c) {
+      Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string' && c[k].trim()) (col[k] = col[k] || {})[r] = c[k].replace(/\s+/g, ' ').trim(); });
+    }).then(function () {
+      var en = null, enSay = 0, bolgeMi = function (v) { var x = G.bolgeIdx(v); return x >= 0 && x < 18; };
+      Object.keys(col).forEach(function (k) {
+        var R = Object.keys(col[k]), B = col[+k + 1] || {}, say = 0, kendisi = 0;
+        R.forEach(function (r) { if (B[r] && bolgeMi(B[r])) say++; if (bolgeMi(col[k][r])) kendisi++; });
+        if (R.length >= 3 && say >= R.length * 0.5 && kendisi < R.length * 0.5 && say > enSay) { enSay = say; en = +k; }
+      });
+      if (en == null) return T;
+      var B = col[en + 1] || {}, gor = {};
+      Object.keys(col[en]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) { var ad = col[en][r], f = bk(ad); if (!gor[f]) { gor[f] = 1; T.per.push([ad, B[r] || '']); } });
+      return T;
+    }, function () { return T; });
+  }
+  KT.adAnahtar = bk;
+  /** bütün bölgelerin personeli: [ { ad, bolge } ] · LİSTE sayfasındakiler ve tabloda adı geçen kuryeler; bölgeye, sonra ada göre sıralı */
+  KT.mihPersonel = function (T) {
+    if (T._.on.per) return T._.on.per;
+    var gor = {}, L = [], ekle = function (ad, bolge) { var f = bk(ad); if (!f || gor[f]) return; gor[f] = 1; L.push({ ad: S(ad).replace(/\s+/g, ' ').trim(), bolge: S(bolge).replace(/\s+/g, ' ').trim() }); };
+    (T.per || []).forEach(function (p) { ekle(p[0], p[1]); });
+    var c1 = KT.C(T, 'kurye'), c2 = KT.C(T, 'kurye2'), cb = KT.C(T, 'kBolge'), bol = {};
+    if (c1 >= 0 && cb >= 0) for (var i = 0; i < T.n; i++) { var k = T.k[c1][i], b = T.k[cb][i]; if (k >= 0 && b >= 0 && bol[k] == null) bol[k] = T.d[cb][b]; }
+    if (c1 >= 0) T.d[c1].forEach(function (v, k2) { if (typeof v === 'string') ekle(v, bol[k2] || ''); });
+    if (c2 >= 0) T.d[c2].forEach(function (v) { if (typeof v === 'string') ekle(v, ''); });
+    L.sort(function (x, y) { return (x.bolge ? 0 : 1) - (y.bolge ? 0 : 1) || x.bolge.localeCompare(y.bolge, 'tr') || x.ad.localeCompare(y.ad, 'tr'); });
+    return (T._.on.per = L);
+  };
+  /** [from, to] aralığındaki ürün taşıma görevleri: { adAnahtar: [ { i, gun, rol: 1 | 2 } ] } */
+  KT.mihGorevler = function (T, from, to) {
+    var G = {}, c1 = KT.C(T, 'kurye'), c2 = KT.C(T, 'kurye2'), ekle = function (ad, i, g, rol) { var f = bk(ad); if (f) (G[f] = G[f] || []).push({ i: i, gun: g, rol: rol }); };
+    for (var i = 0; i < T.n; i++) {
+      var g = gunNo(KT.alan(T, i, 'tast'));
+      if (g == null || g < from || g > to) continue;
+      if (c1 >= 0) ekle(KT.al(T, i, c1), i, g, 1);
+      if (c2 >= 0) ekle(KT.al(T, i, c2), i, g, 2);
+    }
+    return G;
+  };
+  /** haftanın ürün taşımaları: taşıma tarihi aralıkta olanlar ve taşıma tarihi girilmemiş, toplaması aralığa düşen (iptal edilmemiş) iş emirleri
+   *  [ { i, gun, tarihli, top, atanan (0–2), teslim } ] */
+  KT.mihTasimalar = function (T, from, to, bolge) {
+    var out = [], b = bolge == null || bolge === '' ? null : +bolge;
+    for (var i = 0; i < T.n; i++) {
+      if (b != null && KT.bolge(T, i) !== b) continue;
+      var a = function (k) { return KT.alan(T, i, k); }, tast = gunNo(a('tast')), teslim = !bosMu(a('teslim')), toplandi = !bosMu(a('toplandi'));
+      var rt = gunNo(a('rtop')), top = rt != null ? rt : gunNo(a('top')), ie = rt != null ? ieKod(a('rtie')) : ieKod(a('tie')), t2 = gunNo(a('top2'));
+      var gun = tast != null ? tast : (top != null && (toplandi || !ie) && !teslim ? (t2 != null ? t2 : top) : null);
+      if (gun == null || gun < from || gun > to) continue;
+      out.push({ i: i, gun: gun, tarihli: tast != null, top: top, atanan: (bosMu(a('kurye')) ? 0 : 1) + (bosMu(a('kurye2')) ? 0 : 1), teslim: teslim });
+    }
+    return out.sort(function (x, y) { return x.gun - y.gun || x.i - y.i; });
+  };
+  /** ürün taşıma ataması: o = { tast, kurye, kurye2, vasita } (verilmeyen alan değişmez) · personel atanınca ÜRÜN TAŞIMA PLANI YAPILDI = EVET */
+  KT.mihAta = function (T, i, o) {
+    var V = {}, C = function (a) { return KT.C(T, a); }, koy = function (a, v) { if (C(a) >= 0 && v !== undefined) V[C(a)] = bosMu(v) ? null : v; };
+    koy('tast', o.tast); koy('kurye', o.kurye); koy('kurye2', o.kurye2); koy('vasita', o.vasita);
+    var son = function (a, v) { return v !== undefined ? v : KT.alan(T, i, a); }, varMi = !bosMu(son('kurye', o.kurye)) || !bosMu(son('kurye2', o.kurye2)) || !bosMu(son('tast', o.tast));
+    if (C('tasPlan') >= 0) { if (varMi && bosMu(KT.alan(T, i, 'tasPlan'))) V[C('tasPlan')] = 'EVET'; else if (!varMi && bosMu(KT.alan(T, i, 'toplandi'))) V[C('tasPlan')] = null; }
+    // BÖLGE ADI: 1. kuryenin bölgesi (dosyada formülse Excel hesaplar, uygulamada hemen gösterilir; formül değilse yazılır)
+    var cb = C('kBolge'), bolge, bolgeVar = false;
+    if (cb >= 0 && o.kurye !== undefined) { bolgeVar = true; bolge = null; var f = bk(o.kurye); if (f) KT.mihPersonel(T).forEach(function (p) { if (bk(p.ad) === f && p.bolge) bolge = p.bolge; }); }
+    var formul = cb >= 0 && (T.fm[cb] === 1 || KT.formulMu(T, i, cb));
+    if (bolgeVar && !formul) V[cb] = bolge;
+    var r = KT.kaydet(T, i, V);
+    if (bolgeVar && formul) { T.k[cb][i] = bolge == null ? -1 : kod(T, cb, bolge); T._.v++; T._.on = {}; }
+    return r;
   };
 
   /* ---------------- Mihmandarlık: haftalık plan, takvim, donör kartı ---------------- */

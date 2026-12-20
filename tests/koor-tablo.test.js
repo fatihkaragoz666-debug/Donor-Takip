@@ -222,6 +222,35 @@ test('Mihmandarlık: yeni iş emri hazır satıra yazılır; kimlik no sütununa
   });
 });
 
+test('Mihmandarlık planlama: bütün bölgelerin personeli LİSTE sayfasından, haftalık ürün taşıma ve personel ataması', function () {
+  return X.openWorkbook(O.mih).then(function (wb) { return KT.oku(wb, 'mih', {}); }).then(function (Tp) {
+    assert.strictEqual(Tp.per.length, 11, 'LİSTE sayfasındaki personel');
+    var P = KT.mihPersonel(Tp), ad = P.map(function (p) { return p.ad; });
+    assert.strictEqual(P.length, 11); assert.ok(ad.indexOf('UYDURMA PERSONEL A') >= 0 && ad.indexOf('UYDURMA PERSONEL B') >= 0, 'hiç görev almamış personel de listede');
+    assert.ok(P.every(function (p) { return !!p.bolge; }) && P.filter(function (p) { return p.bolge === 'FİRMA'; }).length === 1);
+    for (var q = 1; q < P.length; q++) assert.ok(P[q - 1].bolge.localeCompare(P[q].bolge, 'tr') <= 0, 'bölgeye göre sıralı');
+    assert.ok(JSON.stringify(KT.disa(Tp)).indexOf('UYDURMA PERSONEL B') > 0, 'personel listesi tabloyla saklanır');
+    // toplaması bu haftaya düşen, taşıma tarihi girilmemiş bir iş emri: plana toplama gününde girer
+    var C = function (a) { return KT.C(Tp, a); }, hb = DT.weekStart(BUGUN), V = {}, i0 = -1, j;
+    for (j = 0; j < Tp.n; j++) if (KT.durum(Tp, j, BUGUN)[2] === 'surec' && KT.alan(Tp, j, 'tast') == null && KT.mihPlan(Tp, j) != null) { i0 = j; break; }
+    assert.ok(i0 >= 0, 'uydurma veride planlı toplama yok');
+    V[C('top')] = hb + 2; V[C('rtop')] = null; V[C('tie')] = null; V[C('rtie')] = null; KT.kaydet(Tp, i0, V);
+    var L = KT.mihTasimalar(Tp, hb, hb + 6), e = L.filter(function (x) { return x.i === i0; })[0];
+    assert.ok(e && e.gun === hb + 2 && !e.tarihli && e.atanan === 0, 'taşıma tarihi yokken toplama gününde');
+    var once = (KT.mihGorevler(Tp, hb, hb + 6)[KT.adAnahtar('UYDURMA PERSONEL A')] || []).length;
+    var r = KT.mihAta(Tp, i0, { tast: hb + 3, kurye: 'UYDURMA PERSONEL A', kurye2: 'UYDURMA KURYE 2', vasita: 'KARAYOLU' });
+    assert.ok(r.degisen >= 4, 'tarih, iki kurye, vasıta'); assert.strictEqual(KT.alan(Tp, i0, 'tasPlan'), 'EVET'); assert.strictEqual(KT.alan(Tp, i0, 'kBolge'), P.filter(function (p) { return p.ad === 'UYDURMA PERSONEL A'; })[0].bolge, 'BÖLGE ADI 1. kuryenin bölgesi');
+    var G = KT.mihGorevler(Tp, hb, hb + 6), g = G[KT.adAnahtar('uydurma personel a')];
+    assert.strictEqual(g.length, once + 1); assert.ok(g.some(function (x) { return x.i === i0 && x.gun === hb + 3 && x.rol === 1; }));
+    assert.ok(G[KT.adAnahtar('UYDURMA KURYE 2')].some(function (x) { return x.i === i0 && x.rol === 2; }));
+    e = KT.mihTasimalar(Tp, hb, hb + 6).filter(function (x) { return x.i === i0; })[0];
+    assert.ok(e.tarihli && e.gun === hb + 3 && e.atanan === 2);
+    KT.mihAta(Tp, i0, { kurye: null, kurye2: null });
+    assert.strictEqual(KT.alan(Tp, i0, 'kurye'), null); assert.strictEqual(KT.alan(Tp, i0, 'tast'), hb + 3, 'tarih yerinde'); assert.strictEqual(KT.alan(Tp, i0, 'tasPlan'), 'EVET', 'tarih varken plan sürer');
+    KT.mihAta(Tp, i0, { tast: null }); assert.strictEqual(KT.alan(Tp, i0, 'tasPlan'), null, 'atama tümüyle kalkınca plan işareti de kalkar');
+  });
+});
+
 /* ---- formüllü, tablolu, şablon satırlı küçük çalışma kitabı (elle) ---- */
 var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 function kucukKitap() {
