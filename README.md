@@ -232,7 +232,8 @@ hata kaydına yazılır ve program ekran kartını kullanmadan (yazılımla çiz
 Hata kaydı: `%APPDATA%\DonorTakip\hata.log`.
 
 **Bilgisayar arayüzü:** program telefon sayfalarına yalnız bilgisayarda `masaustu/arayuz/` (masaustu.css, arayuz.js) ekler:
-solda bölüm menüsü (uygulamanın `DTApp.nav` bölüm listesinden; telefona eklenen sayfa menüye de gelir), üstte yol ve tarih,
+solda bölüm menüsü (uygulamanın `DTApp.nav` bölüm listesinden; telefona eklenen sayfa menüye de gelir; Türkiye Geneli 1.0.101’den beri
+sol menüde yok, Ctrl+K aramasından açılır), üstte yol ve tarih,
 Ctrl+K ile sayfa arama, geniş ekran yerleşimi (Donör Kayıt tablo, takvim + gün listesi yan yana, istatistikler iki sütun,
 donör sayfası iki sütun). Pencere 1000 pikselden darsa telefon görünümü kalır. Telefon uygulaması bu dosyaları kullanmaz.
 

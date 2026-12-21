@@ -72,7 +72,7 @@
     B.push({ k: k, ad: basHarf(G[k].ad), renk: G[k].renk, ikon: I.doc || '', giris: { yol: '/g/' + k, ad: 'Genel bakış', alt: G[k].alt }, sayfalar: G[k].pages.filter(gorunur).map(sayfa) });
   });
 
-  // rol (Ayarlar › Kullanım): Personel’de menünün üstünde rolün sayfaları, altında açık bölümleri; Genel Müdürlük’te Türkiye geneli; rol değişince menü yeniden kurulur
+  // rol (Ayarlar › rol kartı): Personel’de menünün üstünde rolün sayfaları, altında açık bölümleri; Genel Müdürlük’te Türkiye geneli; rol değişince menü yeniden kurulur
   var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
   // Personel rolü kısıtlıdır: menüde ve aramada yalnız açık sayfalar (uygulamanın kendi kuralı, nav.erisim); boş kalan grup ve bölüm düşer
   var ACIK = nav.erisim || function () { return true; };
@@ -96,7 +96,7 @@
     var PSIRA = ['eslesme', 'arsiv', 'mihmandarlik', 'mesai'];   // Donör Kayıt ve Arşiv (1.0.96’dan beri kendi bölümü) eski yerinde: Eşleşme’den sonra
     B.sort(function (a, b) { var i = PSIRA.indexOf(a.k), j = PSIRA.indexOf(b.k); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   }
-  // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde menünün üstünde Türkiye Geneli
+  // Genel Müdürlük: yalnız Türkiye geneli sayfaları (bu cihazda merkez verisi yok); öbür rollerde Türkiye Geneli sol menüde yok (1.0.101)
   if (ROL === 'genel') B.length = 0;
   var TURKIYE = [['/kt/es', 'Koordinasyon · Eşleşme çalışma masası', 'Bağışçı sorgula, bekleyen eşleşmeler, devam etmeyenler, izin yazıları'],
     ['/kt/es/sorgu', 'Koordinasyon · Bağışçı sorgula', 'Unit No ya da hasta koduyla bağışçının süreci ve durumu'], ['/kt/es/bekleyen', 'Koordinasyon · Bekleyen eşleşmeler', 'Numune ve DTL teslimi bekleyenler; bölgeye hatırlatma metni'],
@@ -159,8 +159,8 @@
   function menuHtml() {
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
     // Koordinasyon rollerinde hızlı liste uygulamadan gelir: Ana Sayfa, birimlerin Türkiye tabloları (/kt/…), İstatistik ve 18 Bölge
-    if (ROL !== 'genel' && ACIK('/gm')) ust = ust.concat([['turkiye', '/gm', 'Türkiye Geneli', I.chart]]);
-    else if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
+    // Türkiye Geneli sol menüde yok (1.0.101, kullanıcının isteği); Ctrl+K aramasından açılır. Genel Müdürlük’ün menüsü zaten Türkiye geneli
+    if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
     }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
