@@ -23,15 +23,26 @@
 
   /* ---------------- tablo tanımları ----------------
    * a: programın tanıdığı alanlar → dosyadaki sütun başlığı (^ ile başlayan: başlığın başı). Sütun dosyada yoksa o alan yok sayılır.
-   * bolum: kayıt kartındaki bölümler; her bölüm verilen başlıklı sütundan başlar, sütunlar dosyadaki sırasıyla gelir. */
+   *    Dizi verilirse sırayla denenir (aynı alanın eski ve yeni dosyadaki adları; ilk bulunan alınır).
+   * bolum: kayıt kartındaki bölümler; her bölüm verilen başlıklı sütundan başlar, sütunlar dosyadaki sırasıyla gelir.
+   * bolumSec: dosyanın biçimine göre bölüm listesi (yoksa bolum) · bosluk: başlık satırında art arda bu kadar boş hücre tablonun bittiği yerdir
+   *    (sağdaki açılır liste kaynakları ve sayaçlar kayıt sütunu sayılmaz).
+   * Eşleşme tablosunun iki biçimi tanınır: Genel Müdürlük dosyası (Bağışta Bulunulan KHBM, Durum Nedenleri) ve Koordinasyon’un 2026
+   *    TÜRKİYE EŞLEŞME TABLOSU (Bağışta Bulunulan GVM, Durum, DTL Teslim Tarihi, Red Durumu, Bilgi İşlem sütunları). */
   KT.TANIM = {
     es: {
-      ad: 'Eşleşme tablosu', kisa: 'Eşleşme', sayfa: ['ANA TABLO'], isaret: ['Bağışçı Unit No', 'Talep Tarihi', 'Durum Nedenleri', 'Bağışta Bulunulan KHBM'],
-      a: { no: 'Kayıt No', unit: 'Bağışçı Unit No', cins: 'Cinsiyet', il: 'Bağışta Bulunulan il', bolge: 'Bağışta Bulunulan KHBM', devir: 'Devir Durumu', dbolge: 'Devir Yapılan KHBM', devirT: 'Devir Tarihi',
-        hasta: 'Hasta Kodu', hturu: 'Hasta Türü', talep: 'Talep Tarihi', ndurum: '^Konfirmasyon Numunesi Durum', nalim: '^Konfirmasyon Numunesi Alım Tarih', nteslim: '^Konfirmasyon Numunesi Teslim Tarih',
-        durum: 'Durum Nedenleri', dtarih: '^Durum Tarih', neden: '^Vazgeçme / Sistem İnaktivasyon Neden', red: '^Vazgeçme / Sistem İnaktivasyon Durum', not: 'Notlar', son: 'Son Durum' },
-      dolu: ['unit', 'talep', 'bolge'], zorunlu: ['unit', 'bolge', 'talep'], tarih: 'talep', sira: 'no', ara: ['unit', 'hasta', 'il', 'bolge', 'dbolge', 'durum', 'neden', 'not'], uzun: ['not'],
+      ad: 'Eşleşme tablosu', kisa: 'Eşleşme', sayfa: ['ANA TABLO'], isaret: ['Bağışçı Unit No', 'Talep Tarihi', 'Durum Nedenleri', 'Bağışta Bulunulan KHBM', 'Bağışta Bulunulan GVM'],
+      a: { no: 'Kayıt No', unit: 'Bağışçı Unit No', ad: 'Bağışçının Adı-Soyadı', cins: 'Cinsiyet', il: 'Bağışta Bulunulan il', bolge: ['Bağışta Bulunulan KHBM', 'Bağışta Bulunulan GVM'], devir: 'Devir Durumu',
+        dbolge: 'Devir Yapılan KHBM', devirT: 'Devir Tarihi', hasta: 'Hasta Kodu', hturu: 'Hasta Türü', talep: 'Talep Tarihi', ndurum: '^Konfirmasyon Numunesi Durum',
+        nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'], nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'],
+        durum: ['Durum Nedenleri', 'Durum'], dtarih: '^Durum Tarih', neden: ['^Vazgeçme / Sistem İnaktivasyon Neden', '^Vazgeçme / İnaktivasyon Neden'],
+        red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'], not: 'Notlar', son: 'Son Durum' },
+      dolu: ['unit', 'talep', 'bolge'], zorunlu: ['unit', 'bolge', 'talep'], tarih: 'talep', sira: 'no', ara: ['unit', 'ad', 'hasta', 'il', 'bolge', 'dbolge', 'durum', 'neden', 'not'], uzun: ['not'], bosluk: 5,
       bolum: [['Bağışçı', 'Kayıt No'], ['Devir', 'Devir Durumu'], ['Hasta ve talep', 'Hasta Kodu'], ['Konfirmasyon numunesi', '^Konfirmasyon Numunesi Durum'], ['Durum', 'Durum Nedenleri'], ['Excel’in hesapladıkları', 'Talep Yılı']],
+      // 2026 TÜRKİYE EŞLEŞME TABLOSU: sütunlar dosyanın kendi bölümleriyle (TÜRKİYE EK BİLGİLERİ, OTOMATİK HESAPLANAN) gruplanır
+      bolum2: [['Bağışçı', 'Kayıt No'], ['Devir', 'Devir Durumu'], ['Hasta ve talep', 'Kök Hücre Alım Yeri'], ['Konfirmasyon numunesi', '^Konfirmasyon Numunesi Alındı'], ['Durum', 'Durum'],
+        ['Türkiye ek bilgileri', 'Hasta Kodu'], ['Bilgi İşlem bağışçı kayıtları', '^T.C. Kimlik No'], ['Excel’in hesapladıkları', 'Sorumlu Bölge']],
+      bolumSec: function (T) { return KT.C(T, 'bolge') >= 0 && baslikUyar(T.H[KT.C(T, 'bolge')], 'Bağışta Bulunulan GVM') ? this.bolum2 : this.bolum; },
       kat: [['acik', 'Açık (durum girilmemiş)'], ['nakil', 'Nakil'], ['hazir', 'Rezerve / Serbest'], ['vaz', 'Vazgeçme / İptal'], ['inak', 'İnaktivasyon'], ['diger', 'Diğer']]
     },
     mih: {
@@ -83,12 +94,19 @@
 
   /* ---------------- okuma ---------------- */
   function sayfaBul(N, adlar) { for (var j = 0; j < adlar.length; j++) for (var i = 0; i < N.length; i++) if (bk(N[i]) === bk(adlar[j])) return N[i]; return null; }
-  function baslikUyar(h, ad) { var k = bk(ad.replace(/^\^/, '')), g = bk(h); return ad.charAt(0) === '^' ? g.indexOf(k) === 0 : g === k; }
-  /** alan adı → sütun (0'dan); yoksa -1 */
+  function baslikUyar(h, ad) {
+    if (Array.isArray(ad)) return ad.some(function (x) { return baslikUyar(h, x); });
+    var k = bk(ad.replace(/^\^/, '')), g = bk(h); return ad.charAt(0) === '^' ? g.indexOf(k) === 0 : g === k;
+  }
+  /** alan adı → sütun (0'dan); yoksa -1 · birden çok aday adda öncelik dizideki sıradır */
   function sutunlar(T) {
     var tn = KT.TANIM[T.tur], C = {};
     var H = T.HK || T.H;
-    Object.keys(tn.a).forEach(function (a) { C[a] = -1; for (var c = 0; c < T.nc; c++) if (H[c] && baslikUyar(H[c], tn.a[a])) { C[a] = c; break; } });
+    Object.keys(tn.a).forEach(function (a) {
+      var L = Array.isArray(tn.a[a]) ? tn.a[a] : [tn.a[a]];
+      C[a] = -1;
+      for (var j = 0; j < L.length && C[a] < 0; j++) for (var c = 0; c < T.nc; c++) if (H[c] && baslikUyar(H[c], L[j])) { C[a] = c; break; }
+    });
     return C;
   }
   function hazirla(T) {
@@ -113,6 +131,12 @@
       if (say >= 2) { bas = r; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string') H[+k - 1] = S(c[k]).replace(/\s+/g, ' ').trim(); }); return false; }
     }).then(function () {
       if (!bas) throw new Error(sayfa + ' sayfasında başlık satırı bulunamadı (' + tn.isaret.slice(0, 3).join(', ') + ')');
+      if (tn.bosluk) {   // tablo, başlık satırındaki ilk uzun boşlukta biter (sağdaki liste kaynakları ve sayaçlar alınmaz)
+        for (var bc = 0, bos = 0, dolu0 = false; bc < H.length; bc++) {
+          if (H[bc]) { dolu0 = true; bos = 0; continue; }
+          if (dolu0 && ++bos >= tn.bosluk) { H.length = bc - bos + 1; break; }
+        }
+      }
       var nc = H.length, T = { surum: KT.SURUM, tur: tur, dosya: S(o.dosya), zaman: o.zaman || Date.now(), sayfa: sayfa, bas: bas, nc: nc, H: [], HK: null, tip: [], fm: [], fz: [], gz: [], n: 0, n0: 0, sat: [], k: [], d: [], sonSatir: bas, deg: {} };
       var M = [], sayi = [], yazi = [], tarihA = [], fmSay = [], FZ = [], c, hd = tn.baslik ? tn.baslik(H) : null;
       for (c = 0; c < nc; c++) { T.H.push(hd ? hd.G[c] || '' : H[c] || ''); T.gz.push(gizliMi(H[c] || '') ? 1 : 0); T.k.push([]); T.d.push([]); M.push(new Map()); sayi.push(0); yazi.push(0); tarihA.push(0); fmSay.push(0); FZ.push(null); }
@@ -237,14 +261,14 @@
   /** kartın bölümleri: [ { ad, alan: [ { c, ad, tip, hesap, uzun, sec, oner } ] } ] */
   KT.alanlar = function (T) {
     if (T._.on.alanlar) return T._.on.alanlar;
-    var tn = KT.TANIM[T.tur], out = [], cur = null, uzun = {}, serbest = {};
+    var tn = KT.TANIM[T.tur], out = [], cur = null, uzun = {}, serbest = {}, BOL = tn.bolumSec ? tn.bolumSec(T) : tn.bolum;
     tn.uzun.forEach(function (a) { if (KT.C(T, a) >= 0) uzun[KT.C(T, a)] = 1; });
     ['unit', 'barkod', 'ad', 'hasta', 'isim', 'no'].forEach(function (a) { if (KT.C(T, a) >= 0) serbest[KT.C(T, a)] = 1; });
     for (var c = 0; c < T.nc; c++) {
       if (!T.H[c]) continue;
       var b = null;
-      tn.bolum.forEach(function (z) { if (baslikUyar(T.H[c], z[1])) b = z[0]; });
-      if (b || !cur) { cur = { ad: b || tn.bolum[0][0], alan: [] }; out.push(cur); }
+      BOL.forEach(function (z) { if (baslikUyar(T.H[c], z[1])) b = z[0]; });
+      if ((b && (!cur || cur.ad !== b)) || !cur) { cur = { ad: b || BOL[0][0], alan: [] }; out.push(cur); }
       var al = { c: c, ad: T.H[c], tip: T.tip[c], hesap: KT.hesapMi(T, c), gizli: KT.gizliMi(T, c), ustune: !!(T.fm[c] && T._.uy[c]), uzun: !!uzun[c], sec: null, oner: null };
       if (al.ustune && al.tip !== 'tarih' && bk(T.H[c]).indexOf('tarih') >= 0) al.tip = 'tarih';
       if (al.tip === 'metin' && !al.hesap && !al.gizli && !al.uzun && !serbest[c]) {
@@ -279,6 +303,9 @@
   };
 
   /* ---------------- durum ---------------- */
+  // numune durumu “Bekliyor” (Genel Müdürlük dosyası) ya da “Beklemede” (2026 Türkiye eşleşme tablosu)
+  var bekliyorMu = function (v) { var f = fold(v).trim(); return f === fold('Bekliyor') || f === fold('Beklemede'); };
+  KT.bekliyorMu = bekliyorMu;
   var ES_SON = { sonucYok: 'DTL Teslim Edildi – Sonuç Girilmemiş', bekT: 'Numune Alındı – Teslim Bekleniyor', bekN: 'Numune Bekleniyor', alinmadi: 'Numune Alınmadı – Durum Girilmemiş', yok: 'Durum Girilmemiş' };
   function esDurum(T, i) {
     var d = S(KT.alan(T, i, 'durum')).trim(), f = fold(d);
@@ -292,7 +319,7 @@
     var n = fold(KT.alan(T, i, 'ndurum'));
     if (KT.alan(T, i, 'nteslim') != null) return [ES_SON.sonucYok, 'p-asi', 'acik'];
     if (n === fold('Alındı')) return [ES_SON.bekT, 'p-asi', 'acik'];
-    if (n === fold('Bekliyor')) return [ES_SON.bekN, 'p-sk', 'acik'];
+    if (bekliyorMu(n)) return [ES_SON.bekN, 'p-sk', 'acik'];
     if (n === fold('Alınmadı')) return [ES_SON.alinmadi, 'p-or', 'acik'];
     return [ES_SON.yok, 'p-or', 'acik'];
   }
@@ -335,7 +362,7 @@
   KT.ozet = function (T, i, today) {
     var a = function (k) { return KT.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); }, R = [], d = KT.durum(T, i, today);
     if (T.tur === 'es') {
-      if (st('ndurum')) R.push(['Numune: ' + st('ndurum') + (isNum(a('nalim')) ? ' ' + tarihYaz(a('nalim')) : ''), esit(a('ndurum'), 'Alındı') ? 'p-top' : esit(a('ndurum'), 'Bekliyor') ? 'p-sk' : 'p-grey']);
+      if (st('ndurum')) R.push(['Numune: ' + st('ndurum') + (isNum(a('nalim')) ? ' ' + tarihYaz(a('nalim')) : ''), esit(a('ndurum'), 'Alındı') ? 'p-top' : bekliyorMu(a('ndurum')) ? 'p-sk' : 'p-grey']);
       if (a('nteslim') != null) R.push(['DTL teslim ' + tarihYaz(a('nteslim')), 'p-pri']);
       if (esit(a('devir'), 'Devir') && st('dbolge')) R.push(['Devir: ' + st('dbolge'), 'p-or']);
       if (st('hturu')) R.push([st('hturu'), 'p-grey']);
@@ -420,7 +447,7 @@
         var nt = KT.alan(T, i, 'nteslim'), nd = fold(KT.alan(T, i, 'ndurum')), ta = KT.alan(T, i, 'talep'), na = KT.alan(T, i, 'nalim');
         if (nt != null) gS.L.push([i, isNum(nt) ? gun(nt) + ' gündür sonuç bekliyor' : '', isNum(nt) ? nt : 0]);
         else if (nd === fold('Alındı')) gT.L.push([i, isNum(na) ? 'Alımdan beri ' + gun(na) + ' gün' : 'alım tarihi yok', isNum(na) ? na : 0]);
-        else if (nd === fold('Bekliyor')) gN.L.push([i, isNum(ta) ? 'Talepten beri ' + gun(ta) + ' gün' : 'talep tarihi yok', isNum(ta) ? ta : 0]);
+        else if (bekliyorMu(nd)) gN.L.push([i, isNum(ta) ? 'Talepten beri ' + gun(ta) + ' gün' : 'talep tarihi yok', isNum(ta) ? ta : 0]);
       }
       G.forEach(function (g) { sirala(g, true); });
     } else if (T.tur === 'mih') {
@@ -597,7 +624,7 @@
     if (T.tur === 'es') {
       sira('talep', 'nalim', 'Numune alım tarihi talep tarihinden önce');
       sira('talep', 'dtarih', 'Durum tarihi talep tarihinden önce');
-      if (!bosMu(g('neden')) && bosMu(g('durum'))) uyari.push('Vazgeçme / inaktivasyon nedeni var, Durum Nedenleri boş');
+      if (!bosMu(g('neden')) && bosMu(g('durum'))) uyari.push('Vazgeçme / inaktivasyon nedeni var, ' + (KT.C(T, 'durum') >= 0 ? T.H[KT.C(T, 'durum')] : 'Durum') + ' boş');
       if (esit(g('ndurum'), 'Alındı') && g('nalim') == null) uyari.push('Numune “Alındı” ama alım tarihi yok');
     } else if (T.tur === 'mih') {
       sira('talep', 'top', 'Ürün toplama tarihi talep tarihinden önce');

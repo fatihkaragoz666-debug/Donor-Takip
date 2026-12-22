@@ -41,3 +41,5 @@ jobs:
         run: node tests/ice-aktar.test.js
       - name: Altyapı testleri (veri yapısı, kaydedilme zamanı, otomatik yedek)
         run: node tests/altyapi.test.js
+      - name: Koordinasyon 2026 Türkiye eşleşme tablosu testleri
+        run: node tests/koor-es-2026.test.js

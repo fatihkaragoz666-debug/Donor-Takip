@@ -100,6 +100,29 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   alınmış veri ya da ekran görüntüsü konmaz.**
 - Bölge paketleriyle çalışan ekranlar (`#/turkiye`, yukarıda) ayrıca durur.
 
+### Koordinasyon Eşleşme: 2026 TÜRKİYE EŞLEŞME TABLOSU (1.0.105)
+
+Koordinasyon Eşleşme, Genel Müdürlük dosyasının yanında birimin kendi 2026 tablosunu da alır (ANA TABLO sayfası; başlık 6. satırda).
+Aynı alanın iki dosyadaki adları sırayla denenir:
+
+| Alan | Genel Müdürlük dosyası | 2026 Türkiye eşleşme tablosu |
+|---|---|---|
+| Bölge | Bağışta Bulunulan KHBM | Bağışta Bulunulan GVM |
+| Sonuç | Durum Nedenleri | Durum |
+| Numune alım tarihi | Konfirmasyon Numunesi Alım Tarihi | Konfirmasyon Numunesi Alındı / Alınmadı Tarihi |
+| DTL teslimi | Konfirmasyon Numunesi Teslim Tarihi | DTL Teslim Tarihi |
+| Neden | Vazgeçme / Sistem İnaktivasyon Nedeni | Vazgeçme / İnaktivasyon Nedenleri |
+| Red | Vazgeçme / Sistem İnaktivasyon Durumu | Red Durumu |
+| Numune bekleniyor | Bekliyor | Beklemede |
+
+- Tablo, başlık satırındaki ilk uzun boşlukta biter: sağdaki açılır liste kaynakları ve sayaçlar kayıt sütunu sayılmaz.
+- **T.C. Kimlik No (Bilgi İşlem) uygulamaya alınmaz**; Excel dosyasında olduğu gibi kalır. Ad soyad ve Bilgi İşlem sütunları yalnız bu
+  cihazdaki kayıt kartında görünür; Türkiye istatistiklerine ve paylaşılan özete girmez.
+- Kayıt kartı dosyanın kendi bölümleriyle açılır: Bağışçı, Devir, Hasta ve talep, Konfirmasyon numunesi, Durum, Türkiye ek bilgileri,
+  Bilgi İşlem bağışçı kayıtları, Excel’in hesapladıkları.
+- Uygulamanın hesapladığı sayılar dosyanın kendi Dashboard’uyla aynıdır (bu yıl eşleşme, devir, ortalama numune süresi, bekleyen).
+- Test: `node tests/koor-es-2026.test.js` (uydurma tablo).
+
 ### Koordinasyon rolleri ve 18 bölgenin haritası (1.0.87, 1.0.88)
 
 - **Koordinasyon kayıt tabloları (1.0.90):** Koordinasyon rollerinde bölüm, birimin kendi Türkiye tablosudur
@@ -952,6 +975,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 - `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
 - `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
+- `node tests/koor-es-2026.test.js` — Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU biçimi (okuma, istatistik, kimlik sütunu, Excel’e yazma).
 - `node tests/altyapi.test.js` — veri yapısı onarımı, Excel’e aktar kaydedilme zamanı, otomatik yedek ve köprü adları (1.0.104).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).

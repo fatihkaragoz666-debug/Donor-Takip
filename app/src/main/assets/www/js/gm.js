@@ -94,12 +94,15 @@
   };
 
   /* ================= 1. EŞLEŞME (ANA TABLO) ================= */
+  // İki biçim tanınır (adaylar sırayla denenir): Genel Müdürlük dosyası ve Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU
+  // (Bağışta Bulunulan GVM, Durum, Konfirmasyon Numunesi Alındı / Alınmadı Tarihi, DTL Teslim Tarihi, Vazgeçme / İnaktivasyon Nedenleri, Red Durumu).
   var ES_SUTUN = {
-    unit: ['Bağışçı Unit No', 'Barkod Numarası', 'Unit No'], bolge: ['Bağışta Bulunulan KHBM', '^Bağışta Bulunulan KHBM', 'KHBM'],
+    unit: ['Bağışçı Unit No', 'Barkod Numarası', 'Unit No'], bolge: ['Bağışta Bulunulan KHBM', '^Bağışta Bulunulan KHBM', 'KHBM', 'Bağışta Bulunulan GVM', '^Bağışta Bulunulan GVM'],
     cins: ['Cinsiyet'], dy: ['Doğum Yılı'], il: ['Bağışta Bulunulan il'], devir: ['Devir Durumu'], dbolge: ['Devir Yapılan KHBM'], dtar: ['Devir Tarihi'],
-    hturu: ['Hasta Türü'], talep: ['Talep Tarihi'], ndurum: ['^Konfirmasyon Numunesi Durum'], nalim: ['^Konfirmasyon Numunesi Alım Tarih'],
-    nteslim: ['^Konfirmasyon Numunesi Teslim Tarih'], durum: ['Durum Nedenleri'], dtarih: ['Durum Tarih', 'Durum Tarihi'],
-    neden: ['^Vazgeçme / Sistem İnaktivasyon Neden'], red: ['^Vazgeçme / Sistem İnaktivasyon Durum'], yas: ['Bağışçı Yaşı'], vk: ['Veri Kontrol'], son: ['Son Durum']
+    hturu: ['Hasta Türü'], talep: ['Talep Tarihi'], ndurum: ['^Konfirmasyon Numunesi Durum'], nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'],
+    nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'], durum: ['Durum Nedenleri', 'Durum'], dtarih: ['Durum Tarih', 'Durum Tarihi'],
+    neden: ['^Vazgeçme / Sistem İnaktivasyon Neden', '^Vazgeçme / İnaktivasyon Neden'], red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'],
+    yas: ['Bağışçı Yaşı', '^Bağışçı Yaşı'], vk: ['Veri Kontrol'], son: ['Son Durum']
   };
   var ES_ZORUNLU = ['unit', 'bolge', 'talep', 'ndurum', 'durum'];
   GM.ES_SON = { sonucYok: 'DTL Teslim Edildi – Sonuç Girilmemiş', bekT: 'Numune Alındı – Teslim Bekleniyor', bekN: 'Numune Bekleniyor', alinmadi: 'Numune Alınmadı – Durum Girilmemiş', yok: 'Durum Girilmemiş' };
@@ -113,7 +116,7 @@
     ['unit', 'bolge', 'dbolge', 'devir', 'cins', 'dy', 'yas', 'il', 'hturu', 'talep', 'ndurum', 'nalim', 'nteslim', 'durum', 'dtarih', 'neden', 'red', 'dtar', 'vk', 'son'].forEach(function (a) { K[a] = []; });
     ['cins', 'il', 'hturu', 'ndurum', 'durum', 'neden', 'red', 'vk', 'son'].forEach(function (a) { sz[a] = new Sozluk(); });
     var taninmayan = {};
-    return baslikSatiri(wb, sayfa, ['Bağışçı Unit No', 'Talep Tarihi', 'Durum Nedenleri', 'Bağışta Bulunulan KHBM']).then(function (bs) {
+    return baslikSatiri(wb, sayfa, ['Bağışçı Unit No', 'Talep Tarihi', 'Durum Nedenleri', 'Bağışta Bulunulan KHBM', 'Bağışta Bulunulan GVM']).then(function (bs) {
       if (!bs) throw new Error('ANA TABLO’da başlık satırı bulunamadı (Bağışçı Unit No, Talep Tarihi, Durum Nedenleri)');
       var C = esle(bs.H, ES_SUTUN), eksik = C._eksik.filter(function (a) { return ES_ZORUNLU.indexOf(a) >= 0; });
       if (eksik.length) throw new Error('ANA TABLO’da gerekli sütun yok: ' + eksik.map(function (a) { return ES_SUTUN[a][0].replace('^', ''); }).join(', '));
@@ -419,7 +422,7 @@
   // 12 numune bekleniyor, 13 alınmadı-durum yok, 14 durum yok
   function esHazirla(E) {
     if (E._h) return E._h;
-    var dk = E.s.durum.map(esDurumKat), nd = E.s.ndurum.map(function (e) { var f = fold(e); return f === fold('Alındı') ? 1 : f === fold('Bekliyor') ? 2 : f === fold('Alınmadı') ? 3 : 0; });
+    var dk = E.s.durum.map(esDurumKat), nd = E.s.ndurum.map(function (e) { var f = fold(e); return f === fold('Alındı') ? 1 : f === fold('Bekliyor') || f === fold('Beklemede') ? 2 : f === fold('Alınmadı') ? 3 : 0; });
     var son = new Array(E.n), K = E.k;
     for (var i = 0; i < E.n; i++) {
       var d = K.durum[i], n = K.ndurum[i] >= 0 ? nd[K.ndurum[i]] : 0;

@@ -46,6 +46,7 @@ jobs:
           node tests/koor-mih-mali.test.js
           node tests/ice-aktar.test.js
           node tests/altyapi.test.js
+          node tests/koor-es-2026.test.js
 
       # Tarayıcıda uçtan uca veri güvenliği testi (telefon sürümündekinin aynısı): geçmezse program yayımlanmaz
       - name: Veri güvenliği testi (gerçek tarayıcı)

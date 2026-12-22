@@ -4,7 +4,7 @@
  *   2. Bekleyen eşleşmeler · numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş (bekleme günü, bölge)
  *   3. Devam etmeyenler    · vazgeçme, iptal, inaktivasyon; kalıcı / geçici red, neden, bölge, yıl
  *   4. İzin yazıları       · Sağlık Bakanlığından e-postayla gelen yazılar: geldi → bölgeye gönderildi
- * Tablo yalnız okunur (kayıt düzenleme KT’dedir). Tabloda ad soyad yoktur; burada da tutulmaz. TC Kimlik numarası kaydedilmez.
+ * Tablo yalnız okunur (kayıt düzenleme KT’dedir). Ad soyad (2026 tablosunda var) burada kullanılmaz, paylaşılan metne girmez. TC Kimlik numarası okunmaz.
  * İzin yazıları kaydı yalnız bu cihazda durur; Türkiye istatistiklerine, Power BI çıktısına ve merkez paketine girmez.
  */
 (function (root) {
@@ -52,7 +52,8 @@
     if (f === bk('DTL Teslim Edildi')) return A_DTL;
     return A_DIGER;
   }
-  function numuneKod(v) { var f = bk(v); return f === bk('Alındı') ? 1 : f === bk('Bekliyor') ? 2 : f === bk('Alınmadı') ? 3 : 0; }
+  // “Bekliyor” (Genel Müdürlük dosyası) ve “Beklemede” (2026 Türkiye eşleşme tablosu) aynıdır
+  function numuneKod(v) { var f = bk(v); return f === bk('Alındı') ? 1 : f === bk('Bekliyor') || f === bk('Beklemede') ? 2 : f === bk('Alınmadı') ? 3 : 0; }
   /** red türü: 'kalici' | 'gecici' | 'diger' | '' */
   KE.redTur = function (v) { var f = bk(v); return !f ? '' : f.indexOf('kalici') >= 0 ? 'kalici' : f.indexOf('geçici') >= 0 || f.indexOf('gecici') >= 0 ? 'gecici' : 'diger'; };
 
