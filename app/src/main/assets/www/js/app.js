@@ -119,8 +119,14 @@
 
   /* ---------------- veri ---------------- */
   function load() {
-    try { var s = localStorage.getItem(KEY); state = s ? migrate(JSON.parse(s)) : DT.newState(window.DT_DEFAULT_LISTS); }
-    catch (e) { console.error(e); state = DT.newState(window.DT_DEFAULT_LISTS); }
+    var s = null;
+    try { s = localStorage.getItem(KEY); } catch (e) { s = null; }
+    try { state = s ? migrate(JSON.parse(s)) : DT.newState(window.DT_DEFAULT_LISTS); lsBoy = s ? s.length : 0; }
+    catch (e) {
+      // 1.0.103: okunamayan veri boş veriyle silinmesin diye kaydetme durur (kurtarmaGoster); eskiden boş veriyle açılıp üzerine yazılırdı
+      console.warn('Kayıtlı veri okunamadı', e); state = DT.newState(window.DT_DEFAULT_LISTS);
+      veriKurtar = { hata: String(e && e.message || e), boyut: s ? s.length : 0, ham: s };
+    }
     // Koordinasyon profili bir bölge değildir: merkez olarak Koordinasyon Birimi (merkez ili Ankara, bağlı birimler 18 bölge)
     if (PROFIL === 'koor' && !(state.settings && state.settings.merkez)) { state.settings = state.settings || {}; state.settings.merkez = DT.merkezVarsayilan('Koordinasyon'); }
   }
@@ -143,11 +149,13 @@
   }
   var saveTimer;
   function save() {
+    if (veriKurtar) { veriKurtarGoster(); return; }   // okunamayan veri korunuyor: kaydetme kapalı
     var ok = true;
     var an = dkSecenek();   // geçmiş satırı ile değişiklik kaydı satırı aynı anı taşır
     gcKaydet(an);   // donör geçmişi: değişen kayıtlara satır eklenir (aynı kayıtla birlikte saklanır)
-    try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { ok = false; toast('Kayıt yapılamadı: depolama dolu olabilir.'); }
+    try { var metin = JSON.stringify(state); localStorage.setItem(KEY, metin); lsBoy = metin.length; kayitHata = false; }
+    catch (e) { ok = false; kayitHata = true; kayitHataGoster(); }
+    if (ok && !dolulukUyarildi && lsBoy > LS_SINIR * 0.7) { dolulukUyarildi = true; toast('Depolama %' + Math.round(lsBoy / LS_SINIR * 100) + ' dolu: yedek alın (Ayarlar › Yedek ve geri yükleme)'); }
     if (ok) dkKaydet(an);   // değişiklik kaydı: yalnız saklanan değişiklik yazılır
     giBildirimGuncelle();
     pbPlanla();   // bilgisayarda Power BI dosyası kısa süre sonra yeniden yazılır
@@ -1640,8 +1648,10 @@
     $('#dzOk').onclick = function () {
       var S2 = secili();
       if (!S2.length) return;
-      var u = DT.duzeltmeUygula(S2, state.donors);
       closeSheet();
+      anlikSonra('Düzeltme dosyası öncesi' + (o.ad ? ' · ' + o.ad : ''), function () { dzSonra(DT.duzeltmeUygula(S2, state.donors)); });
+    };
+    var dzSonra = function (u) {
       dkKaynak = 'Düzeltme dosyası' + (o.ad ? ' · ' + o.ad : '');
       commit();
       toast(([u.karar ? u.karar + ' grupta karar' : '', u.degisiklik ? u.degisiklik + ' alan' : ''].filter(Boolean).join(', ') || 'Değişiklik yok') + (u.karar || u.degisiklik ? ' uygulandı' : ''));
@@ -3824,10 +3834,12 @@
       'Altında bölümler düğme düğmedir: Kullanım (Rol şifresi, Merkez), Veri ve paylaşım (Excel aktarma, Yedek ve geri yükleme, WhatsApp tablosu, Power BI), Listeler ve kalite (Listeler, Kalite ve doğrulama) ve Yardım (Kılavuz, Nasıl çalışır?). ' +
       'Her düğme kendi sayfasını açar; geri düğmesi Ayarlar’a döner. Personel görünümünde yalnız ad, görünümü değiştirme ve Kılavuz vardır.'],
     ['Veriler ve yedek', 'Veriler yalnızca bu cihazda saklanır. Ayarlar › Yedek ve geri yükleme’den düzenli yedek alın; yedek dosyası her veri kümesinin kayıt sayısını ve SHA-256 özetini taşır, ' +
-      'geri yüklemede bu özet tutmazsa (dosya sonradan değişmiş ya da bozulmuşsa) yedek yüklenmez. Excel’den içe aktarma mevcut verinin yerine geçer, önceki veri saklanır ve geri yüklenebilir.'],
+      'geri yüklemede bu özet tutmazsa (dosya sonradan değişmiş ya da bozulmuşsa) yedek yüklenmez. Her içe aktarmadan, yedekten yüklemeden ve silmeden önce verinin tamamı geri dönüş noktası olarak ' +
+      'saklanır (son 10 nokta); Ayarlar › Yedek ve geri yükleme’den birine dönülür. Kayıtlı veri okunamazsa uygulama boş veriyle üzerine yazmaz, kurtarma seçeneklerini gösterir.'],
     ['Excel’den içe aktarma', 'Donör Kayıt tablosu kaydedilmeden önce denetlenir. Başlık satırı ya da zorunlu sütunlardan biri (hasta kodu, donör no, ad soyad, sağlık kontrolü, toplama, yöntem, hastane, açıklama, ilgilenen personel) yoksa dosya reddedilir. ' +
       'Önizlemede yeni, değişen, aynı ve çıkacak kayıt sayıları; değişen kayıtlarda alan alan eski ve yeni değer görünür. Kayıt çıkacak, dolu alan boşalacak, sütun eksik ya da dosya son yüklenenden eski ise ' +
-      '“Okudum, onaylıyorum” kutusu işaretlenmeden içe aktarılmaz. Her yükleme dosya adı ve SHA-256 özetiyle Değişiklik Kaydı’na yazılır.'],
+      '“Okudum, onaylıyorum” kutusu işaretlenmeden içe aktarılmaz. Dosyada sayfası olmayan veriler (personel ataması, ajanda, görev ve taşıma kayıtları, listeler) ve yalnız uygulamada tutulanlar ' +
+      '(plan notları, harcama, mesai, takip işaretleri) cihazdakinden korunur. Her yükleme dosya adı ve SHA-256 özetiyle Değişiklik Kaydı’na yazılır.'],
     ['Veri Denetimi', 'DONÖR KAYIT VE ARŞİV › Kalite ve Doğrulama › Veri Denetimi bütün kayıtları kurallarla tarar: hata (büyük olasılıkla yanlış: tarih sırası ters, olağan dışı tarih, sıfır tutar, çakışan mesai), uyarı (eksik ya da şüpheli: yöntem, hastane, nakil merkezi, hatalı telefon, aynı donör iki açık süreçte, ilerlemeyen süreç, geciken son izlem işi, donöre bağlanmamış harcama) ve bilgi (aynı ad soyad, yarım kalan gün içi işaret). İlk on bir kural Excel’deki KONTROL sütunudur. Her kuralın neden önemli olduğu yazar; kayda dokununca düzeltileceği sayfa açılır. Kurallar kayıtları değiştirmez. PDF ve Excel rapor alınabilir. Donör formunda olağan dışı tarih kaydı engeller; yeni çıkan tarih sırası hatası, hatalı telefon ve mükerrer kayıt kaydetmeden önce sorulur.'],
     ['Değişiklik Kaydı', 'Her kaydetmede eklenen, silinen ve değişen kayıtlar (donör, son izlem ve gün içi işaretleri, personel atamaları, harcama, ek konsültasyon, mesai, listeler, eşleşme) alan alan; zaman, sayfa, cihaz ve kullanıcı adıyla tutulur. Kullanıcı adını Ayarlar › Kalite ve doğrulama’dan ya da Değişiklik Kaydı sayfasından yazın. Satırlar zincirlenir (her satır öncekinin SHA-256 özetini taşır): biri sonradan silinir ya da değiştirilirse sayfada “bütünlük bozulmuş” görünür. Toplu işlemler (Excel’den içe aktarma, yedekten yükleme) tek satırda özetlenir. Donör sayfasının altında o donörün geçmişi görünür. Kayıt bu cihazdadır; yedekle taşınır, Excel’e aktarılabilir.'],
     ['Donör Kartı', 'DONÖR KAYIT VE ARŞİV › Donör Kartları her donörü bir kez gösterir: donör numarası kişiye özel olduğundan aynı donör numaralı kayıtlar tek kartta. En üstte geçmiş (her adım, durum, kayıt değişikliği, harcama ve eşleşme olayları, tarih sırasıyla); sonra donörün bilgileri (en son süreçten; süreçlerde farklı yazılmış telefon, ikamet, hasta kodu, hastane varsa hepsi), süreç, toplama (periferik, kemik iliği), DLİ ve süreci duran sayıları, harcama ve yemek kartı toplamı, eşleşme tablosundaki bütün kayıtları (talep tarihi, oran, hasta türü ve yaşı, numune, devir, sonuç ve nedeni, personel; donör numarasının ilk 12 rakamı Unit No ile), ardından bütün süreçleri sırayla yer alır: her süreç eşleşmeden arşive adımları, tarihleri, durumu, açıklaması ve personeliyle; en sonuncusu açık gelir. Süzgeçler: birden çok süreç, DLİ, süreçte, süreci durdu, aynı ad başka no, numara sorunu. Donör sayfasındaki “Donör kartı” düğmesiyle ve eşleşme kaydından da açılır; yalnız eşleşme tablosunda olan bağışçının kartı eşleşmeleriyle açılır. Bilgileri değiştirmek için süreç kaydı açılır.'],
@@ -4007,8 +4019,10 @@
       var ex = res.state;
       confirmSheet('Geçmiş kayıtları al', name + '\n\n' + ex.gorevKayit.length + ' görev kaydı · ' + ex.tasimaKayit.length + ' taşıma kaydı' +
         (ex.kapanis.kesim != null ? ' · kapanış ' + DT.fmt(ex.kapanis.kesim) : '') + '\n\nUygulamadaki kayıtlarla birleştirilir (aynısı iki kez girmez). Donörler, personel seçimleri ve diğer bilgiler değişmez.', 'Al', false, function () {
-        var r = DT.mergeArchive(state, ex);
-        commit(); toast(r.gorev + ' görev, ' + r.tasima + ' taşıma kaydı eklendi');
+        anlikSonra('Geçmiş kayıtları alma öncesi · ' + name, function () {
+          var r = DT.mergeArchive(state, ex);
+          dkKaynak = 'Geçmiş kayıtları alma · ' + name; commit(); toast(r.gorev + ' görev, ' + r.tasima + ' taşıma kaydı eklendi');
+        });
       });
     }).catch(function (e) { busy(false); toast('Okunamadı: ' + e.message); });
   }
@@ -4101,8 +4115,10 @@
       confirmSheet('Excel’den harcamaları al', name + '\n\n' + rp.satir + ' harcama satırı · ' + tl(toplam, true) + '\n' + rp.eslesen + ' satır donöre bağlandı' +
         (rp.eslesmeyen ? ' · ' + rp.eslesmeyen + ' satır Excel’de de eşleşmemiş' : '') + (rp.donorBulunamadi ? '\n' + rp.donorBulunamadi + ' Excel donörü uygulamada bulunamadı.' : '') +
         (state.harcama.length ? '\n\nUygulamadaki ' + state.harcama.length + ' harcama silinip yerine bunlar yüklenecek.' : ''), 'Al', !!state.harcama.length, function () {
-        state.harcama = res.harcama; state.ilEslesme = Object.assign({}, state.ilEslesme || {}, res.ilEslesme);
-        commit(); toast(rp.satir + ' harcama alındı');
+        anlikSonra('Harcama alma öncesi · ' + name, function () {
+          state.harcama = res.harcama; state.ilEslesme = Object.assign({}, state.ilEslesme || {}, res.ilEslesme);
+          dkKaynak = 'Harcama tablosu · ' + name; commit(); toast(rp.satir + ' harcama alındı');
+        });
       });
     }).catch(function (e) { busy(false); toast('Okunamadı: ' + e.message); });
   }
@@ -4354,7 +4370,7 @@
         '\n\n' + (mg.ayni ? mg.ayni + ' yükleme zaten vardı, tekrar eklenmeyecek.\n' : '') + mg.eklenen + ' yeni yükleme eklenecek' + (mg.eklenen ? ': ' + bag + ' tanesi donöre bağlandı' + (mg.eklenen - bag ? ', ' + (mg.eklenen - bag) + ' tanesinin donörü bulunamadı' : '') + '.\n' + asm : '.'),
         mg.eklenen ? 'Ekle' : 'Tamam', false, function () {
           if (!mg.eklenen) return;
-          state.yemekKart = mg.list; commit(); toast(mg.eklenen + ' yükleme eklendi');
+          anlikSonra('Yemek kartı alma öncesi · ' + name, function () { state.yemekKart = mg.list; dkKaynak = 'Yemek kartı yüklemeleri · ' + name; commit(); toast(mg.eklenen + ' yükleme eklendi'); });
           if (route()[1] !== 'yemek') go('/harcama/yemek');
         });
     }).catch(function (e) { busy(false); recompute(); toast('Okunamadı: ' + e.message); });
@@ -5828,9 +5844,11 @@
           (kr.korunan ? '\nUygulamada girdiğiniz donör süreci, donör tipi, görüş, hasta kodu ve nakil planları ' + num(kr.korunan) + ' kayıtta korunur.' : '') +
           (res.rapor.hastaTc ? '\n' + num(res.rapor.hastaTc) + ' satırda Hasta Kodu 11 rakamlı (TC kimlik numarası gibi): alınmaz.' : '') +
           (kr.kayip.length ? '\nDikkat: süreci, tipi, görüşü, hasta kodu ya da nakil planı girilmiş ' + num(kr.kayip.length) + ' kayıt bu dosyada yok (Unit No ve talep tarihi eşleşmiyor); alırsanız bu bilgileri silinir.' : ''), 'Al', !!eski, function () {
-          esData = { kayitlar: K, bas: res.bas, kaynak: name, tarih: Date.now() }; esDegisti();
-          toast(num(K.length) + ' eşleşme kaydı alındı');
-          if (route()[1] === 'eslesme') render(true); else go('/g/eslesme');
+          anlikSonra('Eşleşme tablosu alma öncesi · ' + name, function () {
+            esData = { kayitlar: K, bas: res.bas, kaynak: name, tarih: Date.now() }; esDegisti();
+            toast(num(K.length) + ' eşleşme kaydı alındı');
+            if (route()[1] === 'eslesme') render(true); else go('/g/eslesme');
+          });
         });
       }).catch(function (e) { busy(false); console.error(e); toast('Okunamadı: ' + e.message); });
     }, 30);
@@ -6283,9 +6301,11 @@
         confirmSheet('Mesai tablosunu al', name + '\n\n' + r.kisi + ' personel · ' + num(r.gun) + ' kişi-gün · ' + num(r.aralik) + ' giriş–çıkış' + (r.ilk != null ? '\n' + DT.fmt(r.ilk) + ' – ' + DT.fmt(r.son) : '') + (r.gorev ? '\n' + r.gorev + ' görevlendirme' : '') +
           '\n\nUygulamada: ' + k.yeni + ' yeni, ' + k.farkli + ' değişecek, ' + k.ayni + ' aynı.' + (r.uyari.length ? '\n' + r.uyari.length + ' yerde giriş ya da çıkış eksik, o aralıklar alınmadı (ör. ' + r.uyari[0] + ').' : '') +
           '\nDosyada olmayan günlerdeki kayıtlarınız korunur.', 'Al', false, function () {
-          var eklenen = MS.uygula(state, res); save();
-          toast(num(r.gun) + ' kişi-gün alındı' + (eklenen ? ' · ' + eklenen + ' görevlendirme' : ''));
-          if (route()[0] === 'mesai' && !route()[1]) render(true); else go('/mesai');
+          anlikSonra('Mesai alma öncesi · ' + name, function () {
+            var eklenen = MS.uygula(state, res); dkKaynak = 'Mesai tablosu · ' + name; save();
+            toast(num(r.gun) + ' kişi-gün alındı' + (eklenen ? ' · ' + eklenen + ' görevlendirme' : ''));
+            if (route()[0] === 'mesai' && !route()[1]) render(true); else go('/mesai');
+          });
         });
       }).catch(function (e) { busy(false); console.error(e); toast('Okunamadı: ' + e.message); });
     }, 30);
@@ -7249,12 +7269,17 @@
         var prev = null; try { prev = localStorage.getItem(PREV); } catch (e) { /* yok */ }
         var size = 0; try { size = (localStorage.getItem(KEY) || '').length; } catch (e) { /* yok */ }
         return '<div class="card pad small muted aysay">' + state.donors.length + ' donör · ' + Object.keys(state.overrides).length + ' personel ataması · ' + state.ekGorevler.length + ' ek görev · ' + state.ekKons.length + ' ek konsültasyon · ' +
-          state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB</div>' +
+          state.ajanda.length + ' ajanda notu · ' + Math.round(size / 1024) + ' KB · depolama %' + Math.min(100, Math.round(size / LS_SINIR * 100)) + ' dolu</div>' +
           ayListe('Yedek', r, [
             { act: 'backup', ikon: I.down, ad: 'Yedek al', alt: 'Bütün veriler tek dosyada (.json); eşleşme ve değişiklik kaydı dahil' },
             { act: 'importJson', ikon: I.up, ad: 'Yedekten yükle', alt: 'Yedek dosyasındaki veriler bu cihazdakilerin yerine geçer' },
             prev && { act: 'restorePrev', ikon: IK.history, ad: 'İçe aktarmadan önceki veriye dön', alt: 'Son içe aktarmadan önceki veri geri yüklenir' }
-          ]) + ayListe('Tehlikeli bölge', r, [
+          ]) + (function () {
+            var d = anlikDizin();
+            return d.length ? ayListe('Geri dönüş noktaları', r, d.map(function (x) {
+              return { act: 'anlikDon', v: x.k, ikon: IK.history, ad: iaZaman(x.zaman) + ' · ' + num(x.donor) + ' donör', alt: x.etiket };
+            })) : '<div class="sec-title">Geri dönüş noktaları</div><div class="card pad small muted aynok">Henüz yok. Her içe aktarmadan, yedekten yüklemeden ve silmeden önce kendiliğinden yazılır; son ' + ANLIK_EN + ' nokta tutulur.</div>';
+          })() + ayListe('Tehlikeli bölge', r, [
             { act: 'wipe', ikon: I.warn, ad: 'Tüm verileri sil', alt: 'Bu cihazdaki donör kayıtları, atamalar ve listeler silinir; önce yedek alın', tehlike: true }
           ]);
       }];
@@ -7373,7 +7398,10 @@
     var b = IA.baslikDenetle(r.baslik ? r.baslik.bulunan : [], r.baslik ? r.baslik.tum : []);
     var sha = window.VD && VD.sha256Bayt ? VD.sha256Bayt(new Uint8Array(buf)) : '';
     var son = state.settings && state.settings.sonAktarim, es = IA.eskiDosya(son, { sha: sha, kaydedilme: r.kaydedilme });
-    var gerek = IA.onayGerekce(F, b, es), tk = IA.tekrar(yeni), uy = [];
+    // dosyada sayfası olmayan veri (personel ataması, ajanda, görev kayıtları …) ve yalnız uygulamada tutulan veri (plan notları …)
+    // cihazdakinden korunur; kalan azalmalar sayıyla gösterilir ve ayrı onaya bağlanır (1.0.103)
+    var korunan = IA.kumeTasi(state, res.state, r.sayfalar || [], IA.harita(state.donors, yeni)), kz = IA.kumeOzet(state, res.state);
+    var gerek = IA.onayGerekce(F, b, es, kz), tk = IA.tekrar(yeni), uy = [];
     if (es && es.tur === 'eski') uy.push('Dosya ' + iaZaman(r.kaydedilme) + ' tarihinde kaydedilmiş; en son yüklenen dosya (' + son.ad + ') ' + iaZaman(son.kaydedilme) + ' tarihli. Eski bir kopya olabilir.');
     if (es && es.tur === 'ayni') uy.push('Bu dosya, ' + iaZaman(son.zaman) + ' tarihinde yüklenen dosyanın aynısı.');
     if (b.eksikDiger.length) uy.push('Dosyada olmayan sütun: ' + b.eksikDiger.map(IA.baslikAdi).join(', ') + '. Bu alanlardaki değerler boşalır.');
@@ -7398,9 +7426,13 @@
       }).join('') + fazla(F.degisen.length)) +
       ayr('Çıkacak kayıtlar (' + F.cikan.length + ')', F.cikan.slice(0, EN).map(function (o) { return '<li>' + kim(o) + '</li>'; }).join('') + fazla(F.cikan.length), F.cikan.length && F.cikan.length <= 5) +
       ayr('Yeni kayıtlar (' + F.yeni.length + ')', F.yeni.slice(0, EN).map(function (d) { return '<li>' + kim(d) + '</li>'; }).join('') + fazla(F.yeni.length)) +
-      '<div class="small muted" style="margin:10px 2px 0;line-height:1.5">Tabloyla birlikte: ' + r.overrides + ' personel ataması · ' + r.ekGorevler + ' ek görev · ' + (r.ekKons || 0) + ' ek konsültasyon · ' +
-      (r.ajanda || 0) + ' ajanda notu · ' + (r.gorevKayit || 0) + ' görev kaydı · ' + (r.tasimaKayit || 0) + ' taşıma kaydı' + (r.lists ? ' · listeler' : '') +
-      '. Cihazdaki veri dosyadakiyle değiştirilir; önceki veri saklanır (Ayarlar › Yedek ve geri yükleme). Excel’de olmayan bilgiler (harcama, mesai, takip işaretleri) yeni kayıtlara bağlanır.</div>' +
+      ayr('Donör dışı veriler', kz.filter(function (z) { return z.once || z.sonra; }).map(function (z) {
+        var kor = korunan.some(function (x) { return x.k === z.k; });
+        return '<li' + (z.azalan ? ' class="iabos"' : '') + '><b>' + h(z.ad) + '</b>: ' + num(z.once) + ' → ' + num(z.sonra) + (z.azalan ? ' (' + num(z.once - z.sonra) + ' azalıyor)' : '') +
+          (kor ? ' <span class="muted">· dosyada yok, cihazdaki korunur</span>' : '') + '</li>';
+      }).join(''), kz.some(function (z) { return z.azalan; })) +
+      '<div class="small muted" style="margin:10px 2px 0;line-height:1.5">Donör kayıtları dosyadakiyle değiştirilir; içe aktarmadan önceki hal saklanır (Ayarlar › Yedek ve geri yükleme). ' +
+      'Excel’de olmayan bilgiler (harcama, mesai, takip işaretleri, plan notları) korunur ve önizlemedeki eşleştirmeyle yeni kayıtlara bağlanır.</div>' +
       (gerek.length ? '<label class="iaonay"><input type="checkbox" id="iaOk"><span><b>Okudum, onaylıyorum:</b> ' + h(gerek.join('; ')) + '.</span></label>' : '') +
       '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn ' + (gerek.length ? 'danger' : 'pri') + '" id="cfOk"' + (gerek.length ? ' disabled' : '') + '>İçe aktar</button></div>';
     openSheet(html);
@@ -7409,6 +7441,9 @@
     ok.onclick = function () {
       if (kt && !kt.checked) return;
       closeSheet();
+      anlikSonra('Excel’den içe aktarma öncesi · ' + fname, function () { iaUygula(); });
+    };
+    var iaUygula = function () {
       var s = res.state; s.settings = s.settings || {};
       s.settings.sonAktarim = { ad: fname, sha: sha, kaydedilme: r.kaydedilme || '', zaman: new Date().toISOString() };
       dkKaynak = 'Excel’den içe aktarma';
@@ -7468,11 +7503,13 @@
           if (!Array.isArray(s.donors)) throw new Error('Yedek dosyası tanınmadı');
           confirmSheet('Yedekten yükle', s.donors.length + ' donör ve ' + Object.keys(s.overrides).length + ' personel ataması' + (esd ? ', ' + esd.kayitlar.length + ' eşleşme kaydı' : '') + ' yüklenecek. Cihazdaki mevcut veriler (' + state.donors.length + ' donör) bunlarla değiştirilecek.' +
             (bd.var ? '\n\nBütünlük özeti doğrulandı: ' + bd.kume + ' veri kümesinin kayıt sayısı ve SHA-256’sı tutuyor.' : '\n\nBu yedekte bütünlük özeti yok (1.0.102’den önce alınmış).'), 'Yükle', false, function () {
-            dkKaynak = 'Yedekten yükleme';
-            if (esd) { esData = esd; esDegisti(); }
-            replaceState(s, 'Yedek yüklendi');
-            if (dkY) dkIceAl(dkY);
-            dkOlay('Yedekten yüklendi', file.name + ' · ' + (bd.var ? 'bütünlük özeti doğrulandı' : 'bütünlük özeti yok'));
+            anlikSonra('Yedekten yükleme öncesi · ' + file.name, function () {
+              dkKaynak = 'Yedekten yükleme';
+              if (esd) { esData = esd; esDegisti(); }
+              replaceState(s, 'Yedek yüklendi');
+              if (dkY) dkIceAl(dkY);
+              dkOlay('Yedekten yüklendi', file.name + ' · ' + (bd.var ? 'bütünlük özeti doğrulandı' : 'bütünlük özeti yok'));
+            });
           });
         } catch (e) { toast('Yedek okunamadı: ' + e.message); }
         return;
@@ -10362,7 +10399,9 @@
     };
   }
   function replaceState(s, msg) {
-    try { if (state.donors.length) localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* yer yoksa geç */ }
+    veriKurtar = null;   // kullanıcı veriyi bilerek değiştiriyor (yedekten yükleme ya da içe aktarma)
+    // önceki veri localStorage’da da tutulur, ama yalnız yer varsa (asıl geri dönüş noktası IndexedDB’dedir: anlikAl)
+    try { if (state.donors.length && lsBoy * 2 < LS_SINIR * 0.6) localStorage.setItem(PREV, JSON.stringify(state)); else localStorage.removeItem(PREV); } catch (e) { try { localStorage.removeItem(PREV); } catch (e2) { /* geç */ } }
     // telefona özgü ayarlar (tablo şablonu, WhatsApp hatırlatması) korunur
     s.settings = s.settings || {};
     if (state.settings && state.settings.tablo && !s.settings.tablo) s.settings.tablo = state.settings.tablo;
@@ -10417,6 +10456,72 @@
     go('/', true); render(); toast(msg);
   }
   function stamp() { return DT.iso(today); }
+  /* ---------------- Veri güvenliği (1.0.103) ----------------
+   * 1. Geri dönüş noktaları: her içe aktarmadan, yedekten yüklemeden ve silmeden önce cihazdaki verinin tamamı (donör verisi + eşleşme)
+   *    IndexedDB’ye anlık görüntü olarak yazılır; son 10 nokta tutulur, Ayarlar › Yedek ve geri yükleme’den birine dönülür.
+   *    Dizin küçük olduğu için localStorage’da, görüntülerin kendisi IndexedDB’dedir (localStorage’ı doldurmaz).
+   * 2. Güvenli açılış: saklanan veri okunamazsa uygulama boş veriyle üzerine yazmaz; kaydetme durur, kurtarma seçenekleri gösterilir.
+   * 3. Kaydedilemeyen değişiklik: depolama dolarsa kaybolabilecek değişiklik için hemen yedek alma penceresi; doluluk uyarısı. */
+  var ANLIK_EN = 10, ANLIK_DIZIN = 'donorTakip.anlikDizin' + (PROFIL ? '.' + PROFIL : ''), LS_SINIR = 5000000;   // ölçülen sınır ≈ 5,24 milyon karakter
+  var veriKurtar = null, kayitHata = false, dolulukUyarildi = false, lsBoy = 0;
+  function anlikDizin() { try { var d = JSON.parse(localStorage.getItem(ANLIK_DIZIN) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
+  // dönüş: Promise<boolean> — nokta yazıldıysa true
+  function anlikAl(etiket) {
+    var z = new Date().toISOString(), k = 'anlik:' + z + ':' + Math.random().toString(36).slice(2, 6);
+    var govde;
+    try { govde = JSON.stringify({ sema: 'donortakip-anlik/1', zaman: z, etiket: etiket, surum: NB && NB.appVersion ? NB.appVersion() : 'web', state: state, eslesme: esData || null }); }
+    catch (e) { return Promise.resolve(false); }
+    return IDB.put(k, govde).then(function () {
+      var d = anlikDizin();
+      d.unshift({ k: k, zaman: z, etiket: etiket, donor: state.donors.length, eslesme: esData && esData.kayitlar ? esData.kayitlar.length : 0, sha: VD.sha256(govde) });
+      var at = d.slice(ANLIK_EN); d = d.slice(0, ANLIK_EN);
+      try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { return false; }
+      at.forEach(function (x) { IDB.del(x.k).catch(function () { /* geç */ }); });
+      return true;
+    }, function () { return false; });
+  }
+  // önce geri dönüş noktası, sonra işlem; nokta yazılamazsa kullanıcıya söylenir ama işlem sürer (önceki veri localStorage’da da tutulur)
+  function anlikSonra(etiket, fn) {
+    busy(true, 'Geri dönüş noktası yazılıyor…');
+    anlikAl(etiket).then(function (ok) { busy(false); if (!ok) toast('Geri dönüş noktası yazılamadı'); fn(); });
+  }
+  function anlikDon(k) {
+    var x = anlikDizin().filter(function (z) { return z.k === k; })[0]; if (!x) { toast('Geri dönüş noktası bulunamadı'); return; }
+    confirmSheet('Geri dönüş noktasına dön', iaZaman(x.zaman) + ' · ' + x.etiket + '\n\n' + num(x.donor) + ' donörlük veri' + (x.eslesme ? ' ve ' + num(x.eslesme) + ' eşleşme kaydı' : '') +
+      ' geri yüklenecek. Şimdiki veri de önce geri dönüş noktası olarak saklanır.', 'Geri dön', false, function () {
+      busy(true, 'Geri dönüş noktası okunuyor…');
+      IDB.get(k).then(function (g) {
+        if (!g) throw new Error('Nokta deposunda yok');
+        if (x.sha && VD.sha256(g) !== x.sha) throw new Error('Nokta değişmiş ya da bozulmuş (SHA-256 tutmuyor)');
+        var o = JSON.parse(g);
+        return anlikAl('Geri dönüş öncesi (' + iaZaman(x.zaman) + ' noktasına)').then(function () {
+          busy(false); veriKurtar = null;
+          state = migrate(o.state); gcBaslat();
+          if (o.eslesme) { esData = o.eslesme; esDegisti(); }
+          dkKaynak = 'Geri dönüş noktasından yükleme'; save(); recompute(); go('/', true); render();
+          dkOlay('Geri dönüş noktasına dönüldü', iaZaman(x.zaman) + ' · ' + x.etiket + ' · SHA-256 ' + (x.sha || '–'));
+          toast('Veri ' + iaZaman(x.zaman) + ' noktasına döndü');
+        });
+      }).catch(function (e) { busy(false); toast('Geri dönülemedi: ' + e.message); });
+    });
+  }
+  // (adı rol şifresinin kurtarmaGoster(kod) penceresinden ayrı tutulur)
+  function veriKurtarGoster() {
+    if (!veriKurtar) return;
+    openSheet('<h3>Kayıtlı veri okunamadı</h3><div class="iared" role="alert"><b>Cihazdaki veri açılırken hata oluştu; veriye dokunulmadı.</b><span>' + h(veriKurtar.hata) + ' · ' + num(veriKurtar.boyut) + ' karakter</span></div>' +
+      '<div class="sub">Bu durumda uygulama hiçbir şeyi kaydetmez, böylece eski veri boş veriyle silinmez. Aşağıdakilerden birini seçin.</div>' +
+      '<div class="card aysatlar" style="' + renkStil('#2A5D9A') + '">' +
+      aySatir({ act: 'kurtarmaIndir', ikon: I.down, ad: 'Ham veriyi dosyaya kaydet', alt: 'Okunamayan veri olduğu gibi kaydedilir; destek için saklayın' }) +
+      aySatir({ act: 'importJson', ikon: I.up, ad: 'Yedekten yükle', alt: 'Son yedek dosyanızla devam edin' }) +
+      (anlikDizin().length ? aySatir({ yol: '/ayarlar/yedek', ikon: IK.history, ad: 'Geri dönüş noktasına dön', alt: anlikDizin().length + ' nokta var; en yenisi ' + iaZaman(anlikDizin()[0].zaman) }) : '') +
+      aySatir({ act: 'kurtarmaBos', ikon: I.warn, ad: 'Boş veriyle başla', alt: 'Ham veri cihazda ayrıca saklanır; kaydetme yeniden açılır', tehlike: true }) + '</div>');
+  }
+  function kayitHataGoster() {
+    openSheet('<h3>Değişiklik kaydedilemedi</h3><div class="iared" role="alert"><b>Cihazın depolama alanı dolu olabilir.</b><span>Son değişiklik şu an yalnız ekranda; uygulama kapanırsa kaybolur.</span></div>' +
+      '<div class="sub">Hemen yedek alın: yedek dosyası ekrandaki son hali içerir. Sonra Ayarlar › Yedek ve geri yükleme’den yer açabilirsiniz.</div>' +
+      '<div class="btns"><button class="btn" data-act="closeSheet">Kapat</button><button class="btn pri" data-act="backup">Yedek al</button></div>');
+  }
+  function lsKullanim() { return lsBoy; }
 
   /* ---------------- olaylar ---------------- */
   var ACT = {
@@ -10780,6 +10885,19 @@
       };
       dkOku().then(yaz, function () { yaz(null); });
     },
+    anlikDon: function (el) { anlikDon(el.dataset.v); },
+    kurtarmaIndir: function () {
+      if (!veriKurtar || veriKurtar.ham == null) { toast('Ham veri yok'); return; }
+      saveFile(new TextEncoder().encode(veriKurtar.ham), 'DonorTakip_kurtarma_' + stamp() + '.json', 'application/json');
+    },
+    kurtarmaBos: function () {
+      confirmSheet('Boş veriyle başla', 'Okunamayan veri cihazda ayrıca saklanır (silinmez); uygulama boş veriyle açılır ve kaydetme yeniden başlar.', 'Boş başla', true, function () {
+        var k = veriKurtar; if (!k) return;
+        IDB.put('kurtarma:' + new Date().toISOString(), k.ham || '').then(function () {
+          veriKurtar = null; save(); dkOlay('Okunamayan veriyle boş başlandı', k.hata + ' · ' + k.boyut + ' karakter cihazda saklandı'); render(); toast('Boş veriyle başlandı; ham veri saklandı');
+        }, function () { toast('Ham veri saklanamadı; boş başlanmadı'); });
+      });
+    },
     restorePrev: function () {
       var p; try { p = JSON.parse(localStorage.getItem(PREV)); } catch (e) { p = null; }
       if (!p) { toast('Önceki veri yok'); return; }
@@ -10788,9 +10906,11 @@
       });
     },
     wipe: function () {
-      confirmSheet('Tüm verileri sil', 'Bu telefondaki tüm donör kayıtları, atamalar ve listeler silinecek. Önce yedek almanızı öneririz.', 'Hepsini sil', true, function () {
-        try { localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* geç */ }
-        state = DT.newState(window.DT_DEFAULT_LISTS); gcBaslat(); dkKaynak = 'Tüm verileri silme'; save(); recompute(); go('/', true); render(); toast('Veriler silindi');
+      confirmSheet('Tüm verileri sil', 'Bu cihazdaki tüm donör kayıtları, atamalar ve listeler silinecek. Silmeden önce geri dönüş noktası yazılır; yine de önce yedek almanızı öneririz.', 'Hepsini sil', true, function () {
+        anlikSonra('Tüm verileri silme öncesi', function () {
+          try { localStorage.setItem(PREV, JSON.stringify(state)); } catch (e) { /* geç */ }
+          state = DT.newState(window.DT_DEFAULT_LISTS); gcBaslat(); dkKaynak = 'Tüm verileri silme'; save(); recompute(); go('/', true); render(); toast('Veriler silindi');
+        });
       });
     }
   };
@@ -11038,6 +11158,7 @@
   };
   window.handleBack = function () { return closeSheet(); };
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
+    commit: function () { commit(); },   // testler: ekrandaki veriyi kaydeder (kaydedilemeyen değişiklik ve güvenli açılış denetimleri)
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
     nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
@@ -11052,6 +11173,7 @@
     gmDurum: function () { return gmDepo ? { es: gmDepo.es ? gmDepo.es.n : 0, mih: gmDepo.mih ? gmDepo.mih.n : 0, mali: gmDepo.mali ? gmDepo.mali.n : 0 } : null; } };
 
   load(); recompute(); dkBaslat(); gcBaslat(); render();
+  if (veriKurtar) setTimeout(veriKurtarGoster, 300);
   setTimeout(gecmisAktar, 1500);
   giBildirimGuncelle(true);
   // uygulama yeniden kurulup yedek yüklendiyse Excel şablonu bellekte yoktur: ayarlarda “seçili” görünmesin

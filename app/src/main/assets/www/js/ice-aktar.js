@@ -111,6 +111,67 @@
     return out;
   };
 
+  // eski kimlik → yeni kimlik (bire bir; IA.esle ile aynı eşleştirme). Excel’de olmayan bilgiler bu haritayla yeni kayıtlara bağlanır,
+  // böylece önizlemede görülen eşleştirme ile uygulanan aynıdır (1.0.103; önceden iki eski kayıt aynı yeni kayda bağlanabiliyordu)
+  IA.harita = function (eski, yeni) {
+    var m = {}; IA.esle(eski, yeni).cift.forEach(function (p) { m[p[0].id] = p[1].id; }); return m;
+  };
+  // kimlik anahtarlı nesneyi yeni kimliklere taşır: anahtar 'id' ya da 'id|…'; eşi olmayan eski kaydın girdisi düşer
+  IA.anahtarTasi = function (obj, harita) {
+    var out = {};
+    Object.keys(obj || {}).forEach(function (k) {
+      var i = k.indexOf('|'), id = i < 0 ? k : k.slice(0, i), n = harita[id];
+      if (n) out[n + (i < 0 ? '' : k.slice(i))] = obj[k];
+    });
+    return out;
+  };
+
+  /* ---- 2b. donör dışı veriler (1.0.103) ----
+   * Donör Kayıt dosyası yalnız bazı sayfaları taşıyabilir (ör. uygulamanın Excel’e aktar dosyasında yalnız Donör Kayıt vardır).
+   * Kural: dosyada olmayan sayfanın verisi cihazdakinden korunur; hiçbir Excel sayfasında olmayan (yalnız uygulamada tutulan)
+   * veri her zaman korunur. Kalan azalmalar önizlemede sayıyla gösterilir ve ayrı onaya bağlanır. */
+  IA.KUMELER = [
+    ['overrides', 'Personel ataması', ['Haftalık Program', 'Haftalık Plan']],
+    ['ekGorevler', 'Ek görev', ['Çalışma Programı']],
+    ['ekKons', 'Ek konsültasyon', ['Ek Konsültasyon']],
+    ['ajanda', 'Ajanda notu', ['Ajanda']],
+    ['gorevKayit', 'Görev kaydı', ['Görev Kayıtları']],
+    ['tasimaKayit', 'Taşıma kaydı', ['Taşıma Kayıtları']],
+    ['kapanis', 'Haftalık kapanış', ['Haftalık Kapanış', 'Görev Kayıtları']],
+    ['lists', 'Listeler', ['Listeler']],
+    ['planNotlar', 'Plan notu', []],
+    ['veriAlKaydi', 'Veri alma kaydı', []]
+  ];
+  IA.kumeSay = function (k, v) {
+    if (k === 'kapanis') return v && v.kesim != null ? 1 : 0;
+    if (k === 'lists') return v && v.personel ? v.personel.length : 0;
+    return IA.kumeSayi(v);
+  };
+  // y (dosyadan okunan durum) üzerinde: dosyada sayfası olmayan kümeler e’den (cihaz) alınır. Dönüş: korunan kümeler
+  IA.kumeTasi = function (e, y, sayfalar, harita) {
+    var var_ = {}, korunan = [];
+    (sayfalar || []).forEach(function (n) { var_[n] = 1; });
+    IA.KUMELER.forEach(function (K) {
+      var k = K[0], dosyada = K[2].some(function (n) { return var_[n]; });
+      if (dosyada || e[k] == null) return;
+      var v = JSON.parse(JSON.stringify(e[k]));
+      if (k === 'overrides') v = IA.anahtarTasi(v, harita || {});
+      y[k] = v;
+      korunan.push({ k: k, ad: K[1], sayi: IA.kumeSay(k, v) });
+    });
+    // ayarlar: cihazdakiler korunur; dosyadan yalnız Dashboard’daki eşik gelir
+    var esik = var_['Dashboard'] && y.settings ? y.settings.esik : undefined;
+    y.settings = Object.assign({}, e.settings || {}, esik !== undefined ? { esik: esik } : {});
+    return korunan;
+  };
+  // kümelerin cihazdaki ve içe aktarma sonrasındaki sayıları; azalan = sonra < önce
+  IA.kumeOzet = function (e, y) {
+    return IA.KUMELER.map(function (K) {
+      var a = IA.kumeSay(K[0], e[K[0]]), b = IA.kumeSay(K[0], y[K[0]]);
+      return { k: K[0], ad: K[0] === 'lists' ? 'Personel listesi' : K[1], once: a, sonra: b, azalan: b < a };
+    });
+  };
+
   /* ---- 3. eski dosya ---- */
   // son: { ad, sha, kaydedilme (ISO), zaman (ISO) } – en son içe aktarılan dosya; dosya: { sha, kaydedilme }
   IA.eskiDosya = function (son, dosya) {
@@ -127,12 +188,13 @@
   };
 
   /* ---- 4. onay gerekçeleri ---- */
-  IA.onayGerekce = function (R, b, eski) {
+  IA.onayGerekce = function (R, b, eski, kumeler) {
     var g = [];
     if (R.cikan.length) g.push(R.cikan.length + ' donör kaydı dosyada yok; içe aktarılırsa cihazdan çıkar');
     if (R.bosalan) g.push(R.bosalan + ' dolu alan boşalacak');
     if (b && b.eksikDiger && b.eksikDiger.length) g.push(b.eksikDiger.length + ' sütun dosyada yok: ' + b.eksikDiger.map(IA.baslikAdi).join(', '));
     if (eski && eski.tur === 'eski') g.push('Dosya, en son yüklenen dosyadan önce kaydedilmiş');
+    (kumeler || []).forEach(function (z) { if (z.azalan) g.push(z.ad + ' ' + z.once + ' → ' + z.sonra + ' (' + (z.once - z.sonra) + ' azalıyor)'); });
     return g;
   };
 

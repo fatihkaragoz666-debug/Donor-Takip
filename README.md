@@ -266,6 +266,24 @@ Alt sekmeler Ana Sayfa, Mihmandarlık, Eşleşme, Mali İşler ve Dashboard’du
 düğmesi var. Sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner; bilgisayarda sol menüde Dashboard’dan
 önce kendi bölümüdür. Sayfa adresleri (`/g/arsiv`, `/donorler`, `/kartlar` …) ve rol kuralları değişmedi.
 
+### Veri bütünlüğü denetimi ve düzeltmeler (1.0.103)
+
+Verinin yazıldığı her yol (açılış, kaydetme, içe aktarmalar, yedek, silme) denetlendi; doğru veriyi bozabilen yollar kapatıldı:
+
+- **Dosyada olmayan sayfa veriyi silmez** (`IA.kumeTasi`): uygulamanın Excel’e aktar dosyasında yalnız Donör Kayıt vardır; önceden bu dosya
+  geri yüklenince personel atamaları, ajanda, görev ve taşıma kayıtları, personel listesi ve plan notları siliniyordu. Artık sayfası olmayan
+  küme cihazdakinden korunur (atamalar yeni kimliklere taşınır); yalnız uygulamada tutulan plan notları ve veri alma kayıtları hep korunur;
+  ayarlar cihazdakidir (dosyadan yalnız Dashboard eşiği). Önizlemede “Donör dışı veriler” önce → sonra sayılarıyla; azalma ayrı onaya bağlı.
+- **Bire bir yeniden bağlama**: `HR.relink` (ve onu kullanan takip işaretleri, durma tarihi vb.) içe aktarma kapısının eşleştirmesini
+  (`IA.harita`) kullanır; önizleme ile uygulama aynıdır, iki eski kayıt aynı yeni kayda bağlanmaz.
+- **Geri dönüş noktaları**: Donör Kayıt, eşleşme, harcama, yemek kartı, mesai, geçmiş kayıt ve düzeltme dosyası içe aktarmalarından, yedekten
+  yüklemeden ve silmeden önce verinin tamamı (durum + eşleşme) IndexedDB’ye yazılır (`anlik:…`, son 10, dizin `donorTakip.anlikDizin`,
+  her noktanın SHA-256’sı). Ayarlar › Yedek ve geri yükleme’den dönülür; dönüşten önce de nokta yazılır; olay Değişiklik Kaydı’nda.
+- **Güvenli açılış**: kayıtlı veri okunamazsa boş veriyle üzerine yazılmaz; kaydetme durur, kurtarma penceresi (ham veriyi dosyaya kaydet,
+  yedekten yükle, geri dönüş noktası, boş başla — ham veri IndexedDB’de `kurtarma:…` olarak saklanır).
+- **Kaydedilemeyen değişiklik**: depolama dolunca uyarı penceresi ve “Yedek al” (yedek ekrandaki son hali içerir); %70 dolulukta uyarı;
+  önceki veri kopyası (`donorTakip.onceki`) localStorage’a yalnız yer varsa yazılır. Ölçülen sınır ≈ 5,24 milyon karakter.
+
 ### Excel içe aktarma kapısı ve yedek bütünlük özeti (1.0.102)
 
 Yeni Donör Kayıt tablosu yüklenince doğru veri fark edilmeden bozulmasın diye (validasyon isteği; BT’ye web geçişi için devir):

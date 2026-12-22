@@ -269,6 +269,9 @@
 
   // Donör listesi yenilenince (Excel'den içe aktarma) harcamaları yeni donör kayıtlarına bağla
   HR.relink = function (harcama, eski, yeni) {
+    // 1.0.103: içe aktarma kapısının bire bir eşleştirmesi (IA.harita) kullanılır; önizleme ile uygulama aynı olur ve iki eski kayıt
+    // aynı yeni kayda bağlanmaz. IA yüklenmemişse (eski testler) önceki arama sürer.
+    var harita = root.IA && root.IA.harita ? root.IA.harita(eski, yeni) : null;
     var byOld = {}, used = {};
     eski.forEach(function (d) { byOld[d.id] = d; });
     var find = function (o) {
@@ -282,7 +285,7 @@
     return harcama.map(function (r) {
       var o = byOld[r.donorId], n = Object.assign({}, r);
       if (!o) return n;
-      if (!(r.donorId in cache)) { var f = find(o); cache[r.donorId] = f ? f.id : null; }
+      if (!(r.donorId in cache)) { if (harita) cache[r.donorId] = harita[r.donorId] || null; else { var f = find(o); cache[r.donorId] = f ? f.id : null; } }
       n.donorId = cache[r.donorId]; if (!n.donorId) n.ad = n.ad || o.ad;
       return n;
     });

@@ -8,7 +8,7 @@ var path = require('path');
 var crypto = require('crypto');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'denetim', 'ice-aktar'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'xlsx-io', 'denetim', 'ice-aktar', 'harcama'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, IA = global.IA, VD = global.VD;
 var BUGUN = DT.serial(2026, 12, 22);
 
@@ -183,6 +183,60 @@ test('veri sözlüğü (araclar/veri-sozlugu.json) koddaki kurallarla aynı', fu
   assert.deepStrictEqual(V.donorAlanlari.map(function (a) { return a.excelBasligi; }), IA.ALANLAR.map(function (a) { return ad(a[3]); }));
   assert.strictEqual(V.yedekButunlugu.sema, IA.SEMA);
   assert.strictEqual(DT.fmt(46023), '01.01.2026');
+});
+
+/* ---- 1.0.103: donör dışı veriler, bire bir yeniden bağlama ---- */
+function dolu(n) {
+  var s = DT.newState(window.DT_DEFAULT_LISTS); s.donors = ornek(n);
+  s.lists.personel = ['AYŞE ÖRNEK', 'MEHMET ÖRNEK', 'ZEYNEP ÖRNEK'];
+  s.overrides[s.donors[0].id + '|1'] = 'AYŞE ÖRNEK'; s.overrides[s.donors[1].id + '|3'] = 'MEHMET ÖRNEK'; s.overrides[s.donors[2].id + '|2'] = '';
+  s.ajanda = [{ id: 'A1', tarih: BUGUN, saat: '10:00', not: 'ÖRNEK NOT', personel: 'AYŞE ÖRNEK' }];
+  s.gorevKayit = [{ tarih: BUGUN - 40, personel: 'AYŞE ÖRNEK', gorev: 'AŞI', hastane: 'ETLİK' }, { tarih: BUGUN - 39, personel: 'ZEYNEP ÖRNEK', gorev: 'TOPLAMA', hastane: 'ONKOLOJİ' }];
+  s.tasimaKayit = [{ tarih: BUGUN - 38, personel: 'MEHMET ÖRNEK', nereden: 'ANKARA', nereye: 'İSTANBUL' }];
+  s.planNotlar = [{ id: 'P1', tarih: BUGUN + 1, not: 'ÖRNEK PLAN NOTU', personel: '' }];
+  s.veriAlKaydi = [{ id: 'V1', tarih: BUGUN, ozet: 'ÖRNEK' }];
+  s.settings.esik = 7; s.settings.tablo = { on: true, saat: '08:30' };
+  return s;
+}
+test('KRİTİK: yalnız Donör Kayıt sayfası olan dosya (Excel’e aktar) atamaları, ajandayı, kayıtları ve listeleri silmez', function () {
+  var s = dolu(6), D = DT.derive(s, BUGUN);
+  return X.importWorkbook(ab(X.exportDonors(s, D, BUGUN)), window.DT_DEFAULT_LISTS).then(function (r) {
+    var y = r.state, kor = IA.kumeTasi(s, y, r.report.sayfalar, IA.harita(s.donors, y.donors)), kz = IA.kumeOzet(s, y);
+    assert.ok(kor.length >= 8, JSON.stringify(kor.map(function (x) { return x.k; })));
+    ['ajanda', 'gorevKayit', 'tasimaKayit', 'planNotlar', 'veriAlKaydi'].forEach(function (k) { assert.deepStrictEqual(y[k], s[k], k); });
+    assert.deepStrictEqual(y.lists.personel, s.lists.personel);
+    assert.strictEqual(Object.keys(y.overrides).length, 3);
+    var adIle = function (st) { var o = {}; Object.keys(st.overrides).forEach(function (k) { var d = st.donors.filter(function (x) { return x.id === k.split('|')[0]; })[0]; o[d.hk + '|' + k.split('|')[1]] = st.overrides[k]; }); return o; };
+    assert.deepStrictEqual(adIle(y), adIle(s), 'atamalar aynı donörlere bağlandı');
+    assert.strictEqual(y.settings.esik, 7); assert.deepStrictEqual(y.settings.tablo, s.settings.tablo);
+    assert.ok(!kz.some(function (z) { return z.azalan; }), JSON.stringify(kz));
+  });
+});
+test('dosyada sayfası olan küme dosyadakini alır; azalma sayıyla onaya bağlanır', function () {
+  var s = dolu(4), y = JSON.parse(JSON.stringify(s)); y.ajanda = []; y.lists.personel = ['AYŞE ÖRNEK'];
+  var kor = IA.kumeTasi(s, y, ['Donör Kayıt', 'Ajanda', 'Listeler'], IA.harita(s.donors, y.donors));
+  assert.ok(!kor.some(function (x) { return x.k === 'ajanda' || x.k === 'lists'; }));
+  assert.strictEqual(y.ajanda.length, 0);
+  var kz = IA.kumeOzet(s, y), g = IA.onayGerekce({ cikan: [], bosalan: 0 }, null, null, kz);
+  assert.ok(g.some(function (x) { return /Ajanda notu 1 → 0 \(1 azalıyor\)/.test(x); }), g.join(' | '));
+  assert.ok(g.some(function (x) { return /Personel listesi 3 → 1/.test(x); }), g.join(' | '));
+});
+test('yeniden bağlama bire birdir: iki eski kayıt aynı yeni kayda bağlanmaz (HR.relink da aynı eşleştirmeyi kullanır)', function () {
+  var a = ornek(1)[0], b = kopya([a])[0]; b.id = 'E1b'; b.sk = BUGUN - 2; b.top = BUGUN + 12;   // aynı donör, aynı hasta: iki süreç
+  var y = kopya([a])[0]; y.id = 'Y1'; y.sk = BUGUN - 7; y.top = BUGUN + 3;                       // dosyada tek süreç kaldı, tarihleri değişmiş
+  var m = IA.harita([a, b], [y]);
+  assert.strictEqual(Object.keys(m).length, 1);
+  var rel = HR.relink([{ donorId: a.id, tutar: 10 }, { donorId: b.id, tutar: 20 }], [a, b], [y]);
+  assert.strictEqual(rel.filter(function (r) { return r.donorId === 'Y1'; }).length, 1, JSON.stringify(rel));
+  assert.deepStrictEqual(IA.anahtarTasi({ 'E1|3': 'X', 'E1b|1': 'Y', 'Z|2': 'Q' }, m), m.E1 ? { 'Y1|3': 'X' } : { 'Y1|1': 'Y' });
+});
+
+test('yapı: app.js’in üst düzeyinde aynı adla iki işlev yok (sonraki öncekini sessizce ezer)', function () {
+  var src = require('fs').readFileSync(path.join(W, 'app.js'), 'utf8'), say = {};
+  (src.match(/^  function ([A-Za-z0-9_$]+)\s*\(/gm) || []).forEach(function (m) { var n = m.replace(/^  function /, '').replace(/\s*\($/, ''); say[n] = (say[n] || 0) + 1; });
+  var cift = Object.keys(say).filter(function (n) { return say[n] > 1; });
+  assert.deepStrictEqual(cift, [], 'aynı adlı işlevler: ' + cift.join(', '));
+  assert.ok(Object.keys(say).length > 300, 'işlevler okunamadı');
 });
 
 (function calistir(i) {

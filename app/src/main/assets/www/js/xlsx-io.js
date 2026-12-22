@@ -369,8 +369,10 @@
   X.HEADERS = HEADERS; X.ZORUNLU = ZORUNLU; X.YOKSAY = YOKSAY; X.headerKey = headerKey; X.cellText = cellText; X.cellDate = cellDate;
   X.importWorkbook = function (buf, defaults) {
     var report = { donors: 0, overrides: 0, ekGorevler: 0, lists: false, warnings: [], kaydedilme: '' };
+    var sayfaAdlari = [];
     return openWorkbook(buf).then(function (wb) {
       if (wb.sheetNames.indexOf('Donör Kayıt') < 0) throw new Error("Dosyada 'Donör Kayıt' sayfası bulunamadı.");
+      sayfaAdlari = wb.sheetNames;
       return Promise.all([
         wb.sheet('Donör Kayıt', { maxCol: 30 }),
         wb.sheet('Listeler', { maxCol: 40, maxRow: 230 }),
@@ -408,6 +410,7 @@
       var eksikZ = ZORUNLU.filter(function (k) { return !(k in cols); });
       if (eksikZ.length) throw KapiHatasi('Zorunlu sütun yok: ' + eksikZ.map(adOf).join(', ') + '.', eksikZ.map(adOf));
       report.baslik = { satir: headRow, bulunan: Object.keys(cols), tum: tumBaslik };
+      report.sayfalar = sayfaAdlari.slice();   // dosyadaki sayfalar: olmayan sayfanın verisi cihazdakinden korunur (IA.kumeTasi)
       var rowNums = Object.keys(dk).map(Number).filter(function (n) { return n > headRow; }).sort(function (a, b) { return a - b; });
       var byExcelIdx = {};
       rowNums.forEach(function (rn) {
