@@ -1,0 +1,252 @@
+'use strict';
+/*
+ * Veri güvenliği uçtan uca testi (gerçek tarayıcı, Chromium). Uygulama telefon ve bilgisayar biçiminde açılır, işlemler
+ * düğmelerle yapılır; yalnız uydurma veri kullanılır (ÖRNEK DONÖR …).
+ *
+ *  1. Excel’e aktar → Excel’den içe aktar: donör dışı veri (atamalar, ajanda, plan notu, geçmiş kayıtlar, listeler) silinmez.
+ *  2. Geri dönüş noktaları: içe aktarmadan ve silmeden önce yazılır; noktaya dönülür, dönüşün kendisi de geri alınabilir.
+ *  3. Güvenli açılış: okunamayan kayıtlı veri boş veriyle silinmez; kurtarma seçenekleri.
+ *  4. Kaydedilemeyen değişiklik: depolama dolunca kalıcı uyarı; yedek ekrandaki son hali içerir.
+ *  5. Veri yapısı onarımı (1.0.104): türü bozuk alan ve tekrarlı kimlik açılışta düzeltilir, kayda geçer, ham veri saklanır.
+ *  6. Hata kaydı (1.0.104): sayfada oluşan hata kaydedilir, Ayarlar › Hata kaydı’nda görünür.
+ *  7. Yedek hatırlatması (1.0.104, telefon): yedeksiz ya da 7 günden eski yedekte Ana Sayfa’da; yedek alınca kalkar.
+ *  8. Otomatik yedek (1.0.104, bilgisayar): günde bir kez, bütünlük özetli; yazılamazsa Ana Sayfa’da uyarı.
+ *
+ * Çalıştırma: npm i playwright && npx playwright install chromium; node tests/veri-guvenligi.test.js
+ * Kalite kapısındadır: biri tutmazsa telefon ve bilgisayar sürümü yayımlanmaz.
+ */
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) {
+  console.error('playwright bulunamadı: npm i playwright && npx playwright install chromium'); process.exit(2);
+}
+const KOK = path.join(__dirname, '..');
+const WWW = path.join(KOK, 'app/src/main/assets/www');
+const ARAYUZ = path.join(KOK, 'masaustu/arayuz');
+const TIP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const BUGUN = '2026-12-22';
+
+function sunucu() {
+  return http.createServer((q, r) => {
+    let u = decodeURIComponent(q.url.split('?')[0]);
+    if (u === '/') u = '/index.html';
+    const pc = /[?&]pc=1/.test(q.url) || /[?&]pc=1/.test(q.headers.referer || '');
+    const taban = u.startsWith('/_masaustu/') ? ARAYUZ : WWW;
+    const f = path.normalize(path.join(taban, u.startsWith('/_masaustu/') ? u.slice(11) : u));
+    if (!f.startsWith(taban) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
+    let b = fs.readFileSync(f);
+    if (u === '/index.html' && pc) {
+      b = Buffer.from(b.toString().replace('</head>', '<link rel="stylesheet" href="_masaustu/masaustu.css">\n</head>')
+        .replace('</body>', '<script src="_masaustu/arayuz.js"></script>\n</body>'));
+    }
+    r.setHeader('content-type', TIP[path.extname(f)] || 'application/octet-stream');
+    r.end(b);
+  });
+}
+
+// köprü taklidi: telefonda (Android) otomatik yedek yoktur; bilgisayarda otoYedekYaz dosyayı bellekte tutar
+const KOPRU = (masaustu) => {
+  window.__kopya = []; window.__dosya = []; window.__oto = []; window.__sayfaHata = []; window.__otoBozuk = false;
+  const b = {
+    appVersion: () => (masaustu ? '1.0.71' : '1.0.104'), hasOutlook: () => false, sonHata: () => '', copyText: (t) => { window.__kopya.push(t); },
+    shareText: () => {}, shareWhatsApp: () => {}, shareEmail: () => {}, shareFile: (x, ad) => { window.__dosya.push({ b64: x, ad: ad }); },
+    saveFile: (x, ad) => { window.__dosya.push({ b64: x, ad: ad }); setTimeout(() => window.onNativeFileSaved && window.onNativeFileSaved(true), 10); },
+    ayarAc: () => {}, hatirlatmaKur: () => {}, toast: () => {}, whatsappUygulamalari: () => '[]', panoOku: () => '', ocrSec: () => true,
+    hatirlatmaDurum: () => '{}', giBildirimKur: () => {}, bildirimIzniIste: () => {}, giBildirimDurum: () => '{}'
+  };
+  if (masaustu) {
+    b.otoYedekYaz = (ad, metin) => {
+      if (window.__otoBozuk) return JSON.stringify({ ok: false, mesaj: 'Error: EACCES: klasöre yazılamıyor (deneme)' });
+      window.__oto = window.__oto.filter((x) => x.ad !== ad).concat([{ ad: ad, metin: metin }]);
+      return JSON.stringify({ ok: true, yol: 'C:\\Belgeler\\Donör Takip\\Otomatik yedekler\\' + ad, klasor: 'C:\\Belgeler\\Donör Takip\\Otomatik yedekler', boyut: metin.length, sayi: window.__oto.length, sha: 'deneme' });
+    };
+    b.otoYedekKlasorAc = () => true;
+    b.sayfaHatasi = (m) => { window.__sayfaHata.push(m); return true; };
+  }
+  window.AndroidBridge = b;
+};
+
+const KUR = `(() => { const s = JSON.parse(JSON.stringify(DTApp.state())), T = DT.today(), P = ['AYŞE ÖRNEK', 'MEHMET ÖRNEK', 'ZEYNEP ÖRNEK'];
+  s.lists.personel = P.slice(); s.settings.merkez = DT.merkezVarsayilan('OABKM');
+  s.donors = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => Object.assign(DT.emptyDonor(), { id: 'U' + i, hk: 'KK97' + (100 + i) + 'P', dno: 'T49' + (9100 + i), ad: 'ÖRNEK DONÖR ' + (i + 1),
+    sk: T - 20 + i, top: T - 6 + i * 2, yontem: 'PERİFERİK', hastane: 'ETLİK', personel: P[i % 3], aciklama: '', ikamet: 'ÇANKAYA/ANKARA', bolge: 'ANKARA' }));
+  s.overrides = { 'U0|1': 'AYŞE ÖRNEK', 'U1|2': 'MEHMET ÖRNEK', 'U2|3': 'ZEYNEP ÖRNEK', 'U3|1': 'AYŞE ÖRNEK' };
+  s.ajanda = [{ id: 'A1', tarih: T + 1, saat: '09:00', not: 'ÖRNEK AJANDA', personel: '' }];
+  s.planNotlar = [{ id: 'P1', tarih: T + 2, not: 'ÖRNEK PLAN NOTU', personel: '' }];
+  s.gorevKayit = [{ tarih: T - 30, personel: 'AYŞE ÖRNEK', gorev: 'AŞI', hastane: 'ETLİK' }];
+  DTApp.replaceState(s, ''); return s.donors.length; })()`;
+
+let hata = 0, gecen = 0;
+const ok = (c, m, ek) => { if (c) { gecen++; console.log('  ✓ ' + m); } else { hata++; console.log('  ✗ ' + m + (ek === undefined ? '' : '  → ' + JSON.stringify(ek).slice(0, 400))); } };
+
+async function sayfa(tarayici, port, masaustu) {
+  const ctx = await tarayici.newContext(masaustu ? { viewport: { width: 1366, height: 800 }, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }
+    : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+  await ctx.addInitScript(KOPRU, masaustu);
+  const p = await ctx.newPage(), err = [];
+  p.on('pageerror', (e) => { if (!/ÖRNEK HATA/.test(e.message)) err.push(e.message); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/ÖRNEK HATA/.test(m.text())) err.push(m.text()); });
+  await p.goto('http://127.0.0.1:' + port + '/index.html?today=' + BUGUN + (masaustu ? '&pc=1' : ''));
+  await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0, null, { timeout: 15000 });
+  const temiz = async () => {
+    await p.evaluate(async () => {
+      localStorage.clear(); localStorage.setItem('donorTakip.gecmisAktarim', '1');
+      await new Promise((r) => { const q = indexedDB.deleteDatabase('donorTakip'); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+    });
+    await p.reload(); await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length > 0); await p.waitForTimeout(500);
+  };
+  await temiz();
+  return { ctx, p, err, temiz };
+}
+const git = async (p, h, ms) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(ms || 500); };
+const sheet = (p) => p.evaluate(() => { const s = document.getElementById('sheet'); return { acik: !s.hidden, t: s.innerText.replace(/\s+/g, ' '), say: [...s.querySelectorAll('.iasay b')].map((b) => +b.textContent), kutu: !!s.querySelector('#iaOk') }; });
+const metin = (p) => p.evaluate(() => document.getElementById('view').innerText.replace(/\s+/g, ' '));
+const say = (p) => p.evaluate(() => { const s = DTApp.state(); return { d: s.donors.length, ov: Object.keys(s.overrides).length, aj: s.ajanda.length, pn: s.planNotlar.length, gk: s.gorevKayit.length, pe: s.lists.personel.length }; });
+const idbAnahtar = (p, re) => p.evaluate((kaynak) => new Promise((r) => {
+  const q = indexedDB.open('donorTakip'); q.onsuccess = () => { const g = q.result.transaction('dosya').objectStore('dosya').getAllKeys(); g.onsuccess = () => r(g.result.some((k) => new RegExp(kaynak).test(k))); };
+}), re.source);
+
+(async () => {
+  const srv = sunucu();
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  const tarayici = await chromium.launch(process.env.DT_CHROME ? { executablePath: process.env.DT_CHROME, args: ['--no-sandbox'] } : {});
+  const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'dt-vg-'));
+  const T = await sayfa(tarayici, port, false), p = T.p;
+
+  console.log('1) Excel’e aktar → Excel’den içe aktar: donör dışı veri silinmez');
+  ok(await p.evaluate(KUR) === 8, 'uydurma veri kuruldu'); await p.waitForTimeout(400);
+  const once = await say(p);
+  await git(p, '/ayarlar/veri'); await p.click('[data-act=exportXlsx]'); await p.waitForTimeout(1800);
+  const f = await p.evaluate(() => (window.__dosya || []).filter((x) => /\.xlsx$/.test(x.ad)).pop());
+  const xlsx = path.join(gecici, 'disari.xlsx');
+  fs.writeFileSync(xlsx, Buffer.from(f.b64, 'base64'));
+  ok(Buffer.from(f.b64, 'base64').indexOf('docProps/core.xml') > 0, 'Excel’e aktar dosyası kaydedilme zamanını taşır (docProps/core.xml)');
+  await git(p, '/ayarlar/veri');
+  let [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act=import]')]);
+  await fc.setFiles(xlsx); await p.waitForTimeout(1500);
+  await p.evaluate(() => { document.querySelectorAll('#sheet details').forEach((d) => { d.open = true; }); });
+  let s = await sheet(p);
+  ok(s.say.join() === '0,0,8,0' && !s.kutu && /Personel ataması: 4 → 4/.test(s.t) && /dosyada yok, cihazdaki korunur/.test(s.t) && /Plan notu: 1 → 1/.test(s.t),
+    'önizleme: 8 aynı; atama, ajanda, plan notu korunuyor; ayrı onay gerekmiyor', s.t.slice(0, 500));
+  await p.click('#cfOk'); await p.waitForTimeout(1800);
+  ok(JSON.stringify(await say(p)) === JSON.stringify(once), 'içe aktarmadan sonra hiçbir küme azalmadı', { once, sonra: await say(p) });
+
+  console.log('2) Geri dönüş noktaları');
+  await git(p, '/ayarlar/yedek', 600);
+  let t = await metin(p);
+  ok(/Geri dönüş noktaları/.test(t) && /Excel’den içe aktarma öncesi · disari\.xlsx/.test(t), 'içe aktarmadan önce nokta yazıldı', t.slice(0, 400));
+  await p.click('[data-act=wipe]'); await p.waitForTimeout(300); await p.click('#cfOk'); await p.waitForTimeout(1500);
+  ok((await say(p)).d === 0, 'tüm veriler silindi');
+  await git(p, '/ayarlar/yedek', 600);
+  ok(/Tüm verileri silme öncesi/.test(await metin(p)), 'silmeden önce nokta yazıldı');
+  await p.click('[data-act=anlikDon]'); await p.waitForTimeout(400);
+  ok(/Geri dönüş noktasına dön/.test((await sheet(p)).t), 'dönüş onayı soruldu');
+  await p.click('#cfOk'); await p.waitForTimeout(2000);
+  ok(JSON.stringify(await say(p)) === JSON.stringify(once), 'silme öncesi noktaya dönüldü: bütün kümeler geri geldi', await say(p));
+  await git(p, '/ayarlar/yedek', 600);
+  ok(/Geri dönüş öncesi/.test(await metin(p)), 'geri dönüşün kendisi de geri alınabilir (nokta yazıldı)');
+  await git(p, '/arsiv/degisiklik', 900);
+  ok(/Geri dönüş noktasına dönüldü/.test(await metin(p)), 'Değişiklik Kaydı’nda geri dönüş olayı var');
+
+  console.log('3) Güvenli açılış: okunamayan veri boş veriyle silinmez');
+  const bozuk = '{"donors":[{"id":"X1","ad":"ÖRNEK BOZUK"';
+  await p.evaluate((b) => localStorage.setItem('donorTakip.v1', b), bozuk);
+  await p.reload(); await p.waitForTimeout(1600);
+  s = await sheet(p);
+  ok(s.acik && /Kayıtlı veri okunamadı/.test(s.t) && /Boş veriyle başla/.test(s.t) && /Geri dönüş noktasına dön/.test(s.t), 'kurtarma penceresi açıldı', s.t.slice(0, 200));
+  await p.evaluate(() => { document.getElementById('sheet').hidden = true; DTApp.commit(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => localStorage.getItem('donorTakip.v1')) === bozuk, 'kaydetme denendi ama okunamayan veri üzerine yazılmadı');
+  await p.click('#sheet [data-act=kurtarmaBos]'); await p.waitForTimeout(300); await p.click('#cfOk'); await p.waitForTimeout(900);
+  const sonLS = await p.evaluate(() => localStorage.getItem('donorTakip.v1'));
+  ok(sonLS !== bozuk && JSON.parse(sonLS).donors.length === 0, 'boş başlandı, kaydetme açıldı');
+  ok(await idbAnahtar(p, /^kurtarma:/), 'ham veri cihazda saklandı');
+
+  console.log('4) Kaydedilemeyen değişiklik');
+  await p.evaluate(KUR); await p.waitForTimeout(400);
+  await p.evaluate(() => {
+    const asil = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === 'donorTakip.v1') { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return asil.call(this, k, v); };
+    DTApp.state().ajanda.push({ id: 'A2', tarih: DT.today() + 3, saat: '10:00', not: 'ÖRNEK EK NOT', personel: '' }); DTApp.commit();
+  });
+  await p.waitForTimeout(400);
+  s = await sheet(p);
+  ok(/Değişiklik kaydedilemedi/.test(s.t) && /Yedek al/.test(s.t), 'kaydedilemedi penceresi ve Yedek al düğmesi', s.t.slice(0, 200));
+  await p.click('#sheet [data-act=backup]'); await p.waitForTimeout(1200);
+  const y = await p.evaluate(() => (window.__dosya || []).filter((x) => /yedek/.test(x.ad)).pop());
+  ok(y && JSON.parse(Buffer.from(y.b64, 'base64').toString('utf8')).ajanda.length === 2, 'yedek ekrandaki son hali (kaydedilemeyen değişiklik dahil) içeriyor');
+
+  console.log('5) Veri yapısı onarımı');
+  await T.temiz();
+  await p.evaluate(KUR); await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('donorTakip.v1'));
+    s.ekKons = { bozuk: true }; s.donors[3].id = s.donors[1].id; s.harcama = [null, { id: 'H1', donorId: 'U0', tarih: DT.today() - 2, tutar: 100, detay: 'Yemek' }];
+    localStorage.setItem('donorTakip.v1', JSON.stringify(s));
+  });
+  await p.reload(); await p.waitForTimeout(1800);
+  s = await sheet(p);
+  const st = await p.evaluate(() => { const s = DTApp.state(); return { kons: Array.isArray(s.ekKons), d: s.donors.length, tekil: new Set(s.donors.map((d) => d.id)).size, h: s.harcama.length }; });
+  ok(!s.acik || !/okunamadı/.test(s.t), 'uygulama kurtarma penceresine düşmeden açıldı');
+  ok(st.kons && st.d === 8 && st.tekil === 8 && st.h === 1, 'türü bozuk alan düzeltildi, kimlikler tekil, gerçek kayıtların hepsi duruyor', st);
+  await git(p, '/arsiv/degisiklik', 900);
+  ok(/Veri yapısı onarıldı/.test(await metin(p)), 'onarım Değişiklik Kaydı’nda');
+  ok(await idbAnahtar(p, /^kurtarma:/), 'onarım öncesi ham veri cihazda saklandı');
+  ok((await p.evaluate(() => DTApp.hatalar())).some((x) => /Veri yapısı onarıldı/.test(x.m)), 'onarım hata kaydına da yazıldı');
+
+  console.log('6) Hata kaydı');
+  await p.evaluate(() => { setTimeout(() => { throw new Error('ÖRNEK HATA (test)'); }, 0); }); await p.waitForTimeout(300);
+  const hl = await p.evaluate(() => DTApp.hatalar());
+  ok(hl.length && /ÖRNEK HATA/.test(hl[0].m) && hl[0].v === '1.0.104', 'yakalanmamış hata zaman, sayfa ve sürümle kaydedildi', hl[0]);
+  await git(p, '/ayarlar', 500);
+  ok(/Hata kaydı/.test(await metin(p)), 'Ayarlar’da Hata kaydı düğmesi');
+  await git(p, '/ayarlar/hata', 500);
+  t = await metin(p);
+  ok(/ÖRNEK HATA/.test(t) && /Panoya kopyala/.test(t), 'Hata kaydı sayfası kaydı gösteriyor');
+  await p.click('[data-act=hataKopyala]'); await p.waitForTimeout(200);
+  ok((await p.evaluate(() => window.__kopya.pop() || '')).indexOf('ÖRNEK HATA') > 0, 'kayıt panoya kopyalandı');
+
+  console.log('7) Yedek hatırlatması (telefon)');
+  await git(p, '/', 600);
+  ok(/Yedek alın/.test(await metin(p)) && /yedek alındığı görünmüyor/.test(await metin(p)), 'yedeksiz cihazda Ana Sayfa’da hatırlatma');
+  await p.click('.yedekuyari [data-act=backup]'); await p.waitForTimeout(1200);
+  ok(!/Yedek alın/.test(await metin(p)), 'yedek alınca hatırlatma kalktı');
+  await p.evaluate(() => { localStorage.setItem('donorTakip.sonYedek', JSON.stringify({ zaman: new Date(Date.now() - 9 * 86400000).toISOString(), tur: 'elle' })); DTApp.render(); });
+  await p.waitForTimeout(300);
+  ok(/Son yedek 9 gün önce/.test(await metin(p)), '9 gün önceki yedekte yeniden hatırlatıyor');
+  await p.click('.yedekuyari [data-act=yedekErtele]'); await p.waitForTimeout(300);
+  ok(!/Yedek alın/.test(await metin(p)), '“3 gün sonra hatırlat” ile kalktı');
+  ok(T.err.length === 0, 'telefonda konsol hatası yok', T.err.slice(0, 3));
+  await T.ctx.close();
+
+  console.log('8) Otomatik yedek (bilgisayar)');
+  const B = await sayfa(tarayici, port, true), q = B.p;
+  await q.evaluate(KUR); await q.waitForTimeout(300);
+  ok(await q.evaluate(() => DTApp.otoYedek()), 'otomatik yedek yazıldı');
+  const oto = await q.evaluate(() => window.__oto);
+  ok(oto.length === 1 && /^DonorTakip_otomatik_yedek_\d{4}-\d{2}-\d{2}\.json$/.test(oto[0].ad), 'dosya adı günlük', oto.map((x) => x.ad));
+  ok(await q.evaluate((m) => { const o = JSON.parse(m); return IA.dogrula(o).ok && o.donors.length === 8; }, oto[0].metin), 'otomatik yedek bütünlük özetli ve tam (8 donör)');
+  ok(!(await q.evaluate(() => DTApp.otoYedek())) && (await q.evaluate(() => window.__oto.length)) === 1, 'aynı gün ikinci kez yazılmaz');
+  await git(q, '/ayarlar/yedek', 600);
+  t = await metin(q);
+  ok(/Otomatik yedek:/.test(t) && /Otomatik yedek klasörünü aç/.test(t) && /Son yedek:/.test(t), 'Yedek sayfasında otomatik yedek durumu ve klasör düğmesi', t.slice(0, 300));
+  await git(q, '/arsiv/degisiklik', 900);
+  ok(/Otomatik yedek alındı/.test(await metin(q)), 'otomatik yedek Değişiklik Kaydı’nda');
+  await git(q, '/', 500);
+  ok(!/Yedek alın|yazılamadı/.test(await metin(q)), 'otomatik yedek varken Ana Sayfa’da hatırlatma yok');
+  await q.evaluate(() => { window.__otoBozuk = true; });
+  ok(!(await q.evaluate(() => DTApp.otoYedek(true))), 'yazılamayan otomatik yedek başarısız döner');
+  await git(q, '/ayarlar', 200); await git(q, '/', 600);
+  ok(/Otomatik yedek yazılamadı/.test(await metin(q)), 'yazılamayınca Ana Sayfa’da uyarı');
+  ok((await q.evaluate(() => window.__sayfaHata)).some((m) => /Otomatik yedek yazılamadı/.test(m)), 'hata bilgisayarın hata.log’una da gönderildi');
+  ok(B.err.length === 0, 'bilgisayarda konsol hatası yok', B.err.slice(0, 3));
+
+  await tarayici.close(); srv.close();
+  fs.rmSync(gecici, { recursive: true, force: true });
+  console.log('Veri güvenliği uçtan uca testi: ' + gecen + ' / ' + (gecen + hata) + ' geçti');
+  process.exit(hata ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

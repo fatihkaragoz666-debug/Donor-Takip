@@ -39,6 +39,19 @@ jobs:
           node tests/koor-es.test.js
           node tests/koor-mih-mali.test.js
           node tests/ice-aktar.test.js
+          node tests/altyapi.test.js
+
+      # Tarayıcıda uçtan uca veri güvenliği testi (içe aktarma, geri dönüş noktaları, güvenli açılış, yapı onarımı, hata kaydı,
+      # yedek hatırlatması, otomatik yedek): geçmezse APK derlenmez. Yalnız uydurma veri.
+      - name: Veri güvenliği testi (gerçek tarayıcı)
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/arac" && cd "$RUNNER_TEMP/arac"
+          npm init -y > /dev/null
+          npm i --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-guvenligi.test.js
 
       - name: Java 17
         uses: actions/setup-java@v4

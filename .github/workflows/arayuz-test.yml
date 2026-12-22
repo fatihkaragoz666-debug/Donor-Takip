@@ -5,6 +5,15 @@ name: Arayüz testi
 # "arayuz-ekranlari" adıyla iş sonuçlarına eklenir. Uydurma veri kullanır, gerçek kayıt yoktur.
 
 on:
+  # 1.0.104: ana dala her gönderimde de çalışır (sürüm yayınını durdurmaz; sonucu Actions sayfasında görünür)
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/src/main/assets/www/**'
+      - 'masaustu/arayuz/**'
+      - 'masaustu/oztest.js'
+      - 'tests/**'
+      - '.github/workflows/arayuz-test.yml'
   pull_request:
     paths:
       - 'app/src/main/assets/www/**'
@@ -60,3 +69,9 @@ jobs:
         run: node tests/koor-mih-mali.test.js
       - name: Excel içe aktarma kapısı ve yedek bütünlüğü testleri
         run: node tests/ice-aktar.test.js
+      - name: Altyapı testleri
+        run: node tests/altyapi.test.js
+      - name: Veri güvenliği testi (gerçek tarayıcı)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/veri-guvenligi.test.js

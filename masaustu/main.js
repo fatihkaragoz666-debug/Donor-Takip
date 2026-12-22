@@ -67,9 +67,15 @@ protocol.registerSchemesAsPrivileged([
 
 process.on('uncaughtException', (e) => hataKaydi(e));
 process.on('unhandledRejection', (e) => hataKaydi(e));
-function hataKaydi(e) {
-  try { fs.appendFileSync(path.join(app.getPath('userData'), 'hata.log'), new Date().toISOString() + ' ' + ((e && e.stack) || String(e)) + '\n'); } catch (x) { /* yazılamazsa geç */ }
+// hata.log 1 MB’ı geçince hata.1.log olur (1.0.71): dosya sınırsız büyümez, son iki dosya kalır
+function logYaz(satir) {
+  try {
+    const f = path.join(app.getPath('userData'), 'hata.log');
+    try { if (fs.statSync(f).size > 1024 * 1024) fs.renameSync(f, path.join(app.getPath('userData'), 'hata.1.log')); } catch (x) { /* dosya yok */ }
+    fs.appendFileSync(f, new Date().toISOString() + ' ' + satir + '\n');
+  } catch (x) { /* yazılamazsa geç */ }
 }
+function hataKaydi(e) { logYaz((e && e.stack) || String(e)); }
 
 /* ---------------- ayarlar (pencere, yakınlık, hatırlatmalar) ---------------- */
 let ayar = {};
@@ -917,6 +923,39 @@ async function tgKlasorSec() {
 }
 const tgSonuc = (o) => JSON.stringify(o);
 
+/* ---------------- Otomatik yedek (1.0.71) ----------------
+ * Sayfa günde bir kez yedek metnini verir (elle alınan yedeğin aynısı, bütünlük özetli). Belgeler\Donör Takip\Otomatik yedekler’e
+ * önce geçici dosyaya yazılır, diske işlenir (fsync), geri okunup karşılaştırılır, sonra tek adımda yerine konur. Profil başına
+ * (bölge, koor) son 30 gün tutulur; yalnız bu adlardaki dosyalara dokunulur. */
+const OY_AD = /^DonorTakip_otomatik_yedek_(?:[a-z]{2,12}_)?\d{4}-\d{2}-\d{2}\.json$/;
+const OY_GUN = /^\d{4}-\d{2}-\d{2}\.json$/;
+const OY_EN = 30;
+function otoYedekYaz(ad, metin) {
+  let gecici = '';
+  try {
+    if (!OY_AD.test(ad)) throw new Error('Geçersiz dosya adı');
+    if (metin.length < 50 || metin.charAt(0) !== '{') throw new Error('Yedek metni boş ya da bozuk');
+    const k = klasor('Otomatik yedekler'), hedef = path.join(k, ad), b = Buffer.from(metin, 'utf8');
+    gecici = path.join(k, '~$' + ad + '.yaziliyor.tmp');
+    const fd = fs.openSync(gecici, 'w');
+    try { fs.writeSync(fd, b); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    if (!fs.readFileSync(gecici).equals(b)) throw new Error('Geri okunan yedek yazılanla aynı değil');
+    const e = pbYerine(gecici, hedef);
+    if (e) throw e;
+    gecici = '';
+    const onek = ad.slice(0, ad.length - 15);   // tarih ve .json çıkınca kalan: profilin dosya öneki
+    const dosyalar = fs.readdirSync(k).filter((a) => a.startsWith(onek) && OY_GUN.test(a.slice(onek.length))).sort();
+    const sil = dosyalar.slice(0, Math.max(0, dosyalar.length - OY_EN));
+    sil.forEach((a) => { try { fs.unlinkSync(path.join(k, a)); } catch (x) { /* geç */ } });
+    const sha = require('crypto').createHash('sha256').update(b).digest('hex');
+    return { ok: true, yol: hedef, klasor: k, boyut: b.length, sayi: dosyalar.length - sil.length, silinen: sil.length, sha: sha };
+  } catch (e) {
+    if (gecici) { try { fs.unlinkSync(gecici); } catch (x) { /* yok */ } }
+    hataKaydi(e);
+    return { ok: false, mesaj: hataYazi(e) };
+  }
+}
+
 /* ---------------- sayfanın çağırdığı işler: window.AndroidBridge ---------------- */
 let sonHata = '', buyuk = null, sonDosya = null;
 const S = (v) => (v == null ? '' : String(v));
@@ -1109,6 +1148,10 @@ const NB = {
     return sonuc(true, 'Yazıldı', { boyut: y.bayt, donor: +o.donor || 0, yol: hedef });
   },
   pbHata(m) { pbKapat(); pbKaydet(false, S(m).slice(0, 300)); return true; },
+  // otomatik yedek ve sayfa hataları (1.0.71)
+  otoYedekYaz(ad, metin) { return JSON.stringify(otoYedekYaz(S(ad), S(metin))); },
+  otoYedekKlasorAc() { shell.openPath(klasor('Otomatik yedekler')); return true; },
+  sayfaHatasi(m) { logYaz('[sayfa] ' + S(m).slice(0, 1000)); return true; },
   // Türkiye geneli ortak klasör
   tgDurum() {
     pbEsitlenenOku();

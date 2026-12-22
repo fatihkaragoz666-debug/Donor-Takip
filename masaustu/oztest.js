@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
-const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/mukerrer', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/ozet', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler', 'ayarlar/merkez', 'ayarlar/veri', 'ayarlar/yedek', 'ayarlar/tablo', 'ayarlar/powerbi', 'ayarlar/sifre', 'ayarlar/kalite', 'ayarlar/nasil', 'turkiye', 'turkiye/merkezler', 'turkiye/merkez/OABKM', 'turkiye/eslesme', 'turkiye/mali', 'turkiye/veri', 'gm', 'gm/bolgeler', 'gm/bolge/OABKM', 'gm/eslesme', 'gm/surec', 'gm/mali', 'gm/uyari', 'gm/veri'];
+const ROTALAR = ['', 'mihmandarlik', 'plan', 'plan/hplan', 'takip', 'takip/asi', 'donorler', 'donor/OZ2', 'kartlar', 'kart/OZ2', 'hastalar', 'hasta/kk92102p', 'donor/yeni', 'gunici', 'g/eslesme', 'es/surec', 'es/nakil', 'es/mukerrer', 'es/kayit/yeni', 'mesai', 'harcama', 'dashboard', 'dash/ozet', 'dash/asidis', 'takip/sonizlem', 'takip/surec', 'dash/asamalar', 'dash/durma', 'dash/sonizlem', 'dash/dli', 'dash/surecharcama', 'harcama/veri', 'arsiv/denetim', 'arsiv/degisiklik', 'arsiv/oztest', 'ayarlar', 'bolumler', 'ayarlar/merkez', 'ayarlar/veri', 'ayarlar/yedek', 'ayarlar/tablo', 'ayarlar/powerbi', 'ayarlar/sifre', 'ayarlar/kalite', 'ayarlar/nasil', 'ayarlar/hata', 'turkiye', 'turkiye/merkezler', 'turkiye/merkez/OABKM', 'turkiye/eslesme', 'turkiye/mali', 'turkiye/veri', 'gm', 'gm/bolgeler', 'gm/bolge/OABKM', 'gm/eslesme', 'gm/surec', 'gm/mali', 'gm/uyari', 'gm/veri'];
 // ortama bağlı (sunucuda olmayabilir): sonuca yazılır, başarısızlık sayılmaz
 const BILGI = new Set(['dosyayı panoya koyma', 'bildirim destekleniyor', 'WhatsApp seçenekleri', 'Outlook',
   'Power BI: dosya açıkken önceki sürüm korunuyor', 'Power BI: dosya kapanınca yeniden yazılıyor']);
@@ -277,6 +277,26 @@ module.exports = async function oztest(ctx) {
       }
       NB.pbAyarla(JSON.stringify({ oto: false }));
     } catch (e) { adim('Power BI dosyası yazılıyor', false, e && e.stack); }
+
+    // Otomatik yedek (1.0.71): günlük dosya Belgeler\Donör Takip\Otomatik yedekler’e yazılıyor, geri okunuyor, bütünlük özeti tutuyor;
+    // profil başına son 30 gün kalıyor, başka profilin ve başka adlı dosyalara dokunulmuyor
+    try {
+      const k = path.join(app.getPath('documents'), 'Donör Takip', 'Otomatik yedekler');
+      fs.mkdirSync(k, { recursive: true });
+      const eski = [];
+      for (let i = 1; i <= 32; i++) eski.push('DonorTakip_otomatik_yedek_2025-01-' + String(i <= 31 ? i : 31).padStart(2, '0') + (i === 32 ? '.json.bak' : '.json'));
+      const yabanci = ['DonorTakip_otomatik_yedek_koor_2025-01-01.json', 'notlar.txt'];
+      eski.concat(yabanci).forEach((a) => fs.writeFileSync(path.join(k, a), '{"deneme":1}'));
+      if (!(await js('DTApp.state().donors.length'))) await js('(function(){ var s = DTApp.state(); var d = DT.emptyDonor(); d.ad = "ÖZ TEST DONÖR"; d.hk = "OZ1"; s.donors.push(d); DTApp.commit(); return 1; })()');
+      const ok1 = await js('DTApp.otoYedek(true)');
+      const adlar = fs.readdirSync(k).filter((a) => /^DonorTakip_otomatik_yedek_\d{4}-\d{2}-\d{2}\.json$/.test(a)).sort();
+      const bugun = adlar[adlar.length - 1], icerik = fs.readFileSync(path.join(k, bugun), 'utf8');
+      const dogru = await js('(function (o) { return IA.dogrula(o).ok && o.donors.length === DTApp.state().donors.length; })(' + icerik + ')');
+      adim('otomatik yedek yazılıyor ve bütünlük özeti tutuyor', ok1 === true && dogru === true && !/^DonorTakip_otomatik_yedek_2025/.test(bugun), bugun + ' · ' + icerik.length + ' karakter');
+      adim('otomatik yedekte son 30 gün kalıyor, öteki dosyalara dokunulmuyor', adlar.length === 30 && yabanci.every((a) => fs.existsSync(path.join(k, a))) &&
+        fs.existsSync(path.join(k, 'DonorTakip_otomatik_yedek_2025-01-31.json.bak')) && !fs.readdirSync(k).some((a) => /yaziliyor/.test(a)), adlar.length + ' dosya');
+      fs.readdirSync(k).filter((a) => /^DonorTakip_otomatik_yedek_2025|^notlar\.txt$/.test(a)).forEach((a) => { try { fs.unlinkSync(path.join(k, a)); } catch (x) { /* geç */ } });
+    } catch (e) { adim('otomatik yedek yazılıyor ve bütünlük özeti tutuyor', false, e && e.stack); }
 
     // Türkiye geneli: merkez paketi ortak klasöre yazılıyor, geri okunuyor; pakette donör adı yok (KVKK)
     try {

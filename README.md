@@ -266,6 +266,33 @@ Alt sekmeler Ana Sayfa, Mihmandarlık, Eşleşme, Mali İşler ve Dashboard’du
 düğmesi var. Sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner; bilgisayarda sol menüde Dashboard’dan
 önce kendi bölümüdür. Sayfa adresleri (`/g/arsiv`, `/donorler`, `/kartlar` …) ve rol kuralları değişmedi.
 
+### Altyapı: veri yapısı, otomatik yedek, hata kaydı (1.0.104)
+
+Görünüm değişmedi; uygulamanın verisini taşıyan altyapı sağlamlaştırıldı. Hepsi uydurma veriyle sınanır (`tests/altyapi.test.js`,
+`tests/veri-guvenligi.test.js`) ve kalite kapısındadır.
+
+- **Veri yapısı denetimi ve onarımı** (`VD.semaOnar`, `js/denetim.js`). Açılışta, yedekten dönüşte ve içe aktarmada kayıtlı verinin
+  biçimi denetlenir: liste olması gereken alan liste, nesne olması gereken alan nesne olur; boş ya da bozuk satır atılır; kimliği
+  olmayan veya başka bir kayıtla aynı kimliği taşıyan donöre yeni kimlik verilir. Hiçbir gerçek kayıt silinmez. Onarım olduysa
+  onarım öncesi ham veri cihazda saklanır (`kurtarma:<zaman>`), Değişiklik Kaydı’na “Veri yapısı onarıldı” olarak yazılır ve
+  kullanıcıya bildirilir. Okunamayan veri eskisi gibi kurtarma penceresine düşer (boş veriyle üzerine yazılmaz).
+- **Otomatik yedek (bilgisayar).** Program açıkken günde bir kez `Belgeler\Donör Takip\Otomatik yedekler` klasörüne bütünlük
+  özetli yedek yazar (`DonorTakip_otomatik_yedek_YYYY-AA-GG.json`). Dosya önce geçici adla yazılır, diske işlenir (fsync), geri okunup
+  karşılaştırılır, sonra yerine konur; yarım dosya kalmaz. Son 30 gün tutulur, klasördeki başka dosyalara dokunulmaz. Ayarlar › Yedek
+  ve geri yükleme’de son yedeğin zamanı, “Şimdi otomatik yedek al” ve “Otomatik yedek klasörünü aç” vardır. Yazılamazsa Ana Sayfa’da
+  uyarı çıkar ve `hata.log`’a yazılır.
+- **Yedek hatırlatması (telefon).** Birim Yöneticisi’nin Ana Sayfa’sında, hiç yedek alınmamışsa ya da son yedek 7 günden eskiyse
+  “Yedek alın” uyarısı çıkar (“3 gün sonra hatırlat” ile ertelenir). Yedek alınınca kalkar.
+- **Hata kaydı.** Sayfada oluşan beklenmedik hata (ve çizilemeyen sayfa) zaman, sayfa ve sürümle kaydedilir (son 100); Ayarlar ›
+  Yardım › Hata kaydı’nda görünür, panoya kopyalanıp destek için gönderilebilir. Kayıtta donör verisi yoktur. Bilgisayarda aynı kayıt
+  `hata.log`’a da düşer; `hata.log` 1 MB’ı geçince `hata.1.log` olarak saklanıp yenisi açılır.
+- **Değişiklik Kaydı kaybolmaz.** Kayıt satırı yazılamazsa (dolu ya da kilitli depolama) bekleyen satırlar saklanır ve bir sonraki
+  yazmada / açılışta yeniden denenir.
+- **Yeni geri dönüş noktaları.** Excel’den veri al, Gelen programı al ve Önceki veriye dön işlemlerinden önce de geri dönüş noktası
+  yazılır; bu işlemlerin her biri geri alınabilir.
+- **Excel’e aktar dosyası kaydedilme zamanını taşır** (`docProps/core.xml`). Uygulamanın kendi aktardığı dosya daha sonra yeniden içe
+  aktarılırken “bu dosya son aktarımdan eski” denetimi bu dosyada da çalışır.
+
 ### Veri bütünlüğü denetimi ve düzeltmeler (1.0.103)
 
 Verinin yazıldığı her yol (açılış, kaydetme, içe aktarmalar, yedek, silme) denetlendi; doğru veriyi bozabilen yollar kapatıldı:
@@ -925,9 +952,13 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 - `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
 - `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
+- `node tests/altyapi.test.js` — veri yapısı onarımı, Excel’e aktar kaydedilme zamanı, otomatik yedek ve köprü adları (1.0.104).
+- `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
+  dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
-Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer. Arayüz testi
-(`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde (pull request) çalışır.
+Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer; bu test otomatik yedeği
+gerçek diske yazıp geri okur. Arayüz testi (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde ve ana dala her
+gönderimde çalışır (sürüm yayınını durdurmaz).
 
 ### Aynı kişi: aynı ad soyad kararı (1.0.60)
 
@@ -1201,7 +1232,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/eslesme.js` — Eşleşme tablosu: içe aktarma, istatistikler, veri kontrolü, Excel’e aktarma, donörle bağ
   - `js/mesai.js` — Personel mesai: kurallar, haftalık / aylık / dönem hesapları, Excel ve WhatsApp’tan alma, Excel’e aktarma
   - `js/rapor.js` — Raporlar sayfasının raporları (model → önizleme, PDF, Excel; yönetici özeti ve karşılaştırma)
-  - `js/denetim.js` — Veri denetimi kuralları, kaydetmeden önce denetim, değişiklik kaydı (fark, SHA-256 zinciri) ve hesap öz-testi
+  - `js/denetim.js` — Veri denetimi kuralları, kaydetmeden önce denetim, değişiklik kaydı (fark, SHA-256 zinciri), hesap öz-testi
+    ve veri yapısı onarımı (`VD.semaOnar`)
   - `js/programal.js` — Gelen Çalışma Programı’nı okuma (metin / ekran görüntüsü) ve bu telefonun görevleriyle eşleştirme
   - `js/powerbi.js` — Power BI veri dosyası (Excel tabloları, sözlük, takvim)
   - `js/veri-al.js` — Excel’den veri al: dosyayı tanıma, sütun eşleme, satır denetimi, mükerrer kayıt, önizleme; süreç ve harcama paneli

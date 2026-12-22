@@ -646,20 +646,33 @@
       return out;
     });
   };
-  X.buildXlsx = function (sheets, filesOnly) {
-    var files = [];
+  // meta.kaydedilme (1.0.104): verilirse docProps/core.xml yazılır (oluşturma ve son kaydedilme zamanı, ISO). İçe aktarma kapısının
+  // “eski dosya” denetimi bu zamanı okur; böylece uygulamanın kendi Excel’e aktar dosyası da denetlenir. Excel dosyayı kaydedince günceller.
+  X.coreXml = function (z) {
+    var t = new Date(Date.parse(z) || Date.now()).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
+      'xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      '<dc:creator>Donör Takip</dc:creator><cp:lastModifiedBy>Donör Takip</cp:lastModifiedBy>' +
+      '<dcterms:created xsi:type="dcterms:W3CDTF">' + t + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + t + '</dcterms:modified></cp:coreProperties>';
+  };
+  X.buildXlsx = function (sheets, filesOnly, meta) {
+    var files = [], core = !!(meta && meta.kaydedilme);
     files.push({ name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      (core ? '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' : '') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
       sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') +
       '</Types>' });
     files.push({ name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      (core ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' : '') +
       '</Relationships>' });
+    if (core) files.push({ name: 'docProps/core.xml', data: X.coreXml(meta.kaydedilme) });
     var defNames = '';
     sheets.forEach(function (s, i) {
       if (s.filterRow && s.rows.length > s.filterRow) {
@@ -770,7 +783,7 @@
     });
     var heights = []; heights[4] = 32;
     return X.buildXlsx([{ name: 'Donör Kayıt', cols: [12, 18, 24, 16, 22, 12, 12, 18, 34, 12, 12, 34, 14, 12, 12, 12, 14, 30, 6, 11, 11, 26],
-      rows: rows, freezeRow: 5, filterRow: 5, heights: heights }]);
+      rows: rows, freezeRow: 5, filterRow: 5, heights: heights }], false, { kaydedilme: new Date().toISOString() });
   };
 
   // Donör Raporu: yöneticiye gönderilecek temiz kopya (KONTROL ve IDM yok)

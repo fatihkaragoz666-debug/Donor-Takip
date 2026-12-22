@@ -45,6 +45,19 @@ jobs:
           node tests/koor-es.test.js
           node tests/koor-mih-mali.test.js
           node tests/ice-aktar.test.js
+          node tests/altyapi.test.js
+
+      # Tarayıcıda uçtan uca veri güvenliği testi (telefon sürümündekinin aynısı): geçmezse program yayımlanmaz
+      - name: Veri güvenliği testi (gerçek tarayıcı)
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/arac" && cd "$RUNNER_TEMP/arac"
+          npm init -y > /dev/null
+          npm i --no-audit --no-fund playwright@1
+          npx playwright install chromium
+          cd "$GITHUB_WORKSPACE"
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-guvenligi.test.js
 
       - name: Paketler
         working-directory: masaustu

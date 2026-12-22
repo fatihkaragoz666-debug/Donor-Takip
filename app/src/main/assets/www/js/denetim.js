@@ -572,6 +572,59 @@
     return { sonuc: sonuc, n: sonuc.length, basarili: basarili, tamam: basarili === sonuc.length, bugun: T };
   };
 
+  /* ---------------- Veri yapısı denetimi (1.0.104) ----------------
+   * Kayıtlı veri JSON olarak okunabildiği hâlde yapısı bozuk olabilir (yarım yazım, elle düzenlenmiş yedek, eski sürüm hatası):
+   * bir liste yerine nesne, satır yerine boş değer, iki donörde aynı kimlik gibi. Bu durumda ekranlar çökebilir ya da kayıtlar
+   * birbirine karışabilir. semaOnar veriyi açılışta, yedekten ve geri dönüş noktasından yüklemede denetler; düzeltilebileni
+   * düzeltir ve ne yaptığını tek tek döndürür. Kullanılabilir hiçbir kayıt silinmez: yalnız türü yanlış alan ve satır olmayan değer
+   * (boş, sayı, metin) çıkarılır. Bozuk kimlikte ilk kayıt kimliğini korur, sonrakiler yeni kimlik alır.
+   * Veri bir nesne değilse hata fırlatır (çağıran güvenli açılışa geçer). Dönüş: ['alan: ne yapıldı', …] (boşsa sorun yok). */
+  VD.semaOnar = function (s, base, opt) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('Kayıtlı veri bir nesne değil');
+    opt = opt || {};
+    var onarim = [];
+    var nesne = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
+    var tur = function (v) { return v === null ? 'boş değer' : Array.isArray(v) ? 'liste' : typeof v === 'object' ? 'nesne' : typeof v === 'string' ? 'metin' : typeof v === 'number' ? 'sayı' : typeof v; };
+    var kopya = function (v) { return JSON.parse(JSON.stringify(v)); };
+    var sayac = 0;
+    var yeniId = opt.uid || function () { sayac++; return 'onr' + Date.now().toString(36) + sayac.toString(36) + Math.random().toString(36).slice(2, 6); };
+    var DIZI = ['donors', 'ekGorevler', 'ekKons', 'ajanda', 'planNotlar', 'gorevKayit', 'tasimaKayit', 'harcama', 'yemekKart', 'veriAlKaydi'];
+    var NESNE = ['overrides', 'isTakip', 'giPlan', 'izlem', 'ilEslesme', 'settings', 'lists', 'kapanis'];
+    DIZI.forEach(function (k) {
+      if (s[k] == null) return;   // eksik alanı migrate varsayılanla doldurur
+      if (!Array.isArray(s[k])) { onarim.push(k + ': ' + tur(s[k]) + ' yerine boş liste'); s[k] = []; return; }
+      var once = s[k].length;
+      s[k] = s[k].filter(nesne);
+      if (s[k].length !== once) onarim.push(k + ': satır olmayan ' + (once - s[k].length) + ' değer çıkarıldı');
+    });
+    NESNE.forEach(function (k) {
+      if (s[k] == null || nesne(s[k])) return;
+      var b = base && nesne(base[k]) ? base[k] : null;
+      onarim.push(k + ': ' + tur(s[k]) + ' yerine ' + (b ? 'varsayılan' : 'boş nesne'));
+      s[k] = b ? kopya(b) : {};
+    });
+    if (nesne(s.lists) && base && nesne(base.lists)) {
+      Object.keys(base.lists).forEach(function (k) {
+        var b = base.lists[k], v = s.lists[k];
+        if (v == null) return;
+        if ((Array.isArray(b) && !Array.isArray(v)) || (nesne(b) && !nesne(v))) { onarim.push('lists.' + k + ': ' + tur(v) + ' yerine varsayılan'); s.lists[k] = kopya(b); }
+      });
+    }
+    if (Array.isArray(s.donors)) {
+      var gor = {}, bos = 0, tekrar = [];
+      s.donors.forEach(function (d) {
+        var id = d.id;
+        if (id == null || id === '') { d.id = yeniId(); bos++; }
+        else if (typeof id !== 'string' && typeof id !== 'number') { d.id = yeniId(); bos++; }
+        else if (gor[String(id)]) { tekrar.push(String(id)); d.id = yeniId(); }
+        gor[String(d.id)] = 1;
+      });
+      if (bos) onarim.push('donors: kimliği olmayan ' + bos + ' kayda kimlik verildi');
+      if (tekrar.length) onarim.push('donors: aynı kimliği taşıyan ' + tekrar.length + ' kayda yeni kimlik verildi (' + tekrar.slice(0, 3).join(', ') + (tekrar.length > 3 ? '…' : '') + ')');
+    }
+    return onarim;
+  };
+
   root.VD = VD;
   if (typeof module !== 'undefined' && module.exports) module.exports = VD;
 })(typeof window !== 'undefined' ? window : globalThis);

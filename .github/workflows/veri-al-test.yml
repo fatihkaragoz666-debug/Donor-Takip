@@ -39,3 +39,5 @@ jobs:
         run: node tests/koor-mih-mali.test.js
       - name: Excel içe aktarma kapısı ve yedek bütünlüğü testleri
         run: node tests/ice-aktar.test.js
+      - name: Altyapı testleri (veri yapısı, kaydedilme zamanı, otomatik yedek)
+        run: node tests/altyapi.test.js
