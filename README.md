@@ -73,6 +73,97 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## Bölge kurulumu: tek model, 18 bölge (1.0.107)
+
+Strateji: **bir bölgenin işleyişi (Orta Anadolu BKM) bütün bölgelerin ve Koordinasyon’un modelidir.** 18 bölge aynı bölümlerle çalışır
+(Eşleşme, Mihmandarlık, Mali İşler, Donör Kayıt ve Arşiv, Dashboard); bölgelerin verisi Koordinasyon’un Türkiye tablolarında zaten
+vardır. Bu sürüm o veriyi her bölge için bölge uygulamasının biçimine çevirir; bölge uygulamayı kurup paketini yükleyince hazırdır.
+Sunucu yine yoktur: paket bir dosyadır, kurumun kullandığı kanaldan gönderilir.
+
+**Çevirici** (`js/bolge-kur.js`, `BK`; saf işlevler, arayüz `app.js`’te):
+
+| Türkiye tablosu (Koordinasyon) | Bölgede |
+|---|---|
+| Eşleşme tablosu (ANA TABLO) | bölgenin eşleşme kayıtları. Devir bölgenin gözünden yazılır: başka bölgeden gelen “Devreden GVM”, başka bölgeye verilen “Devir Yapılan GVM” (numune durumu “Devir”; sonucu izleyen bölgenindir, Türkiye’deki sonuç kayıtta bilgi olarak durur) |
+| Mihmandarlık – Ürün Taşıma (URUN_TASIMA) | donör süreç kayıtları (Donör Kayıt): sağlık kontrolü, G-CSF, toplama, nakil merkezi, taşıyan. İptal / red / erteleme / vazgeçme Açıklama’ya bölgedeki sözcüklerle yazılır; durma sözcüğü geçen serbest not Açıklama’ya alınmaz (süreci yanlışlıkla durmuş göstermesin), “Türkiye tablosundaki not” olarak gösterilir |
+| LİSTE sayfası (personel ve bölgesi) | bölgenin personel listesi, öbür bölgelerin personeli “diğer bölge personeli” |
+| Mali İşler Takip (GİDER; kişi = bağışçı) | harcama satırları (tür, kategori, kalem), ad soyaddan ve en yakın süreç tarihinden donörüne bağlı |
+| Bağlı KBM / BKM, toplama merkezleri | merkez ayarı (bağlı merkezler, bölgenin kendi yazımıyla: “Ankara BKM” → “Ankara KBM”), hastane listesi, nakil merkezi → şehir |
+
+Bölge tablosunda sütunu olmayan Türkiye bilgileri (red durumu, doğum yılı, il, öğrenim, meslek, donasyon, talep çeşidi, vasıta…)
+kayıtta `tr` altında durur; eşleşme kaydında ve donör sayfasında “Türkiye tablosundan” başlığıyla salt okunur gösterilir.
+18 bölgenin hazır merkez bilgisi (merkez ili, ilçeler, bağlı merkezler) `DT.MERKEZ_ILCE` ve `DT.MERKEZ_KBM`’dedir (logic.js); bağlı merkez
+listeleri Türkiye tablosundaki GVM → bağlı merkez eşlemesinden çıkarılmıştır, bölge `Ayarlar › Merkez`’den düzeltir.
+
+**Koordinasyon: Türkiye Geneli › Bölge kurulumu** (`/gm/kurulum`; bölge sayfasında da aynı kart):
+
+- Hangi Türkiye tablolarının alındığı ve 18 bölgenin sayıları (eşleşme, gelen / verilen devir, donör süreci, harcama, personel; `BK.sayim`).
+- **Paketi kaydet / Paylaş:** `DonorTakip_Kurulum_<KOD>_<tarih>.json` (`BK.kur` → `BK.metin`). Bilgisayarda **“18 bölgenin paketini
+  klasöre kaydet”**: `Belgeler\Donör Takip\Bölge kurulum paketleri\<gün>` (köprü `kurulumPaketYaz`: geçici dosya, fsync, geri okuma;
+  yalnız bu adlardaki dosyalar, klasör dışına çıkılamaz). Paketin kaydedildiği ve paylaşıldığı Değişiklik Kaydı’na yazılır.
+- **Uygulamasını aç (önizleme):** Koordinasyon bölgenin uygulamasını aynı veriyle bu cihazda açar; bölge ne görecekse onu görür.
+  Önizleme oturumluktur ve **cihazın kalıcı verisine dokunmaz**: `app.js` içindeki bütün `localStorage` çağrıları oturum kopyasına gider
+  (dosyanın başındaki `ONIZ`), IndexedDB anahtarlarının hepsi `oniz/` ön eki alır, hatırlatma / bildirim / otomatik yedek / Power BI /
+  merkez paketi yazımı kapalıdır. Her sayfanın üstünde “ÖNİZLEME · bölge · Değişiklikler saklanmaz” bandı ve “Koordinasyon’a dön” durur;
+  çıkınca oturum kopyası ve `oniz/` silinir (yarıda kapanan önizlemenin artığı sonraki açılışta temizlenir).
+- Birim rolleri (Koordinasyon · Eşleşme / Mihmandarlık / Mali İşler) yalnız kendi tablosundan paket üretir.
+
+**Kurulum paketi:**
+
+- İçerik: bölge, merkez ayarı, listeler, eşleşme kayıtları, donör süreçleri, harcamalar, özet ve kaynak tabloların adı / zamanı.
+  Yalnız o bölgenin (ve o bölgeye devredilenlerin) kayıtları; **T.C. Kimlik No yoktur** (tabloya hiç okunmaz). Paket ad soyad, hasta
+  kodu ve not içerir: yalnız kendi bölgesine gönderilir. Bölgelerin gönderdiği isimsiz **merkez paketi** (`DT_Merkez_<KOD>.json`) bundan ayrıdır.
+- **Hasta kodu yalnız kod biçimindeyse gider** (`BK.hastaKod`): “Hasta Kodu” sütununa kod yerine ad soyad yazılmış eski kayıtlar
+  (rakam içermeyen yazı) ve T.C. Kimlik No’ya benzeyen değerler pakete alınmaz; kayıt bölgeye hasta kodu boş gider. Bağışçı–hasta
+  gizliliğinin gereğidir; sayısı Bölge kurulumu sayfasında yazar.
+- **Bütünlük:** her kümenin kayıt sayısı ve SHA-256’sı (`_butunluk`, yedekle aynı hesap, şema adı ayrı: `BK.SEMA`). Yolda değişen ya da
+  özeti olmayan paket yüklenmez. Şema adı ayrı olduğu için paketi “Yedekten yükle” ile seçen **eski sürüm (1.0.102–1.0.106) dosyayı yedek
+  sanıp verinin yerine koymaz**, “özet tanınmadı” diye reddeder; 1.0.107 hangi düğmeden seçilirse seçilsin kurulum akışını açar.
+
+**Bölge cihazı: Kurulum paketini yükle** (Ana Sayfa’daki ilk kurulum kartı, `Ayarlar › Excel aktarma`, `Ayarlar › Merkez`):
+
+1. Paket doğrulanır (`BK.dogrula`); başka bölgenin paketi, Personel görünümü ve Koordinasyon rolü reddedilir.
+2. Etkisi gösterilir (`BK.plan`, hiçbir şeyi değiştirmez): eşleşme, donör süreci ve harcama için **pakette / eklenecek / cihazda var**;
+   dolacak boş alanlar (alan alan), listelere eklenecekler.
+3. Onaylanınca geri dönüş noktası alınır ve paket uygulanır (`BK.uygula`): **yalnız eksik kayıtlar eklenir; cihazdaki kayıt silinmez,
+   dolu alan değişmez.** Aynı paket ikinci kez yüklenirse hiçbir şey eklenmez; bölgenin kendi değişiklikleri yerinde kalır. Güncel paket
+   yalnız sonradan gelen kayıtları ekler. Yükleme Değişiklik Kaydı’na yazılır (dosya adı, sayılar, bütünlük).
+
+Var olan kayıtla eşleştirme kuralları (`esEsle`, `esDolacak`, `donorEsle`):
+
+- Eşleşme: aynı kayıt = aynı Unit No (ilk 12 hane; yoksa ad soyad) + aynı talep tarihi. Kalanlarda **Unit No aynı ve talep tarihi en
+  çok 31 gün farklıysa** aynı kayıt sayılır (iki tabloda tarih birkaç gün farklı yazılabiliyor); en yakın tarihli çift, her kayıt en
+  çok bir kez. Böylece aynı eşleşme ikinci kez eklenmez; tarih bölgedeki gibi kalır.
+- **Bağlı alanlar tutarlıysa dolar:** numune tarihi, süreç adımı ve DTL teslim tarihi yalnız bölgedeki numune durumu paketle aynıysa;
+  neden yalnız sonuç aynıysa; devir tarihi yalnız devir durumu aynıysa doldurulur. Devir durumu bölgenin kendi bilgisidir, paketle
+  değişmez. Numune durumu, sonuç ya da devri farklı yazılmış kayıtların sayısı onay ekranında söylenir; bölgedeki bilgi korunur.
+- Donör süreci: donör no + hasta kodu › ad soyad + hasta kodu › (hasta kodu birinde yoksa) donör no + aynı sağlık kontrolü / toplama tarihi.
+  Var olan sürece dokunulmaz. Harcama: aynı ad soyad + tarih + tutar + tür cihazda varsa eklenmez.
+- Başka bölgeden devirle gelen kayıtlarda bağlı merkezi bölge seçer (Türkiye tablosunda bu bilgi yoktur): Eşleşme › Veri Kontrolü’nde listelenir.
+
+**Türkiye tablosu bölge tablosunun yerine geçmez:** bölge, eşleşme içe aktarmasından Türkiye eşleşme tablosunu seçerse
+(`BK.turkiyeTablosuMu`: hiçbir bölgenin payı yarıyı bulmuyorsa) dosyanın tamamı alınmaz; yalnız o bölgenin kayıtları ayrılır ve kurulum
+paketiyle aynı yoldan, eksikler eklenerek alınır. Önceki sürümlerde bu dosya 18 bölgenin kayıtlarını bölge tablosunun yerine koyardı.
+
+**Koordinasyon da aynı modelde: Donör Kayıt ve Arşiv** (`/kt/arsiv`, Ana Sayfa’nın bölümü; bilgisayarda sol menüde):
+
+- Ana sayfa: EŞLEŞME · MİHMANDARLIK · MALİ İŞLER · DONÖR KAYIT VE ARŞİV · DASHBOARD (Personel Mesai Koordinasyon’da yoktur).
+- Bölüm rolün gördüğü tabloya göre dolar: Eşleşme → **Donör Kartları**, **Hasta Kartları** · Mihmandarlık → Donör Kayıt, Arşiv ·
+  Mali İşler → Bağışçı Giderleri. Kart düğmeleri Eşleşme bölümünden kalktı: kartlar tek yerdedir (eski yollar aynı sayfaları açar).
+- **Donör Kartı tek sayfada:** eşleşmeler, **mihmandarlık süreçleri** (iş emirleri) ve **bağışçı giderleri** (`BK.kisiDizin`,
+  `BK.bagisciBag`). İş emri bağışçıya barkoddan bağlanır (T00 barkodun ilk 12 hanesi = Unit No’nun ilk 12 hanesi; barkodu yazılmamış iş
+  emrinde ad soyad + hasta kodu). Gider tablosunda numara yoktur: **gider yalnız mihmandarlık süreci bulunan bağışçıya**, sürecinin
+  izlendiği bölgede aynı ad soyadla yazılmış satırlardan bağlanır; süreci olmayan bağışçıya ad benzerliğiyle gider bağlanmaz.
+- **Hasta Kartı:** eşleşmelerin yanında hastanın mihmandarlık süreçleri (hasta kodundan). Rolün görmediği tablonun bilgisi kartta yer almaz.
+
+Testler: `tests/bolge-kur.test.js` (13 test: sayım, devir çevirisi, donör ve harcama çevirisi, paket bütünlüğü, yeni ve verili bölgeye
+yükleme, hasta kodu kuralı, yakın tarihli eşleştirme ve bağlı alanlar, Türkiye tablosu ayrımı, 18 paket, Koordinasyon kartları) ve
+`tests/bolge-kurulum.test.js` (gerçek tarayıcı, 60 denetim: önizleme boyunca `localStorage` ve IndexedDB’nin bir bayt değişmediği,
+köprülerin çağrılmadığı, çıkınca iz kalmadığı dahil). İkisi de kalite kapısındadır; uydurma tablolar `tests/tr-ornek.js`’tedir.
+Bilgisayar öz-testi kurulum paketini gerçek diske yazıp geri okur. Gerçek tablolarla yalnız sayı denetimi yapıldı (depoya girmez):
+Türkiye eşleşme tablosundan 18 paket kurulur, bölgelerin kendi kayıtlarının toplamı tablo satır sayısına eşittir. **Mihmandarlık ve
+Mali İşler çevirisi yalnız uydurma tablolarla sınandı**; gerçek tablolarla ilk denetim Koordinasyon’da “Uygulamasını aç” ile yapılmalıdır.
+
 ## Türkiye Geneli · Genel Müdürlük Excel dosyalarından (Aralık 2026)
 
 Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de Genel Müdürlüğün üç Excel dosyasından kurulur
@@ -107,6 +198,8 @@ Bölgedeki Donör Kartı ve Hasta Kartı gibi: bir bağışçının ya da hastan
 
 - **Ad soyad her yerde:** tabloda ad soyad varsa (2026 tablosu) listelerin başlığı ad soyaddır, Unit No alt satırdadır (Tüm kayıtlar,
   Bekleyenler, Devam etmeyenler, Sorgula, Donör ve Hasta Kartları). Sorgu ve aramalar ad soyadla da yapılır.
+- 1.0.107’den beri kartlar **Donör Kayıt ve Arşiv** bölümündedir (`/kt/arsiv/…`) ve mihmandarlık süreçleriyle bağışçı giderlerini de gösterir
+  (yukarıda “Bölge kurulumu”); aşağıdaki eski yollar aynı sayfaları açar.
 - **Donör Kartları** (`/kt/es/donorler`): her bağışçı bir kez (Unit No’dan). Süzgeçler: bekleyen var, birden çok eşleşme, nakil, devam
   etmeyen; arama ad soyad, Unit No ve hasta kodunda. **Donör Kartı** (`/kt/es/bagisci/<kayıt>`): kimlik ve Bilgi İşlem bilgileri (doğum
   tarihi ve yeri, nüfus ili, öğrenim, meslek, toplam donasyon, son kan bağışı; T.C. Kimlik No hariç), hasta kodları (Hasta Kartı bağlantısı),
@@ -994,11 +1087,15 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
 - `node tests/koor-es-2026.test.js` — Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU biçimi (okuma, istatistik, kimlik sütunu, Donör ve Hasta Kartı, Excel’e yazma).
 - `node tests/altyapi.test.js` — veri yapısı onarımı, Excel’e aktar kaydedilme zamanı, otomatik yedek ve köprü adları (1.0.104).
+- `node tests/bolge-kur.test.js` — bölge kurulumu: Türkiye tablolarından bölge verisi, kurulum paketi, yalnız eksikleri ekleyen yükleme,
+  hasta kodu kuralı, Koordinasyon kartları (1.0.107).
+- `node tests/bolge-kurulum.test.js` — gerçek tarayıcıda (Chromium) uçtan uca bölge kurulumu: paket, önizleme (kalıcı veriye dokunmaz),
+  bölge cihazında yükleme, Türkiye tablosu koruması, 18 paketin klasöre yazılması, Koordinasyon Donör Kayıt ve Arşiv (1.0.107).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
 Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer; bu test otomatik yedeği
-gerçek diske yazıp geri okur. Arayüz testi (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde ve ana dala her
+ve bölge kurulum paketini gerçek diske yazıp geri okur. Arayüz testi (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde ve ana dala her
 gönderimde çalışır (sürüm yayınını durdurmaz).
 
 ### Aynı kişi: aynı ad soyad kararı (1.0.60)
@@ -1281,6 +1378,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/koor-es.js` — Koordinasyon Eşleşme çalışma masası: bağışçı sorgulama, bekleyenler, devam etmeyenler, izin yazıları
   - `js/koor-mih.js`, `js/koor-mali.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları
+  - `js/bolge-kur.js` — Bölge kurulumu: Türkiye tablolarından bölge verisi, kurulum paketi, bölge cihazında yalnız eksikleri ekleyen
+    yükleme, Koordinasyon kartlarının öbür tablolarla bağı
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

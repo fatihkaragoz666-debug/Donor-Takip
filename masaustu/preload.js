@@ -11,7 +11,7 @@ const ISLER = [
   'hatirlatmaKur', 'hatirlatmaDurum', 'hatirlatmaDene', 'giBildirimKur', 'giBildirimDurum', 'bildirimIzniIste', 'ayarAc',
   'copyText', 'panoOku', 'saveFile', 'toast', 'appVersion', 'ocrSec', 'guncellemeDenetle',
   'pbDurum', 'pbAyarla', 'pbKlasorSec', 'pbKlasorAc', 'pbBasla', 'pbEkle', 'pbBitir', 'pbHata',
-  'otoYedekYaz', 'otoYedekKlasorAc', 'sayfaHatasi',
+  'otoYedekYaz', 'otoYedekKlasorAc', 'sayfaHatasi', 'kurulumPaketYaz', 'kurulumKlasorAc',
   'tgDurum', 'tgAyarla', 'tgKlasorSec', 'tgKlasorAc', 'tgYaz', 'tgListe', 'tgOku'
 ];
 const kopru = {};

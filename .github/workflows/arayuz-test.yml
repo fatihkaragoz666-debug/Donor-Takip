@@ -73,7 +73,13 @@ jobs:
         run: node tests/altyapi.test.js
       - name: Koordinasyon 2026 Türkiye eşleşme tablosu testleri
         run: node tests/koor-es-2026.test.js
+      - name: Bölge kurulumu testleri
+        run: node tests/bolge-kur.test.js
       - name: Veri güvenliği testi (gerçek tarayıcı)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/veri-guvenligi.test.js
+      - name: Bölge kurulumu testi (gerçek tarayıcı)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/bolge-kurulum.test.js

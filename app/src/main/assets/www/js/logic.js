@@ -74,6 +74,48 @@
   DT.ANKARA_ILCE = ['ALTINDAĞ', 'AYAŞ', 'BALA', 'BEYPAZARI', 'ÇAMLIDERE', 'ÇANKAYA', 'ÇUBUK', 'ELMADAĞ', 'ETİMESGUT', 'EVREN', 'GÖLBAŞI', 'GÜDÜL', 'HAYMANA',
     'KAHRAMANKAZAN', 'KAZAN', 'KALECİK', 'KEÇİÖREN', 'KIZILCAHAMAM', 'MAMAK', 'NALLIHAN', 'POLATLI', 'PURSAKLAR', 'SİNCAN', 'ŞEREFLİKOÇHİSAR', 'YENİMAHALLE', 'AKYURT'];
   DT.OABKM_KBM = ['Ankara KBM', 'Ankara Batı KBM', 'Çorum KBM', 'Kastamonu KBM', 'Kırıkkale KBM', 'Konya KBM'];
+  /* 18 bölgenin hazır ayarı (1.0.107): bölge seçilince bağlı kan bağış merkezleri ve merkez ilinin ilçeleri dolu gelir.
+   * Bağlı merkezler Türkiye eşleşme tablosundaki “Bağışta Bulunulan GVM – Bağlı KBM / BKM” eşlemesinden çıkarıldı (kurum adlarıdır, kişisel
+   * veri değildir); bölge kendi listesini Ayarlar › Merkez’den düzeltir. Bölge paketi yüklenince pakettekilerle birleşir. */
+  DT.MERKEZ_KBM = {
+    ABKM: ['Çapa KBM', 'Başakşehir KBM', 'Çorlu KBM', 'Lüleburgaz KBM', 'Edirne KBM'],
+    BAKBKM: ['Antalya BKM', 'Isparta KBM', 'Burdur KBM'],
+    BANBKM: ['Eskişehir BKM', 'Kütahya KBM', 'Afyon KBM'],
+    BKBKM: ['Düzce BKM', 'Kocaeli KBM', 'Sakarya KBM', 'Karabük KBM', 'Zonguldak KBM'],
+    DAKBKM: ['Gaziantep BKM', 'Şanlıurfa KBM', 'Kahramanmaraş KBM', 'Kilis KBM'],
+    DANBKM: ['Erzurum BKM', 'Erzincan KBM', 'Kars KBM', 'Ağrı KBM'],
+    DKBKM: ['Trabzon BKM', 'Rize KBM', 'Giresun KBM', 'Artvin KBM', 'Gümüşhane KBM'],
+    EBKM: ['İzmir BKM', 'Manisa KBM', 'Aydın KBM', 'Ödemiş KBM'],
+    GABKM: ['Diyarbakır BKM', 'Batman KBM', 'Mardin KBM', 'Siirt KBM'],
+    GBABKM: ['Malatya BKM', 'Elazığ KBM', 'Adıyaman KBM'],
+    GDBKM: ['Van BKM', 'Muş KBM'],
+    GEBKM: ['Denizli BKM', 'Marmaris KBM', 'Uşak KBM'],
+    GMBKM: ['Bursa BKM', 'Balıkesir KBM', 'Çanakkale KBM', 'Yalova KBM'],
+    IABKM: ['Kayseri BKM', 'Sivas KBM', 'Nevşehir KBM', 'Yozgat KBM', 'Kırşehir KBM'],
+    KMBKM: ['Kuzey Marmara BKM', 'Zeynep Kamil KBM', 'Çekmeköy KBM'],
+    OAKBKM: ['Adana BKM', 'İskenderun KBM', 'Mersin KBM'],
+    OABKM: DT.OABKM_KBM,
+    OKBKM: ['Samsun BKM', 'Ordu KBM', 'Tokat KBM', 'Amasya KBM']
+  };
+  // merkez illerinin ilçeleri: yalnız ilçe yazılan ikamet de merkez ili (şehir içi) sayılır
+  DT.MERKEZ_ILCE = {
+    'İSTANBUL': 'ADALAR ARNAVUTKÖY ATAŞEHİR AVCILAR BAĞCILAR BAHÇELİEVLER BAKIRKÖY BAŞAKŞEHİR BAYRAMPAŞA BEŞİKTAŞ BEYKOZ BEYLİKDÜZÜ BEYOĞLU BÜYÜKÇEKMECE ÇATALCA ÇEKMEKÖY ESENLER ESENYURT EYÜPSULTAN FATİH GAZİOSMANPAŞA GÜNGÖREN KADIKÖY KAĞITHANE KARTAL KÜÇÜKÇEKMECE MALTEPE PENDİK SANCAKTEPE SARIYER SİLİVRİ SULTANBEYLİ SULTANGAZİ ŞİLE ŞİŞLİ TUZLA ÜMRANİYE ÜSKÜDAR ZEYTİNBURNU',
+    'ANTALYA': 'AKSEKİ AKSU ALANYA DEMRE DÖŞEMEALTI ELMALI FİNİKE GAZİPAŞA GÜNDOĞMUŞ İBRADI KAŞ KEMER KEPEZ KONYAALTI KORKUTELİ KUMLUCA MANAVGAT MURATPAŞA SERİK',
+    'ESKİŞEHİR': 'ALPU BEYLİKOVA ÇİFTELER GÜNYÜZÜ HAN İNÖNÜ MAHMUDİYE MİHALGAZİ MİHALIÇÇIK ODUNPAZARI SARICAKAYA SEYİTGAZİ SİVRİHİSAR TEPEBAŞI',
+    'DÜZCE': 'AKÇAKOCA CUMAYERİ ÇİLİMLİ GÖLYAKA GÜMÜŞOVA KAYNAŞLI YIĞILCA',
+    'GAZİANTEP': 'ARABAN İSLAHİYE KARKAMIŞ NİZİP NURDAĞI OĞUZELİ ŞAHİNBEY ŞEHİTKAMİL YAVUZELİ',
+    'ERZURUM': 'AŞKALE AZİZİYE ÇAT HINIS HORASAN İSPİR KARAÇOBAN KARAYAZI KÖPRÜKÖY NARMAN OLTU OLUR PALANDÖKEN PASİNLER PAZARYOLU ŞENKAYA TEKMAN TORTUM UZUNDERE YAKUTİYE',
+    'TRABZON': 'AKÇAABAT ARAKLI ARSİN BEŞİKDÜZÜ ÇARŞIBAŞI ÇAYKARA DERNEKPAZARI DÜZKÖY HAYRAT KÖPRÜBAŞI MAÇKA OF ORTAHİSAR SÜRMENE ŞALPAZARI TONYA VAKFIKEBİR YOMRA',
+    'İZMİR': 'ALİAĞA BALÇOVA BAYINDIR BAYRAKLI BERGAMA BEYDAĞ BORNOVA BUCA ÇEŞME ÇİĞLİ DİKİLİ FOÇA GAZİEMİR GÜZELBAHÇE KARABAĞLAR KARABURUN KARŞIYAKA KEMALPAŞA KINIK KİRAZ KONAK MENDERES MENEMEN NARLIDERE ÖDEMİŞ SEFERİHİSAR SELÇUK TİRE TORBALI URLA',
+    'DİYARBAKIR': 'BAĞLAR BİSMİL ÇERMİK ÇINAR ÇÜNGÜŞ DİCLE EĞİL ERGANİ HANİ HAZRO KAYAPINAR KOCAKÖY KULP LİCE SİLVAN SUR YENİŞEHİR',
+    'MALATYA': 'AKÇADAĞ ARAPGİR ARGUVAN BATTALGAZİ DARENDE DOĞANŞEHİR DOĞANYOL HEKİMHAN KALE KULUNCAK PÜTÜRGE YAZIHAN YEŞİLYURT',
+    'VAN': 'BAHÇESARAY BAŞKALE ÇALDIRAN ÇATAK EDREMİT ERCİŞ GEVAŞ GÜRPINAR İPEKYOLU MURADİYE ÖZALP SARAY TUŞBA',
+    'DENİZLİ': 'ACIPAYAM BABADAĞ BAKLAN BEKİLLİ BEYAĞAÇ BOZKURT BULDAN ÇAL ÇAMELİ ÇARDAK ÇİVRİL GÜNEY HONAZ KALE MERKEZEFENDİ PAMUKKALE SARAYKÖY SERİNHİSAR TAVAS',
+    'BURSA': 'BÜYÜKORHAN GEMLİK GÜRSU HARMANCIK İNEGÖL İZNİK KARACABEY KELES KESTEL MUDANYA MUSTAFAKEMALPAŞA NİLÜFER ORHANELİ ORHANGAZİ OSMANGAZİ YENİŞEHİR YILDIRIM',
+    'KAYSERİ': 'AKKIŞLA BÜNYAN DEVELİ FELAHİYE HACILAR İNCESU KOCASİNAN MELİKGAZİ ÖZVATAN PINARBAŞI SARIOĞLAN SARIZ TALAS TOMARZA YAHYALI YEŞİLHİSAR',
+    'ADANA': 'ALADAĞ CEYHAN ÇUKUROVA FEKE İMAMOĞLU KARAİSALI KARATAŞ KOZAN POZANTI SAİMBEYLİ SARIÇAM SEYHAN TUFANBEYLİ YUMURTALIK YÜREĞİR',
+    'SAMSUN': 'ALAÇAM ASARCIK ATAKUM AYVACIK BAFRA CANİK ÇARŞAMBA HAVZA İLKADIM KAVAK LADİK ONDOKUZMAYIS SALIPAZARI TEKKEKÖY TERME VEZİRKÖPRÜ YAKAKENT'
+  };
   function ilBuyuk(v) { return xtrim(v).toLocaleUpperCase('tr-TR'); }
   // “İSTANBUL” → “İstanbul” (yazılarda)
   function ilBaslik(v) { return xtrim(v).toLocaleLowerCase('tr-TR').replace(/(^|[\s\-\/])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('tr-TR'); }); }
@@ -86,7 +128,8 @@
       kbm: DT.MERKEZLER.map(function (r) { return r[1].replace(' Bölge Kan Merkezi', ' BKM'); }) };
     var m = DT.MERKEZLER.filter(function (r) { return eqi(r[0], anahtar) || eqi(r[2], anahtar); })[0] || DT.MERKEZLER[16];
     var oa = m[2] === 'OABKM';
-    return { kod: m[2], ad: m[1], birim: 'Kök Hücre Birimi', il: m[3], ilceler: oa ? DT.ANKARA_ILCE.slice() : [], gvm: m[0], kbm: oa ? DT.OABKM_KBM.slice() : [] };
+    return { kod: m[2], ad: m[1], birim: 'Kök Hücre Birimi', il: m[3], ilceler: oa ? DT.ANKARA_ILCE.slice() : S(DT.MERKEZ_ILCE[m[3]]).split(' ').filter(Boolean), gvm: m[0],
+      kbm: (DT.MERKEZ_KBM[m[2]] || []).slice() };
   };
   /** eksik alanları tamamlar, yazımları düzeltir; kurulmamışsa null */
   DT.merkezNormal = function (m) {

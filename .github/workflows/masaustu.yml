@@ -47,6 +47,7 @@ jobs:
           node tests/ice-aktar.test.js
           node tests/altyapi.test.js
           node tests/koor-es-2026.test.js
+          node tests/bolge-kur.test.js
 
       # Tarayıcıda uçtan uca veri güvenliği testi (telefon sürümündekinin aynısı): geçmezse program yayımlanmaz
       - name: Veri güvenliği testi (gerçek tarayıcı)
@@ -59,6 +60,7 @@ jobs:
           npx playwright install chromium
           cd "$GITHUB_WORKSPACE"
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-guvenligi.test.js
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-kurulum.test.js
 
       - name: Paketler
         working-directory: masaustu

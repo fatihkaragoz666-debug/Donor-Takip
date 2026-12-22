@@ -73,7 +73,7 @@
   });
 
   // rol (Ayarlar › rol kartı): Personel’de menünün üstünde rolün sayfaları, altında açık bölümleri; Genel Müdürlük’te Türkiye geneli; rol değişince menü yeniden kurulur
-  var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
+  var ROL = nav.rol ? nav.rol() : 'koordinator', HIZLI = nav.rolMenusu ? nav.rolMenusu() : nav.rolSekmeleri ? nav.rolSekmeleri() : null, MERKEZ = nav.merkez ? nav.merkez() : null;
   // Personel rolü kısıtlıdır: menüde ve aramada yalnız açık sayfalar (uygulamanın kendi kuralı, nav.erisim); boş kalan grup ve bölüm düşer
   var ACIK = nav.erisim || function () { return true; };
   B = B.map(function (b) {
@@ -109,6 +109,9 @@
     ['/kt/mali/ay', 'Koordinasyon · Aylık gider', 'Ay seçilir: fonksiyon, bölge ve kalem dağılımı; ay özeti'], ['/kt/mali/butce', 'Koordinasyon · Bütçe ve gelir', 'Yıl bütçesi, harcanan, kalan, tahsilat ve tüp'],
     ['/kt/mali/bagisci', 'Koordinasyon · Bağışçı giderleri', 'Bağışçı başına gider, konaklama, refakatçi'], ['/kt/mali/kontrol', 'Koordinasyon · Gider kontrolü', 'Eksik, tanınmayan, olası mükerrer satırlar'],
     ['/kt/mali/kayitlar', 'Koordinasyon · Mali İşler kayıtları', 'Türkiye gider tablosu: kayıt listesi, Excel’e yazma'],
+    ['/kt/arsiv', 'Koordinasyon · Donör Kayıt ve Arşiv', 'Donör ve hasta kartları, donör kayıtları, arşiv'], ['/kt/arsiv/donorler', 'Koordinasyon · Donör kartları', 'Her bağışçı bir kez: eşleşmeleri, süreçleri, giderleri tek kartta'],
+    ['/kt/arsiv/hastalar', 'Koordinasyon · Hasta kartları', 'Hasta kodundan: bağışçıları, eşleşmeleri, süreçleri'],
+    ['/gm/kurulum', 'Türkiye · Bölge kurulumu', 'Bölgelerin kurulum paketleri; bölgenin uygulamasını açma'],
     ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
     ['/gm/eslesme', 'Türkiye · Eşleşme', 'Talep, numune, DTL teslimi, son durum'], ['/gm/surec', 'Türkiye · Mihmandarlık', 'Sağlık kontrolü, toplama, ürün taşıma'],
     ['/gm/mali', 'Türkiye · Mali işler', 'Gider, bütçe, birim maliyetler'], ['/gm/uyari', 'Türkiye · Uyarılar', 'Bekleyen numuneler, tarihi geçmiş süreçler'],

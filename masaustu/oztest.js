@@ -298,6 +298,23 @@ module.exports = async function oztest(ctx) {
       fs.readdirSync(k).filter((a) => /^DonorTakip_otomatik_yedek_2025|^notlar\.txt$/.test(a)).forEach((a) => { try { fs.unlinkSync(path.join(k, a)); } catch (x) { /* geç */ } });
     } catch (e) { adim('otomatik yedek yazılıyor ve bütünlük özeti tutuyor', false, e && e.stack); }
 
+    // Bölge kurulum paketleri (1.0.74): Belgeler\Donör Takip\Bölge kurulum paketleri\<gün> klasörüne yazılıyor, geri okunuyor;
+    // adı uymayan dosya, klasör dışı yol ve boş içerik reddediliyor
+    try {
+      const gun = '2026-12-22', ad = 'DonorTakip_Kurulum_OZTEST_' + gun + '.json';
+      const metin = await js('(function () { return BK.metin({ tur: BK.TUR, surum: BK.SURUM, bolge: { kod: "OABKM", gvm: "Orta Anadolu GVM", ad: "ÖZ TEST" }, olusturma: "2026-12-22T10:00:00.000Z", uygulama: "oztest", kaynak: {}, ' +
+        'merkez: DT.merkezVarsayilan("OABKM"), listeler: { personel: [], bolgePersonel: [], hastane: [], nakil: [] }, eslesme: { kayitlar: [], bas: 2015 }, donors: [], harcama: [], ozet: {} }); })()');
+      const r = JSON.parse(NB.kurulumPaketYaz(ad, metin));
+      const f = path.join(app.getPath('documents'), 'Donör Takip', 'Bölge kurulum paketleri', gun, ad);
+      const geri = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+      const dogru = geri ? await js('BK.dogrula(' + geri + ').ok') : false;
+      adim('bölge kurulum paketi klasöre yazılıyor, geri okunan paketin bütünlük özeti tutuyor', r.ok && geri === metin && dogru === true && r.yol === f, JSON.stringify(r).slice(0, 300));
+      const k1 = JSON.parse(NB.kurulumPaketYaz('..\\..\\kotu.json', metin)), k2 = JSON.parse(NB.kurulumPaketYaz('DonorTakip_Kurulum_OABKM_' + gun + '.json.exe', metin)), k3 = JSON.parse(NB.kurulumPaketYaz(ad, ''));
+      adim('bölge kurulum paketi: adı uymayan dosya, klasör dışı yol ve boş içerik reddediliyor', !k1.ok && !k2.ok && !k3.ok && fs.readFileSync(f, 'utf8') === metin && !fs.readdirSync(path.dirname(f)).some((x) => /yaziliyor|kotu|\.exe$/.test(x)),
+        [k1.mesaj, k2.mesaj, k3.mesaj].join(' | '));
+      try { fs.unlinkSync(f); fs.rmdirSync(path.dirname(f)); } catch (x) { /* geç */ }
+    } catch (e) { adim('bölge kurulum paketi klasöre yazılıyor, geri okunan paketin bütünlük özeti tutuyor', false, e && e.stack); }
+
     // Türkiye geneli: merkez paketi ortak klasöre yazılıyor, geri okunuyor; pakette donör adı yok (KVKK)
     try {
       const tgk = path.join(dizin, 'ortak');

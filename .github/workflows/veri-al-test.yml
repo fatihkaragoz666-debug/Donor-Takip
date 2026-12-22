@@ -43,3 +43,5 @@ jobs:
         run: node tests/altyapi.test.js
       - name: Koordinasyon 2026 Türkiye eşleşme tablosu testleri
         run: node tests/koor-es-2026.test.js
+      - name: Bölge kurulumu testleri (Türkiye tablolarından bölge verisi, kurulum paketi)
+        run: node tests/bolge-kur.test.js

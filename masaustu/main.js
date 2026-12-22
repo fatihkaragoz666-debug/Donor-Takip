@@ -956,6 +956,33 @@ function otoYedekYaz(ad, metin) {
   }
 }
 
+/* ---------------- Bölge kurulum paketleri (1.0.74) ----------------
+ * Koordinasyon, Türkiye tablolarından 18 bölgenin kurulum paketini üretir; sayfa her paketin metnini verir, burada
+ * Belgeler\Donör Takip\Bölge kurulum paketleri\<gün> klasörüne yazılır (geçici dosya, fsync, geri okuma, yerine koyma).
+ * Yalnız bu adlardaki dosyalar yazılır; klasör dışına çıkılamaz. Paket kişisel veri içerir: her dosya yalnız kendi bölgesine gönderilir. */
+const KP_AD = /^DonorTakip_Kurulum_[A-Z0-9]{2,12}_(\d{4}-\d{2}-\d{2})\.json$/;
+function kurulumPaketYaz(ad, metin) {
+  let gecici = '';
+  try {
+    const m = KP_AD.exec(ad);
+    if (!m) throw new Error('Geçersiz dosya adı');
+    if (metin.length < 50 || metin.charAt(0) !== '{') throw new Error('Paket metni boş ya da bozuk');
+    const k = klasor(path.join('Bölge kurulum paketleri', m[1])), hedef = path.join(k, ad), b = Buffer.from(metin, 'utf8');
+    gecici = path.join(k, '~$' + ad + '.yaziliyor.tmp');
+    const fd = fs.openSync(gecici, 'w');
+    try { fs.writeSync(fd, b); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    if (!fs.readFileSync(gecici).equals(b)) throw new Error('Geri okunan paket yazılanla aynı değil');
+    const e = pbYerine(gecici, hedef);
+    if (e) throw e;
+    gecici = '';
+    return { ok: true, yol: hedef, klasor: k, boyut: b.length, sha: require('crypto').createHash('sha256').update(b).digest('hex') };
+  } catch (e) {
+    if (gecici) { try { fs.unlinkSync(gecici); } catch (x) { /* yok */ } }
+    hataKaydi(e);
+    return { ok: false, mesaj: hataYazi(e) };
+  }
+}
+
 /* ---------------- sayfanın çağırdığı işler: window.AndroidBridge ---------------- */
 let sonHata = '', buyuk = null, sonDosya = null;
 const S = (v) => (v == null ? '' : String(v));
@@ -1152,6 +1179,8 @@ const NB = {
   otoYedekYaz(ad, metin) { return JSON.stringify(otoYedekYaz(S(ad), S(metin))); },
   otoYedekKlasorAc() { shell.openPath(klasor('Otomatik yedekler')); return true; },
   sayfaHatasi(m) { logYaz('[sayfa] ' + S(m).slice(0, 1000)); return true; },
+  kurulumPaketYaz(ad, metin) { return JSON.stringify(kurulumPaketYaz(S(ad), S(metin))); },
+  kurulumKlasorAc(gun) { const g = /^\d{4}-\d{2}-\d{2}$/.test(S(gun)) ? S(gun) : ''; shell.openPath(klasor(g ? path.join('Bölge kurulum paketleri', g) : 'Bölge kurulum paketleri')); return true; },
   // Türkiye geneli ortak klasör
   tgDurum() {
     pbEsitlenenOku();

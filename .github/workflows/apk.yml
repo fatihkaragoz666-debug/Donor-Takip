@@ -41,6 +41,7 @@ jobs:
           node tests/ice-aktar.test.js
           node tests/altyapi.test.js
           node tests/koor-es-2026.test.js
+          node tests/bolge-kur.test.js
 
       # Tarayıcıda uçtan uca veri güvenliği testi (içe aktarma, geri dönüş noktaları, güvenli açılış, yapı onarımı, hata kaydı,
       # yedek hatırlatması, otomatik yedek): geçmezse APK derlenmez. Yalnız uydurma veri.
@@ -53,6 +54,8 @@ jobs:
           npx playwright install --with-deps chromium
           cd "$GITHUB_WORKSPACE"
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-guvenligi.test.js
+          # bölge kurulumu (1.0.107): kurulum paketi, önizleme (kalıcı veriye dokunmaz), bölge cihazında yalnız eksikleri ekleyen yükleme
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-kurulum.test.js
 
       - name: Java 17
         uses: actions/setup-java@v4

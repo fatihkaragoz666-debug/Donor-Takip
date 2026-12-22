@@ -1615,3 +1615,19 @@ div.kedag { cursor: default; }
 #sheet .iared span { color: #7A140D; font-size: 12.5px; word-break: break-all; }
 #sheet .iahata { margin: 0 0 8px; padding-left: 20px; color: #5E120C; }
 #sheet #cfOk:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Bölge kurulumu (1.0.107) ---------- */
+/* Önizleme bandı: Koordinasyon bir bölgenin uygulamasını açtığında her sayfanın üstünde durur */
+#onizbant { flex: none; position: relative; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #FFF1C2; color: #4A3600;
+  border-bottom: 1px solid #E2C56A; font-size: 12.5px; line-height: 1.35; }
+#onizbant .oy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#onizbant b { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+#onizbant i { font-style: normal; color: #6B5200; }
+#onizbant .oz { display: none; }
+@media (min-width: 720px) { #onizbant .oz { display: inline; } }
+#onizbant .btn { flex: none; background: #4A3600; color: #fff; border-color: #4A3600; box-shadow: none; }
+.bklist .bkit { display: block; }
+.bklist .bkit .t2 { white-space: normal; }
+.bkbtn { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+.bkbtn .btn { flex: 1 1 auto; white-space: nowrap; }
+table.t.bkplan th, table.t.bkplan td { padding: 9px 8px; }
