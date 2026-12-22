@@ -39,13 +39,16 @@ for (i = 0; i < N; i++) {
   var durum = '', neden = '', red = '', devir = i % 7 === 3;
   if (dtl !== '') durum = ['Nakil', 'Rezerve', 'Serbest', '', ''][i % 5];
   else if (nd === 'Alınmadı') { durum = ['Sistem İnaktivasyonu', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal'][i % 3]; neden = durum === 'Sistem İnaktivasyonu' ? 'Tıbbi Red' : 'Aile Baskısı'; red = durum === 'Sistem İnaktivasyonu' ? (i % 2 ? 'Kalıcı Red' : 'Geçici Red') : ''; }
-  var r = [i + 1, 'T00' + (800000000 + i * 7919), 'UYDURMA BAĞIŞÇI ' + i, i % 3 ? 'Erkek' : 'Kadın', GVM[bi], 'UYDURMA BKM', devir ? 'Devir' : 'Devir Yok', devir ? GVM[bi] : '', devir ? GVM[(bi + 4) % 18] : '',
-    '', '', '', ['TC Vatandaşı', 'Yurt Dışı', 'TC Vatandaşı', 'Sağlık Turizmi'][i % 4], talep, devir ? talep + 1 : '', ntar, nd, durum, neden, 'UYDURMA NOT ' + i, 'UYD-HK-' + i, red, red === 'Geçici Red' ? 6 : '',
+  // her 10. kayıt bir öncekinin bağışçısının ikinci eşleşmesi (aynı Unit No ve ad); her 12. kayıtta 5. olan, bir önceki kaydın hastası (aynı hasta kodu)
+  var bd = i % 10 === 9 ? i - 1 : i, hd = i % 12 === 5 ? i - 1 : i;
+  var r = [i + 1, 'T00' + (800000000 + bd * 7919), 'UYDURMA BAĞIŞÇI ' + bd, i % 3 ? 'Erkek' : 'Kadın', GVM[bi], 'UYDURMA BKM', devir ? 'Devir' : 'Devir Yok', devir ? GVM[bi] : '', devir ? GVM[(bi + 4) % 18] : '',
+    '', '', '', ['TC Vatandaşı', 'Yurt Dışı', 'TC Vatandaşı', 'Sağlık Turizmi'][i % 4], talep, devir ? talep + 1 : '', ntar, nd, durum, neden, 'UYDURMA NOT ' + i, 'UYD-HK-' + hd, red, red === 'Geçici Red' ? 6 : '',
     durum ? talep + 25 : '', dtl, 1980 + (i % 25), 'UYDURMA İL', 'UYDURMA İL', '99' + String(100000000 + i * 37).slice(-9), DT.serial(1980 + (i % 25), 1, 1), i % 3 ? 'Erkek' : 'Kadın', 'UYDURMA YER',
     'Lise', 'UYDURMA MESLEK', 3, '', devir ? GVM[(bi + 4) % 18] : GVM[bi], yil, nd === 'Alındı' ? ntar - talep : '', yil - (1980 + (i % 25))];
   assert.strictEqual(r.length, NC);
   rows.push(r.concat(bos(12)).concat([i < 3 ? LISTE[i] || '' : '', i < 18 ? GVM[i] : '', i < 5 ? 'UYDURMA BKM ' + i : '', i < 2 ? ['Devir', 'Devir Yok'][i] : '', '', 0, 0]));
   B.n++; B.bolge[GVM[bi]] = (B.bolge[GVM[bi]] || 0) + 1;
+  B.donor = B.donor || {}; B.hasta = B.hasta || {}; (B.donor[bd] = B.donor[bd] || []).push(i); (B.hasta[hd] = B.hasta[hd] || []).push(i);
   if (yil === 2026) { B.y2026++; if (devir) B.devir2026++; }
   if (nd === 'Alındı') { B.nsT += ntar - talep; B.nsN++; }
   if (durum === 'Nakil') B.nakil++; else if (durum === 'Rezerve' || durum === 'Serbest') B.hazir++;
@@ -121,6 +124,34 @@ test('çalışma masası: bekleyenler, devam etmeyenler ve kayıt kartı bölüm
   var bek = KT.liste(T, { kat: 'acik' }, BUGUN).filter(function (x) { return KT.bekliyorMu(KT.alan(T, x, 'ndurum')); });
   assert.strictEqual(bek.length, B.bekN);
   assert.strictEqual(KT.ozet(T, bek[0], BUGUN).rozet[0][1], 'p-sk', 'Beklemede rozeti');
+});
+
+test('Donör Kartı ve Hasta Kartı: bağışçının bütün eşleşmeleri, hastanın bağışçıları, kart listeleri ve ad soyadla arama', function () {
+  var cokD = Object.keys(B.donor).filter(function (k) { return B.donor[k].length > 1; }), cokH = Object.keys(B.hasta).filter(function (k) { return B.hasta[k].length > 1; });
+  assert.ok(cokD.length > 10 && cokH.length > 10);
+  assert.strictEqual(KE.bagisciSay(T, BUGUN), Object.keys(B.donor).length); assert.strictEqual(KE.hastaSay(T, BUGUN), Object.keys(B.hasta).length);
+  var d0 = +cokD[3], Bg = KE.bagisci(T, B.donor[d0][0], BUGUN);
+  assert.strictEqual(Bg.kayit.length, 2); assert.strictEqual(Bg.ad, 'UYDURMA BAĞIŞÇI ' + d0); assert.deepStrictEqual(Bg.adlar, ['UYDURMA BAĞIŞÇI ' + d0]);
+  assert.ok(Bg.kayit[0].talep >= Bg.kayit[1].talep, 'yeni talep üstte');
+  var bil = {}; KE.bagisciBilgi(T, Bg).forEach(function (x) { bil[x[0]] = x[1]; });
+  assert.strictEqual(bil['Ad soyad'], 'UYDURMA BAĞIŞÇI ' + d0); assert.strictEqual(bil['Bağışçı Unit No'], 'T00' + (800000000 + d0 * 7919));
+  assert.strictEqual(bil['Meslek'], 'UYDURMA MESLEK'); assert.ok(/^19\d\d$/.test(bil['Doğum Yılı']), 'doğum yılı binlik ayırıcısız'); assert.ok(bil['Doğum Tarihi'] && /^\d{2}\.\d{2}\.\d{4}$/.test(bil['Doğum Tarihi']), 'doğum tarihi (Bilgi İşlem) gün.ay.yıl');
+  assert.ok(!Object.keys(bil).some(function (k) { return /kimlik/i.test(k); }), 'kimlik numarası kartta');
+  var h0 = +cokH[2], P = KE.hasta(T, KE.anahtar('UYD-HK-' + h0), BUGUN);
+  assert.strictEqual(P.hk, 'UYD-HK-' + h0); assert.strictEqual(P.kayit.length, B.hasta[h0].length);
+  assert.strictEqual(P.bagiscilar.length, B.hasta[h0].map(function (i) { return i % 10 === 9 ? i - 1 : i; }).filter(function (v, j, A) { return A.indexOf(v) === j; }).length);
+  assert.strictEqual(KE.hasta(T, 'yokboylebirhasta', BUGUN), null);
+  var LD = KE.kartListe(T, BUGUN, 'donor', {}), LH = KE.kartListe(T, BUGUN, 'hasta', {});
+  assert.strictEqual(LD.L.length, Object.keys(B.donor).length); assert.strictEqual(LD.say.cok, cokD.length); assert.strictEqual(LH.say.cok, cokH.filter(function (k) {
+    return B.hasta[k].map(function (i) { return i % 10 === 9 ? i - 1 : i; }).filter(function (v, j, A) { return A.indexOf(v) === j; }).length > 1; }).length);
+  assert.strictEqual(KE.kartListe(T, BUGUN, 'donor', { ara: 'uydurma bağışçı ' + d0 + ' ' }).L.filter(function (o) { return o.ad[0] === 'UYDURMA BAĞIŞÇI ' + d0; }).length, 1, 'ad soyadla arama');
+  assert.strictEqual(KE.kartListe(T, BUGUN, 'hasta', { ara: 'uyd-hk-' + h0 }).L[0].hk[0], 'UYD-HK-' + h0, 'hasta koduyla arama');
+  var A = KE.ara(T, 'Bağışçı ' + d0, BUGUN, 40);
+  assert.ok(A.L.some(function (x) { return x.ad === 'UYDURMA BAĞIŞÇI ' + d0 && x.n === 2; }), 'sorgu ad soyadla bulur');
+  assert.strictEqual(KT.ozet(T, B.donor[d0][0], BUGUN).ad, 'UYDURMA BAĞIŞÇI ' + d0, 'kayıt listesinde ad soyad');
+  // paylaşılan durum metnine ad soyad ve hasta kodu girmez
+  var m = KE.durumMetni(T, B.donor[d0][0], BUGUN, []);
+  assert.ok(m.indexOf('UYDURMA BAĞIŞÇI') < 0 && m.indexOf('UYD-HK-') < 0, 'durum metninde kişisel bilgi');
 });
 
 test('kayıt düzenleme ve yeni kayıt Excel’e yazılır; yalnız o hücreler değişir, kimlik sütunu korunur', function () {

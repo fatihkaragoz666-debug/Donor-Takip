@@ -1393,6 +1393,12 @@ button.ktgv { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ke .p-top { color: #116B33; }
 .ke .p-sk { color: #1D4ED8; }
 .kemasa { display: grid; gap: 11px; margin: 0 0 14px; }
+/* Donör Kartları ve Hasta Kartları düğmeleri (1.0.106): telefonda alt alta, geniş ekranda yan yana */
+.kekart2 { display: grid; gap: 11px; }
+@media (min-width: 720px) { .kekart2 { grid-template-columns: 1fr 1fr; } }
+.ke .kebas { margin-bottom: 4px; }
+.ke .kedl { margin-bottom: 4px; }
+.kekyt .btns.kekac { display: flex; flex-wrap: wrap; gap: 8px; }
 .kebtn { position: relative; overflow: hidden; isolation: isolate; width: 100%; border: 0; color: #fff; text-align: left; font: inherit; display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 14px 14px 14px 15px; border-radius: 20px;
   background: radial-gradient(58% 72% at 100% 0%, var(--b1, #3D7BE6), rgba(255,255,255,0) 68%), linear-gradient(158deg, var(--bc, #17325A) 0%, var(--bc, #17325A) 38%, var(--b2, #0C1B3A) 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 2px 4px rgba(16,24,40,.10), 0 16px 24px -16px var(--bc, #17325A); -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s; }

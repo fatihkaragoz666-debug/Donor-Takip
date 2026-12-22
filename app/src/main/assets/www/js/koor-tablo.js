@@ -36,7 +36,11 @@
         dbolge: 'Devir Yapılan KHBM', devirT: 'Devir Tarihi', hasta: 'Hasta Kodu', hturu: 'Hasta Türü', talep: 'Talep Tarihi', ndurum: '^Konfirmasyon Numunesi Durum',
         nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'], nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'],
         durum: ['Durum Nedenleri', 'Durum'], dtarih: '^Durum Tarih', neden: ['^Vazgeçme / Sistem İnaktivasyon Neden', '^Vazgeçme / İnaktivasyon Neden'],
-        red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'], not: 'Notlar', son: 'Son Durum' },
+        red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'], not: 'Notlar', son: 'Son Durum',
+        // Donör Kartı ve Hasta Kartı için (dosyada yoksa yok sayılır)
+        dy: 'Doğum Yılı', kbm: 'Bağlı KBM / BKM', devreden: 'Devreden KHBM', oran: 'Eşleşme Oranı', hyas: 'Hasta Yaş', alimYeri: 'Kök Hücre Alım Yeri', gecRed: '^Geçici Red Süresi',
+        nufusIl: 'Nüfusa Kayıtlı İl', dogT: '^Doğum Tarihi', dogYer: '^Doğum Yeri', ogr: '^Öğrenim Durumu', meslek: '^Meslek', donasyon: '^Toplam Donasyon', sonKan: '^En Son Kan Bağış',
+        yas: '^Bağışçı Yaşı', nsure: '^Numune Alım Süresi' },
       dolu: ['unit', 'talep', 'bolge'], zorunlu: ['unit', 'bolge', 'talep'], tarih: 'talep', sira: 'no', ara: ['unit', 'ad', 'hasta', 'il', 'bolge', 'dbolge', 'durum', 'neden', 'not'], uzun: ['not'], bosluk: 5,
       bolum: [['Bağışçı', 'Kayıt No'], ['Devir', 'Devir Durumu'], ['Hasta ve talep', 'Hasta Kodu'], ['Konfirmasyon numunesi', '^Konfirmasyon Numunesi Durum'], ['Durum', 'Durum Nedenleri'], ['Excel’in hesapladıkları', 'Talep Yılı']],
       // 2026 TÜRKİYE EŞLEŞME TABLOSU: sütunlar dosyanın kendi bölümleriyle (TÜRKİYE EK BİLGİLERİ, OTOMATİK HESAPLANAN) gruplanır
@@ -366,7 +370,8 @@
       if (a('nteslim') != null) R.push(['DTL teslim ' + tarihYaz(a('nteslim')), 'p-pri']);
       if (esit(a('devir'), 'Devir') && st('dbolge')) R.push(['Devir: ' + st('dbolge'), 'p-or']);
       if (st('hturu')) R.push([st('hturu'), 'p-grey']);
-      return { ad: st('unit') || '(unit no yok)', alt: [st('bolge'), a('talep') != null ? 'Talep ' + tarihYaz(a('talep')) : '', st('hasta') ? 'Hasta ' + st('hasta') : ''].filter(Boolean).join(' · '), durum: d, rozet: R, not: st('not') };
+      // 2026 tablosunda ad soyad var: başlık ad soyad, Unit No alt satırda (bölgedeki kayıtlar gibi)
+      return { ad: st('ad') || st('unit') || '(unit no yok)', alt: [st('ad') ? st('unit') : '', st('bolge'), a('talep') != null ? 'Talep ' + tarihYaz(a('talep')) : '', st('hasta') ? 'Hasta ' + st('hasta') : ''].filter(Boolean).join(' · '), durum: d, rozet: R, not: st('not') };
     }
     if (T.tur === 'mih') {
       var sk = a('sonsk') != null ? a('sonsk') : a('rsk') != null ? a('rsk') : a('sk'), top = isNum(a('rtop')) ? a('rtop') : a('top');

@@ -100,6 +100,23 @@ Bölge uygulaması bir bölgenin Excel dosyasından kuruldu; Türkiye Geneli de 
   alınmış veri ya da ekran görüntüsü konmaz.**
 - Bölge paketleriyle çalışan ekranlar (`#/turkiye`, yukarıda) ayrıca durur.
 
+### Koordinasyon Eşleşme: Donör Kartı ve Hasta Kartı (1.0.106)
+
+Bölgedeki Donör Kartı ve Hasta Kartı gibi: bir bağışçının ya da hastanın her şeyi tek sayfada (`js/koor-es.js`: `KE.bagisci`,
+`KE.bagisciBilgi`, `KE.hasta`, `KE.kartListe`).
+
+- **Ad soyad her yerde:** tabloda ad soyad varsa (2026 tablosu) listelerin başlığı ad soyaddır, Unit No alt satırdadır (Tüm kayıtlar,
+  Bekleyenler, Devam etmeyenler, Sorgula, Donör ve Hasta Kartları). Sorgu ve aramalar ad soyadla da yapılır.
+- **Donör Kartları** (`/kt/es/donorler`): her bağışçı bir kez (Unit No’dan). Süzgeçler: bekleyen var, birden çok eşleşme, nakil, devam
+  etmeyen; arama ad soyad, Unit No ve hasta kodunda. **Donör Kartı** (`/kt/es/bagisci/<kayıt>`): kimlik ve Bilgi İşlem bilgileri (doğum
+  tarihi ve yeri, nüfus ili, öğrenim, meslek, toplam donasyon, son kan bağışı; T.C. Kimlik No hariç), hasta kodları (Hasta Kartı bağlantısı),
+  bütün eşleşmeler (süreç izleği, hasta, bölge ve devir, KBM, sonuç, red ve süresi, neden, not, Excel satırı; “Düzenle” ve “Hasta kartı”),
+  izin yazıları, durum metni.
+- **Hasta Kartları** (`/kt/es/hastalar`): her hasta bir kez (hasta kodundan; büyük/küçük harf, boşluk ve tire fark etmez). **Hasta Kartı**
+  (`/kt/es/hasta/<anahtar>`): bağışçıları (başka hastaları da), hasta bilgileri, bütün eşleşmeleri.
+- Kayıtlar listesinde kayda dokununca Donör Kartı açılır; kayıt düzenleme kartın içindeki “Düzenle” ile.
+- Kopyalanan / paylaşılan durum metnine ve bölgeye gönderilen metinlere ad soyad ve hasta kodu girmez.
+
 ### Koordinasyon Eşleşme: 2026 TÜRKİYE EŞLEŞME TABLOSU (1.0.105)
 
 Koordinasyon Eşleşme, Genel Müdürlük dosyasının yanında birimin kendi 2026 tablosunu da alır (ANA TABLO sayfası; başlık 6. satırda).
@@ -975,7 +992,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 - `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
 - `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
-- `node tests/koor-es-2026.test.js` — Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU biçimi (okuma, istatistik, kimlik sütunu, Excel’e yazma).
+- `node tests/koor-es-2026.test.js` — Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU biçimi (okuma, istatistik, kimlik sütunu, Donör ve Hasta Kartı, Excel’e yazma).
 - `node tests/altyapi.test.js` — veri yapısı onarımı, Excel’e aktar kaydedilme zamanı, otomatik yedek ve köprü adları (1.0.104).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
