@@ -58,3 +58,5 @@ jobs:
         run: node tests/koor-es.test.js
       - name: Koordinasyon Mihmandarlık ve Mali İşler masaları testleri
         run: node tests/koor-mih-mali.test.js
+      - name: Excel içe aktarma kapısı ve yedek bütünlüğü testleri
+        run: node tests/ice-aktar.test.js

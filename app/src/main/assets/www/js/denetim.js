@@ -391,8 +391,10 @@
     return a;
   }
   var ror = function (x, n) { return (x >>> n) | (x << (32 - n)); };
-  VD.sha256 = function (str) {
-    var m = utf8(S(str)), l = m.length, nb = ((l + 8) >> 6) + 1, W = new Int32Array(nb * 16), w = new Int32Array(64), i, j;
+  VD.sha256 = function (str) { return VD.sha256Bayt(utf8(S(str))); };
+  // baytlar üzerinden (Uint8Array): Excel dosyasının özeti (içe aktarma kaydı, 1.0.102)
+  VD.sha256Bayt = function (m) {
+    var l = m.length, nb = ((l + 8) >> 6) + 1, W = new Int32Array(nb * 16), w = new Int32Array(64), i, j;
     for (i = 0; i < l; i++) W[i >> 2] |= m[i] << (24 - (i & 3) * 8);
     W[l >> 2] |= 0x80 << (24 - (l & 3) * 8);
     W[nb * 16 - 1] = l * 8;

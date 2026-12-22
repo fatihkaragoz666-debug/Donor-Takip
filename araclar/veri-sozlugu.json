@@ -1,0 +1,207 @@
+{
+  "sema": "donortakip-veri-sozlugu/1",
+  "uygulamaSurumu": "1.0.102",
+  "donorKayitSayfasi": {
+    "sayfaAdi": "Donör Kayıt",
+    "baslikSatiri": "İlk 12 satırda, A sütununda HASTA KODU olan satır",
+    "zorunluSutunlar": [
+      "HASTA KODU",
+      "DONÖR NUMARASI",
+      "AD SOYAD",
+      "SAĞLIK KONTROLÜ TARİHİ",
+      "KÖK HÜCRE TOPLAMA TARİHİ",
+      "YÖNTEMİ",
+      "HASTANE",
+      "AÇIKLAMA",
+      "İLGİLENEN PERSONEL"
+    ],
+    "okunmayanSutunlar": [
+      "KONTROL",
+      "DURUM"
+    ],
+    "tarihBicimi": "Excel seri gün sayısı (1899-12-30 tabanlı; 46023 = 01.01.2026)"
+  },
+  "eslestirmeSirasi": [
+    "HASTA KODU + DONÖR NUMARASI",
+    "HASTA KODU (donör no boşsa)",
+    "DONÖR NUMARASI",
+    "AD SOYAD; birden çok aday varsa SAĞLIK KONTROLÜ ve TOPLAMA tarihi"
+  ],
+  "donorAlanlari": [
+    {
+      "alan": "hk",
+      "ad": "Hasta kodu",
+      "excelBasligi": "HASTA KODU",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "dno",
+      "ad": "Donör no",
+      "excelBasligi": "DONÖR NUMARASI",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "ad",
+      "ad": "Ad soyad",
+      "excelBasligi": "AD SOYAD",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "tel",
+      "ad": "Telefon",
+      "excelBasligi": "TELEFON NO",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "ikamet",
+      "ad": "İkamet",
+      "excelBasligi": "İKAMETİ",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "sk",
+      "ad": "Sağlık kontrolü",
+      "excelBasligi": "SAĞLIK KONTROLÜ TARİHİ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "yontem",
+      "ad": "Yöntem",
+      "excelBasligi": "YÖNTEMİ",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "hastane",
+      "ad": "Hastane",
+      "excelBasligi": "HASTANE",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "aciklama",
+      "ad": "Açıklama",
+      "excelBasligi": "AÇIKLAMA",
+      "tur": "metin",
+      "zorunluSutun": true,
+      "not": "İptal, erteleme, red, vazgeç, hasta ex süreci durdurur"
+    },
+    {
+      "alan": "asiManual",
+      "ad": "Aşı başlama (elle)",
+      "excelBasligi": "AŞI BAŞLAMA TARİHİ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": false,
+      "not": "Yalnız elle girilen (formülsüz) değer okunur; \"YOK\" = aşı yok"
+    },
+    {
+      "alan": "top",
+      "ad": "Toplama",
+      "excelBasligi": "KÖK HÜCRE TOPLAMA TARİHİ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "bolge",
+      "ad": "Nakil merkezi bölge",
+      "excelBasligi": "NAKİL MERKEZİ BÖLGE",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "personel",
+      "ad": "İlgilenen personel",
+      "excelBasligi": "İLGİLENEN PERSONEL",
+      "tur": "metin",
+      "zorunluSutun": true
+    },
+    {
+      "alan": "sonIzlemManual",
+      "ad": "Son izlem (elle)",
+      "excelBasligi": "SON İZLEM TARİHİ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": false,
+      "not": "Yalnız elle girilen (formülsüz) değer okunur"
+    },
+    {
+      "alan": "ulasim",
+      "ad": "Ulaşım",
+      "excelBasligi": "ULAŞIM TÜRÜ",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "konaklama",
+      "ad": "Konaklama",
+      "excelBasligi": "KONAKLAMA",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "tasiyan",
+      "ad": "Taşıyan personel",
+      "excelBasligi": "TAŞIYAN PERSONEL",
+      "tur": "metin",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "idm",
+      "ad": "IDM",
+      "excelBasligi": "IDM ✓",
+      "tur": "evet/hayır",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "idmBas",
+      "ad": "IDM başlangıç",
+      "excelBasligi": "IDM BAŞLANGIÇ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": false
+    },
+    {
+      "alan": "idmBit",
+      "ad": "IDM bitiş",
+      "excelBasligi": "IDM BİTİŞ",
+      "tur": "tarih (Excel seri günü)",
+      "zorunluSutun": false
+    }
+  ],
+  "excelDisiAlanlar": [
+    {
+      "alan": "id",
+      "not": "Uygulama kimliği; her Excel yüklemesinde yeniden verilir"
+    },
+    {
+      "alan": "durTarih",
+      "not": "Sürecin durduğu tarih"
+    },
+    {
+      "alan": "bolgePers",
+      "not": "Ürün taşımada diğer bölge personeli"
+    },
+    {
+      "alan": "asiDis",
+      "not": "Şehir dışında aşı işareti"
+    },
+    {
+      "alan": "kisi",
+      "not": "Aynı kişinin süreçlerini bağlayan kişi kodu"
+    },
+    {
+      "alan": "gecmis",
+      "not": "Kaydın alan geçmişi"
+    }
+  ],
+  "yedekButunlugu": {
+    "alan": "_butunluk",
+    "sema": "donortakip-yedek/1",
+    "algoritma": "Her kümenin JSON.stringify metninin (alan sırası dosyadaki gibi, boşluksuz) UTF-8 baytları üzerinden SHA-256",
+    "dogrulamaAraci": "node araclar/yedek-dogrula.js <yedek.json>"
+  }
+}

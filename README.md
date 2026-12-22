@@ -266,6 +266,24 @@ Alt sekmeler Ana Sayfa, Mihmandarlık, Eşleşme, Mali İşler ve Dashboard’du
 düğmesi var. Sayfalarında alttaki Ana Sayfa sekmesi seçili kalır, geri düğmesi Ana Sayfa’ya döner; bilgisayarda sol menüde Dashboard’dan
 önce kendi bölümüdür. Sayfa adresleri (`/g/arsiv`, `/donorler`, `/kartlar` …) ve rol kuralları değişmedi.
 
+### Excel içe aktarma kapısı ve yedek bütünlük özeti (1.0.102)
+
+Yeni Donör Kayıt tablosu yüklenince doğru veri fark edilmeden bozulmasın diye (validasyon isteği; BT’ye web geçişi için devir):
+
+- **Başlık denetimi** (`js/xlsx-io.js`): ilk 12 satırda A sütununda `HASTA KODU` yoksa ya da dokuz zorunlu sütundan biri
+  (HASTA KODU, DONÖR NUMARASI, AD SOYAD, SAĞLIK KONTROLÜ TARİHİ, KÖK HÜCRE TOPLAMA TARİHİ, YÖNTEMİ, HASTANE, AÇIKLAMA,
+  İLGİLENEN PERSONEL) yoksa dosya reddedilir. Sütun sırasından tahmin kaldırıldı. KONTROL ve DURUM bilinir, okunmaz.
+- **Fark önizlemesi** (`js/ice-aktar.js`, IA): yeni / değişen (alan alan eski → yeni) / aynı / çıkacak, boşalacak dolu alanlar.
+  Eşleştirme sırası: hasta kodu + donör no › hasta kodu › donör no › ad soyad; birden çok adayda tarihler. Bire bir.
+- **Eski dosya**: Excel’in `docProps/core.xml` kaydedilme zamanı son yüklenenden eskiyse ya da dosya aynıysa uyarı
+  (`settings.sonAktarim`: ad, SHA-256, kaydedilme, zaman).
+- **Ayrı onay**: kayıt çıkacak, alan boşalacak, sütun eksik ya da dosya eski ise onay kutusu işaretlenmeden içe aktarılmaz.
+- **Kayıt**: her yükleme Değişiklik Kaydı’na dosya adı, dosya SHA-256’sı, sayılar ve onaylanan gerekçelerle yazılır.
+- **Yedek bütünlük özeti**: yedeğin `_butunluk` alanı her kümenin kayıt sayısını ve SHA-256’sını (JSON.stringify, UTF-8) taşır;
+  geri yüklemede tutmayan, eksik ya da fazla küme varsa yedek yüklenmez. BT için bağımsız araç: `node araclar/yedek-dogrula.js <yedek.json>`.
+- **Veri sözlüğü**: `araclar/veri-sozlugu.json` (Donör Kayıt sütunları, zorunlular, eşleştirme sırası, yedek özeti); test kodla aynı olduğunu denetler.
+- Testler: `node tests/ice-aktar.test.js` (uydurma veri; kalite kapısında). Excel’e aktar → içe aktar gidiş-dönüşünde hiçbir alan değişmez.
+
 ### Ayarlar: bölümlü ve düğmeli (1.0.100)
 
 Ayarlar tek uzun sayfa değil; ana sayfanın dişlisinden açılan bir pano:
@@ -888,6 +906,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/koor-tablo.test.js` — Koordinasyon kayıt tabloları.
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 - `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
+- `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
 
 Bilgisayar programı bunlara ek olarak derlenen programın kendi öz-testinden (`masaustu/oztest.js`) geçer. Arayüz testi
 (`tests/arayuz.test.js`, gerçek tarayıcı) değişiklik isteklerinde (pull request) çalışır.

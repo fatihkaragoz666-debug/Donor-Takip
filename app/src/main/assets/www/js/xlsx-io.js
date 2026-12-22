@@ -317,6 +317,8 @@
         var sst = parseSST(r[2]);
         return {
           sheetNames: Object.keys(sheets),
+          // docProps/core.xml (son kaydedilme zamanı için; yoksa '')
+          cekirdek: function () { return zip.text('docProps/core.xml').then(function (t) { return t || ''; }, function () { return ''; }); },
           sheet: function (name, opt) {
             if (!sheets[name]) return Promise.resolve(null);
             return zip.text(sheets[name]).then(function (xml) { return xml ? parseSheet(xml, sst, opt) : null; });
@@ -345,8 +347,10 @@
     'İLGİLENEN PERSONEL': 'personel', 'SON İZLEM TARİHİ': 'sonIzlem', 'ULAŞIM TÜRÜ': 'ulasim', 'KONAKLAMA': 'konaklama',
     'TAŞIYAN PERSONEL': 'tasiyan', 'IDM ✓': 'idm', 'IDM BAŞLANGIÇ': 'idmBas', 'IDM BİTİŞ': 'idmBit'
   };
-  var DEFAULT_COLS = ['hk', 'dno', 'ad', 'tel', 'ikamet', 'sk', 'yontem', 'hastane', 'aciklama', 'asi', 'top', 'bolge',
-    'personel', 'sonIzlem', 'ulasim', 'konaklama', 'tasiyan', 'kontrol', 'idm', 'idmBas', 'idmBit'];
+  // 1.0.102 içe aktarma kapısı (js/ice-aktar.js): bu sütunlardan biri yoksa dosya reddedilir; sütun sırasından tahmin yapılmaz
+  var ZORUNLU = ['hk', 'dno', 'ad', 'sk', 'top', 'yontem', 'hastane', 'aciklama', 'personel'];
+  var YOKSAY = { 'KONTROL': 1, 'DURUM': 1 };   // bilinen, okunmayan sütunlar (formüllü KONTROL; uygulamanın Excel’e aktarırken yazdığı DURUM)
+  var KapiHatasi = function (mesaj, ayrinti) { var e = new Error(mesaj); e.kapi = true; e.ayrinti = ayrinti || []; return e; };
   var DATE_FIELDS = { sk: 1, top: 1, idmBas: 1, idmBit: 1 };
 
   function cellText(c) {
@@ -362,9 +366,9 @@
   }
   function headerKey(s) { return DT.xtrim(String(s || '').replace(/\s+/g, ' ')).toUpperCase(); }
 
-  X.HEADERS = HEADERS; X.headerKey = headerKey; X.cellText = cellText; X.cellDate = cellDate;
+  X.HEADERS = HEADERS; X.ZORUNLU = ZORUNLU; X.YOKSAY = YOKSAY; X.headerKey = headerKey; X.cellText = cellText; X.cellDate = cellDate;
   X.importWorkbook = function (buf, defaults) {
-    var report = { donors: 0, overrides: 0, ekGorevler: 0, lists: false, warnings: [] };
+    var report = { donors: 0, overrides: 0, ekGorevler: 0, lists: false, warnings: [], kaydedilme: '' };
     return openWorkbook(buf).then(function (wb) {
       if (wb.sheetNames.indexOf('Donör Kayıt') < 0) throw new Error("Dosyada 'Donör Kayıt' sayfası bulunamadı.");
       return Promise.all([
@@ -379,21 +383,31 @@
         wb.sheet('Görev Kayıtları', { minCol: 2, maxCol: 13, minRow: 6 }),
         wb.sheet('Taşıma Kayıtları', { minCol: 2, maxCol: 17, minRow: 6, maxRow: 2000 }),
         wb.sheet('Haftalık Kapanış', { minCol: 11, maxCol: 28, minRow: 2, maxRow: 4 }),
-        wb.sheet('Haftalık Program', { minCol: 27, maxCol: 28 })
+        wb.sheet('Haftalık Program', { minCol: 27, maxCol: 28 }),
+        wb.cekirdek()
       ]);
     }).then(function (s) {
+      var km = /<dcterms:modified[^>]*>([^<]+)</.exec(s[12] || '');
+      if (km && Date.parse(km[1].trim())) report.kaydedilme = new Date(Date.parse(km[1].trim())).toISOString();
       var dk = s[0], li = s[1], hp = s[2], pl = s[3], cp = s[4], db = s[5], ek = s[6], aj = s[7], gk = s[8], tk = s[9], kp = s[10], hl = s[11];
       var state = DT.newState(defaults);
       delete state.lists.bolgePersonel;   // Excel’de yok: telefondaki diğer bölge personeli listesi korunur (replaceState)
-      // Başlık satırı ve sütunlar
-      var headRow = 5, cols = {};
+      // Başlık satırı ve sütunlar: başlık bulunamazsa ya da zorunlu sütun yoksa dosya reddedilir (1.0.102; eskiden sıraya göre tahmin edilirdi)
+      var headRow = 0, cols = {};
       for (var r = 1; r <= 12; r++) {
-        var row = dk[r]; if (!row) continue;
+        var row = dk && dk[r]; if (!row) continue;
         if (row[1] && headerKey(row[1].v) === 'HASTA KODU') { headRow = r; break; }
       }
-      var hr = dk[headRow] || {};
-      Object.keys(hr).forEach(function (c) { var k = HEADERS[headerKey(hr[c].v)]; if (k && !(k in cols)) cols[k] = +c; });
-      if (Object.keys(cols).length < 8) { cols = {}; DEFAULT_COLS.forEach(function (k, i) { cols[k] = i + 1; }); }
+      if (!headRow) throw KapiHatasi("'Donör Kayıt' sayfasında başlık satırı bulunamadı. İlk 12 satırda, A sütununda 'HASTA KODU' başlığı olmalı.");
+      var hr = dk[headRow] || {}, tumBaslik = [];
+      Object.keys(hr).map(Number).sort(function (a, b) { return a - b; }).forEach(function (c) {
+        var b = headerKey(hr[c].v), k = HEADERS[b]; if (b) tumBaslik.push(b);
+        if (k && !(k in cols)) cols[k] = c;
+      });
+      var adOf = function (k) { return Object.keys(HEADERS).filter(function (b) { return HEADERS[b] === k; })[0] || k; };
+      var eksikZ = ZORUNLU.filter(function (k) { return !(k in cols); });
+      if (eksikZ.length) throw KapiHatasi('Zorunlu sütun yok: ' + eksikZ.map(adOf).join(', ') + '.', eksikZ.map(adOf));
+      report.baslik = { satir: headRow, bulunan: Object.keys(cols), tum: tumBaslik };
       var rowNums = Object.keys(dk).map(Number).filter(function (n) { return n > headRow; }).sort(function (a, b) { return a - b; });
       var byExcelIdx = {};
       rowNums.forEach(function (rn) {
