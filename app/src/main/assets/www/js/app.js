@@ -9,6 +9,7 @@
   // hatırlatma, bildirim, otomatik yedek, Power BI ve merkez paketi yazımı kapalıdır. Çıkışta (bkOnizCik) oturum kopyası ve 'oniz/' silinir.
   var ONIZ_KEY = 'donorTakip.onizleme', ONIZ_ON = 'donorTakip.oniz:', ONIZ_DURUM = ONIZ_ON + 'donorTakip.v1.oniz';
   var ONIZ = (function () { try { var o = JSON.parse(sessionStorage.getItem(ONIZ_KEY) || 'null'); return o && o.kod && sessionStorage.getItem(ONIZ_DURUM) ? o : null; } catch (e) { return null; } })();
+  var ONIZ_SONRA = 'donorTakip.onizSonra';   // “Bölge değiştir”: çıkıştan sonra açılacak bölgenin sırası (Koordinasyon açılışında okunur ve silinir)
   var onizKapaniyor = false;   // “Koordinasyon’a dön” başlayınca önizleme hiçbir şey yazmaz (silinen oturum kopyası geri oluşmasın)
   var localStorage = (function () {
     var G = null; try { G = window.localStorage; } catch (e) { G = null; }
@@ -369,7 +370,7 @@
     });
   })();
   // başlığın menüdeki adresi (sekmenin kendisi değil): bilgisayarda sol menüde seçili satır için
-  function baslikYolu(yol) { var b = BIR_YOL[yol]; return b ? b.sayfalar[0][0] : null; }
+  function baslikYolu(yol) { if (/^\/gm\/mutabakat(\/|$)/.test(yol)) return '/gm/kurulum'; var b = BIR_YOL[yol]; return b ? b.sayfalar[0][0] : null; }   // mutabakat Veri Akışı’nın sayfasıdır
   GROUPS.eslesme.pages = ES_SAYFA.kayit;
   ['gunici', 'harcama', 'mesai'].forEach(function (k) { GROUPS[k].pages = GROUPS[k].pages.filter(function (pg) { return !DASH_YOL[pg[0]]; }); });
   GROUPS.dashboard.alt = 'Bütün istatistikler: mihmandarlık, süreç, eşleşme, personel, harcama, raporlar';
@@ -418,7 +419,7 @@
   var KOOR_GM = { eslesme: 'es', mihmandarlik: 'mih', harcama: 'mali' }, KOOR_GMSAYFA = { eslesme: 'eslesme', mihmandarlik: 'surec', harcama: 'mali' };
   var KOOR_DASH = { genel: 'mihmandarlik', surec: 'mihmandarlik', personel: 'mihmandarlik', eslesme: 'eslesme', harcama: 'harcama', raporlar: '*' };
   var KOOR_RAPOR = { eslesme: ['eslesme', 'nakil'], harcama: ['harcama', 'yemek', 'dli'] };   // öbür raporlar Mihmandarlık’ındır
-  var KOOR_ORTAK = [/^\/$/, /^\/ayarlar(\/|$)/, /^\/arsiv\/kilavuz$/, /^\/gm\/(bolgeler|veri|kurulum)$/, /^\/gm\/bolge\/.+/, /^\/turkiye(\/|$)/];
+  var KOOR_ORTAK = [/^\/$/, /^\/ayarlar(\/|$)/, /^\/arsiv\/kilavuz$/, /^\/gm\/(bolgeler|veri|kurulum)$/, /^\/gm\/bolge\/.+/, /^\/gm\/mutabakat\/.+/, /^\/turkiye(\/|$)/];
   function koorMu() { return Object.prototype.hasOwnProperty.call(KOOR_BIRIM, rol); }
   function koorBirim() { return koorMu() ? KOOR_BIRIM[rol] : ''; }
   function koorRaporAcik(tur) {
@@ -606,7 +607,7 @@
       else if (p[0] === 'dash' && p[1] === 'ozet') out = scrOzet();
       else if (p[0] === 'gorevlerim') out = scrGorevlerim();
       else if (p[0] === 'turkiye') out = scrTurkiye(p[1] || '', p[2]);
-      else if (p[0] === 'gm') out = scrGm(p[1] || '', p[2]);
+      else if (p[0] === 'gm') out = scrGm(p[1] || '', p[2], p);
       else if (p[0] === 'kt') out = scrKt(p[1] || '', p[2] || '', p[3], p[4]);
       else if (p[0] === 'bolumler') out = scrBolumler();
       else if (p[0] === 'mihmandarlik') out = scrMihmandarlik();
@@ -754,19 +755,38 @@
   }
   function emptyBox(title, text) { return '<div class="empty"><b>' + h(title) + '</b>' + h(text || '') + '</div>'; }
   function noDataCard() {
+    // bölgenin verisi Türkiye tablolarından gelir (1.0.108): merkezi seçili cihazda ilk seçenek Koordinasyon’un kurulum paketidir
+    if (window.BK && !koorMu() && !personelMi() && rol !== 'genel' && tgMerkezHazir())
+      return '<div class="card pad"><h2>Bölgenizin verisini yükleyin</h2><div class="small muted" style="margin-bottom:12px">' + h(DT.MERKEZ.ad) + ' için Koordinasyon’un Türkiye tablolarından hazırladığı kurulum paketini yükleyin: eşleşme kayıtları, donör süreçleri, harcamalar ve personel hazır gelir. Veriler yalnızca bu cihazda saklanır.</div>' +
+        '<button class="btn pri block" data-act="kurulumYukle">' + I.up + 'Kurulum paketini yükle</button>' +
+        '<div class="small muted" style="margin:14px 0 8px">Paketiniz yoksa kendi tablolarınızla da başlayabilirsiniz; paket sonradan yüklenince yalnız eksikler eklenir.</div>' +
+        '<div class="btns"><button class="btn" data-act="import">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="newDonor">' + I.plus + 'Elle ekle</button></div></div>';
     return '<div class="card pad"><h2>Başlamak için verilerinizi aktarın</h2><div class="small muted" style="margin-bottom:12px">Donör Takip Excel dosyanızı (.xlsx) seçin; donörler, listeler ve haftalık programda seçtiğiniz personel atamaları uygulamaya aktarılır. Veriler yalnızca bu telefonda saklanır.</div>' +
-      '<div class="btns"><button class="btn pri" data-act="import">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="newDonor">' + I.plus + 'Elle ekle</button></div>' +
-      (window.BK && !koorMu() && !personelMi() && rol !== 'genel' && tgMerkezHazir() ? '<div class="small muted" style="margin:12px 0 8px">Koordinasyon bölgeniz için kurulum paketi gönderdiyse onu yükleyin: eşleşme kayıtları, donör süreçleri, harcamalar ve personel hazır gelir.</div>' +
-        '<button class="btn block" data-act="kurulumYukle">' + I.up + 'Kurulum paketini yükle</button>' : '') + '</div>';
+      '<div class="btns"><button class="btn pri" data-act="import">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="newDonor">' + I.plus + 'Elle ekle</button></div></div>';
+  }
+  /* İlk kurulum (1.0.108): hiç verisi ve merkezi olmayan cihaz “Bölgenizi seçin” ile açılır. Uygulama 18 bölgenin ortak uygulamasıdır;
+   * bölge seçilene kadar hiçbir bölgenin adı, hastanesi ya da ayarı varsayılmaz. Verisi olan eski kurulumlar (Orta Anadolu) bunu görmez. */
+  function ilkKurulumMu() {
+    if (PROFIL !== '' || ONIZ || rol !== 'koordinator' || tgMerkezHazir() || veriKurtar) return false;
+    if (state.donors.length || (state.harcama || []).length || (state.lists.personel || []).length) return false;
+    return !!esData && !esData.kayitlar.length;   // eşleşme kayıtları okunmadan karar verilmez
+  }
+  function ilkKurulumHtml() {
+    return '<div class="card pad ilkk"><h2>Bölgenizi seçin</h2><div class="small muted" style="margin-bottom:12px">Donör Takip, Türk Kızılay kök hücre birimlerinin ortak uygulamasıdır: 18 bölge aynı işleyişle çalışır, her bölgenin verisi Türkiye tablolarından gelir. Bu cihazın bölgesini seçin; merkez ili, ilçeler ve bağlı kan bağış merkezleri hazır gelir.</div>' +
+      '<div class="bolgesec">' + DT.MERKEZLER.map(function (r, i) { return '<button data-act="bolgeSec" data-i="' + i + '"><b>' + h(r[1].replace(' Bölge Kan Merkezi', '')) + '</b><small>' + h(r[2]) + ' · ' + h(DT.ilBaslik(r[3])) + '</small></button>'; }).join('') + '</div></div>' +
+      '<div class="card pad"><div class="small muted" style="margin-bottom:10px">Koordinasyon size bölgenizin kurulum paketini gönderdiyse doğrudan onu yükleyin; paket bölgeyi de ayarlar.</div>' +
+      '<button class="btn block" data-act="kurulumYukle">' + I.up + 'Kurulum paketini yükle</button>' +
+      '<button class="btn block" data-act="rolSecAc" style="margin-top:8px">' + I.users + 'Koordinasyon ya da Genel Müdürlük cihazı</button></div>';
   }
 
   /* ---------------- Ana sayfa: EŞLEŞME · MİHMANDARLIK · MALİ İŞLER · PERSONEL MESAİ · DASHBOARD ---------------- */
   // son izlem: bugün yapılacak ya da bekleyen görev sayısı (görüşme günü gelen, son izlemi geçip paylaşılmayan / arşivlenmeyen)
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
-    var t = today;
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
+    var t = today, ilk = ilkKurulumMu();
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
+    if (ilk) return { title: 'Ana Sayfa', html: html + ilkKurulumHtml() + '</div>', actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
     html += merkezUyari() + yedekUyari();
     if (koorMu()) html += gmAnaHarita() + ktAnaBtns() + '</div>';   // Koordinasyon · Eşleşme’nin çalışma masası Eşleşme bölümündedir (/kt/es)
     else html += (state.donors.length ? '' : noDataCard()) + anaBtns() + '</div>';
@@ -3742,6 +3762,12 @@
       'Mali İşler: Gider Ara (gider satırlarında arama) · Aylık Gider (ay seçilir; fonksiyon, bölge ve kalem dağılımı, önceki ayla fark, ay özetini kopyala) · Bütçe ve Gelir (yıl bütçesi, harcanan, kalan, bu gidişle yıl sonu, tahsilat dilimleri ve tüp) · ' +
       'Bağışçı Giderleri (bağışçı başına toplam, konaklama, refakatçi; bağışçıya dokununca satırları) · Kontrol (tarihi ya da tutarı eksik, bölgesi ya da fonksiyonu tanınmayan, olası mükerrer, AY sütunu tarihle uyuşmayan, eksi tutarlı satırlar). ' +
       'Aylık rapor Genel Müdürlüğünki gibi AY sütununa göredir. Kayıt listesi masanın altındaki Donör Kayıt / Tüm giderler düğmesindedir; Takip, Planlama, Arşiv ve Dosya yerinde durur.'],
+    ['Türkiye’de tek sistem · veri akışı', 'Donör Takip 18 bölgenin ortak uygulamasıdır; bölgelerin verisi Koordinasyon’un Türkiye tablolarından gelir. Yeni cihaz “Bölgenizi seçin” ile açılır. ' +
+      'Dört akış vardır. Kurulum: Koordinasyon, Türkiye Geneli › Veri akışı’nda her bölgenin kurulum paketini hazırlar; bölge paketi Ayarlar › Excel aktarma’dan yükler (eşleşme kayıtları, donör süreçleri, harcamalar, personel). ' +
+      'Güncelleme: aynı paket yeniden yüklenir; yalnız eksik kayıt eklenir ve boş alanlar dolar, cihazdaki kayıt silinmez, dolu alan değişmez. ' +
+      'Bildirim: bölge, Ayarlar › Excel aktarma › “Koordinasyon’a bildirim gönder” ile güncel kayıtlarını tek dosyada gönderir; Koordinasyon “Bölge bildirimi al” ile alır ve “Bölgeye gir” ile bölgenin uygulamasını güncel haliyle açar (değişiklik saklanmaz). ' +
+      'Mutabakat: Türkiye verisi ile bildirim kayıt kayıt karşılaştırılır (çelişki, bölgede bilgi var, yalnız bölgede, yalnız Türkiye’de; birkaç günlük tarih farkı çelişki sayılmaz). Bölgede yazılı olup Türkiye tablosunda boş duran bilgi ' +
+      '“Türkiye tablosuna işle” ile tabloya yazılır: yalnız boş hücreler dolar, değişiklik geri alınabilir, Türkiye dosyası Koordinasyon Excel’e yazınca değişir. Paket ve bildirim ad soyad içerir: paket yalnız kendi bölgesine, bildirim yalnız Koordinasyon’a gönderilir.'],
     ['Roller', 'Ayarlar › Kullanım’da üç rol vardır. Birim Yöneticisi (varsayılan; eski adı Koordinatör): bütün bölümler ve sayfalar, verileri yükler, Personel görünümünü ve rol şifresini yönetir. ' +
       'Personel: yalnız eşleşme, donör kayıt ve arşiv, kendine atanan işler ve kendi mesaisi (aşağıda). Genel Müdürlük: bütün bölge kan merkezlerinin Türkiye geneli ekranları (ortak klasörden). ' +
       'Eski Bölge Birim Yöneticisi rolüyle açılan cihaz Birim Yöneticisi olarak açılır; ayın özeti (göstergeler, dikkat isteyen işler, tek dokunuşla PDF) Dashboard › Mihmandarlık › Ayın Özeti’ndedir.'],
@@ -7150,7 +7176,7 @@
   // rolü uygular: sekmeler, sabah tablosu ve bildirimler role göre yeniden kurulur; bilgisayarda sol menü de
   function rolUygula(yeni) {
     // önizleme bir bölgenin uygulamasıdır: Koordinasyon rolleri orada seçilmez (öbür roller oturum boyunca denenebilir, cihazın rolü değişmez)
-    if (ONIZ && /^(koordinasyon$|koor-)/.test(yeni)) { toast('Önizlemede Koordinasyon rolü seçilmez: önce “Koordinasyon’a dön”'); render(true); return; }
+    if (ONIZ && /^(koordinasyon$|koor-)/.test(yeni)) { toast('Koordinasyon görünümünde Koordinasyon rolü seçilmez: önce “Koordinasyon’a dön”'); render(true); return; }
     try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
     // Koordinasyon ile bölge ayrı veri alanlarıdır: profil değişiyorsa bekleyen eşleşme kaydı yazılır ve sayfa öbür profille yeniden açılır
     if ((ONIZ ? 'oniz' : /^(koordinasyon$|koor-)/.test(yeni) ? 'koor' : '') !== PROFIL) {
@@ -7329,7 +7355,7 @@
           { act: 'ykPick', ikon: I.up, ad: 'Yemek kartı yükleme detayı', alt: 'Yemek kartına yüklenen tutarlar' },
           { act: 'msExcelSec', ikon: I.up, ad: 'Personel mesai tablosu', alt: 'Personelin giriş–çıkış saatleri' },
           { act: 'arsivAl', ikon: IK.history, ad: 'Yalnızca geçmiş kayıtlar', alt: 'Kayıtlı Excel şablonu varsa ondan, yoksa seçtiğiniz dosyadan' }
-        ]) + (window.BK && !koorMu() && rol !== 'genel' ? ayListe('Koordinasyon’dan gelen', r, [kurulumSatir()]) : '') + ayListe('Excel’e ver', r, [
+        ]) + (window.BK && !koorMu() && rol !== 'genel' ? ayListe('Koordinasyon ile veri akışı', r, [kurulumSatir(), bildirimSatir()]) : '') + ayListe('Excel’e ver', r, [
           { act: 'exportXlsx', ikon: I.down, ad: 'Excel’e aktar (Donör Kayıt)', alt: state.donors.length + ' donör Donör Kayıt tablosu olarak' }
         ]);
       }];
@@ -7574,6 +7600,8 @@
           }
           // bölge kurulum paketi (DonorTakip_Kurulum_KOD_tarih.json; Koordinasyon hazırlar): yedek değildir, verinin yerine geçmez; yalnız eksikler eklenir
           if (window.BK && s && s.tur === BK.TUR) { kurulumPaketAl(s, file.name); return; }
+          // bölge bildirimi (DonorTakip_Bildirim_KOD_tarih.json; bölge hazırlar): yalnız Koordinasyon’da alınır, kayıtlara ve Türkiye tablolarına dokunmaz
+          if (window.BK && s && s.tur === BK.BILDIRIM) { bildirimAl(s, file.name); return; }
           // düzeltme dosyası: kayıtların yerine geçmez; önizlenir, seçilenler uygulanır
           if (DT.duzeltmeMi(s)) { duzeltmeSheet(s); return; }
           if (fileMode === 'duzeltme') { toast('Bu dosya bir düzeltme dosyası değil'); return; }
@@ -8616,7 +8644,7 @@
   var GM_S = ['#2563EB', '#0D9488', '#7C3AED'], GM_GRI = '#94A3B8', GM_ISI = ['#F3F7FF', '#DCE8FF', '#BCD2FF', '#98B9FA', '#739FF3'];
   var GM_DURUM = { 2: ['#B42318', 'Kritik'], 1: ['#B54708', 'Dikkat'], 0: ['#475467', 'Bilgi'] }, GM_IYI = '#067647';
   var GM_FONK = ['Kazanım', 'Mihmandarlık', 'Ürün taşıma', 'Diğer'], GM_FRENK = GM_S.concat([GM_GRI]);
-  var GM_SAYFA = [['', 'Yönetici özeti'], ['bolgeler', 'Bölgeler'], ['eslesme', 'Eşleşme'], ['surec', 'Mihmandarlık'], ['mali', 'Mali işler'], ['uyari', 'Uyarılar'], ['kurulum', 'Bölge kurulumu'], ['veri', 'Veri']];
+  var GM_SAYFA = [['', 'Yönetici özeti'], ['bolgeler', 'Bölgeler'], ['eslesme', 'Eşleşme'], ['surec', 'Mihmandarlık'], ['mali', 'Mali işler'], ['uyari', 'Uyarılar'], ['kurulum', 'Veri akışı'], ['veri', 'Veri']];
   var gmDepo = null, gmOn = {}, gmSonHata = [], gmSonTur = '';
   function gmYukle() {
     if (!window.GM) { gmDepo = false; return; }
@@ -8939,11 +8967,16 @@
   // bölge listesi: haritanın altında, dokunmak için (küçük bölgeler ve ekran okuyucu için de)
   function gmBolgeListe(M, sec) {
     var H = window.DT_HARITA, durum = gmBolgeDurum(M);
-    return '<div class="gmbl">' + GM.BOLGE.slice(0, 18).map(function (b) {
+    // Koordinasyon rollerinde satırın sağındaki “Gir” bölgenin uygulamasını tek dokunuşla açar (bildirimi varsa onunla, yoksa Türkiye tablolarından)
+    var gir = koorMu() && !!window.BK && !ONIZ;
+    return '<div class="gmbl' + (gir ? ' gmblk' : '') + '">' + GM.BOLGE.slice(0, 18).map(function (b) {
       var d = durum[b.kod], il = H && H.bolge[b.kod] ? H.bolge[b.kod].il.length : 0, mb = M ? M.bolgeler[b.i] : null, v = mb && sec ? sec[3](mb) : null;
-      return '<button class="gmb" data-act="goto" data-h="/gm/bolge/' + b.kod + '"><i style="background:' + GM_HRENK[b.kod] + '"></i><span class="grow"><b>' + h(b.ad) + '</b><small>' + h([gmMerkezIl(b.kod), il ? il + ' il' : ''].filter(Boolean).join(' · ')) + '</small></span>' +
+      var ic = '<i style="background:' + GM_HRENK[b.kod] + '"></i><span class="grow"><b>' + h(b.ad) + '</b><small>' + h([gmMerkezIl(b.kod), il ? il + ' il' : ''].filter(Boolean).join(' · ')) + '</small></span>' +
         (v != null ? '<span class="v">' + h(sec[4](v)) + '</span>' : '') +
-        (M ? d && d.k ? '<span class="u" style="--uc:' + GM_DURUM[2][0] + '">! ' + num(d.k) + '</span>' : d && d.d ? '<span class="u" style="--uc:' + GM_DURUM[1][0] + '">• ' + num(d.d) + '</span>' : '<span class="u" style="--uc:' + GM_IYI + '">✓</span>' : '') + '</button>';
+        (M ? d && d.k ? '<span class="u" style="--uc:' + GM_DURUM[2][0] + '">! ' + num(d.k) + '</span>' : d && d.d ? '<span class="u" style="--uc:' + GM_DURUM[1][0] + '">• ' + num(d.d) + '</span>' : '<span class="u" style="--uc:' + GM_IYI + '">✓</span>' : '');
+      if (!gir) return '<button class="gmb" data-act="goto" data-h="/gm/bolge/' + b.kod + '">' + ic + '</button>';
+      return '<div class="gmb gmbk"><button class="gmbm" data-act="goto" data-h="/gm/bolge/' + b.kod + '">' + ic + '</button>' +
+        '<button class="gmbg" data-act="bkGir" data-i="' + b.i + '" aria-label="' + h(b.ad) + ': bölgenin uygulamasına gir">Gir</button></div>';
     }).join('') + '</div>';
   }
   // Koordinasyon Birimi ana sayfası: 18 bölgenin haritasına giriş (küçük harita görünümüyle)
@@ -8954,8 +8987,18 @@
     else canli = gmDepo === null ? 'Yükleniyor…' : 'Sayılar için Genel Müdürlük Excel dosyalarını alın';
     var mini = H ? '<svg class="mini" viewBox="0 0 ' + H.gen + ' ' + H.yuk + '" aria-hidden="true"><g transform="scale(0.1)" stroke="#fff" stroke-width="12" stroke-linejoin="round">' +
       Object.keys(H.bolge).map(function (k) { return '<path d="' + H.bolge[k].d + '" fill="' + GM_HRENK[k] + '"/>'; }).join('') + '</g></svg>' : '';
+    var akis = '';
+    if (koorMu() && window.BK) {
+      bbYukle();
+      var nb = bbIdx ? Object.keys(bbIdx).length : 0, fark = 0, hesap = 0;
+      if (bbIdx) Object.keys(bbIdx).forEach(function (k) { var o = mutOzetAl(k); if (o && o.O) { fark += o.O.fark; hesap++; } });
+      akis = '<button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/kurulum"><span class="wm" aria-hidden="true">' + I.link + '</span><span class="ai">' + I.link + '</span>' +
+        '<span class="grow"><span class="gt">VERİ AKIŞI</span><span class="gs">Türkiye verisi ↔ 18 bölge: paket, bildirim, mutabakat</span><span class="gc">' +
+        h(!bbIdx ? 'Yükleniyor…' : nb ? nb + ' bölgeden bildirim' + (hesap === nb ? ' · ' + (fark ? num(fark) + ' fark' : 'fark yok') : '') : 'Bölge bildirimi alınmadı') + '</span></span><span class="ar">' + I.right + '</span></button>';
+      setTimeout(mutSiradaki, 60);
+    }
     return '<div class="anabtns"><button class="anabtn gmah" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/bolgeler"><span class="ai">' + I.grid + '</span>' +
-      '<span class="grow"><span class="gt">18 BÖLGE</span><span class="gs">Türkiye haritası: bölgeye girin, durumuna bakın</span><span class="gc">' + h(canli) + '</span></span>' + mini + '</button></div>';
+      '<span class="grow"><span class="gt">18 BÖLGE</span><span class="gs">Türkiye haritası: bölgeye girin, durumuna bakın</span><span class="gc">' + h(canli) + '</span></span>' + mini + '</button>' + akis + '</div>';
   }
 
   /* ---- bölgeler: harita, sıralama, karne ---- */
@@ -9015,9 +9058,9 @@
       (M ? '<div class="dr">' + (dr && dr.k ? '<span style="--uc:' + GM_DURUM[2][0] + '">! ' + num(dr.k) + ' kritik uyarı</span>' : '') + (dr && dr.d ? '<span style="--uc:' + GM_DURUM[1][0] + '">• ' + num(dr.d) + ' dikkat</span>' : '') +
         (!dr ? '<span style="--uc:' + GM_IYI + '">✓ Açık uyarı yok</span>' : '') + '</div>' : '') + '</div>';
     html += bkBolgeKart(bg.i);
-    html += '<div class="card pad tam"><h2>Bölgenin kendi uygulamasından</h2>' + (pk ? '<div class="small" style="margin-bottom:10px">Son paket: <b>' + h(S(pk.olusturma).slice(0, 10).split('-').reverse().join('.')) + '</b>. Günlük işleyiş (donör süreci, görevler, harcama) bölge paketindedir.</div>' +
+    html += '<div class="card pad tam"><h2>Bölgenin isimsiz özet paketi</h2>' + (pk ? '<div class="small" style="margin-bottom:10px">Son paket: <b>' + h(S(pk.olusturma).slice(0, 10).split('-').reverse().join('.')) + '</b>. Günlük işleyiş (donör süreci, görevler, harcama) bölge paketindedir.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/turkiye/merkez/' + h(kod) + '">' + I.open + 'Bölgenin günlük işleyişini aç</button>' :
-      '<div class="small muted">Bu bölgeden paket gelmedi. Bölge, Donör Takip’te merkez paketini ortak klasöre yazınca ya da paylaşınca günlük işleyişi (donör süreci, görevler, harcama) burada açılır.</div>' +
+      '<div class="small muted">Bu bölgeden isimsiz özet paketi gelmedi (ad ve hasta kodu içermeyen sayılar; Genel Müdürlük görünümü bununla çalışır). Bölge, Donör Takip’te merkez paketini ortak klasöre yazınca ya da paylaşınca günlük işleyişi (donör süreci, görevler, harcama) burada açılır.</div>' +
       '<button class="btn sm" style="margin-top:10px" data-act="goto" data-h="/turkiye/veri">Bölge paketleri</button>') + '</div>';
     if (!M) return html + '<div class="card pad tam"><div class="small muted" style="margin-bottom:10px">Bölgenin eşleşme, mihmandarlık ve gider sayıları Genel Müdürlük Excel dosyaları alınınca gelir.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/gm/veri">' + I.down + 'Excel dosyası al</button></div>';
@@ -9187,8 +9230,9 @@
     return '<div class="card pad">' + emptyBox('Genel Müdürlük Excel dosyaları bekleniyor', 'Türkiye Geneli üç dosyadan kurulur: Eşleşme tablosu, Mihmandarlık – Ürün Taşıma, Mali İşler Takip.') +
       '<button class="btn pri block" data-act="gmAl">' + I.down + 'Excel dosyası al</button><div class="note">Dosyalar bu cihazda okunur; ad soyad, hasta kodu ve notlar alınmaz. Büyük eşleşme tablosunun okunması telefonda yarım dakika kadar sürebilir.</div></div>';
   }
-  function scrGm(sub, arg) {
+  function scrGm(sub, arg, P) {
     sub = sub || '';
+    if (sub === 'mutabakat') return scrMutabakat(arg, P && P[3], P && P[4]);
     if (gmDepo === false) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye geneli bu sürümde yok') + '</div>' };
     if (gmDepo === null) return { title: 'Türkiye Geneli', html: '<div class="page">' + emptyBox('Türkiye verisi yükleniyor…') + '</div>' };
     // Genel Müdürlük verisi yokken bölge rolleri bölge paketleri ekranını görür (Veri sayfası hep açıktır: dosya oradan alınır)
@@ -9219,7 +9263,16 @@
    * Bölge paketi yükleyince uygulaması hazırdır: önce etkisi gösterilir, onaylanınca geri dönüş noktası alınır ve yalnız eksikler eklenir;
    * cihazdaki kayıt silinmez, dolu alan değişmez. “Uygulamasını aç”: Koordinasyon bölgenin uygulamasını aynı veriyle bu cihazda açar
    * (önizleme profili: dosyanın başındaki ONIZ). Kurulum paketi ad soyad, hasta kodu ve not içerir (T.C. Kimlik No içermez): yalnız o bölgeye
-   * gönderilir. Bölgelerin Genel Müdürlüğe gönderdiği isimsiz “merkez paketi” (js/turkiye.js, DT_Merkez_KOD.json) bundan ayrıdır. */
+   * gönderilir. Bölgelerin Genel Müdürlüğe gönderdiği isimsiz “merkez paketi” (js/turkiye.js, DT_Merkez_KOD.json) bundan ayrıdır.
+   *
+   * VERİ AKIŞI (1.0.108): Türkiye verisi tek kaynaktır; dört akış aynı sayfadan yürür (Türkiye Geneli › Veri akışı).
+   *  1. Kurulum   : Türkiye tabloları → bölgenin kurulum paketi → bölge (yukarıdaki).
+   *  2. Güncelleme: aynı paket yeniden yüklenir; yalnız eksik kayıt eklenir, boş alan dolar (eşleşme ve donör süreçleri).
+   *  3. Bildirim  : bölge güncel kayıtlarını tek dosyada Koordinasyon’a gönderir (DonorTakip_Bildirim_KOD_tarih.json); Koordinasyon alır,
+   *                 bölgenin güncel halini görür (“Bölgeye gir”). Paket IndexedDB’de bb:<KOD>, küçük dizin bbx anahtarında durur.
+   *  4. Mutabakat : Türkiye dilimi ↔ bildirim; farklar tek sayfada (/gm/mutabakat/<KOD>). “Bölgede bilgi var” sınıfı Türkiye eşleşme
+   *                 tablosuna işlenir (yalnız boş hücre; KT.kaydet: izlenir, geri alınır, Excel’e Koordinasyon yazar).
+   * Bildirim ad soyad içerir: yalnız Koordinasyon’a gider, kullanıcı başlatır (kendiliğinden gönderim yoktur). */
   var ktRev = 0, bkSayimOn = null;
   function bkTablolar() {
     var t = {};
@@ -9238,44 +9291,93 @@
       s.surec ? num(s.surec) + ' donör süreci' : '', s.gider ? num(s.gider) + ' harcama' : '', s.personel ? num(s.personel) + ' personel' : ''].filter(Boolean).join(' · ');
   }
   function bkDolu(s) { return !!(s.es || s.surec || s.gider || s.personel); }
+  function bkBosSayim() { return DT.MERKEZLER.map(function (r, i) { return { i: i, kod: r[2], ad: r[1], es: 0, gelen: 0, giden: 0, surec: 0, gider: 0, personel: 0, hastaAd: 0 }; }); }
+  // ---- Koordinasyon’da alınan bölge bildirimleri ----
+  var bbIdx = null, bbOkunuyor = false, mutOz = {}, mutTam = null, mutSirada = false, mutBekle = null, bkGirSay = 0;
+  function bbYukle() {
+    if (bbIdx || bbOkunuyor || PROFIL !== 'koor') return;
+    bbOkunuyor = true;
+    IDB.get('bbx').then(function (x) { bbIdx = x && typeof x === 'object' ? x : {}; }, function () { bbIdx = {}; })
+      .then(function () { bbOkunuyor = false; var p = route(); if (p[0] === 'gm' || !p.length) render(true); });
+  }
+  function bbBilgi(kod) { return bbIdx && bbIdx[kod] ? bbIdx[kod] : null; }
+  function bbPaket(kod) { return IDB.get('bb:' + kod).then(function (x) { return x && x.p ? x.p : null; }); }
+  function bildirimOzetYazi(o) { o = o || {}; return [num(o.eslesme || 0) + ' eşleşme', num(o.donor || 0) + ' donör süreci', num(o.harcama || 0) + ' harcama', num(o.personel || 0) + ' personel'].join(' · '); }
+  // mutabakat sayıları tablolar ya da bildirim değişince yeniden hesaplanır (imza: tablo değişiklik sayacı + tabloların kendisi)
+  function mutImza() { return ktRev + ':' + ['es', 'mih', 'mali'].map(function (a) { var T = ktAcik(a) && ktHazir[a] === 2 ? ktT[a] : null; return T ? T.zaman + '.' + T.n : '-'; }).join('|'); }
+  function mutOzetAl(kod) { var b = bbBilgi(kod), o = mutOz[kod]; return b && o && o.imza === mutImza() && o.zaman === b.zaman ? o : null; }
+  // sayfa açıkken sıradaki bölgenin mutabakat sayıları arka planda hesaplanır (her seferinde bir bölge; bitince sayfa yenilenir)
+  function mutSiradaki() {
+    var tab = bkTablolar();
+    if (mutSirada || !bbIdx || bkYukleniyor()) return;
+    if (!tab.es && !tab.mih && !tab.mali) return;
+    var kod = Object.keys(bbIdx).filter(function (k) { return !mutOzetAl(k); })[0];
+    if (!kod) return;
+    mutSirada = true;
+    var imza = mutImza(), zaman = bbIdx[kod].zaman;
+    bbPaket(kod).then(function (p) {
+      var R = BK.bolgeBul(kod);
+      if (!p || !R) { mutOz[kod] = { imza: imza, zaman: zaman, hata: 'bildirim okunamadı' }; return; }
+      mutOz[kod] = { imza: imza, zaman: zaman, O: BK.mutabakatOzet(BK.mutabakat(tab, R.i, p, { today: today })) };
+    }).catch(function (e) { console.error(e); mutOz[kod] = { imza: imza, zaman: zaman, hata: (e && e.message) || 'hesaplanamadı' }; })
+      .then(function () { mutSirada = false; var r = route(); if (!r.length || (r[0] === 'gm' && (r[1] === 'kurulum' || r[1] === 'bolge' || r[1] === 'bolgeler'))) render(true); });
+  }
+  function mutFarkYazi(kod) {
+    var o = mutOzetAl(kod);
+    if (!o) return 'karşılaştırılıyor…';
+    if (o.hata) return 'karşılaştırılamadı (' + o.hata + ')';
+    return o.O.fark ? num(o.O.fark) + ' fark' : 'fark yok';
+  }
   function bkDugmeler(s) {
-    return '<div class="btns bkbtn"><button class="btn sm pri" data-act="bkOnizle" data-i="' + s.i + '">' + I.open + 'Uygulamasını aç</button>' +
-      '<button class="btn sm" data-act="bkKaydet" data-i="' + s.i + '">' + I.down + 'Paketi kaydet</button>' +
-      '<button class="btn sm" data-act="bkPaylas" data-i="' + s.i + '">' + I.share + 'Paylaş</button></div>';
+    var b = bbBilgi(s.kod);
+    return '<div class="btns bkbtn"><button class="btn sm pri" data-act="bkGir" data-i="' + s.i + '">' + I.open + 'Bölgeye gir</button>' +
+      (b ? '<button class="btn sm" data-act="goto" data-h="/gm/mutabakat/' + s.kod + '">' + I.link + 'Mutabakat</button>' : '') +
+      (bkDolu(s) ? '<button class="btn sm" data-act="bkKaydet" data-i="' + s.i + '">' + I.down + 'Paketi kaydet</button>' +
+      '<button class="btn sm" data-act="bkPaylas" data-i="' + s.i + '">' + I.share + 'Paylaş</button>' : '') + '</div>';
   }
   function gmKurulumHtml() {
-    if (!koorMu() || !window.BK || !window.KT) return '<div class="card pad">' + emptyBox('Bölge kurulumu Koordinasyon rollerinde açılır', 'Kurulum paketleri Koordinasyon’un Türkiye tablolarından üretilir. Bölgede paket, Ayarlar › Excel aktarma › “Kurulum paketini yükle” ile yüklenir.') + '</div>';
+    if (!koorMu() || !window.BK || !window.KT) return '<div class="card pad">' + emptyBox('Veri akışı Koordinasyon rollerinde açılır', 'Bölgelerin verisi Koordinasyon’un Türkiye tablolarından gelir. Bölgede paket, Ayarlar › Excel aktarma › “Kurulum paketini yükle” ile yüklenir; bölgenin bildirimi aynı yerden gönderilir.') + '</div>';
+    bbYukle();
     var tab = bkTablolar();
-    if (bkYukleniyor()) return '<div class="card pad muted">Türkiye tabloları yükleniyor…</div>';
+    if (bkYukleniyor() || !bbIdx) return '<div class="card pad muted">Türkiye tabloları yükleniyor…</div>';
     var acik = ['es', 'mih', 'mali'].filter(ktAcik), var_ = acik.filter(function (a) { return tab[a]; });
-    var html = '<div class="card pad"><h2>Bölgeler Türkiye tablolarından kurulur</h2><div class="small muted" style="margin-bottom:10px">18 bölgenin uygulaması aynı işleyişle çalışır. Her bölgenin kayıtları Türkiye tablolarından ayrılır, bölge uygulamasının biçimine çevrilir ve o bölgenin kurulum paketi olur. Bölge paketi yükleyince uygulaması hazırdır.</div>' +
+    var html = '<div class="card pad"><h2>Türkiye verisi tek kaynak</h2><div class="small muted" style="margin-bottom:10px">18 bölge aynı uygulamayı kullanır; her bölgenin verisi Türkiye tablolarından ayrılır. Bölgede yapılan iş bildirimle Koordinasyon’a döner, farklar mutabakatta görünür, bölgenin bilgisi Türkiye tablosuna işlenir.</div>' +
+      '<div class="akis" aria-hidden="true"><span>Türkiye tabloları</span><i>→</i><span>Bölge paketi</span><i>→</i><span>Bölge</span><i>→</i><span>Bildirim</span><i>→</i><span>Mutabakat</span><i>→</i><span>Türkiye tabloları</span></div>' +
       acik.map(function (a) {
         var T = tab[a];
         return '<div class="gmdf' + (T ? ' var' : '') + '"><span class="s">' + (T ? '✓' : '–') + '</span><div class="grow"><div class="b">' + h(BK_AD[a]) + ' → ' + h(BK_NE[a]) + '</div><div class="m">' +
-          (T ? h(T.dosya || 'dosya') + ' · ' + num(T.n) + ' kayıt · ' + h(gmZaman(T.zaman)) : 'Tablo alınmadı: paketlere girmez') + '</div></div>' + (T ? '' : '<button class="btn sm" data-act="goto" data-h="/kt/' + a + '">Tabloyu al</button>') + '</div>';
+          (T ? h(T.dosya || 'dosya') + ' · ' + num(T.n) + ' kayıt · ' + h(gmZaman(T.zaman)) : 'Tablo alınmadı: paketlere ve mutabakata girmez') + '</div></div>' + (T ? '' : '<button class="btn sm" data-act="goto" data-h="/kt/' + a + '">Tabloyu al</button>') + '</div>';
       }).join('') + '</div>';
-    if (!var_.length) return html;
-    var S = bkSayim(tab), dolu = S.filter(bkDolu), hkAd = S.hastaAdSatir || 0;
-    html += '<div class="sec-title">Bölgeler<span class="cnt">' + dolu.length + ' / 18</span></div>' +
-      (NB && NB.kurulumPaketYaz && dolu.length ? '<div class="btns" style="margin:0 2px 10px"><button class="btn pri" data-act="bkHepsi">' + I.down + dolu.length + ' bölgenin paketini klasöre kaydet</button></div>' : '') +
+    var S = var_.length ? bkSayim(tab) : bkBosSayim(), dolu = S.filter(bkDolu), hkAd = S.hastaAdSatir || 0, nBil = Object.keys(bbIdx).length;
+    html += '<div class="btns" style="margin:0 2px 10px"><button class="btn pri" data-act="bildirimYukle">' + I.up + 'Bölge bildirimi al</button>' +
+      (NB && NB.kurulumPaketYaz && dolu.length ? '<button class="btn" data-act="bkHepsi">' + I.down + dolu.length + ' bölgenin paketini klasöre kaydet</button>' : '') + '</div>';
+    html += '<div class="sec-title">Bölgeler<span class="cnt">' + dolu.length + ' / 18 Türkiye tablolarında · ' + nBil + ' bildirim</span></div>' +
       '<div class="card list bklist">' + S.map(function (s) {
+        var b = bbBilgi(s.kod);
         return '<div class="item bkit"' + basHarfRozet(s.ad) + '><div class="t1"><span class="name">' + h(s.ad) + '</span><span class="pillx p-grey">' + h(s.kod) + '</span></div>' +
-          '<div class="t2">' + (bkDolu(s) ? h(bkSayiYazi(s)) : 'Türkiye tablolarında bu bölgenin kaydı yok') + '</div>' + (bkDolu(s) ? bkDugmeler(s) : '') + '</div>';
+          '<div class="t2 bkak"><span><b>Türkiye’den</b> ' + (bkDolu(s) ? h(bkSayiYazi(s)) : 'bu bölgenin kaydı yok') + '</span>' +
+          '<span><b>Bölgeden</b> ' + (b ? 'bildirim ' + h(iaZaman(b.zaman)) + ' · ' + h(bildirimOzetYazi(b.ozet)) : 'bildirim alınmadı') + '</span>' +
+          (b && var_.length ? '<span><b>Mutabakat</b> ' + h(mutFarkYazi(s.kod)) + '</span>' : '') + '</div>' + (bkDolu(s) || b ? bkDugmeler(s) : '') + '</div>';
       }).join('') + '</div>' +
-      '<div class="card pad"><h2>Kişisel veri</h2><div class="small" style="line-height:1.5">Kurulum paketi o bölgenin <b>bağışçı ad soyadlarını, hasta kodlarını ve notlarını</b> içerir; başka bölgenin kaydını içermez. T.C. Kimlik No uygulamaya hiç alınmadığı için pakette de yoktur. ' +
-      'Her paketi yalnız kendi bölgesine, kurumun kullandığı kanaldan gönderin. Paket kayıt sayısı ve SHA-256 özeti taşır: yolda değişirse bölgede yüklenmez.</div>' +
+      '<div class="card pad"><h2>Kişisel veri</h2><div class="small" style="line-height:1.5">Kurulum paketi ve bölge bildirimi o bölgenin <b>bağışçı ad soyadlarını, hasta kodlarını ve notlarını</b> içerir; başka bölgenin kaydını içermez. T.C. Kimlik No uygulamaya hiç alınmadığı için dosyalarda da yoktur. ' +
+      'Paketi yalnız kendi bölgesine, bildirimi yalnız Koordinasyon’a, kurumun kullandığı kanaldan gönderin. Dosyalar kayıt sayısı ve SHA-256 özeti taşır: yolda değişirse yüklenmez.</div>' +
       (hkAd ? '<div class="small" style="line-height:1.5;margin-top:10px"><b>Hasta kodu yerine yazı:</b> eşleşme tablosunda ' + num(hkAd) + ' kayıtta “Hasta Kodu” sütununda kod yerine yazı (ad soyad gibi) var. Bağışçı–hasta gizliliği için bu değerler bölge paketlerine <b>alınmaz</b>; o kayıtlar bölgeye hasta kodu boş gider. Tabloda koda çevrilirse sonraki pakette gelir.</div>' : '') + '</div>';
+    setTimeout(mutSiradaki, 60);
     return html;
   }
   // Türkiye Geneli › Bölgeler › bölge sayfasındaki kart
   function bkBolgeKart(i) {
     if (!koorMu() || !window.BK || !window.KT) return '';
+    bbYukle();
     var tab = bkTablolar();
-    if (bkYukleniyor()) return '<div class="card pad tam muted">Türkiye tabloları yükleniyor…</div>';
-    if (!tab.es && !tab.mih && !tab.mali) return '';
-    var s = bkSayim(tab)[i];
-    return '<div class="card pad tam"><h2>Bölgenin uygulaması · Türkiye tablolarından</h2><div class="small" style="margin-bottom:10px">' + (bkDolu(s) ? h(bkSayiYazi(s)) + '. Bölgenin uygulamasını bu kayıtlarla açabilir ya da kurulum paketini bölgeye gönderebilirsiniz.' :
-      'Türkiye tablolarında bu bölgenin kaydı yok.') + '</div>' + (bkDolu(s) ? bkDugmeler(s) : '') + '</div>';
+    if (bkYukleniyor() || !bbIdx) return '<div class="card pad tam muted">Türkiye tabloları yükleniyor…</div>';
+    var R = BK.bolge(i), b = bbBilgi(R.kod), varT = !!(tab.es || tab.mih || tab.mali);
+    if (!varT && !b) return '';
+    var s = varT ? bkSayim(tab)[i] : bkBosSayim()[i];
+    setTimeout(mutSiradaki, 60);
+    return '<div class="card pad tam"><h2>Bölgenin uygulaması</h2><div class="small bkak" style="margin-bottom:10px"><span><b>Türkiye’den</b> ' + (bkDolu(s) ? h(bkSayiYazi(s)) : 'Türkiye tablolarında bu bölgenin kaydı yok') + '</span>' +
+      '<span><b>Bölgeden</b> ' + (b ? 'bildirim ' + h(iaZaman(b.zaman)) + ' · ' + h(bildirimOzetYazi(b.ozet)) : 'bildirim alınmadı') + '</span>' +
+      (b && varT ? '<span><b>Mutabakat</b> ' + h(mutFarkYazi(R.kod)) + '</span>' : '') + '</div>' + (bkDolu(s) || b ? bkDugmeler(s) : '') + '</div>';
   }
   function bkPaketHazirla(i) {
     var p = BK.kur(bkTablolar(), i, { today: today, surum: surumAd() }), metin = BK.metin(p);
@@ -9284,29 +9386,53 @@
   function bkOzetYazi(p) { return [num(p.ozet.eslesme) + ' eşleşme', num(p.ozet.donor) + ' donör süreci', num(p.ozet.harcama) + ' harcama', num(p.ozet.personel) + ' personel'].join(' · '); }
   function bkIs(yazi, fn) {
     busy(true, yazi);
-    setTimeout(function () { try { fn(); } catch (e) { busy(false); console.error(e); hataKaydet('Bölge kurulumu: ' + (e && e.message)); toast('Hazırlanamadı: ' + ((e && e.message) || e)); } }, 40);
+    setTimeout(function () { try { fn(); } catch (e) { busy(false); console.error(e); hataKaydet('Veri akışı: ' + (e && e.message)); toast('Hazırlanamadı: ' + ((e && e.message) || e)); } }, 40);
   }
   function onizOturumSil() {
     try { var sil = [], j; for (j = 0; j < sessionStorage.length; j++) { var k = sessionStorage.key(j); if (k === ONIZ_KEY || k.indexOf(ONIZ_ON) === 0) sil.push(k); } sil.forEach(function (k2) { sessionStorage.removeItem(k2); }); } catch (e) { /* yok */ }
   }
-  function bkOnizle(i) {
-    if (ONIZ || !koorMu()) return;
-    bkIs('Bölgenin uygulaması hazırlanıyor…', function () {
-      var k = bkPaketHazirla(i), G = BK.durum(JSON.parse(k.metin), window.DT_DEFAULT_LISTS);
+  /* Bölgeye gir: Koordinasyon bölgenin uygulamasını bu cihazda açar (önizleme profili; kalıcı veriye dokunmaz, değişiklik saklanmaz).
+   * kaynak: 'bil' bölgenin son bildirimi (bölgenin kendi güncel hali) · 'tr' Türkiye tabloları · boşsa bildirim varsa o, yoksa Türkiye tabloları */
+  function bkGir(i, kaynak) {
+    if (ONIZ || !koorMu() || !window.BK) return;
+    var R = BK.bolge(i); if (!R) return;
+    bbYukle(); bkTablolar();   // tablolar okunmadıysa okunmaya başlar
+    if (!bbIdx || bkYukleniyor()) {   // açılışta “Bölge değiştir” ile gelindiyse tablolar henüz okunuyor olabilir
+      if (++bkGirSay > 80) { bkGirSay = 0; busy(false); toast('Türkiye tabloları yüklenemedi'); return; }
+      busy(true, 'Türkiye tabloları yükleniyor…'); setTimeout(function () { bkGir(i, kaynak); }, 300); return;
+    }
+    bkGirSay = 0;
+    // birim rolleri (Eşleşme, Mihmandarlık, Mali İşler) bölgeye yalnız kendi Türkiye tablosuyla girer: bildirim bölgenin bütün bölümlerini taşır
+    var b = koorBirim() ? null : bbBilgi(R.kod);
+    if (kaynak === 'bil' && !b) { busy(false); toast(koorBirim() ? 'Bölgenin bildirimiyle giriş Koordinasyon Birimi rolünde açılır' : 'Bu bölgeden bildirim alınmadı'); return; }
+    var tabG = bkTablolar();
+    if (!b && !tabG.es && !tabG.mih && !tabG.mali) { busy(false); toast('Bölgeye girmek için Türkiye tablolarını ya da bölgenin bildirimini alın'); return; }
+    var donus = location.hash && !/^#\/?$/.test(location.hash) ? location.hash : '#/gm/kurulum', kisa = S(R.gvm).replace(/\s*GVM$/i, '');
+    var hata = function (e) { busy(false); onizOturumSil(); console.error(e); hataKaydet('Bölgeye giriş: ' + (e && e.message)); toast('Açılamadı: ' + ((e && e.message) || e)); };
+    var ac = function (G, meta, olay) {
       onizOturumSil();
-      try {
-        sessionStorage.setItem(ONIZ_DURUM, JSON.stringify(G.state));
-        sessionStorage.setItem(ONIZ_KEY, JSON.stringify({ kod: k.p.bolge.kod, ad: k.p.bolge.ad, kisa: S(k.p.bolge.gvm).replace(/\s*GVM$/i, ''), zaman: Date.now(), donus: location.hash || '#/gm/kurulum', ozet: bkOzetYazi(k.p) }));
-      } catch (e) { onizOturumSil(); throw new Error('bölgenin verisi bu cihazın oturum belleğine sığmadı'); }
-      dkOlay('Bölgenin uygulaması açıldı (önizleme)', k.p.bolge.ad + ' · ' + bkOzetYazi(k.p));
-      IDB.onekSil('oniz/').catch(function () { /* yok */ }).then(function () { return IDB.hamYaz('oniz/eslesme', G.es); }).then(function () {
-        setTimeout(function () { location.hash = '#/'; location.reload(); }, 250);
-      }, function (e) { busy(false); onizOturumSil(); toast('Açılamadı: ' + ((e && e.message) || e)); });
-    });
+      try { sessionStorage.setItem(ONIZ_DURUM, JSON.stringify(G.state)); sessionStorage.setItem(ONIZ_KEY, JSON.stringify(meta)); }
+      catch (e) { onizOturumSil(); throw new Error('bölgenin verisi bu cihazın oturum belleğine sığmadı'); }
+      dkOlay('Bölgeye girildi (Koordinasyon görünümü)', olay);
+      return IDB.onekSil('oniz/').catch(function () { /* yok */ }).then(function () { return IDB.hamYaz('oniz/eslesme', G.es); }).then(function () { setTimeout(function () { location.hash = '#/'; location.reload(); }, 250); });
+    };
+    var meta = function (kay, tarih, ozet) { return { kod: R.kod, ad: R.ad, kisa: kisa, i: i, zaman: Date.now(), donus: donus, kaynak: kay, tarih: tarih || '', ozet: ozet }; };
+    busy(true, 'Bölgenin uygulaması hazırlanıyor…');
+    if (b && kaynak !== 'tr') {
+      bbPaket(R.kod).then(function (p) {
+        if (!p) throw new Error('bildirim bu cihazda bulunamadı; dosyayı yeniden alın');
+        var v = BK.bildirimDogrula(p); if (!v.ok) throw new Error(v.hata);
+        return ac(BK.bildirimDurum(p, window.DT_DEFAULT_LISTS), meta('bil', p.olusturma, bildirimOzetYazi(p.ozet)), R.ad + ' · bölgenin bildirimi ' + iaZaman(p.olusturma));
+      }).catch(hata);
+    } else setTimeout(function () {
+      try { var k = bkPaketHazirla(i); ac(BK.durum(JSON.parse(k.metin), window.DT_DEFAULT_LISTS), meta('tr', '', bkOzetYazi(k.p)), R.ad + ' · Türkiye tablolarından · ' + bkOzetYazi(k.p)).catch(hata); } catch (e) { hata(e); }
+    }, 40);
   }
   function onizBant() {
-    return '<span class="oy"><b>ÖNİZLEME · ' + h(ONIZ.kisa || ONIZ.ad) + '</b><i><span class="oz">' + h(ONIZ.ad) + ' · Türkiye tablolarından' + (ONIZ.ozet ? ': ' + h(ONIZ.ozet) : '') + ' · </span>Değişiklikler saklanmaz</i></span>' +
-      '<button class="btn sm" data-act="bkOnizCik">Koordinasyon’a dön</button>';
+    var kay = ONIZ.kaynak === 'bil' ? 'Bölgenin bildirimi' + (ONIZ.tarih ? ' ' + iaZaman(ONIZ.tarih) : '') : 'Türkiye tablolarından';
+    return '<span class="oy"><b>KOORDİNASYON GÖRÜNÜMÜ · ' + h(upperTR(ONIZ.kisa || ONIZ.ad)) + '</b><i>' + h(kay) + '<span class="oz">' + (ONIZ.ozet ? ': ' + h(ONIZ.ozet) : '') + '</span> · Değişiklikler saklanmaz</i></span>' +
+      '<button class="btn sm ob2" data-act="bkBolgeDegis" aria-label="Bölge değiştir">Bölge<span class="oz"> değiştir</span></button>' +
+      '<button class="btn sm" data-act="bkOnizCik" aria-label="Koordinasyon’a dön"><span class="oz">Koordinasyon’a dön</span><span class="ok">Dön</span></button>';
   }
   // bölgenin eşleşme içe aktarmasından Türkiye tablosu seçildi: tamamı alınmaz; bölgenin dilimi kurulum paketi gibi (yalnız eksikler) alınır
   function esTurkiyeAl(buf, name, bilgi) {
@@ -9334,7 +9460,7 @@
         (ayrinti && ayrinti.length ? '<ul class="small iahata">' + ayrinti.slice(0, 10).map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
         '<div class="sub">' + h(metin) + ' Cihazdaki veriye dokunulmadı.</div>' + kapat);
     };
-    if (PROFIL === 'koor') { red('Kurulum paketi bölge cihazında yüklenir', 'Bu cihaz Koordinasyon rolünde: paket bölgeye gönderilir, bölge Ayarlar › Excel aktarma’dan yükler. Bölgenin uygulamasını burada görmek için Türkiye Geneli › Bölge kurulumu › “Uygulamasını aç”.'); return; }
+    if (PROFIL === 'koor') { red('Kurulum paketi bölge cihazında yüklenir', 'Bu cihaz Koordinasyon rolünde: paket bölgeye gönderilir, bölge Ayarlar › Excel aktarma’dan yükler. Bölgenin uygulamasını burada görmek için Türkiye Geneli › Veri akışı › “Bölgeye gir”.'); return; }
     if (personelMi()) { red('Kurulum paketini Birim Yöneticisi yükler', 'Personel görünümünde veri aktarma kapalıdır.'); return; }
     if (rol === 'genel') { red('Kurulum paketi Birim Yöneticisi rolünde yüklenir', 'Bu cihaz Genel Müdürlük rolünde. Paket bölge cihazında, Birim Yöneticisi rolünde yüklenir (Ayarlar › rol).'); return; }
     if (veriKurtar) { veriKurtarGoster(); return; }
@@ -9351,6 +9477,11 @@
     if (P.es.doldur) {
       var AL = Object.keys(P.es.alanlar || {}).sort(function (a, b) { return P.es.alanlar[b] - P.es.alanlar[a]; }).map(function (a) { return (BK_ALAN[a] || a) + ' ' + num(P.es.alanlar[a]); });
       ek.push('Cihazdaki ' + num(P.es.doldur) + ' eşleşme kaydında boş duran ' + num(P.es.alan) + ' alan paketten dolacak' + (AL.length ? ' (' + h(AL.slice(0, 6).join(', ')) + (AL.length > 6 ? '…' : '') + ')' : '') + '. Dolu alanlar değişmez.');
+    }
+    if (P.donor.doldur) {
+      var DL = Object.keys(P.donor.alanlar || {}).filter(function (a) { return a !== 'aciklama'; }).sort(function (a, b) { return P.donor.alanlar[b] - P.donor.alanlar[a]; }).map(function (a) { return (BK_DALAN[a] || a) + ' ' + num(P.donor.alanlar[a]); });
+      ek.push('Cihazdaki ' + num(P.donor.doldur) + ' donör sürecinde boş duran ' + num(P.donor.alan) + ' alan paketten dolacak' + (DL.length ? ' (' + h(DL.join(', ')) + ')' : '') + '. Dolu alanlar ve G-CSF başlangıcı değişmez.' +
+        (P.donor.durdu ? ' <b>' + num(P.donor.durdu) + ' süreç Türkiye tablosunda durmuş görünüyor</b> (iptal, red, vazgeçme, erteleme): Açıklama’sı boş olan bu kayıtlara durum yazılacak.' : ''));
     }
     if (P.es.yakin) ek.push(num(P.es.yakin) + ' kayıtta talep tarihi iki tabloda birkaç gün farklı yazılmış; Unit No aynı olduğu için aynı kayıt sayıldı, ikinci kez eklenmez. Tarih bölgenizdeki gibi kalır.');
     if (P.es.celiski) ek.push(num(P.es.celiski) + ' kayıtta numune durumu, sonuç ya da devir bölgenizde Türkiye tablosundakinden farklı yazılmış: bölgenizdeki bilgi korunur, o kayıtlarda buna bağlı tarihler doldurulmaz.');
@@ -9379,7 +9510,7 @@
         esData = R.es; esDegisti();
         state = migrate(R.state); gcBaslat(); save(); recompute();
         var r = R.rapor;
-        dkOlay(trk ? 'Türkiye tablosundan bölge kayıtları alındı' : 'Kurulum paketi yüklendi', dosya + ' · ' + p.bolge.ad + ' · ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama eklendi' + (r.es.doldur ? ' · ' + num(r.es.doldur) + ' kayıtta boş alan doldu' : '') + ' · bütünlük özeti doğrulandı');
+        dkOlay(trk ? 'Türkiye tablosundan bölge kayıtları alındı' : 'Kurulum paketi yüklendi', dosya + ' · ' + p.bolge.ad + ' · ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama eklendi' + (r.es.doldur ? ' · ' + num(r.es.doldur) + ' eşleşme kaydında boş alan doldu' : '') + (r.donor.doldur ? ' · ' + num(r.donor.doldur) + ' donör sürecinde boş alan doldu' : '') + ' · bütünlük özeti doğrulandı');
         sekmeleriKur(); syncReminder(); giBildirimGuncelle(true);
         if (kayitHata) return;   // saklanamadı: uyarı ekranı açık
         go('/', true); render();
@@ -9399,10 +9530,257 @@
     return '<div class="sec-title">Türkiye tablosundan</div><div class="card dl">' + R.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + h(r[1]) + '</div>'; }).join('') + '</div>' +
       '<div class="note" style="margin:2px 6px 10px">Koordinasyon’un kurulum paketiyle geldi; bölge tablosunda sütunu olmayan bilgilerdir, burada yalnız gösterilir.</div>';
   }
+  var BK_DALAN = { sk: 'sağlık kontrolü tarihi', top: 'toplama tarihi', yontem: 'yöntem', hastane: 'toplama merkezi', bolge: 'nakil merkezi', hk: 'hasta kodu', ikamet: 'ikamet' };
   var BK_ALAN = { ad: 'ad soyad', cins: 'cinsiyet', gvm: 'GVM', kbm: 'bağlı merkez', alim: 'alım yeri', oran: 'eşleşme oranı', yas: 'hasta yaş', tur: 'hasta türü', devirT: 'devir tarihi', numune: 'numune tarihi',
     nDurum: 'numune durumu', durum: 'sonuç', neden: 'neden', not: 'not', surec: 'süreç adımı', dtlT: 'DTL teslim tarihi', hasta: 'hasta kodu' };
   function kurulumSatir() { return { act: 'kurulumYukle', ikon: I.up, ad: 'Kurulum paketini yükle', alt: 'Koordinasyon’un bölgeniz için hazırladığı paket (.json): eşleşme, donör süreçleri, harcamalar, personel. Yalnız eksikler eklenir' }; }
+  /* ---- bölge cihazında: Koordinasyon’a bölge bildirimi (kullanıcı başlatır; cihazdaki veri değişmez) ---- */
+  function bildirimSatir() { return { act: 'bildirimAc', ikon: I.share, ad: 'Koordinasyon’a bildirim gönder', alt: 'Bölgenizin güncel kayıtları tek dosyada (.json): eşleşme, donör süreçleri, harcamalar. Türkiye verisiyle karşılaştırılır' }; }
+  function bildirimUygun() {
+    if (ONIZ) return 'Koordinasyon görünümünde bildirim hazırlanmaz';
+    if (PROFIL === 'koor') return 'Bölge bildirimi bölge cihazında hazırlanır';
+    if (personelMi() || rol === 'genel') return 'Bölge bildirimini Birim Yöneticisi gönderir';
+    if (veriKurtar) return 'Önce cihazdaki veri sorununu giderin';
+    if (!tgMerkezHazir()) return 'Önce bu cihazın bölgesini seçin (Ayarlar › Merkez)';
+    var m = DT.merkezNormal(state.settings.merkez);
+    if (!window.BK || !(BK.bolgeBul(m.kod) || BK.bolgeBul(m.gvm))) return 'Bu cihazın merkezi 18 bölgeden biri değil';
+    if (!esData) return 'Eşleşme kayıtları yükleniyor; birkaç saniye sonra yeniden deneyin';
+    return '';
+  }
+  function bildirimHazirla() {
+    var p = BK.bildirim(state, esData, { surum: surumAd() }), metin = BK.metin(p);
+    return { p: p, metin: metin, bytes: new TextEncoder().encode(metin), ad: BK.bildirimAdi(p.bolge.kod, today) };
+  }
+  function bildirimAc() {
+    var hata = bildirimUygun(); if (hata) { toast(hata); return; }
+    var m = DT.merkezNormal(state.settings.merkez), son = state.settings.bildirim;
+    openSheet('<h3>Koordinasyon’a bölge bildirimi</h3><div class="sub">' + h(m.ad) + '</div>' +
+      '<div class="small">Bölgenizin güncel kayıtları tek dosyada Koordinasyon’a gider: <b>' + h(bildirimOzetYazi({ eslesme: esData.kayitlar.length, donor: state.donors.length, harcama: (state.harcama || []).length, personel: (state.lists.personel || []).length })) + '</b>. ' +
+      'Koordinasyon bölgenizin güncel halini görür ve Türkiye verisiyle karşılaştırır; bölgenizde yazılı olup Türkiye tablosunda olmayan bilgi tabloya işlenir.</div>' +
+      (son && son.zaman ? '<div class="small muted" style="margin-top:8px">Son bildirim: ' + h(iaZaman(son.zaman)) + '</div>' : '') +
+      '<div class="note">Dosya bağışçı ad soyadlarını, hasta kodlarını, notları ve günlük işleyişi (görev ve taşıma kayıtları, yemek kartı) içerir; T.C. Kimlik No içermez. Personel Mesai, ayarlar ve yedekler girmez. Yalnız Koordinasyon’a, kurumun kullandığı kanaldan gönderin. Cihazınızdaki veri değişmez.</div>' +
+      '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn" data-act="bildirimKaydet">' + I.down + 'Kaydet</button><button class="btn pri" data-act="bildirimPaylas">' + I.share + 'Paylaş</button></div>');
+  }
+  function bildirimGonder(paylas) {
+    closeSheet();
+    var hata = bildirimUygun(); if (hata) { toast(hata); return; }
+    bkIs('Bölge bildirimi hazırlanıyor…', function () {
+      var k = bildirimHazirla(); busy(false);
+      if (paylas) emailFile(k.bytes, k.ad, 'application/json', 'Donör Takip · ' + k.p.bolge.ad + ' bölge bildirimi',
+        k.p.bolge.ad + ' bölge bildirimi (' + bildirimOzetYazi(k.p.ozet) + '). Koordinasyon’da Türkiye Geneli › Veri akışı › “Bölge bildirimi al” ile açılır. Dosya bölgenin bağışçı bilgilerini içerir, başkasıyla paylaşmayın.');
+      else saveFile(k.bytes, k.ad, 'application/json');
+      state.settings.bildirim = { zaman: k.p.olusturma, ozet: k.p.ozet }; save();
+      dkOlay('Bölge bildirimi ' + (paylas ? 'paylaşıldı' : 'kaydedildi'), k.ad + ' · ' + bildirimOzetYazi(k.p.ozet));
+      var r = route(); if (r[0] === 'ayarlar') render(true);
+    });
+  }
+  /* ---- Koordinasyon’da: bölge bildirimini alma (doğrulanır → özeti gösterilir → onayla saklanır; Türkiye tablolarına dokunmaz) ---- */
+  function bildirimAl(p, dosya) {
+    var kapat = '<div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>';
+    var red = function (baslik, metin, ayrinti) {
+      openSheet('<h3>Bölge bildirimi alınmadı</h3><div class="iared" role="alert"><b>' + h(baslik) + '</b><span>' + h(dosya) + '</span></div>' +
+        (ayrinti && ayrinti.length ? '<ul class="small iahata">' + ayrinti.slice(0, 10).map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
+        '<div class="sub">' + h(metin) + ' Cihazdaki veriye dokunulmadı.</div>' + kapat);
+    };
+    if (PROFIL !== 'koor') { red('Bölge bildirimi Koordinasyon cihazında alınır', 'Bu dosya bir bölgenin Koordinasyon’a gönderdiği bildirimdir; bölge cihazına yüklenmez. Bölgenize Koordinasyon’dan gelen dosya “kurulum paketi”dir.'); return; }
+    var v = BK.bildirimDogrula(p);
+    if (!v.ok) { red(v.hata, 'Bölgeden bildirimi yeniden isteyin.', v.ayrinti); return; }
+    if (!bbIdx) { bbYukle(); toast('Bildirimler yükleniyor; birkaç saniye sonra yeniden deneyin'); return; }
+    var kod = v.bolge.kod, eski = bbBilgi(kod), eskiMi = !!eski && S(eski.zaman) > S(p.olusturma), ayni = !!eski && eski.zaman === p.olusturma;
+    openSheet('<h3>Bölge bildirimi · ' + h(v.bolge.ad) + '</h3><div class="sub">' + h(dosya) + ' · ' + h(iaZaman(p.olusturma)) + (p.uygulama ? ' · Donör Takip ' + h(p.uygulama) : '') + '</div>' +
+      '<div class="small">Bölgenin güncel kayıtları: <b>' + h(bildirimOzetYazi(p.ozet)) + '</b>.</div>' +
+      (ayni ? '<div class="hint" style="margin-top:10px"><b>Bu bildirim bu cihazda zaten var.</b> Yeniden alınırsa aynısı saklanır.</div>' :
+        eskiMi ? '<div class="iared" role="alert" style="margin-top:10px"><b>Bu cihazda daha yeni bir bildirim var</b><span>' + h(iaZaman(eski.zaman)) + ' tarihli bildirim saklı. Alırsanız bu eski dosya onun yerine geçer.</span></div>' :
+        eski ? '<div class="small" style="margin-top:8px">Bu bölgenin önceki bildiriminin (' + h(iaZaman(eski.zaman)) + ') yerine geçer.</div>' : '') +
+      '<div class="note">Bildirim Türkiye tablolarını ve hiçbir kaydı değiştirmez: bölgenin güncel halini görmek (“Bölgeye gir”) ve Türkiye verisiyle karşılaştırmak (mutabakat) için saklanır. Bütünlük özeti doğrulandı: ' + v.butunluk.kume + ' veri kümesi.</div>' +
+      '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri" id="bbOk">Al</button></div>');
+    $('#bbOk').onclick = function () {
+      closeSheet(); busy(true, 'Bildirim saklanıyor…');
+      var bilgi = { zaman: p.olusturma, alindi: Date.now(), dosya: S(dosya), uygulama: S(p.uygulama), ozet: p.ozet || {} };
+      IDB.put('bb:' + kod, { p: p, alindi: bilgi.alindi, dosya: bilgi.dosya }).then(function () {
+        bbIdx[kod] = bilgi; delete mutOz[kod]; if (mutTam && mutTam.kod === kod) mutTam = null;
+        return IDB.put('bbx', bbIdx);
+      }).then(function () {
+        busy(false);
+        dkOlay('Bölge bildirimi alındı', v.bolge.ad + ' · ' + dosya + ' · ' + bildirimOzetYazi(p.ozet) + ' · bütünlük özeti doğrulandı');
+        toast('Bildirim alındı: ' + v.bolge.ad);
+        if (route().join('/') === 'gm/mutabakat/' + kod) render(true); else go('/gm/mutabakat/' + kod);
+      }, function (e) { busy(false); console.error(e); toast('Bildirim saklanamadı: ' + ((e && e.message) || e)); });
+    };
+  }
+  /* ---- Koordinasyon’da: mutabakat sayfası (/gm/mutabakat/<KOD>/<tür>/<sınıf>) ---- */
+  var MUT_SINIF = [['celiski', 'Çelişki', 'İki tarafta da yazılı ve birbirinden farklı. Hangisinin doğru olduğuna bakılır; kendiliğinden değiştirilmez.'],
+    ['bolgede', 'Bölgede bilgi var', 'Bölgede yazılı, Türkiye tablosunda boş. Türkiye tablosuna işlenecek bilgidir.'],
+    ['yalnizBolge', 'Yalnız bölgede', 'Bölgenin kaydı Türkiye tablosunda yok.'],
+    ['yalnizTurkiye', 'Yalnız Türkiye’de', 'Türkiye tablosundaki kayıt bölgede yok. Bölge güncel paketi yükleyince gelir.'],
+    ['gun', 'Gün farkı', 'Aynı işlemin tarihi iki tarafta birkaç gün farkla yazılmış (en çok 7 gün). Çelişki sayılmaz, fark sayısına girmez.'],
+    ['turkiyedeL', 'Türkiye’de var', 'Türkiye tablosunda yazılı, bölgede boş. Bölgeye güncel paketle gider; fark sayısına girmez.']];
+  var MUT_TUR = [['es', 'Eşleşme', 'es'], ['donor', 'Donör süreçleri', 'mih'], ['harcama', 'Harcama', 'mali']], MUT_RENK = { celiski: '#B42318', bolgede: '#0B6E4F', yalnizBolge: '#8A5A00', yalnizTurkiye: '#1D4E89' };
+  function mutTamAl(kod) {
+    var b = bbBilgi(kod), imza = mutImza();
+    if (mutTam && mutTam.kod === kod && mutTam.imza === imza && b && mutTam.zaman === b.zaman) return mutTam;
+    if (mutBekle === kod) return null;
+    mutBekle = kod;
+    var tab = bkTablolar(), zaman = b && b.zaman;
+    bbPaket(kod).then(function (p) {
+      var R = BK.bolgeBul(kod);
+      if (!p || !R) { mutTam = { kod: kod, imza: imza, zaman: zaman, hata: 'Bildirim bu cihazda bulunamadı; dosyayı yeniden alın.' }; return; }
+      var M = BK.mutabakat(tab, R.i, p, { today: today });
+      mutTam = { kod: kod, imza: imza, zaman: zaman, M: M, R: R, plan: null };
+      mutOz[kod] = { imza: imza, zaman: zaman, O: BK.mutabakatOzet(M) };
+    }).catch(function (e) { console.error(e); mutTam = { kod: kod, imza: imza, zaman: zaman, hata: (e && e.message) || 'hesaplanamadı' }; })
+      .then(function () { mutBekle = null; var r = route(); if (r[0] === 'gm' && r[1] === 'mutabakat') render(true); });
+    return null;
+  }
+  function mutPlan(X) { var T = ktAcik('es') && ktHazir.es === 2 ? ktT.es : null; if (!T || !X || !X.M || !X.M.es.var) return null; return X.plan || (X.plan = BK.islePlan(T, X.M, { today: today })); }
+  function scrMutabakat(kod, tur, sinif) {
+    kod = yolCoz(S(kod));
+    var R = window.BK ? BK.bolgeBul(kod) : null;
+    var say = function (html, geri) { return { title: 'Mutabakat' + (R ? ' · ' + R.kod : ''), back: true, html: '<div class="page mut">' + html + '</div>', actions: ayarDugmesi() }; };
+    if (!koorMu() || !R || !window.KT) return say('<div class="card pad">' + emptyBox('Mutabakat Koordinasyon rollerinde açılır', 'Türkiye verisi ile bölgenin bildirimi burada karşılaştırılır.') + '</div>');
+    bbYukle();
+    var tab = bkTablolar(), ust = gBaslik(TG_RENK, I.link, 'BÖLGE MUTABAKATI', h(R.ad) + ' · Türkiye verisi ↔ bölgenin bildirimi');
+    if (bkYukleniyor() || !bbIdx) return say(ust + '<div class="card pad muted">Türkiye tabloları yükleniyor…</div>');
+    var b = bbBilgi(R.kod);
+    if (!b) return say(ust + '<div class="card pad">' + emptyBox('Bu bölgeden bildirim alınmadı', 'Bölge, uygulamasında Ayarlar › Excel aktarma › “Koordinasyon’a bildirim gönder” ile dosyayı hazırlar. Gelen dosyayı buradan alın.') +
+      '<button class="btn pri block" data-act="bildirimYukle" style="margin-top:10px">' + I.up + 'Bölge bildirimi al</button></div>');
+    if (!tab.es && !tab.mih && !tab.mali) return say(ust + '<div class="card pad">' + emptyBox('Türkiye tabloları alınmadı', 'Karşılaştırma için en az bir Türkiye tablosu gerekir (Eşleşme, Mihmandarlık, Mali İşler).') + '</div>');
+    var X = mutTamAl(R.kod);
+    if (!X) return say(ust + '<div class="card pad muted">Karşılaştırılıyor…</div>');
+    if (X.hata) return say(ust + '<div class="card pad">' + emptyBox('Karşılaştırılamadı', X.hata) + '</div>');
+    var M = X.M, TUR = MUT_TUR.filter(function (t) { return M[t[0]] && M[t[0]].var; });
+    if (!TUR.length) return say(ust + '<div class="card pad">' + emptyBox('Bu rolde karşılaştırılacak tablo yok', 'Harcamalar bağışçının süreci üzerinden eşlendiği için Mali İşler karşılaştırması Mihmandarlık tablosunu da gerektirir; Koordinasyon Birimi rolünde üç tablo birlikte karşılaştırılır.') + '</div>');
+    var farkT = function (Y) { return Y.yalnizTurkiye.length + Y.yalnizBolge.length + Y.bolgede.length + Y.celiski.length; };
+    var cur = TUR.filter(function (t) { return t[0] === tur; })[0] || TUR.filter(function (t) { return farkT(M[t[0]]) > 0; })[0] || TUR[0];
+    var Y = M[cur[0]], SIN = MUT_SINIF.filter(function (z) { return Array.isArray(Y[z[0]]) && (z[0] !== 'gun' && z[0] !== 'turkiyedeL' || Y[z[0]].length); });
+    var sc = SIN.filter(function (z) { return z[0] === sinif; })[0] || SIN.filter(function (z) { return Y[z[0]].length; })[0] || SIN[0];
+    var yolu = '/gm/mutabakat/' + R.kod + '/', ktTur = cur[2], acik = ktAcik(ktTur) && !!tab[ktTur];
+    if (ui.mutAn !== R.kod + '/' + cur[0] + '/' + sc[0]) { ui.mutAn = R.kod + '/' + cur[0] + '/' + sc[0]; ui.mutLim = 40; }
+    var html = ust + '<div class="seg">' + TUR.map(function (t) { var n = farkT(M[t[0]]); return '<button class="' + (t === cur ? 'on' : '') + '" data-act="goto" data-h="' + yolu + t[0] + '" data-replace="1">' + h(t[1]) + '<span class="c">' + num(n) + '</span></button>'; }).join('') + '</div>';
+    html += '<div class="card pad"><div class="small bkak"><span><b>Bölgeden</b> bildirim ' + h(iaZaman(b.zaman)) + ' · ' + h(bildirimOzetYazi(b.ozet)) + (b.uygulama ? ' · Donör Takip ' + h(b.uygulama) : '') + '</span>' +
+      '<span><b>Türkiye’den</b> ' + h(BK_AD[ktTur]) + ': ' + num(Y.turkiye) + ' kayıt · bölgede ' + num(Y.bolge) + ' · iki tarafta da olan ' + num(Y.ortak) + (cur[0] === 'harcama' ? ' · tutar Türkiye ' + h(tl(Y.turkiyeTutar)) + ', bölge ' + h(tl(Y.bolgeTutar)) : '') + '</span></div>' +
+      (TUR.length < 3 ? '<div class="hint" style="margin-top:8px">' + h(MUT_TUR.filter(function (t) { return TUR.indexOf(t) < 0; }).map(function (t) { return BK_AD[t[2]]; }).join(', ')) + ' alınmadığı ya da bu rolde açık olmadığı için karşılaştırılmadı.</div>' : '') + '</div>';
+    html += gmKpis(['celiski', 'bolgede', 'yalnizBolge', 'yalnizTurkiye'].filter(function (k) { return Array.isArray(Y[k]); }).map(function (k) { var z = MUT_SINIF.filter(function (q) { return q[0] === k; })[0]; return [num(Y[k].length), z[1], '', Y[k].length ? MUT_RENK[k] : NAVY]; })).replace('class="kpis"', 'class="kpis k4"');
+    html += '<div class="chips" style="margin:2px 2px 8px">' + SIN.map(function (z) { return '<button class="chip' + (z === sc ? ' on' : '') + '" data-act="goto" data-h="' + yolu + cur[0] + '/' + z[0] + '" data-replace="1">' + h(z[1]) + '<span class="c">' + num(Y[z[0]].length) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="small muted" style="margin:0 6px 10px">' + h(sc[2]) + (cur[0] === 'es' && Y.turkiyede ? ' Ayrıca ' + num(Y.turkiyede) + ' kayıtta Türkiye tablosunda yazılı olup bölgede boş duran alan var; bölge güncel paketi yükleyince dolar.' : '') + '</div>';
+    // bölgedeki bilgiyi Türkiye eşleşme tablosuna işleme
+    if (cur[0] === 'es' && sc[0] === 'bolgede' && Y.bolgede.length) {
+      var P = acik ? mutPlan(X) : null, kalan = P ? Y.bolgede.length - P.kayit : 0;
+      html += '<div class="card pad"><h2>Türkiye tablosuna işle</h2>' + (!acik ? '<div class="small muted">Türkiye eşleşme tablosunu bu rol düzenlemez; işleme Koordinasyon Eşleşme biriminde yapılır.</div>' :
+        P && P.kayit ? '<div class="small" style="margin-bottom:10px"><b>' + num(P.kayit) + ' kayıtta ' + num(P.hucre) + ' boş hücre</b> bölgedeki bilgiyle doldurulabilir (' + h(mutAlanYazi(P.alan)) + '). Dolu hücre değişmez; çelişkiler işlenmez.' +
+          (kalan ? ' ' + num(kalan) + ' kayıt elle bakılacak (tabloda hücre dolu, değer tabloda kullanılmıyor ya da tablo denetimine takılıyor).' : '') + '</div><button class="btn pri block" data-act="mutIsle" data-kod="' + R.kod + '">' + I.down + num(P.kayit) + ' kaydı Türkiye tablosuna işle</button>' :
+        '<div class="small muted">Kendiliğinden işlenebilecek kayıt yok: bu kayıtlarda tablodaki hücre dolu, değer tabloda kullanılmıyor ya da tablo denetimine takılıyor. Kayda dokunup elle bakın.</div>') + '</div>';
+    }
+    var ds = acik ? KT.degisimSay(tab[ktTur]) : null;
+    if (ds && ds.deg + ds.yeni) html += '<div class="card pad"><div class="small">' + h(BK_AD[ktTur]) + ' tablosunda <b>Excel’e yazılmamış ' + num(ds.deg + ds.yeni) + ' değişiklik</b> var. Excel’e yazınca Türkiye dosyası güncellenir; bölgelere giden paketler bu haliyle hazırlanır.</div>' +
+      '<button class="btn block" data-act="goto" data-h="/kt/' + ktTur + '/kayitlar" style="margin-top:10px">' + I.open + 'Tabloyu aç</button></div>';
+    // kayıtlar
+    var L = Y[sc[0]], gos = L.slice(0, ui.mutLim);
+    var satir = function (x, j) {
+      var r = x.o || x.t, ad, alt, ek = '';
+      if (cur[0] === 'es') {
+        ad = r.ad || r.unit || '(ad yok)'; alt = [r.unit, r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', r.devir && !eqi(r.devir, 'Devir Yok') ? r.devir : ''].filter(Boolean).join(' · ');
+        if (!x.alanlar) ek = [!ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !ES.bos(r.durum) ? 'Sonuç: ' + r.durum : ''].filter(Boolean).join(' · ');
+      } else if (cur[0] === 'donor') {
+        ad = r.ad || r.dno || '(ad yok)'; alt = [r.dno, r.hk ? 'Hasta ' + r.hk : '', r.sk != null ? 'SK ' + DT.fmt(r.sk) : '', r.top != null ? 'Toplama ' + DT.fmt(r.top) : ''].filter(Boolean).join(' · ');
+        if (!x.alanlar && DT.durmaBayrak(S(r.aciklama)).stopped) ek = 'Süreç durmuş';
+      } else { ad = x.ad || '(bağışçı adı yok)'; alt = [r.tarih != null ? DT.fmt(r.tarih) : '', r.detay, tl(r.tutar)].filter(Boolean).join(' · '); }
+      var al = (x.alanlar || []).map(function (a) {
+        return '<div class="mfa"><b>' + h(a.ad) + '</b><span>' + (a.turkiye ? h(a.turkiye) : '<i>boş</i>') + '</span><span>' + (a.bolge ? h(a.bolge) : '<i>boş</i>') + (a.gun ? '<em>' + (a.gun > 0 ? '+' : '−') + Math.abs(a.gun) + ' gün</em>' : '') + '</span></div>';
+      }).join('');
+      var hedef = x.satir != null && acik ? '/kt/' + ktTur + (ktTur === 'mih' ? '/kart/' : '/kayit/') + x.satir : '';
+      var ekle = cur[0] === 'es' && sc[0] === 'yalnizBolge' && acik ? '<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="mutEkle" data-kod="' + R.kod + '" data-j="' + j + '">' + I.plus + 'Türkiye tablosuna ekle</button></div>' : '';
+      return '<' + (hedef ? 'a class="item mfi" data-act="goto" data-h="' + hedef + '"' : 'div class="item mfi"') + '><div class="t1"><span class="name">' + h(ad) + '</span>' + (hedef ? '<span class="pillx p-grey">Excel satırı ' + KT.satir(tab[ktTur], x.satir) + '</span>' : '') + '</div>' +
+        '<div class="t2">' + h(alt) + (ek ? ' · ' + h(ek) : '') + '</div>' + (al ? '<div class="mfal"><div class="mfa bas"><b></b><span>Türkiye</span><span>Bölge</span></div>' + al + '</div>' : '') + ekle + '</' + (hedef ? 'a' : 'div') + '>';
+    };
+    html += '<div class="sec-title">' + h(sc[1]) + '<span class="cnt">' + num(L.length) + '</span></div>' +
+      (L.length ? '<div class="card list mfl">' + gos.map(satir).join('') + '</div>' + (L.length > gos.length ? '<button class="btn block" data-act="mutDaha">' + num(L.length - gos.length) + ' kayıt daha · sonraki 40’ı göster</button>' : '') :
+        '<div class="card pad muted">Bu sınıfta kayıt yok.</div>');
+    if (M.fark || TUR.some(function (t) { return (M[t[0]].gun || []).length; })) html += '<button class="btn block" data-act="mutExcel" data-kod="' + R.kod + '" style="margin-top:12px">' + I.down + 'Mutabakat listesini Excel’e ver</button>' +
+      '<div class="hint" style="margin:6px 6px 0">Çelişkileri bölgeyle bu listeyle konuşun. Dosya ad soyad içerir: yalnız ' + h(R.ad) + ' ile paylaşın.</div>';
+    html += '<button class="btn block danger" data-act="bildirimSil" data-kod="' + R.kod + '" style="margin-top:10px">Bu bölgenin bildirimini cihazdan sil</button>';
+    html += '<div class="note" style="margin:10px 6px">Mutabakat hiçbir kaydı değiştirmez. Kayıtlar Unit No ve talep tarihiyle, donör süreçleri donör numarası ve hasta koduyla, harcamalar ad soyad, tarih, tutar ve türle eşlenir. Yeniler üstte.</div>';
+    return say(html);
+  }
+  var MUT_ALAN_AD = { durum: 'sonuç', nDurum: 'numune durumu', numune: 'numune tarihi', dtlT: 'DTL teslim tarihi', neden: 'neden', devirT: 'devir tarihi', hasta: 'hasta kodu' };
+  function mutAlanYazi(A) { return Object.keys(A).sort(function (x, y) { return A[y] - A[x]; }).map(function (k) { return (MUT_ALAN_AD[k] || k) + ' ' + num(A[k]); }).join(', '); }
+  var ktOnDolgu = null;   // “Türkiye tablosuna ekle”: yeni kayıt formunun hazır değerleri (/kt/es/kayit/yeni/mut)
   var BK_ACT = {
+    bolgeSec: function (el) {
+      var r = DT.MERKEZLER[+el.dataset.i]; if (!r || !ilkKurulumMu()) return;
+      confirmSheet(r[1], 'Bu cihaz ' + r[1] + ' olarak kurulur: merkez ili ' + DT.ilBaslik(r[3]) + ', ilçeler ve bağlı kan bağış merkezleri hazır gelir. Sonradan Ayarlar › Merkez’den değiştirilebilir.', 'Bu bölgeyi kur', false, function () {
+        var m = DT.merkezVarsayilan(r[2]);
+        state.settings.merkez = m; BK.bolgeListeleri(state.lists, m, window.DT_DEFAULT_LISTS); tgKendi = null;
+        commit(false); dkOlay('Bölge seçildi', m.ad + ' (' + m.kod + ')');
+        toast('Bölge kuruldu: ' + m.kod + ' · ' + DT.ilAd()); render(true);
+      });
+    },
+    bildirimAc: function () { bildirimAc(); },
+    bildirimKaydet: function () { bildirimGonder(false); },
+    bildirimPaylas: function () { bildirimGonder(true); },
+    bildirimYukle: function () { pickFile('json'); },
+    bkGir: function (el) { bkGir(+el.dataset.i, el.dataset.k || ''); },
+    bkBolgeDegis: function () {
+      if (!ONIZ) return;
+      openSheet('<h3>Başka bölgeye geç</h3><div class="sub">Şu an: ' + h(ONIZ.ad) + '. Seçtiğiniz bölgenin uygulaması açılır: bildirimi varsa onunla, yoksa Türkiye tablolarından.</div><div class="bolgesec">' +
+        DT.MERKEZLER.map(function (r, i) { return '<button' + (r[2] === ONIZ.kod ? ' class="on" aria-current="true"' : '') + ' data-act="bkBolgeGec" data-i="' + i + '"><b>' + h(r[1].replace(' Bölge Kan Merkezi', '')) + '</b><small>' + h(r[2]) + ' · ' + h(DT.ilBaslik(r[3])) + '</small></button>'; }).join('') + '</div>' +
+        '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button></div>');
+    },
+    bkBolgeGec: function (el) {
+      if (!ONIZ) return;
+      if (DT.MERKEZLER[+el.dataset.i] && DT.MERKEZLER[+el.dataset.i][2] === ONIZ.kod) { closeSheet(); return; }
+      try { sessionStorage.setItem(ONIZ_SONRA, String(+el.dataset.i)); } catch (e) { /* yok */ }
+      closeSheet(); BK_ACT.bkOnizCik();
+    },
+    bildirimSil: function (el) {
+      var kod = el.dataset.kod, R = BK.bolgeBul(kod);
+      if (!R || !bbIdx || !bbIdx[kod] || PROFIL !== 'koor') return;
+      confirmSheet('Bildirimi sil', R.ad + ' bildirimi bu cihazdan silinecek. Türkiye tablolarına ve bölgenin kendi verisine dokunulmaz; dosya bölgeden yeniden alınabilir.', 'Sil', true, function () {
+        IDB.del('bb:' + kod).catch(function () { /* yok */ }).then(function () { delete bbIdx[kod]; delete mutOz[kod]; if (mutTam && mutTam.kod === kod) mutTam = null; return IDB.put('bbx', bbIdx); })
+          .then(function () { dkOlay('Bölge bildirimi silindi', R.ad); toast('Bildirim silindi'); go('/gm/kurulum', true); }, function (e) { toast('Silinemedi: ' + ((e && e.message) || e)); });
+      });
+    },
+    mutDaha: function () { ui.mutLim = (ui.mutLim || 40) + 40; render(true); },
+    mutIsle: function (el) {
+      var kod = el.dataset.kod, X = mutTam && mutTam.kod === kod && !mutTam.hata ? mutTam : null, T = ktAcik('es') && ktHazir.es === 2 ? ktT.es : null, P = X && T ? mutPlan(X) : null;
+      if (!P || !P.kayit) { toast('İşlenecek kayıt yok'); return; }
+      var deger = {}; P.satirlar.forEach(function (z) { Object.keys(z.V).forEach(function (c) { if (+c === KT.C(T, 'durum') || +c === KT.C(T, 'ndurum')) { var k = (+c === KT.C(T, 'durum') ? 'Sonuç' : 'Numune') + ': ' + z.V[c]; deger[k] = (deger[k] || 0) + 1; } }); });
+      var dz = Object.keys(deger).sort(function (a, b) { return deger[b] - deger[a]; });
+      openSheet('<h3>Türkiye tablosuna işle · ' + h(X.R.ad) + '</h3><div class="sub">Bölgede yazılı olup Türkiye eşleşme tablosunda boş duran bilgi tabloya yazılır.</div>' +
+        '<div class="tscroll"><table class="t bkplan"><tr><th>Alan</th><th class="r">Kayıt</th></tr>' + Object.keys(P.alan).sort(function (a, b) { return P.alan[b] - P.alan[a]; }).map(function (k) { var ad = MUT_ALAN_AD[k] || k; return '<tr><td>' + h(ad.charAt(0).toLocaleUpperCase('tr-TR') + ad.slice(1)) + '</td><td class="r"><b>' + num(P.alan[k]) + '</b></td></tr>'; }).join('') + '</table></div>' +
+        (dz.length ? '<div class="small" style="margin-top:8px">Yazılacak değerler: ' + h(dz.slice(0, 8).map(function (k) { return k + ' ' + num(deger[k]); }).join(' · ')) + (dz.length > 8 ? '…' : '') + '</div>' : '') +
+        (P.adim ? '<div class="small" style="margin-top:8px">' + num(P.adim) + ' kayıtta sonuç sütunundaki “DTL Teslim Edildi” adım yazısının yerine bölgedeki sonuç yazılacak.</div>' : '') +
+        '<div class="note">Yalnız boş hücreler dolar; dolu hücre değişmez, çelişkiler işlenmez. Değişiklik tabloda “Excel’e yazılmadı” olarak izlenir: kayıt kayıt ya da topluca geri alınabilir, Türkiye dosyası siz Excel’e yazınca değişir.</div>' +
+        '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri" id="miOk">' + num(P.kayit) + ' kaydı işle</button></div>');
+      $('#miOk').onclick = function () {
+        closeSheet();
+        var R0;
+        try { R0 = BK.isle(T, P); } catch (e) { console.error(e); hataKaydet('Mutabakat işleme: ' + e.message); toast('İşlenemedi: ' + e.message); return; }
+        mutTam = null; delete mutOz[kod];
+        dkOlay('Bölgedeki bilgi Türkiye eşleşme tablosuna işlendi', X.R.ad + ' · ' + num(R0.kayit) + ' kayıt, ' + num(R0.hucre) + ' hücre (' + mutAlanYazi(P.alan) + ') · Excel’e yazılmadı');
+        ktDeltaYaz('es').then(function () { return ktGmYenile('es'); });
+        toast(num(R0.kayit) + ' kayıt işlendi · Excel’e yazılmadı');
+        render(true);
+      };
+    },
+    mutExcel: function (el) {
+      var kod = el.dataset.kod, X = mutTam && mutTam.kod === kod && !mutTam.hata ? mutTam : null;
+      if (!X) return;
+      var Tb = BK.mutabakatTablo(X.M, bkTablolar()), AD = { es: 'Eşleşme', donor: 'Donör süreçleri', harcama: 'Harcama' }, b = bbBilgi(kod), n = 0;
+      var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); }, hc = function (v) { return v && typeof v === 'object' ? { v: v.t, s: 1 } : v; };
+      var sayfalar = [{ name: 'Özet', cols: [30, 64], rows: [hd(['Bilgi', 'Değer']), ['Bölge', X.R.ad + ' (' + X.R.kod + ')'], ['Bölgenin bildirimi', b ? iaZaman(b.zaman) : ''], ['Karşılaştırma', new Date().toLocaleString('tr-TR')],
+        ['Fark sayısı', X.M.fark], ['Not', 'Gün farkı (en çok 7 gün) ve “Türkiye’de var” satırları fark sayısına girmez. Mutabakat hiçbir kaydı değiştirmez.']] }];
+      Object.keys(AD).forEach(function (a) { var t = Tb[a]; if (!t) return; n += t.satirlar.length; sayfalar.push({ name: AD[a], cols: [20, 30, 20, 14, 20, 26, 26, 10, 12], rows: [hd(t.bas)].concat(t.satirlar.map(function (r) { return r.map(hc); })), freezeRow: 1, filterRow: 1 }); });
+      var bytes = XLSXIO.buildXlsx(sayfalar), ad = 'Mutabakat_' + X.R.kod + '_' + DT.iso(today) + '.xlsx';
+      saveFile(bytes, ad, XLSX_MIME);
+      dkOlay('Mutabakat listesi Excel’e verildi', X.R.ad + ' · ' + ad + ' · ' + num(n) + ' satır');
+    },
+    mutEkle: function (el) {
+      var kod = el.dataset.kod, X = mutTam && mutTam.kod === kod && !mutTam.hata ? mutTam : null, T = ktAcik('es') && ktHazir.es === 2 ? ktT.es : null, x = X && X.M.es.var ? X.M.es.yalnizBolge[+el.dataset.j] : null;
+      if (!x || !T) return;
+      ktOnDolgu = { tur: 'es', V: BK.turkiyeSatir(T, X.R.i, x.o), bolge: X.R.ad };
+      go('/kt/es/kayit/yeni/mut');
+    },
     kurulumYukle: function () { pickFile('json'); },
     bkKaydet: function (el) {
       var i = +el.dataset.i;
@@ -9441,7 +9819,7 @@
       adim();
     },
     bkKlasor: function () { closeSheet(); if (NB && NB.kurulumKlasorAc) NB.kurulumKlasorAc(DT.iso(today)); },
-    bkOnizle: function (el) { bkOnizle(+el.dataset.i); },
+    bkOnizle: function (el) { bkGir(+el.dataset.i, 'tr'); },
     bkOnizCik: function () {
       if (!ONIZ) return;
       busy(true, 'Koordinasyon’a dönülüyor…');
@@ -9465,7 +9843,7 @@
     if (ktHazir[tur] || !window.KT) return;
     ktHazir[tur] = 1;
     Promise.all([IDB.get('kt:' + tur), IDB.get('ktd:' + tur)]).then(function (r) { ktT[tur] = r[0] ? KT.yukle(r[0], r[1]) : null; }, function () { ktT[tur] = null; })
-      .then(function () { ktHazir[tur] = 2; var p = route(); if (p[0] === 'kt' || !p.length || (p[0] === 'gm' && (p[1] === 'kurulum' || p[1] === 'bolge'))) render(true); });
+      .then(function () { ktHazir[tur] = 2; var p = route(); if (p[0] === 'kt' || !p.length || (p[0] === 'gm' && (p[1] === 'kurulum' || p[1] === 'bolge' || p[1] === 'bolgeler' || p[1] === 'mutabakat'))) render(true); });
   }
   function ktDeltaYaz(tur) {
     ktRev++;   // bölge kurulumu sayımı (bkSayim) tablodaki her değişiklikten sonra yeniden yapılır
@@ -9764,7 +10142,9 @@
   /* ---- kayıt kartı: tablonun bütün sütunları, dosyadaki adları ve sırasıyla ---- */
   function scrKtKayit(tur, arg, bolumNo) {
     var T = ktT[tur], tn = KT.TANIM[tur], yeni = arg === 'yeni', i = yeni ? -1 : parseInt(arg, 10), mih = tur === 'mih';
+    var mutDolgu = yeni && bolumNo === 'mut' && ktOnDolgu && ktOnDolgu.tur === tur ? ktOnDolgu : null;
     var VS = yeni && T ? KT.yeniVarsayilan(T) : {}, BL = T ? KT.alanlar(T) : [], bn = bolumNo != null && !yeni && BL[+bolumNo] ? +bolumNo : -1;
+    if (mutDolgu) { VS = Object.assign({}, VS); Object.keys(mutDolgu.V).forEach(function (c) { VS[c] = mutDolgu.V[c]; }); }
     if (!T || (!yeni && !(i >= 0 && i < T.n))) return { title: 'Kayıt', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Liste yenilenmiş olabilir; kayıtlara dönün.') + '</div>' };
     var secenek = function (L, v) { var var_ = false, o = L.map(function (x) { var on = v != null && x === v; if (on) var_ = true; return '<option' + (on ? ' selected' : '') + '>' + h(x) + '</option>'; }).join(''); return '<option value="">— boş —</option>' + o + (v != null && !var_ ? '<option selected>' + h(v) + '</option>' : ''); };
     var alanHtml = function (a) {
@@ -9787,8 +10167,8 @@
       ust = '<div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2>' + ktDurumPill(tur, o) + '</div><div class="small muted">' + h(o.alt) + '</div>' +
         (o.rozet.length ? '<div class="t3" style="margin-top:8px">' + o.rozet.map(function (z) { return '<span class="pillx ' + z[1] + '">' + h(z[0]) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="note">Excel satırı ' + KT.satir(T, i) + (KT.yeniMi(T, i) ? ' · uygulamada eklendi, Excel’e yazılmadı' : KT.degistiMi(T, i) ? ' · ' + Object.keys(T.deg[i]).length + ' alan değişti, Excel’e yazılmadı' : '') + '</div></div>';
-    } else ust = '<div class="card pad"><h2>' + (mih ? 'Yeni iş emri' : 'Yeni kayıt') + '</h2><div class="small muted">' + h(tn.ad) + ' tablosunun sonuna eklenir (Excel satırı ' + (T.sonSatir + 1 + (T.n - T.n0)) + '). Formüllü sütunları Excel doldurur.' +
-      (Object.keys(VS).length ? ' Excel’de bu satırda hazır duran değerler forma getirildi.' : '') + '</div></div>';
+    } else ust = '<div class="card pad"><h2>' + (mih ? 'Yeni iş emri' : 'Yeni kayıt') + '</h2><div class="small muted">' + h(S(tn.ad).replace(/ tablosu$/, '')) + ' tablosunun sonuna eklenir (Excel satırı ' + (T.sonSatir + 1 + (T.n - T.n0)) + '). Formüllü sütunları Excel doldurur.' +
+      (mutDolgu ? ' <b>' + h(mutDolgu.bolge) + ' bildirimindeki kayıttan dolduruldu;</b> kontrol edip ekleyin.' : Object.keys(VS).length ? ' Excel’de bu satırda hazır duran değerler forma getirildi.' : '') + '</div></div>';
     // Eşleşme kayıt kartında Excel’in “Son Durum” sütunu gösterilmez (1.0.98); sütun dosyada durur, Excel hesaplamayı sürdürür
     var sonC = tur === 'es' ? KT.C(T, 'son') : -1;
     var html = '<div class="page kt">' + ust + '<form id="ktform" autocomplete="off">' + BL.map(function (b, j) {
@@ -9809,6 +10189,7 @@
     if (D.hata.length) { openSheet('<h3>Kayıt eksik ya da hatalı</h3><div class="sub">' + D.hata.map(h).join('<br>') + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
     if (D.uyari.length && !onayli) { confirmSheet('Kaydetmeden önce bakın', D.uyari.join(' · '), 'Yine de kaydet', false, function () { ktFormKaydet(tur, i, f, true); }); return; }
     var r = KT.kaydet(T, i, V);
+    if (r.yeni) ktOnDolgu = null;
     if (!r.yeni && !r.degisen) { toast('Değişiklik yok'); return; }
     ktDeltaYaz(tur).then(function () { return ktGmYenile(tur); });
     toast(r.yeni ? 'Kayıt eklendi · Excel’e yazılmadı' : r.degisen + ' alan değişti · Excel’e yazılmadı');
@@ -10904,8 +11285,9 @@
   function scrMerkez() {
     var m = tgMerkezHazir() ? DT.merkezNormal(state.settings.merkez) : null, v = m || DT.merkezVarsayilan('OABKM'), bos = !state.donors.length;
     var html = '<div class="page">' + gBaslik(TG_RENK, I.users, 'MERKEZ', m ? h(v.ad) : 'Bu cihazın bölge kan merkezini seçin') +
-      (window.BK && !koorMu() && !personelMi() && rol !== 'genel' ? '<div class="card pad"><h2>Kurulum paketi</h2><div class="small muted" style="margin-bottom:10px">Koordinasyon bölgeniz için kurulum paketi gönderdiyse buradan yükleyin: ' + (m ? 'eksik kayıtlar eklenir, cihazdaki veri değişmez.' : 'merkez, personel ve kayıtlar paketten gelir; aşağıdaki alanları elle doldurmanız gerekmez.') +
-        (state.settings.kurulum ? ' Son yüklenen paket: <b>' + h(iaZaman(state.settings.kurulum.yukleme)) + '</b>.' : '') + '</div><button class="btn block" data-act="kurulumYukle">' + I.up + 'Kurulum paketini yükle</button></div>' : '') +
+      (window.BK && !koorMu() && !personelMi() && rol !== 'genel' ? '<div class="card pad"><h2>Koordinasyon ile veri akışı</h2><div class="small muted" style="margin-bottom:10px">Bölgenizin verisi Türkiye tablolarından gelir: Koordinasyon’un gönderdiği paketi buradan yükleyin; ' + (m ? 'eksik kayıtlar eklenir, boş alanlar dolar, cihazdaki veri değişmez.' : 'merkez, personel ve kayıtlar paketten gelir; aşağıdaki alanları elle doldurmanız gerekmez.') +
+        (state.settings.kurulum ? ' Son yüklenen paket: <b>' + h(iaZaman(state.settings.kurulum.yukleme)) + '</b>.' : '') + (m ? ' Bölgenizde yaptığınız iş bildirimle Koordinasyon’a döner.' + (state.settings.bildirim && state.settings.bildirim.zaman ? ' Son bildirim: <b>' + h(iaZaman(state.settings.bildirim.zaman)) + '</b>.' : '') : '') + '</div>' +
+        '<button class="btn block" data-act="kurulumYukle">' + I.up + 'Kurulum paketini yükle</button>' + (m ? '<button class="btn block" data-act="bildirimAc" style="margin-top:8px">' + I.share + 'Koordinasyon’a bildirim gönder</button>' : '') + '</div>' : '') +
       '<form id="mform"><div class="card pad">' +
       '<div class="field"><label for="mf_gvm">Bölge kan merkezi</label><select class="inp" id="mf_gvm" name="gvm">' + (PROFIL === 'koor' ? '<option value="Koordinasyon"' + (v.gvm === 'Koordinasyon' ? ' selected' : '') + '>Koordinasyon Birimi (18 bölge)</option>' : '') + DT.MERKEZLER.map(function (r) {
         return '<option value="' + h(r[0]) + '"' + (r[0] === v.gvm ? ' selected' : '') + '>' + h(r[1]) + '</option>';
@@ -11833,7 +12215,7 @@
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
     nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
       rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || (koorMu() ? koorSekme() : null); },
-      rolMenusu: function () { if (!koorMu()) return ROL_SEKME[rol] || null; var T = koorSekme(), son = T.pop(); return T.concat([['arsiv', '/kt/arsiv', basHarf(GROUPS.arsiv.ad), GIKON.arsiv], son]); }, erisim: erisim, merkez: function () { return tgMerkezHazir() ? DT.MERKEZ : null; } },
+      rolMenusu: function () { if (!koorMu()) return ROL_SEKME[rol] || null; var T = koorSekme(), son = T.pop(); return T.concat([['arsiv', '/kt/arsiv', basHarf(GROUPS.arsiv.ad), GIKON.arsiv], son, ['akis', '/gm/kurulum', 'Veri Akışı', I.link]]); }, erisim: erisim, merkez: function () { return tgMerkezHazir() ? DT.MERKEZ : null; } },
     // Power BI dosyası (bilgisayar öz-testi dener)
     pbYaz: function () { return pbYaz(false); }, pbPlanla: pbPlanla,
     // Türkiye geneli (bilgisayar öz-testi dener)
@@ -11841,11 +12223,18 @@
     // Türkiye geneli · Genel Müdürlük Excel dosyaları (testler dener): tek dosya alır, saklar, ekranı yeniler
     gmAl: function (buf, ad) { return gmBufferAl(buf, ad).then(function (a) { return gmKaydet().then(function () { render(true); return a; }); }); },
     kt: function (tur) { return ktT[tur] || null; },
+    // veri akışı (testler dener): eşleşme kayıtları, alınan bölge bildirimlerinin dizini, hesaplanan mutabakat
+    es: function () { return esData; }, esDegisti: function () { esDegisti(); }, bildirimler: function () { return bbIdx; }, mutabakat: function () { return mutTam; },
     gmDurum: function () { return gmDepo ? { es: gmDepo.es ? gmDepo.es.n : 0, mih: gmDepo.mih ? gmDepo.mih.n : 0, mali: gmDepo.mali ? gmDepo.mali.n : 0 } : null; } };
 
   load(); recompute(); dkBaslat(); gcBaslat();
   if (ONIZ) { var ob = document.createElement('div'); ob.id = 'onizbant'; ob.setAttribute('role', 'status'); ob.innerHTML = onizBant(); $('#app').insertBefore(ob, $('#view')); document.documentElement.classList.add('oniz'); }
-  else setTimeout(function () { IDB.onekSil('oniz/').catch(function () { /* yok */ }); }, 4000);   // yarıda kapanmış önizlemenin artığı
+  else {
+    var sonra = null;
+    try { sonra = sessionStorage.getItem(ONIZ_SONRA); if (sonra != null) sessionStorage.removeItem(ONIZ_SONRA); } catch (e) { sonra = null; }
+    if (sonra != null && koorMu() && window.BK && BK.bolge(+sonra)) setTimeout(function () { bkGir(+sonra, ''); }, 350);   // “Bölge değiştir”
+    else setTimeout(function () { IDB.onekSil('oniz/').catch(function () { /* yok */ }); }, 4000);   // yarıda kapanmış önizlemenin artığı
+  }
   render();
   if (veriKurtar) setTimeout(veriKurtarGoster, 300);
   // 1.0.104: yapı onarımı bildirimi, bekleyen Değişiklik Kaydı satırları, otomatik yedek (bilgisayar: açılıştan 20 sn sonra, sonra yarım saatte bir)

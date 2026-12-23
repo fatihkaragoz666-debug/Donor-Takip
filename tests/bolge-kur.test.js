@@ -343,6 +343,247 @@ test('Koordinasyon kartları: bağışçının iş emirleri barkoddan (ilk 12 ha
   assert.deepStrictEqual(BK.hastaBag(X0, p0.hk), []);
 });
 
+test('bölge bildirimi: bölgenin güncel kayıtları aynı biçimde, kendi türü ve bütünlük şemasıyla; kurulum paketiyle karışmaz', function () {
+  var ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), st = ilk.state, es = ilk.es;
+  st.mesai = { kayit: [{ kisi: 'UYDURMA PERSONEL', saat: 3 }] }; st.settings.kilit = { ozet: 'gizli' }; st.settings.tablo = { saat: '08:00' }; st.veriAlKaydi = [{ dosya: 'ICE_AKTARMA_KAYDI.xlsx' }];
+  st.gorevKayit = [{ id: 'g1', kim: PN + '1', tamam: true }]; st.yemekKart = [{ id: 'y1', tutar: 250 }]; st.lists.hastane.push({ ad: 'UYDURMA HASTANE', prog: 'UYDURMA HASTANE KISA' });
+  var b = BK.bildirim(st, es, { surum: '1.0.108', zaman: '2026-12-22T12:00:00.000Z' });
+  assert.deepStrictEqual([b.tur, b.bolge.kod, b.uygulama, b.olusturma], [BK.BILDIRIM, KOD, '1.0.108', '2026-12-22T12:00:00.000Z']);
+  assert.deepStrictEqual(b.ozet, { eslesme: es.kayitlar.length, donor: st.donors.length, harcama: st.harcama.length, personel: 3 });
+  assert.deepStrictEqual(Object.keys(b).sort(), ['bolge', 'donors', 'eslesme', 'harcama', 'islem', 'listeTam', 'listeler', 'merkez', 'olusturma', 'ozet', 'surum', 'tur', 'uygulama']);
+  var metin = BK.metin(b), ham = JSON.stringify(b);
+  assert.ok(ham.indexOf('mesai') < 0 && ham.indexOf('kilit') < 0 && ham.indexOf('gizli') < 0 && ham.indexOf('08:00') < 0 && ham.indexOf('ICE_AKTARMA') < 0, 'mesai, kilit, ayarlar ve içe aktarma kaydı bildirime girmez');
+  assert.deepStrictEqual([b.islem.gorevKayit.length, b.islem.yemekKart.length, Object.keys(b.islem).indexOf('settings')], [1, 1, -1], 'günlük işleyiş bildirimdedir');
+  var B2 = JSON.parse(metin), v = BK.bildirimDogrula(B2);
+  assert.ok(v.ok && v.bolge.kod === KOD && v.butunluk.ok, v.hata);
+  assert.strictEqual(B2._butunluk.sema, BK.BILDIRIM_SEMA);
+  // biri öbürünün yerine geçmez; eski sürümün yedek denetimi de reddeder
+  assert.ok(!BK.dogrula(B2).ok && /kurulum paketi değil/.test(BK.dogrula(B2).hata));
+  var kp = JSON.parse(BK.metin(paket(EGE)));
+  assert.ok(!BK.bildirimDogrula(kp).ok && /bölge bildirimi değil/.test(BK.bildirimDogrula(kp).hata));
+  var eski = IA.dogrula(B2); assert.ok(eski.var && !eski.ok && /1\.0\.108 ve sonrası/.test(eski.hatalar.join(' ')));
+  var sahte = JSON.parse(metin); sahte._butunluk.sema = BK.SEMA; sahte.tur = BK.TUR;
+  assert.ok(!BK.dogrula(sahte).ok, 'türü ve şeması değiştirilen bildirim kurulum paketi sayılmaz (özet tutmaz)');
+  var bozuk = JSON.parse(metin); bozuk.donors[0].ad = 'BAŞKA'; assert.ok(!BK.bildirimDogrula(bozuk).ok && /değişmiş/.test(BK.bildirimDogrula(bozuk).hata));
+  var ozetsiz = JSON.parse(metin); delete ozetsiz._butunluk; assert.ok(!BK.bildirimDogrula(ozetsiz).ok);
+  assert.strictEqual(BK.bildirimAdi(KOD, BUGUN), 'DonorTakip_Bildirim_' + KOD + '_2026-12-22.json');
+  // bildirimden bölgenin durumu: kayıtlar olduğu gibi (eleme yok); girdiler değişmez
+  var onc = JSON.stringify(B2), G = BK.bildirimDurum(B2, VARS);
+  assert.strictEqual(JSON.stringify(B2), onc);
+  assert.deepStrictEqual(G.state.donors, st.donors); assert.deepStrictEqual(G.es.kayitlar, es.kayitlar); assert.deepStrictEqual(G.state.harcama, st.harcama);
+  assert.deepStrictEqual([G.state.settings.merkez.kod, G.state.lists.personel.length, G.es.bas], [KOD, 3, es.bas]);
+  assert.ok(G.state.lists.hastane.length >= st.lists.hastane.length && !G.state.settings.kilit && !G.state.mesai && !G.state.settings.tablo && !G.state.veriAlKaydi);
+  assert.deepStrictEqual([G.state.gorevKayit, G.state.yemekKart, G.state.lists.hastane.filter(function (x) { return x.ad === 'UYDURMA HASTANE'; })[0].prog], [st.gorevKayit, st.yemekKart, 'UYDURMA HASTANE KISA'], 'bölgenin günlük işleyişi ve kendi listeleri Koordinasyon görünümünde aynıdır');
+  // eski biçimli bildirim (islem ve listeTam yok) de açılır
+  var eskiB = JSON.parse(JSON.stringify(b)); delete eskiB.islem; delete eskiB.listeTam; var GE = BK.bildirimDurum(JSON.parse(BK.metin(eskiB)), VARS);
+  assert.deepStrictEqual([GE.state.donors.length, GE.state.gorevKayit.length, GE.state.lists.personel.length], [st.donors.length, 0, 3]);
+  // aynı donör iki kez kayıtlıysa (mükerrer süreç) ikisi de görünür
+  var st2 = JSON.parse(JSON.stringify(st)); st2.donors.push(Object.assign({}, st2.donors[0], { id: 'CIFT' }));
+  assert.strictEqual(BK.bildirimDurum(JSON.parse(BK.metin(BK.bildirim(st2, es, {}))), VARS).state.donors.length, st.donors.length + 1);
+  // merkezi seçilmemiş cihaz bildirim üretemez
+  assert.throws(function () { BK.bildirim(DT.newState(VARS), null, {}); }, /merkezi seçilmemiş/);
+});
+
+test('mutabakat: Türkiye’den kurulan ve değişmemiş bölgede fark yoktur (18 bölge)', function () {
+  for (var b = 0; b < 18; b++) {
+    var ilk = BK.uygula(DT.newState(VARS), null, paket(b), { varsayilan: VARS, uid: uid });
+    var bil = JSON.parse(BK.metin(BK.bildirim(ilk.state, ilk.es, { surum: 't' }))), M = BK.mutabakat(tab, b, bil, { today: BUGUN }), O = BK.mutabakatOzet(M);
+    assert.strictEqual(M.fark, 0, DT.MERKEZLER[b][0] + ' ' + JSON.stringify(O));
+    assert.deepStrictEqual([O.es.turkiye, O.es.bolge, O.es.ortak, O.donor.ortak, O.harcama.ortak], [B.bolge[b].es, B.bolge[b].es, B.bolge[b].es, B.bolge[b].surec, B.bolge[b].gider]);
+    assert.strictEqual(O.es.turkiyede + O.donor.turkiyede, 0);
+  }
+});
+
+test('mutabakat: yalnız bir tarafta olan kayıt, bölgede olup Türkiye’de olmayan bilgi ve çelişki kayıt kayıt çıkar; hiçbir şey değişmez', function () {
+  var ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), st = JSON.parse(JSON.stringify(ilk.state)), es = JSON.parse(JSON.stringify(ilk.es));
+  var kendi = es.kayitlar.filter(function (r) { return r.devir === 'Devir Yok'; });
+  // Türkiye’de sonucu boş olan kayıt · sonucu yazılı kayıt · numunesi alınmış başka bir kayıt · silinecek kayıt · talep tarihi kayacak kayıt
+  var ayir = [], sec = function (f) { var r = kendi.filter(function (x) { return ayir.indexOf(x) < 0 && f(x); })[0]; if (r) ayir.push(r); return r; };
+  var sonucsuz = sec(function (r) { return !r.durum; }), sonuclu = sec(function (r) { return !!r.durum; }), numuneli = sec(function (r) { return r.nDurum === 'Alındı'; });
+  var silinen = sec(function () { return true; }), kayan = sec(function () { return true; });
+  assert.ok(sonucsuz && sonuclu && numuneli && silinen && kayan, 'uydurma veride gereken kayıtlar var');
+  // eşleşme: bölge sonucu yazdı (Türkiye’de boş) · sonucu farklı yazdı · numune durumunu farklı yazdı · bir kaydı sildi · yeni kayıt ekledi · birinin talep tarihi 3 gün farklı
+  sonucsuz.durum = 'Nakil';
+  var eskiDurum = sonuclu.durum; sonuclu.durum = eskiDurum === 'Nakil' ? 'Bağışçı Vazgeçti' : 'Nakil';
+  numuneli.nDurum = 'Alınmadı';
+  es.kayitlar = es.kayitlar.filter(function (r) { return r !== silinen; });
+  es.kayitlar.push(Object.assign(ES.yeni(), { id: 'YENIES', unit: 'T555000000001', ad: 'UYDURMA BÖLGEDE EKLENEN', gvm: DT.MERKEZLER[EGE][0], devir: 'Devir Yok', talep: BUGUN - 1, nDurum: 'Beklemede' }));
+  kayan.talep += 3;
+  // donör süreçleri: toplama tarihi farklı · bölge iptal yazdı · bir süreç silindi · yeni süreç eklendi
+  var akt = st.donors.filter(function (d) { return !DT.durmaBayrak(d.aciklama || '').stopped && d.top != null; });
+  assert.ok(akt.length >= 4, 'süren en az dört süreç');
+  var dTop = akt[0], dIptal = akt[1], dSil = akt[2], dGun = akt[3];
+  dTop.top += 20; dGun.top += 5; dIptal.aciklama = 'TOPLAMA İPTAL';
+  st.donors = st.donors.filter(function (d) { return d !== dSil; });
+  st.donors.push(Object.assign(DT.emptyDonor(), { id: 'YENID', ad: 'UYDURMA YENİ SÜREÇ', dno: 'T555000000002', hk: 'UY99999P', sk: BUGUN + 3 }));
+  // harcama: bir satır silindi, bir satır eklendi
+  var hSil = st.harcama[0]; st.harcama = st.harcama.slice(1);
+  st.harcama.push(HR.yeni({ id: 'YENIH', ad: 'UYDURMA YENİ SÜREÇ', tarih: BUGUN, tutar: 123.45, detay: HR.TURLER[0][0] }));
+  var bil = JSON.parse(BK.metin(BK.bildirim(st, es, { surum: 't' }))), onceBil = JSON.stringify(bil), onceN = tab.es.n;
+  var M = BK.mutabakat(tab, EGE, bil, { today: BUGUN }), O = BK.mutabakatOzet(M);
+  assert.strictEqual(JSON.stringify(bil), onceBil, 'bildirim değişmez'); assert.strictEqual(tab.es.n, onceN);
+  // eşleşme
+  assert.deepStrictEqual([O.es.yalnizTurkiye, O.es.yalnizBolge, O.es.bolgede, O.es.celiski, M.es.yakin, O.es.gun], [1, 1, 1, 2, 1, 1], JSON.stringify(O.es));
+  // talep tarihi 3 gün farklı yazılan kayıt aynı kayıttır: “gün farkı”nda görünür, çelişki sayılmaz
+  assert.deepStrictEqual([M.es.gun[0].o.id, M.es.gun[0].alanlar[0].alan, M.es.gun[0].alanlar[0].gun], [kayan.id, 'talep', 3]);
+  assert.strictEqual(M.es.yalnizBolge[0].o.id, 'YENIES');
+  var yt = M.es.yalnizTurkiye[0];
+  assert.strictEqual(DT.noAnahtar(KT.alan(tab.es, yt.satir, 'unit')), DT.noAnahtar(silinen.unit), 'Türkiye tablosundaki satır doğru kayıt');
+  var bf = M.es.bolgede[0];
+  assert.ok(bf.o.id === sonucsuz.id && bf.alanlar.length === 1 && bf.alanlar[0].alan === 'durum' && bf.alanlar[0].bolge === 'Nakil' && bf.alanlar[0].turkiye === '', JSON.stringify(bf.alanlar));
+  assert.strictEqual(DT.noAnahtar(KT.alan(tab.es, bf.satir, 'unit')), DT.noAnahtar(sonucsuz.unit));
+  var cl = {}; M.es.celiski.forEach(function (x) { cl[x.o.id] = x.alanlar.map(function (a) { return a.alan; }).join(','); });
+  assert.strictEqual(cl[numuneli.id], 'nDurum'); assert.ok(/^durum/.test(cl[sonuclu.id]), cl[sonuclu.id]);
+  var sc = M.es.celiski.filter(function (x) { return x.o.id === sonuclu.id; })[0].alanlar[0];
+  assert.deepStrictEqual([sc.ad, sc.bolge, sc.turkiye], ['Sonuç', sonuclu.durum, eskiDurum]);
+  // donör süreçleri
+  assert.deepStrictEqual([O.donor.yalnizTurkiye, O.donor.yalnizBolge, O.donor.bolgede, O.donor.celiski, O.donor.gun], [1, 1, 1, 1, 1], JSON.stringify(O.donor));
+  assert.deepStrictEqual([M.donor.gun[0].o.id, M.donor.gun[0].alanlar[0].alan, M.donor.gun[0].alanlar[0].gun], [dGun.id, 'top', 5]);
+  assert.strictEqual(M.donor.yalnizBolge[0].o.id, 'YENID');
+  assert.strictEqual(DT.noAnahtar(KT.alan(tab.mih, M.donor.yalnizTurkiye[0].satir, 'barkod')), DT.noAnahtar(dSil.dno));
+  assert.deepStrictEqual([M.donor.celiski[0].o.id, M.donor.celiski[0].alanlar[0].alan], [dTop.id, 'top']);
+  assert.deepStrictEqual([M.donor.bolgede[0].o.id, M.donor.bolgede[0].alanlar[0].alan, M.donor.bolgede[0].alanlar[0].bolge], [dIptal.id, 'durdu', 'İptal']);
+  // harcama: silinen süreçle birlikte ona bağlı satırlar da karşılaştırılır (ad soyad + tarih + tutar + tür)
+  assert.ok(O.harcama.yalnizBolge === 1 && O.harcama.yalnizTurkiye === 1, JSON.stringify(O.harcama));
+  assert.strictEqual(M.harcama.yalnizBolge[0].o.id, 'YENIH');
+  assert.strictEqual(Math.round((M.harcama.bolgeTutar - M.harcama.turkiyeTutar) * 100) / 100, Math.round((123.45 - hSil.tutar) * 100) / 100);
+  assert.strictEqual(M.fark, 1 + 1 + 1 + 2 + 4 + 2);
+  // Excel’e verilecek liste: alanı olan kayıt her alan için bir satır; tarih hücreleri gün numarası; Excel satırı Türkiye tablosundaki satırdır
+  var Tb = BK.mutabakatTablo(M, tab), sn = function (L, ad) { return L.filter(function (r) { return r[0] === ad; }); };
+  assert.deepStrictEqual([Tb.es.bas.length, Tb.es.satirlar.every(function (r) { return r.length === 9; }), Tb.es.satirlar.length], [9, true, M.es.yalnizTurkiye.length + M.es.yalnizBolge.length + M.es.gun.length + M.es.bolgede.concat(M.es.celiski).reduce(function (a, x) { return a + x.alanlar.length; }, 0)]);
+  var cs = sn(Tb.es.satirlar, 'Çelişki').filter(function (r) { return r[4] === 'Sonuç'; })[0];
+  assert.deepStrictEqual([cs[1], cs[2], cs[3].t, cs[5], cs[6], cs[8]], [sonuclu.ad, sonuclu.unit, sonuclu.talep, eskiDurum, sonuclu.durum, KT.satir(tab.es, M.es.celiski.filter(function (x) { return x.o.id === sonuclu.id; })[0].satir)]);
+  assert.deepStrictEqual([sn(Tb.es.satirlar, 'Yalnız bölgede')[0][1], sn(Tb.es.satirlar, 'Yalnız bölgede')[0][8], sn(Tb.es.satirlar, 'Gün farkı')[0][7]], ['UYDURMA BÖLGEDE EKLENEN', '', 3]);
+  assert.ok(sn(Tb.donor.satirlar, 'Bölgede bilgi var')[0][6] === 'İptal' && sn(Tb.harcama.satirlar, 'Yalnız bölgede')[0][6] === 123.45 && sn(Tb.harcama.satirlar, 'Yalnız Türkiye’de')[0][5] === hSil.tutar);
+  // rolün görmediği tablo karşılaştırılmaz
+  var M2 = BK.mutabakat({ es: tab.es, mih: null, mali: null }, EGE, bil, { today: BUGUN });
+  assert.ok(M2.es.var && !M2.donor.var && !M2.harcama.var && M2.fark === 5);
+  var M3 = BK.mutabakat({ es: null, mih: tab.mih, mali: null }, EGE, bil, { today: BUGUN });
+  assert.ok(!M3.es.var && M3.donor.var && !M3.harcama.var);
+});
+
+test('mutabakat kuralları: birkaç günlük tarih farkı çelişki değildir; bağlı alan, devir ve serbest yazı ayrıca sayılmaz', function () {
+  var ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), es = JSON.parse(JSON.stringify(ilk.es));
+  var ayir = [], sec = function (f) { var r = es.kayitlar.filter(function (x) { return ayir.indexOf(x) < 0 && f(x); })[0]; assert.ok(r, 'uydurma veride gereken kayıt: ' + f); ayir.push(r); return r; };
+  var numuneli = function (r) { return r.devir === 'Devir Yok' && r.nDurum === 'Alındı' && typeof r.numune === 'number'; };
+  var a = sec(numuneli), b2 = sec(numuneli), c = sec(numuneli), d = sec(numuneli), e = sec(function (r) { return r.devir === 'Devir Yok' && !!r.neden; }), g = sec(function (r) { return r.devir === 'Devir Yapılan GVM'; });
+  a.numune -= 1;                                   // bir gün önce yazılmış: gün farkı
+  b2.numune += BK.MUT_GUN; if (b2.dtlT != null) b2.dtlT += BK.MUT_GUN + 1;   // tam sınırda: gün farkı · DTL sınırın bir gün üstünde: çelişki
+  c.nDurum = 'Alınmadı'; c.numune += 40;           // numune durumu çelişiyor: tarihi ayrıca sayılmaz
+  d.devir = 'Devir Yapılan GVM'; d.devirYapilan = DT.MERKEZLER[OA][0]; d.devirT = BUGUN - 9; d.nDurum = 'Devir'; d.numune = null; d.durum = 'Nakil';   // devir çelişiyor: yalnız devir
+  e.neden = 'BÖLGE BAŞKA TÜRLÜ YAZMIŞ';             // serbest yazı: çelişki değil
+  g.nDurum = 'Alındı'; g.numune = BUGUN - 5; g.durum = 'Nakil';   // bölgenin devrettiği kayıt: numune ve sonuç karşılaştırılmaz
+  var bil = JSON.parse(BK.metin(BK.bildirim(ilk.state, es, { surum: 't' }))), M = BK.mutabakat(tab, EGE, bil, { today: BUGUN });
+  var bul = function (L, r) { return L.filter(function (x) { return x.o.id === r.id; })[0]; }, alan = function (x) { return x ? x.alanlar.map(function (y) { return y.alan; }).join(',') : ''; };
+  assert.strictEqual(alan(bul(M.es.gun, a)), 'numune'); assert.strictEqual(bul(M.es.gun, a).alanlar[0].gun, -1); assert.ok(!bul(M.es.celiski, a));
+  assert.strictEqual(alan(bul(M.es.gun, b2)), 'numune');
+  if (b2.dtlT != null) assert.strictEqual(alan(bul(M.es.celiski, b2)), 'dtlT'); else assert.ok(!bul(M.es.celiski, b2));
+  assert.strictEqual(alan(bul(M.es.celiski, c)), 'nDurum'); assert.ok(!bul(M.es.gun, c));
+  assert.strictEqual(alan(bul(M.es.celiski, d)), 'devir'); assert.ok(!bul(M.es.bolgede, d) && !bul(M.es.gun, d), 'devir çelişen kayıtta başka alan sayılmaz');
+  assert.ok(!bul(M.es.celiski, e) && !bul(M.es.bolgede, e), 'neden yazılış farkı çelişki değildir');
+  assert.ok(!bul(M.es.celiski, g) && !bul(M.es.bolgede, g), 'devredilen kayıtta numune ve sonuç karşılaştırılmaz');
+  assert.strictEqual(M.es.celiski.length, b2.dtlT != null ? 3 : 2); assert.strictEqual(M.es.gun.length, 2);
+  assert.strictEqual(M.fark, M.es.celiski.length, 'gün farkı fark sayısına girmez');
+  // hasta kodu yazılış farkı gözetilmez; devir olmayan kayıtta kalmış devir tarihi fark sayılmaz
+  var es2 = JSON.parse(JSON.stringify(ilk.es)), hk = es2.kayitlar.filter(function (r) { return r.hasta; })[0]; hk.hasta = ' ' + hk.hasta.toLowerCase() + ' ';
+  es2.kayitlar.filter(function (r) { return r.devir === 'Devir Yok'; })[2].devirT = BUGUN - 30;
+  assert.strictEqual(BK.mutabakat(tab, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es2, {}))), { today: BUGUN }).fark, 0);
+});
+
+test('mutabakattan Türkiye tablosuna: yalnız boş hücre dolar, çelişki ve tabloda olmayan değer işlenmez; değişiklik izlenir, geri alınır', function () {
+  return oku('es').then(function (T2) {
+    var tab2 = { es: T2, mih: tab.mih, mali: tab.mali }, ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), es = JSON.parse(JSON.stringify(ilk.es));
+    var ayir = [], sec = function (f) { var r = es.kayitlar.filter(function (x) { return ayir.indexOf(x) < 0 && x.devir === 'Devir Yok' && f(x); })[0]; assert.ok(r, 'uydurma veride gereken kayıt: ' + f); ayir.push(r); return r; };
+    var sonucsuz = function (r) { return !r.durum && r.nDurum === 'Alındı'; };
+    var r1 = sec(sonucsuz), r2 = sec(sonucsuz), r3 = sec(function (r) { return !!r.durum; }), r4 = sec(sonucsuz), r5 = sec(sonucsuz);
+    r1.durum = 'nakil'; r1.neden = 'UYDURMA NEDEN';     // tabloda kullanılan değer (yazılışı tablodaki gibi yazılır) + neden
+    r2.durum = 'UYDURMA SONUÇ';                         // tabloda kullanılmayan değer: yazılmaz
+    r3.durum = r3.durum === 'Nakil' ? 'Rezerve' : 'Nakil';   // çelişki: işlenmez
+    r4.neden = 'SONUÇSUZ NEDEN';                        // sonuç boş kalacak: neden yazılmaz
+    r5.dtlT = null; r5.durum = 'Nakil';                 // aşağıda Türkiye satırı “DTL Teslim Edildi” adımına çevrilir
+    // r6: tabloda “Hasta Kodu” hücresinde kod yerine yazı var (pakete alınmaz); bölge kodu biliyor: hücre dolu sayılır, üzerine yazılmaz
+    var r6 = sec(function (r) { return !!r.hasta; }), i6 = -1, cH = KT.C(T2, 'hasta');
+    for (var j = 0; j < T2.n; j++) if (KT.bolge(T2, j) === EGE && DT.noAnahtar(KT.alan(T2, j, 'unit')) === DT.noAnahtar(r6.unit) && KT.alan(T2, j, 'talep') === r6.talep) i6 = j;
+    assert.ok(i6 >= 0);
+    KT.kaydet(T2, i6, (function () { var V = {}; V[cH] = 'AYŞE UYDURMA'; return V; })());
+    var bil = JSON.parse(BK.metin(BK.bildirim(ilk.state, es, { surum: 't' })));
+    var M0x = BK.mutabakat(tab2, EGE, bil, { today: BUGUN }), satirOf = function (M, r) { var x = M.es.bolgede.concat(M.es.celiski).filter(function (y) { return y.o.id === r.id; })[0]; return x ? x.satir : -1; };
+    var cD = KT.C(T2, 'durum'), cN = KT.C(T2, 'neden'), i5 = satirOf(M0x, r5);
+    assert.ok(i5 >= 0);
+    KT.kaydet(T2, i5, (function () { var V = {}; V[cD] = 'DTL Teslim Edildi'; return V; })()); KT.temelYap(T2, 'UYDURMA.xlsx');   // tablonun kendi hâli: değişiklik izi yok
+    var M = BK.mutabakat(tab2, EGE, bil, { today: BUGUN }), P = BK.islePlan(T2, M, { today: BUGUN });
+    assert.deepStrictEqual([P.kayit, P.hucre, P.adim], [2, 3, 1], JSON.stringify(P));
+    assert.deepStrictEqual(P.alan, { durum: 2, neden: 1 }); assert.deepStrictEqual(P.atlandi, { dolu: 2, sozluk: 1, denetim: 0 });
+    assert.ok(M.es.bolgede.some(function (x) { return x.o.id === r6.id && x.alanlar[0].alan === 'hasta'; }), 'hasta kodu farkı listelenir');
+    assert.deepStrictEqual(KT.degisimSay(T2), { deg: 0, yeni: 0 }, 'plan hiçbir şeyi değiştirmez');
+    var i1 = satirOf(M, r1), i3 = satirOf(M, r3), eski3 = KT.al(T2, i3, cD), R = BK.isle(T2, P);
+    assert.deepStrictEqual(R, { kayit: 2, hucre: 3 });
+    assert.deepStrictEqual([KT.al(T2, i1, cD), KT.al(T2, i1, cN), KT.al(T2, i5, cD), KT.al(T2, i3, cD), KT.al(T2, i6, cH)], ['Nakil', 'UYDURMA NEDEN', 'Nakil', eski3, 'AYŞE UYDURMA'], 'tablodaki yazılış; çelişen kayıt ve dolu hücre değişmedi');
+    assert.deepStrictEqual(KT.degisimSay(T2), { deg: 2, yeni: 0 }, 'değişiklik tabloda izlenir (Excel’e yazılmadı)');
+    assert.deepStrictEqual(KT.yazim(T2).deg[KT.satir(T2, i1)][cD + 1], 'Nakil', 'Excel’e yalnız değişen hücreler yazılır');
+    // işlendikten sonra o farklar kapanır; ikinci plan boştur
+    var M2 = BK.mutabakat(tab2, EGE, bil, { today: BUGUN }), P2 = BK.islePlan(T2, M2, { today: BUGUN });
+    assert.strictEqual(M2.es.bolgede.length, M.es.bolgede.length - 2); assert.strictEqual(P2.kayit, 0);
+    // geri alınır: tablo dosyadaki hâline döner
+    KT.hepsiniGeriAl(T2);
+    assert.deepStrictEqual([KT.al(T2, i1, cD), KT.al(T2, i1, cN), KT.al(T2, i5, cD)], [null, null, 'DTL Teslim Edildi']);
+    assert.strictEqual(BK.mutabakat(tab2, EGE, bil, { today: BUGUN }).es.bolgede.length, M.es.bolgede.length);
+    // ad soyad biçimindeki “hasta kodu” tabloya taşınmaz (boş hücreye bile)
+    var esH = JSON.parse(JSON.stringify(ilk.es)), rH = esH.kayitlar.filter(function (r) { return r.devir === 'Devir Yok' && !!r.hasta && r.id !== r6.id; })[0], iH = -1;
+    for (j = 0; j < T2.n; j++) if (KT.bolge(T2, j) === EGE && DT.noAnahtar(KT.alan(T2, j, 'unit')) === DT.noAnahtar(rH.unit) && KT.alan(T2, j, 'talep') === rH.talep) iH = j;
+    KT.kaydet(T2, iH, (function () { var V = {}; V[cH] = null; return V; })()); rH.hasta = 'MEHMET UYDURMA';
+    var PH = BK.islePlan(T2, BK.mutabakat(tab2, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, esH, {}))), { today: BUGUN }), { today: BUGUN });
+    assert.strictEqual(PH.kayit, 0); assert.strictEqual(KT.al(T2, iH, cH), null);
+  });
+});
+
+test('yalnız bölgede olan kayıt Türkiye tablosuna eklenecekse form değerleri tablonun yazılışıyla hazırlanır', function () {
+  return oku('es').then(function (T2) {
+    var r = ES.yeni(); r.unit = 'T555000000009'; r.ad = 'UYDURMA BÖLGE KAYDI'; r.cins = 'Kadın'; r.gvm = DT.MERKEZLER[EGE][0]; r.kbm = M0.kbm[0]; r.devir = 'Devir Yok'; r.talep = BUGUN - 4;
+    r.nDurum = 'Alındı'; r.numune = BUGUN - 2; r.durum = 'nakil'; r.hasta = 'UY44444P';
+    var V = BK.turkiyeSatir(T2, EGE, r), al = function (a) { return V[KT.C(T2, a)]; };
+    assert.deepStrictEqual([al('unit'), al('ad'), al('talep'), al('nalim'), al('durum'), al('ndurum'), al('hasta')], ['T555000000009', 'UYDURMA BÖLGE KAYDI', BUGUN - 4, BUGUN - 2, 'Nakil', 'Alındı', 'UY44444P']);
+    assert.strictEqual(GM.bolgeIdx(al('bolge')), EGE, 'bölge tablodaki yazılışla');
+    assert.ok(al('devir') === undefined && al('dbolge') === undefined);
+    var D = KT.denetle(T2, -1, V, BUGUN); assert.deepStrictEqual(D.hata, [], D.hata.join(' · '));
+    var n0 = T2.n, K = KT.kaydet(T2, -1, V);
+    assert.ok(K.yeni && T2.n === n0 + 1 && KT.bolge(T2, K.i) === EGE);
+    // eklenen kayıt mutabakatta artık iki tarafta da vardır
+    var ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), es = JSON.parse(JSON.stringify(ilk.es)); es.kayitlar.push(r);
+    var M = BK.mutabakat({ es: T2, mih: null, mali: null }, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es, {}))), { today: BUGUN });
+    assert.deepStrictEqual([M.es.yalnizBolge.length, M.es.yalnizTurkiye.length], [0, 0]);
+    // devirle gelen kayıt: tabloda kaynağı devreden bölge, hedefi bu bölgedir · ad soyad biçimindeki hasta kodu taşınmaz
+    var g = ES.yeni(); g.unit = 'T555000000010'; g.ad = 'UYDURMA GELEN'; g.devir = 'Devreden GVM'; g.devreden = DT.MERKEZLER[OA][0]; g.devirT = BUGUN - 6; g.talep = BUGUN - 8; g.hasta = 'AYŞE UYDURMA';
+    var VG = BK.turkiyeSatir(T2, EGE, g), alG = function (a) { return VG[KT.C(T2, a)]; };
+    assert.deepStrictEqual([GM.bolgeIdx(alG('bolge')), GM.bolgeIdx(alG('dbolge')), alG('devirT'), alG('hasta'), alG('kbm')], [OA, EGE, BUGUN - 6, undefined, undefined]);
+    assert.strictEqual(DT.fold(String(alG('devir'))).trim(), 'devir');
+  });
+});
+
+test('güncelleme paketi: var olan donör sürecinde yalnız boş alanlar dolar; dolu alan ve G-CSF başlangıcı değişmez', function () {
+  var p = paket(EGE), ilk = BK.uygula(DT.newState(VARS), null, p, { varsayilan: VARS, uid: uid }), s = JSON.parse(JSON.stringify(ilk.state));
+  var pd = function (d) { return p.donors.filter(function (x) { return DT.noAnahtar(x.dno) === DT.noAnahtar(d.dno) && DT.hkAnahtar(x.hk) === DT.hkAnahtar(d.hk); })[0]; };
+  var dur = function (d) { return DT.durmaBayrak(d.aciklama || '').stopped; };
+  var tarihli = s.donors.filter(function (d) { return !dur(d) && d.top != null && d.sk != null && d.hastane; }), durmus = s.donors.filter(dur);
+  assert.ok(tarihli.length >= 2 && durmus.length >= 2, 'uydurma veride gereken süreçler');
+  var a = tarihli[0], b2 = tarihli[1], c = durmus[0], d = durmus[1], aP = pd(a), cP = pd(c);
+  a.top = null; a.hastane = ''; a.asiManual = null;      // bölgede toplama tarihi ve merkez henüz yok: paketten dolar
+  b2.top += 3; b2.tel = '0500 000 00 00';                // bölge farklı tarih yazmış: değişmez
+  c.aciklama = ''; c.durTarih = null;                    // Türkiye’de durmuş, bölgede açıklama boş: durum yazılır
+  d.aciklama = 'BÖLGENİN NOTU'; d.durTarih = null;       // bölgenin açıklaması dolu: değişmez
+  var P = BK.plan(s, ilk.es, p);
+  assert.deepStrictEqual([P.donor.yeni, P.donor.doldur, P.donor.alan, P.donor.durdu], [0, 2, 3, 1], JSON.stringify(P.donor));
+  assert.deepStrictEqual(P.donor.alanlar, { top: 1, hastane: 1, aciklama: 1 }); assert.strictEqual(P.degisiklik, 2);
+  var once = JSON.stringify(s), R = BK.uygula(s, ilk.es, p, { varsayilan: VARS, uid: uid }), bul = function (x) { return R.state.donors.filter(function (y) { return y.id === x.id; })[0]; };
+  assert.strictEqual(JSON.stringify(s), once, 'girdi değişmez');
+  assert.deepStrictEqual([bul(a).top, bul(a).hastane, bul(a).asiManual], [aP.top, aP.hastane, null]);
+  assert.deepStrictEqual([bul(b2).top, bul(b2).tel], [b2.top, '0500 000 00 00']);
+  assert.deepStrictEqual([bul(c).aciklama, bul(c).durTarih], [cP.aciklama, cP.durTarih]); assert.ok(DT.durmaBayrak(bul(c).aciklama).stopped);
+  assert.strictEqual(bul(d).aciklama, 'BÖLGENİN NOTU');
+  assert.strictEqual(R.state.donors.length, s.donors.length);
+  assert.strictEqual(BK.plan(R.state, R.es, p).degisiklik, 0, 'ikinci yükleme hiçbir şey değiştirmez (bölgenin dolu açıklaması eksik sayılmaz)');
+});
+
 (function calis(k) {
   if (k >= testler.length) { console.log('Bölge kurulumu (bolge-kur.js) testleri: ' + gecen + ' / ' + testler.length + ' geçti'); process.exit(gecen === testler.length ? 0 : 1); return; }
   var t = testler[k];

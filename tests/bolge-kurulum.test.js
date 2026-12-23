@@ -3,13 +3,17 @@
  * Bölge kurulumu uçtan uca testi (gerçek tarayıcı, Chromium). Yalnız uydurma veri kullanılır (tests/tr-ornek.js: birbirine bağlı üç Türkiye
  * tablosu; kişiler “UYDURMA …”). İşlemler ekrandaki düğmelerle yapılır.
  *
- *  A. Koordinasyon: Türkiye Geneli › Bölge kurulumu (18 bölge, sayılar), kurulum paketini kaydetme ve paylaşma, bölge sayfasındaki kart.
- *  B. “Uygulamasını aç” (önizleme): bölgenin uygulaması aynı veriyle açılır; önizleme boyunca cihazın kalıcı verisi (localStorage,
+ *  A. Koordinasyon: Türkiye Geneli › Veri akışı (18 bölge, sayılar), kurulum paketini kaydetme ve paylaşma, bölge sayfasındaki kart.
+ *  B. “Bölgeye gir” (Koordinasyon görünümü): bölgenin uygulaması aynı veriyle açılır; görünüm boyunca cihazın kalıcı verisi (localStorage,
  *     IndexedDB) bir bayt değişmez, hatırlatma / bildirim / otomatik yedek köprüleri çağrılmaz; çıkınca iz kalmaz.
  *  C. Bölge cihazı: paket seçilince etkisi gösterilir, onayla yüklenir (geri dönüş noktası, Değişiklik Kaydı); ikinci yükleme hiçbir şey
  *     eklemez, bölgenin kendi değişikliği korunur; başka bölgenin paketi, değişmiş paket, Personel ve Koordinasyon rolü reddedilir;
  *     “Yedekten yükle” ile seçilen paket verinin yerine geçmez.
  *  D. Bilgisayar: 18 bölgenin paketi klasöre yazılır.
+ *  E. Koordinasyon · Donör Kayıt ve Arşiv (bölge modelindeki bölüm).
+ *  F. Veri akışı (1.0.108): yeni cihazda “Bölgenizi seçin”; bölge bildirimi (bölge → Koordinasyon); mutabakat; bölgedeki bilginin Türkiye
+ *     tablosuna işlenmesi; yalnız bölgede olan kaydın tabloya eklenmesi; bildirimle bölgeye giriş ve bölge değiştirme; güncelleme paketiyle
+ *     var olan donör sürecinde boş alanların dolması.
  *
  * Çalıştırma: npm i playwright && npx playwright install chromium; node tests/bolge-kurulum.test.js
  * DT_EKRAN=<klasör> verilirse ekran görüntüleri oraya yazılır. Kalite kapısındadır.
@@ -26,7 +30,7 @@ const KOK = path.join(__dirname, '..');
 const WWW = path.join(KOK, 'app/src/main/assets/www');
 const ARAYUZ = path.join(KOK, 'masaustu/arayuz');
 const TIP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const BUGUN = '2026-12-22', EKRAN = process.env.DT_EKRAN || '';
+const BUGUN = '2026-12-22', EKRAN = process.env.DT_EKRAN || '', HIZLI = !!process.env.DT_HIZLI;   // DT_HIZLI=1: yalnız A ve F bölümleri (geliştirirken)
 
 // uydurma Türkiye tabloları ve beklenen sayılar (uygulamanın kendi modülleriyle, tarayıcı dışında üretilir)
 global.window = global;
@@ -59,7 +63,7 @@ const KOPRU = (masaustu) => {
   const say = (ad) => { const c = JSON.parse(sessionStorage.getItem('__cagri') || '{}'); c[ad] = (c[ad] || 0) + 1; sessionStorage.setItem('__cagri', JSON.stringify(c)); };
   window.__dosya = []; window.__kurulum = []; window.__toast = [];
   const b = {
-    appVersion: () => (masaustu ? '1.0.74' : '1.0.107'), hasOutlook: () => false, sonHata: () => '', copyText: () => {}, shareText: () => {}, shareWhatsApp: () => {}, shareEmail: () => {},
+    appVersion: () => (masaustu ? '1.0.75' : '1.0.108'), hasOutlook: () => false, sonHata: () => '', copyText: () => {}, shareText: () => {}, shareWhatsApp: () => {}, shareEmail: () => {},
     shareFile: (x, ad, mime, konu, metin) => { window.__dosya.push({ b64: x, ad: ad, konu: konu, metin: metin, paylas: true }); },
     saveFile: (x, ad) => { window.__dosya.push({ b64: x, ad: ad }); setTimeout(() => window.onNativeFileSaved && window.onNativeFileSaved(true), 10); },
     ayarAc: () => {}, toast: () => {}, whatsappUygulamalari: () => '[]', panoOku: () => '', ocrSec: () => true, bildirimIzniIste: () => {},
@@ -135,15 +139,16 @@ function denet(ad, kosul, ayrinti) {
 
   try {
     /* ============ A. Koordinasyon: Bölge kurulumu ============ */
-    console.log('A. Koordinasyon · Türkiye Geneli › Bölge kurulumu');
+    console.log('A. Koordinasyon · Türkiye Geneli › Veri akışı');
     const K = await baglam(false), p = K.p;
     await rolKur(p, 'koordinasyon');
     const n3 = await tablolariAl(p);
     denet('üç Türkiye tablosu alındı', n3[0] === B.es && n3[1] === B.mih && n3[2] === B.mali, n3);
     await git(p, '#/gm/kurulum'); await bekle(p, 400);
     const kur = await p.evaluate(() => ({ seg: Array.from(document.querySelectorAll('.seg button')).map((x) => x.textContent.trim()), satir: document.querySelectorAll('.bklist .bkit').length,
-      dugme: document.querySelectorAll('.bklist [data-act=bkOnizle]').length, baslik: document.querySelector('#title').textContent, kaynak: document.querySelectorAll('.gmdf.var').length }));
-    denet('“Bölge kurulumu” sayfası Türkiye Geneli sekmelerinde; 18 bölge listelenir', kur.seg.indexOf('Bölge kurulumu') >= 0 && kur.satir === 18 && kur.kaynak === 3 && /Bölge kurulumu/.test(kur.baslik), kur);
+      dugme: document.querySelectorAll('.bklist [data-act=bkGir]').length, baslik: document.querySelector('#title').textContent, kaynak: document.querySelectorAll('.gmdf.var').length,
+      al: !!document.querySelector('[data-act=bildirimYukle]'), akis: (document.querySelector('.akis') || {}).textContent || '' }));
+    denet('“Veri akışı” sayfası Türkiye Geneli sekmelerinde; 18 bölge, her birinde “Bölgeye gir”, üstte “Bölge bildirimi al”', kur.seg.indexOf('Veri akışı') >= 0 && kur.satir === 18 && kur.dugme === 18 && kur.kaynak === 3 && /Veri akışı/.test(kur.baslik) && kur.al && /Bildirim.*Mutabakat/.test(kur.akis), kur);
     const bb = B.bolge[BI], satir = await p.evaluate((i) => document.querySelectorAll('.bklist .bkit')[i].innerText, BI);
     denet('bölgenin sayıları Türkiye tablolarıyla aynı (eşleşme, gelen / verilen devir, süreç, harcama, personel)',
       satir.indexOf(bb.es + ' eşleşme') >= 0 && satir.indexOf(bb.gelen + ' gelen') >= 0 && satir.indexOf(bb.giden + ' verilen') >= 0 && satir.indexOf(bb.surec + ' donör süreci') >= 0 && satir.indexOf(bb.gider + ' harcama') >= 0 && satir.indexOf('3 personel') >= 0, satir);
@@ -151,14 +156,14 @@ function denet(ad, kosul, ayrinti) {
     await p.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkKaydet]'); await p.waitForFunction(() => window.__dosya.length === 1); await bekle(p, 200);
     const d1 = await sonDosya(p), P1 = JSON.parse(d1.metin), v1 = BK.dogrula(P1);
     denet('“Paketi kaydet”: DonorTakip_Kurulum_' + KOD + '_' + BUGUN + '.json, bütünlük özeti tutuyor', d1.ad === 'DonorTakip_Kurulum_' + KOD + '_' + BUGUN + '.json' && v1.ok && P1.bolge.kod === KOD, [d1.ad, v1.hata]);
-    denet('paket yalnız o bölgenin kayıtlarını taşır', P1.ozet.eslesme === bb.es && P1.ozet.donor === bb.surec && P1.ozet.harcama === bb.gider && P1.listeler.personel.length === 3 && P1.uygulama === '1.0.107', P1.ozet);
+    denet('paket yalnız o bölgenin kayıtlarını taşır', P1.ozet.eslesme === bb.es && P1.ozet.donor === bb.surec && P1.ozet.harcama === bb.gider && P1.listeler.personel.length === 3 && P1.uygulama === '1.0.108', P1.ozet);
     denet('eski sürümün yedek denetimi paketi reddeder (yedek sanıp verinin yerine koymaz)', IA.dogrula(P1).ok === false);
     await p.click('.bklist .bkit:nth-child(' + (BASKA + 1) + ') [data-act=bkPaylas]'); await p.waitForFunction(() => window.__dosya.length === 2); await bekle(p, 200);
     const d2 = await sonDosya(p), P2 = JSON.parse(d2.metin);
     denet('“Paylaş”: paket dosya olarak paylaşılır, açıklamada nasıl yükleneceği yazar', d2.paylas && d2.ad.indexOf('_' + DT.MERKEZLER[BASKA][2] + '_') > 0 && /Kurulum paketini yükle/.test(d2.konu + ' ' + (await p.evaluate(() => window.__dosya[1].metin))) && BK.dogrula(P2).ok, d2.ad);
     await git(p, '#/gm/bolge/' + KOD); await bekle(p, 300);
-    const bk = await p.evaluate(() => ({ kart: /Bölgenin uygulaması · Türkiye tablolarından/.test(document.querySelector('#view').innerText), dugme: document.querySelectorAll('[data-act=bkOnizle],[data-act=bkKaydet],[data-act=bkPaylas]').length }));
-    denet('bölge sayfasında (Türkiye Geneli › Bölgeler) aynı üç düğme', bk.kart && bk.dugme === 3, bk);
+    const bk = await p.evaluate(() => ({ kart: /Bölgenin uygulaması/.test(document.querySelector('#view').innerText) && /bildirim alınmadı/.test(document.querySelector('#view').innerText), dugme: document.querySelectorAll('[data-act=bkGir],[data-act=bkKaydet],[data-act=bkPaylas]').length }));
+    denet('bölge sayfasında (Türkiye Geneli › Bölgeler) aynı üç düğme ve bildirim durumu', bk.kart && bk.dugme === 3, bk);
     await ekran(p, 'a2_bolge_sayfasi');
     // Koordinasyon cihazında paket yüklenmez
     await git(p, '#/ayarlar/yedek');
@@ -167,17 +172,18 @@ function denet(ad, kosul, ayrinti) {
     denet('Koordinasyon rolünde kurulum paketi yüklenmez (bölge cihazında yüklenir)', /Kurulum paketi yüklenmedi/.test(kr) && /bölge cihazında yüklenir/.test(kr), kr.slice(0, 200));
     await p.click('#sheet [data-act=closeSheet].btn'); await bekle(p, 200);
 
-    /* ============ B. Önizleme: bölgenin uygulamasını aç ============ */
-    console.log('B. “Uygulamasını aç”: önizleme');
+    if (!HIZLI) {
+    /* ============ B. Bölgeye gir: Koordinasyon görünümü ============ */
+    console.log('B. “Bölgeye gir”: Koordinasyon görünümü (Türkiye tablolarından)');
     await git(p, '#/gm/kurulum'); await bekle(p, 300);
     await p.evaluate(() => sessionStorage.removeItem('__cagri'));
-    await p.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkOnizle]');
+    await p.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkGir]');
     await p.waitForFunction(() => !!document.querySelector('#onizbant'), null, { timeout: 20000 });
     await p.waitForFunction(() => window.DTApp && document.querySelector('#view').children.length); await bekle(p, 1200);
     const S0 = await p.evaluate(ANLIK);
-    const o1 = await p.evaluate(() => ({ bant: document.querySelector('#onizbant').innerText, rol: DTApp.nav.rol(), kod: DT.MERKEZ.kod, il: DT.MERKEZ.il, kbm: DT.MERKEZ.kbm.length, donor: DTApp.state().donors.length, harcama: DTApp.state().harcama.length,
+    const o1 = await p.evaluate(() => ({ bant: document.querySelector('#onizbant').innerText, cik: !!document.querySelector('#onizbant [data-act=bkOnizCik]'), degis: !!document.querySelector('#onizbant [data-act=bkBolgeDegis]'), rol: DTApp.nav.rol(), kod: DT.MERKEZ.kod, il: DT.MERKEZ.il, kbm: DT.MERKEZ.kbm.length, donor: DTApp.state().donors.length, harcama: DTApp.state().harcama.length,
       personel: DTApp.state().lists.personel.slice(), dugme: Array.from(document.querySelectorAll('.anabtn .gt')).map((x) => x.textContent), evad: (document.querySelector('.evad') || {}).textContent || '', hash: location.hash }));
-    denet('önizleme bandı her sayfanın üstünde: bölge adı ve “değişiklikler saklanmaz”', o1.bant.indexOf('ÖNİZLEME · ' + DT.MERKEZLER[BI][0].replace(' GVM', '')) >= 0 && /saklanmaz/.test(o1.bant) && /Koordinasyon’a dön/.test(o1.bant), o1.bant);
+    denet('görünüm bandı her sayfanın üstünde: bölge adı, kaynak (Türkiye tabloları) ve “değişiklikler saklanmaz”', o1.bant.indexOf('KOORDİNASYON GÖRÜNÜMÜ · ' + DT.MERKEZLER[BI][0].replace(' GVM', '').toLocaleUpperCase('tr-TR')) >= 0 && /saklanmaz/.test(o1.bant) && /Türkiye tablolarından/.test(o1.bant) && o1.cik && o1.degis, o1.bant);
     denet('bölgenin uygulaması Birim Yöneticisi görünümünde, bölgenin merkeziyle açılır', o1.rol === 'koordinator' && o1.kod === KOD && o1.il === DT.MERKEZLER[BI][3] && o1.kbm >= 1 && o1.evad.indexOf(KOD) >= 0, o1);
     denet('ana sayfa bölge modelinde: EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV', ['EŞLEŞME', 'MİHMANDARLIK', 'MALİ İŞLER', 'DONÖR KAYIT VE ARŞİV'].every((x) => o1.dugme.indexOf(x) >= 0), o1.dugme);
     denet('donör süreçleri, harcamalar ve personel Türkiye tablolarından geldi', o1.donor === bb.surec && o1.harcama === bb.gider && o1.personel.length === 3 && o1.personel.every((x) => /^UYDURMA PERSONEL/.test(x)), [o1.donor, o1.harcama, o1.personel]);
@@ -197,7 +203,7 @@ function denet(ad, kosul, ayrinti) {
     const koorSec = rolDugme.filter((x) => /Koordinasyon Birimi/.test(x[2]))[0], gmSec = rolDugme.filter((x) => /^Genel Müdürlük/.test(x[2]))[0];
     await p.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet [data-act]')).filter((x) => /Koordinasyon Birimi/.test(x.textContent))[0]; if (b) b.click(); }); await bekle(p, 500);
     const o3 = await p.evaluate(() => ({ rol: DTApp.nav.rol(), toast: (document.querySelector('#toast') || {}).textContent || '', bant: !!document.querySelector('#onizbant') }));
-    denet('önizlemede Koordinasyon rolü seçilmez', !!koorSec && o3.rol === 'koordinator' && /Önizlemede Koordinasyon rolü seçilmez/.test(o3.toast) && o3.bant, [o3, rolDugme.length]);
+    denet('Koordinasyon görünümünde Koordinasyon rolü seçilmez', !!koorSec && o3.rol === 'koordinator' && /Koordinasyon görünümünde Koordinasyon rolü seçilmez/.test(o3.toast) && o3.bant, [o3, rolDugme.length]);
     await p.evaluate(() => { const s = document.querySelector('#sheet'); if (s && !s.hidden) { const b = s.querySelector('[data-act=closeSheet]'); if (b) b.click(); } }); await bekle(p, 200);
     await git(p, '#/ayarlar'); await p.click('[data-act=rolSecAc]'); await bekle(p, 250);
     await p.evaluate(() => { const b = document.querySelector('#sheet [data-act=rolSec][data-v=genel]'); if (b) b.click(); }); await bekle(p, 600);
@@ -224,15 +230,16 @@ function denet(ad, kosul, ayrinti) {
       !S2.ss.some((k) => /oniz/.test(k)) && !Object.keys(S2.idb).some((k) => k.indexOf('oniz/') === 0) && JSON.stringify(dkHaric(S2.ls)) === JSON.stringify(dkHaric(S0.ls)) && JSON.stringify(dkHaric(disIdb(S2))) === JSON.stringify(dkHaric(disIdb(S0))),
       { ss: S2.ss, idb: Object.keys(S2.idb).filter((k) => S0.idb[k] !== S2.idb[k]), ls: Object.keys(S2.ls).filter((k) => S0.ls[k] !== S2.ls[k]) });
     denet('Değişiklik Kaydı: paketin kaydedildiği, paylaşıldığı ve bölgenin uygulamasının açıldığı yazılı',
-      o6.dk.indexOf('Bölge kurulum paketi kaydedildi') >= 0 && o6.dk.indexOf('Bölge kurulum paketi paylaşıldı') >= 0 && o6.dk.indexOf('Bölgenin uygulaması açıldı (önizleme)') >= 0, o6.dk);
+      o6.dk.indexOf('Bölge kurulum paketi kaydedildi') >= 0 && o6.dk.indexOf('Bölge kurulum paketi paylaşıldı') >= 0 && o6.dk.indexOf('Bölgeye girildi (Koordinasyon görünümü)') >= 0, o6.dk);
     await K.ctx.close();
 
     /* ============ C. Bölge cihazı: kurulum paketini yükleme ============ */
     console.log('C. Bölge cihazı · kurulum paketi');
     const R = await baglam(false), q = R.p;
     await rolKur(q, '');
-    const c0 = await q.evaluate(() => ({ merkez: !!DTApp.nav.merkez(), metin: document.querySelector('#view').innerText, dugme: document.querySelectorAll('[data-act=kurulumYukle]').length }));
-    denet('yeni cihazda Ana Sayfa “Kurulum paketini yükle” önerir', !c0.merkez && /Merkezinizi seçin/.test(c0.metin) && c0.dugme >= 1, c0.dugme);
+    await q.waitForFunction(() => !!document.querySelector('.bolgesec'), null, { timeout: 15000 });
+    const c0 = await q.evaluate(() => ({ merkez: !!DTApp.nav.merkez(), metin: document.querySelector('#view').innerText, dugme: document.querySelectorAll('[data-act=kurulumYukle]').length, bolge: document.querySelectorAll('.bolgesec [data-act=bolgeSec]').length, evad: (document.querySelector('.evad') || {}).textContent || '' }));
+    denet('yeni cihazda Ana Sayfa “Bölgenizi seçin” ile açılır (hiçbir bölge varsayılmaz); kurulum paketi de doğrudan yüklenebilir', !c0.merkez && /Bölgenizi seçin/.test(c0.metin) && c0.evad === 'DONÖR TAKİP · TÜRKİYE' && c0.bolge === 18 && c0.dugme >= 1, [c0.dugme, c0.bolge, c0.evad]);
     await ekran(q, 'c1_yeni_cihaz');
     // Personel görünümünde yüklenmez
     await q.evaluate(() => { localStorage.setItem('donorTakip.rol', 'personel'); }); await yenidenAc(q, '#/ayarlar/yedek');
@@ -372,10 +379,10 @@ function denet(ad, kosul, ayrinti) {
     await m.click('#sheet .btn[data-act=closeSheet]'); await bekle(m, 200);
     // bilgisayarda önizleme: otomatik yedek köprüsü çağrılmaz
     await m.evaluate(() => sessionStorage.removeItem('__cagri'));
-    await m.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkOnizle]');
+    await m.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkGir]');
     await m.waitForFunction(() => !!document.querySelector('#onizbant'), null, { timeout: 20000 }); await bekle(m, 1500);
     const mo = await m.evaluate(async () => { await DTApp.otoYedek(true); return { cagri: JSON.parse(sessionStorage.getItem('__cagri') || '{}'), kod: DT.MERKEZ.kod, menu: (document.querySelector('#dtYan') || document.body).innerText.slice(0, 600) }; });
-    denet('bilgisayarda önizleme: bölgenin menüsü açılır, otomatik yedek yazılmaz', mo.kod === KOD && !mo.cagri.otoYedekYaz && /MİHMANDARLIK/i.test(mo.menu), mo.cagri);
+    denet('bilgisayarda Koordinasyon görünümü: bölgenin menüsü açılır, otomatik yedek yazılmaz', mo.kod === KOD && !mo.cagri.otoYedekYaz && /MİHMANDARLIK/i.test(mo.menu), mo.cagri);
     await ekran(m, 'd2_bilgisayar_onizleme');
     await m.click('#onizbant [data-act=bkOnizCik]');
     await m.waitForFunction(() => !document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 20000 }); await bekle(m, 800);
@@ -389,8 +396,9 @@ function denet(ad, kosul, ayrinti) {
     await tablolariAl(a);
     await git(a, '#/'); await bekle(a, 500);
     const e1 = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn')).map((x) => [x.querySelector('.gt').textContent, x.getAttribute('data-h'), (x.querySelector('.gc') || {}).textContent || '']));
-    const adlar = e1.map((x) => x[0]).filter((x) => x !== '18 BÖLGE'), ai = e1.findIndex((x) => x[0] === 'DONÖR KAYIT VE ARŞİV');
-    denet('Koordinasyon ana sayfası bölge modelinde: EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
+    const adlar = e1.map((x) => x[0]).filter((x) => x !== '18 BÖLGE' && x !== 'VERİ AKIŞI'), ai = e1.findIndex((x) => x[0] === 'DONÖR KAYIT VE ARŞİV');
+    denet('Koordinasyon ana sayfası: 18 BÖLGE, VERİ AKIŞI ve bölge modelindeki bölümler (EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD)', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
+      e1[0][0] === '18 BÖLGE' && e1[1][0] === 'VERİ AKIŞI' && e1[1][1] === '/gm/kurulum' &&
       e1[ai][1] === '/kt/arsiv' && /bağışçı · \d+ hasta/.test(e1[ai][2]), e1);
     await ekran(a, 'e1_koor_ana');
     await git(a, '#/kt/arsiv'); await bekle(a, 400);
@@ -442,8 +450,223 @@ function denet(ad, kosul, ayrinti) {
     const e8k = await a.evaluate(() => ({ kapali: /görünümünde kapalı|Erişim yok/.test(document.querySelector('#view').innerText + document.querySelector('#title').textContent), liste: !!document.querySelector('#kekq') }));
     await git(a, '#/'); await bekle(a, 300);
     const e8a = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn .gt')).map((x) => x.textContent));
-    denet('Koordinasyon · Mihmandarlık rolü: bölümde Donör Kayıt ve Arşiv; eşleşme kartları kapalı', e8.kart.join('|') === 'Donör Kayıt|Arşiv' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
+    denet('Koordinasyon · Mihmandarlık rolü: bölümde Donör Kayıt ve Arşiv; eşleşme kartları kapalı', e8.kart.join('|') === 'Donör Kayıt|Arşiv' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE' && x !== 'VERİ AKIŞI').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
     await A.ctx.close();
+    }
+
+    /* ============ F. Veri akışı: ilk kurulum, bölge bildirimi, mutabakat, Türkiye tablosuna işleme, bölgeye giriş ============ */
+    console.log('F. Veri akışı · bölge bildirimi ve mutabakat');
+    const tabN = {}; for (const a2 of ['es', 'mih', 'mali']) tabN[a2] = await global.KT.oku(await global.XLSXIO.openWorkbook(O[a2]), a2, { dosya: 'UYDURMA_' + a2 + '.xlsx', zaman: 1 });
+    const bugunS = DT.serial(2026, 12, 22);
+    // ---- F1. yeni cihaz: bölge seçimi → kurulum paketi ----
+    const F = await baglam(false), f = F.p;
+    await rolKur(f, '');
+    await f.waitForFunction(() => !!document.querySelector('.bolgesec'), null, { timeout: 15000 });
+    await f.click('.bolgesec [data-act=bolgeSec][data-i="' + BI + '"]'); await bekle(f, 300);
+    const f0 = await metin(f, '#sheet');
+    await f.click('#cfOk'); await bekle(f, 700);
+    const f1 = await f.evaluate(async () => ({ kod: DT.MERKEZ.kod, il: DT.MERKEZ.il, kbm: DT.MERKEZ.kbm.length, merkez: DTApp.state().settings.merkez.kod, hastane: DTApp.state().lists.hastane.length, sabit: DTApp.state().lists.prog.Sabit1, metin: document.querySelector('#view').innerText,
+      birincil: (document.querySelector('.btn.pri[data-act=kurulumYukle]') || {}).textContent || '', dk: (await DTApp.degisiklik()).filter((x) => x.is === 'olay').map((x) => x.kay) }));
+    denet('bölge seçilince cihaz o bölge olarak kurulur: merkez ili, bağlı merkezler; Orta Anadolu’ya özgü hastane listesi ve program başlığı gelmez',
+      new RegExp(AD).test(f0) && f1.kod === KOD && f1.merkez === KOD && f1.il === DT.MERKEZLER[BI][3] && f1.kbm >= 1 && f1.hastane === 0 && f1.sabit === KOD && f1.dk.indexOf('Bölge seçildi') >= 0, f1);
+    denet('veri yokken ilk seçenek “Kurulum paketini yükle” (bölgenin verisi Türkiye tablolarından gelir)', /Bölgenizin verisini yükleyin/.test(f1.metin) && /Kurulum paketini yükle/.test(f1.birincil) && f1.metin.indexOf(KOD + ' KÖK HÜCRE BİRİMİ') >= 0, f1.metin.slice(0, 200));
+    await ekran(f, 'f1_bolge_kuruldu');
+    await dosyaSec(f, () => f.click('.btn.pri[data-act=kurulumYukle]'), d1.ad, d1.metin);
+    await f.click('#kpOk'); await f.waitForFunction(() => DTApp.state().donors.length > 0, null, { timeout: 30000 }); await esBekle(f, bb.es); await bekle(f, 500);
+    // ---- F2. bölge kendi işini yapar ----
+    const is = await f.evaluate(async () => {
+      const es = DTApp.es(), K = es.kayitlar, kendi = K.filter((r) => r.devir === 'Devir Yok'), sec = [], al = (fn) => { const r = kendi.filter((x) => sec.indexOf(x) < 0 && fn(x))[0]; sec.push(r); return r; };
+      const s1 = al((r) => !r.durum && r.nDurum === 'Alındı'), s2 = al((r) => !r.durum && r.nDurum === 'Alındı'), s3 = al((r) => !r.durum && r.nDurum === 'Alındı');
+      s1.durum = 'Nakil'; s2.durum = 'Serbest'; s3.durum = 'Nakil';                                   // bölgede bilgi var (Türkiye’de sonuç boş)
+      const c1 = al((r) => !!r.durum); const eskiSonuc = c1.durum; c1.durum = c1.durum === 'Nakil' ? 'Rezerve' : 'Nakil';   // çelişki: sonuç
+      const c2 = al((r) => !!r.durum && typeof r.numune === 'number'); c2.numune += 20;               // çelişki: numune tarihi 20 gün farklı
+      const g1 = al((r) => !!r.durum && typeof r.numune === 'number'); g1.numune -= 1;                // gün farkı
+      const y = ES.yeni(); y.id = 'BOLGEYENI'; y.unit = 'T555000000001'; y.ad = 'UYDURMA BÖLGE KAYDI'; y.cins = 'Kadın'; y.gvm = DT.MERKEZ.gvm; y.kbm = DT.MERKEZ.kbm[0]; y.devir = 'Devir Yok'; y.talep = DT.today() - 2; y.nDurum = 'Beklemede'; K.push(y);   // yalnız bölgede
+      const sil = al(() => true); K.splice(K.indexOf(sil), 1);                                        // yalnız Türkiye’de
+      DTApp.esDegisti();
+      const s = DTApp.state(), akt = s.donors.filter((d) => !DT.durmaBayrak(d.aciklama || '').stopped && d.top != null);
+      akt[0].top += 12; akt[1].aciklama = 'TOPLAMA İPTAL';                                           // süreç: çelişki (toplama tarihi) ve bölgede bilgi var (iptal)
+      s.mesai = s.mesai || {}; s.settings.tablo = { saat: '07:45' };
+      DTApp.commit(); await new Promise((r) => setTimeout(r, 900));
+      return { es: K.length, donor: s.donors.length, s1: s1.unit, s1talep: s1.talep, c1: c1.unit, eskiSonuc: eskiSonuc, yeniSonuc: c1.durum, sil: sil.unit, topAd: akt[0].ad, iptalAd: akt[1].ad };
+    });
+    await esBekle(f, bb.es);
+    // ---- F3. bildirim: Ayarlar › Excel aktarma ----
+    await git(f, '#/ayarlar/veri'); await bekle(f, 400);
+    const fa = await f.evaluate(() => Array.from(document.querySelectorAll('.aysat')).map((x) => x.querySelector('b').textContent));
+    await f.click('[data-act=bildirimAc]'); await bekle(f, 300);
+    const fs1 = await metin(f, '#sheet'); await ekran(f, 'f2_bildirim');
+    denet('Ayarlar › Excel aktarma’da “Koordinasyon ile veri akışı”: paketi yükle, bildirim gönder; bildirim önce ne içerdiğini söyler',
+      fa.indexOf('Kurulum paketini yükle') >= 0 && fa.indexOf('Koordinasyon’a bildirim gönder') >= 0 && fs1.indexOf(bb.es + ' eşleşme · ' + bb.surec + ' donör süreci · ' + bb.gider + ' harcama · 3 personel') >= 0 &&
+      /ad soyadlarını, hasta kodlarını, notları ve günlük işleyişi/.test(fs1) && /T\.C\. Kimlik No içermez/.test(fs1) && /Yalnız Koordinasyon’a/.test(fs1) && /Cihazınızdaki veri değişmez/.test(fs1), fs1.slice(0, 300));
+    const onceF = await f.evaluate(ANLIK);
+    await f.evaluate(() => { window.__dosya = []; });
+    await f.click('#sheet [data-act=bildirimKaydet]'); await f.waitForFunction(() => window.__dosya.length === 1, null, { timeout: 20000 }); await bekle(f, 500);
+    const bil = await sonDosya(f), BL = JSON.parse(bil.metin), vb = BK.bildirimDogrula(BL), sonraF = await f.evaluate(ANLIK);
+    denet('bildirim dosyası: DonorTakip_Bildirim_' + KOD + '_' + BUGUN + '.json; bütünlük özeti tutuyor; bölgenin güncel kayıtlarını taşır', bil.ad === 'DonorTakip_Bildirim_' + KOD + '_' + BUGUN + '.json' && vb.ok && BL.bolge.kod === KOD &&
+      BL.ozet.eslesme === bb.es && BL.ozet.donor === bb.surec && BL.ozet.harcama === bb.gider && BL.eslesme.kayitlar.some((r) => r.ad === 'UYDURMA BÖLGE KAYDI') && BL.uygulama === '1.0.108', [bil.ad, vb.hata, BL.ozet]);
+    denet('bildirime Personel Mesai, ayarlar, kilit ve yedek girmez; kimlik numarası yoktur', bil.metin.indexOf('mesai') < 0 && bil.metin.indexOf('07:45') < 0 && bil.metin.indexOf('"settings"') < 0 && !/"tc"|kimlik/i.test(bil.metin) && !/\b\d{11}\b/.test(bil.metin.replace(/T\d{12,14}/g, '')), Object.keys(BL));
+    denet('kurulum paketi sayılmaz, eski sürüm yedek sanmaz', !BK.dogrula(BL).ok && IA.dogrula(BL).ok === false);
+    const farkLs = Object.keys(sonraF.ls).filter((k) => onceF.ls[k] !== sonraF.ls[k]), farkIdb = Object.keys(sonraF.idb).filter((k) => onceF.idb[k] !== sonraF.idb[k] && !/dk|degisiklik|anlik/i.test(k));
+    const f3 = await f.evaluate(async () => ({ bildirim: DTApp.state().settings.bildirim, donor: DTApp.state().donors.length, es: DTApp.es().kayitlar.length, dk: (await DTApp.degisiklik()).filter((x) => x.is === 'olay').map((x) => x.kay) }));
+    denet('bildirim cihazdaki veriyi değiştirmez (yalnız “son bildirim” zamanı ve Değişiklik Kaydı yazılır)', f3.donor === bb.surec && f3.es === bb.es && f3.bildirim && f3.bildirim.zaman === BL.olusturma && f3.dk.indexOf('Bölge bildirimi kaydedildi') >= 0 &&
+      farkLs.every((k) => /^donorTakip\.v1$|dk|degisiklik/i.test(k)) && !farkIdb.length, { ls: farkLs, idb: farkIdb, f3: f3, ol: BL.olusturma });
+    await git(f, '#/ayarlar/merkez'); await bekle(f, 300);
+    await f.click('[data-act=bildirimAc]'); await bekle(f, 250); await f.click('#sheet [data-act=bildirimPaylas]'); await f.waitForFunction(() => window.__dosya.length === 2, null, { timeout: 20000 }); await bekle(f, 300);
+    const pay = await f.evaluate(() => ({ paylas: !!window.__dosya[1].paylas, konu: window.__dosya[1].konu, metin: window.__dosya[1].metin, ad: window.__dosya[1].ad, sayfa: document.querySelector('#view').innerText }));
+    denet('Merkez sayfasından da gönderilir; “Paylaş” dosyayı paylaşır, açıklamada nerede açılacağı yazar; son bildirim zamanı görünür', pay.paylas && /bölge bildirimi/.test(pay.konu) && /Bölge bildirimi al/.test(pay.metin) && pay.ad === bil.ad && /Son bildirim:/.test(pay.sayfa), [pay.konu, pay.ad]);
+    await git(f, '#/ayarlar/yedek'); await dosyaSec(f, () => f.click('[data-act=importJson]'), bil.ad, bil.metin);
+    const fr = await metin(f, '#sheet');
+    denet('bölge cihazında bildirim dosyası yüklenmez (Koordinasyon’da alınır); veri değişmez', /Bölge bildirimi alınmadı/.test(fr) && /Koordinasyon cihazında alınır/.test(fr) && (await f.evaluate(() => DTApp.state().donors.length)) === bb.surec, fr.slice(0, 200));
+    await f.click('#sheet .btn[data-act=closeSheet]'); await bekle(f, 200);
+
+    // ---- F4. güncelleme paketi: var olan donör sürecinde boş alanlar dolar ----
+    const gun = await f.evaluate(() => { const s = DTApp.state(), d = s.donors.filter((x) => !DT.durmaBayrak(x.aciklama || '').stopped && x.top != null && x.hastane)[2]; const eski = { id: d.id, top: d.top, hastane: d.hastane }; d.top = null; d.hastane = ''; d.asiManual = null; DTApp.commit(); return eski; });
+    await bekle(f, 400); await git(f, '#/ayarlar/veri'); await bekle(f, 300);
+    await dosyaSec(f, () => f.click('[data-act=kurulumYukle]'), d1.ad, d1.metin);
+    const g1 = await f.evaluate(() => ({ metin: document.querySelector('#sheet').innerText, ok: !!document.querySelector('#kpOk') }));
+    denet('güncelleme: paketteki toplama tarihi ve merkez, bölgede boş duran donör sürecine dolacak diye gösterilir', g1.ok && /1 donör sürecinde boş duran 2 alan paketten dolacak/.test(g1.metin) && /toplama tarihi 1/.test(g1.metin) && /toplama merkezi 1/.test(g1.metin) && /G-CSF başlangıcı değişmez/.test(g1.metin), g1.metin.slice(0, 600));
+    await f.click('#kpOk'); await bekle(f, 1500);
+    const g2 = await f.evaluate((id) => { const s = DTApp.state(), d = s.donors.filter((x) => x.id === id)[0]; return { top: d.top, hastane: d.hastane, asi: d.asiManual, donor: s.donors.length, es: DTApp.es().kayitlar.length, bolgeKaydi: DTApp.es().kayitlar.some((r) => r.id === 'BOLGEYENI') }; }, gun.id);
+    denet('boş alanlar doldu; dolu alanlar, G-CSF başlangıcı ve bölgenin kendi kaydı olduğu gibi (silinen eşleşme paketten geri geldi)', g2.top === gun.top && g2.hastane === gun.hastane && g2.asi == null && g2.donor === bb.surec && g2.es === bb.es + 1 && g2.bolgeKaydi, g2);
+    await F.ctx.close();
+
+    // ---- F5. Koordinasyon: bildirimi al ----
+    const K2 = await baglam(false), k = K2.p;
+    await rolKur(k, 'koordinasyon'); await tablolariAl(k);
+    await git(k, '#/gm/kurulum'); await bekle(k, 500);
+    const bozukB = JSON.parse(bil.metin); bozukB.eslesme.kayitlar[0].ad = 'BAŞKA AD';
+    await dosyaSec(k, () => k.click('[data-act=bildirimYukle]'), bil.ad, JSON.stringify(bozukB));
+    const kb = await metin(k, '#sheet');
+    denet('yolda değişmiş bildirim reddedilir', /Bölge bildirimi alınmadı/.test(kb) && /değişmiş ya da bozulmuş/.test(kb), kb.slice(0, 200));
+    await k.click('#sheet .btn[data-act=closeSheet]'); await bekle(k, 200);
+    await dosyaSec(k, () => k.click('[data-act=bildirimYukle]'), bil.ad, bil.metin);
+    const ka = await metin(k, '#sheet'); await ekran(k, 'f3_bildirim_al');
+    denet('bildirim alınmadan önce özeti gösterilir: bölge, tarih, sayılar; Türkiye tablolarına dokunmaz', ka.indexOf('Bölge bildirimi · ' + AD) === 0 && ka.indexOf(bb.es + ' eşleşme · ' + bb.surec + ' donör süreci') >= 0 && /Türkiye tablolarını ve hiçbir kaydı değiştirmez/.test(ka) && /Bütünlük özeti doğrulandı/.test(ka), ka.slice(0, 300));
+    await k.click('#bbOk'); await k.waitForFunction((kod) => location.hash === '#/gm/mutabakat/' + kod, KOD, { timeout: 15000 });
+    await k.waitForFunction(() => document.querySelectorAll('.kpis.k4 .kpi').length === 4, null, { timeout: 20000 }); await bekle(k, 400);
+    // ---- F6. mutabakat ----
+    const MN = BK.mutabakat(tabN, BI, BL, { today: bugunS }), ON = BK.mutabakatOzet(MN);
+    const m1 = await k.evaluate(() => ({ seg: Array.from(document.querySelectorAll('.seg button')).map((x) => x.textContent.trim()), kutu: Array.from(document.querySelectorAll('.kpis.k4 .kpi')).map((x) => [x.querySelector('.l').textContent, x.querySelector('.n').textContent]),
+      chip: Array.from(document.querySelectorAll('.chips .chip')).map((x) => x.textContent.trim()), metin: document.querySelector('#view').innerText, tabloDeg: JSON.stringify(KT.degisimSay(DTApp.kt('es'))), dk: null }));
+    denet('mutabakat sayfası: eşleşme, donör süreçleri, harcama; sayılar hesapla aynı',
+      m1.seg.join('|') === 'Eşleşme' + (ON.es.yalnizTurkiye + ON.es.yalnizBolge + ON.es.bolgede + ON.es.celiski) + '|Donör süreçleri' + (ON.donor.yalnizTurkiye + ON.donor.yalnizBolge + ON.donor.bolgede + ON.donor.celiski) + '|Harcama0' &&
+      JSON.stringify(m1.kutu) === JSON.stringify([['Çelişki', String(ON.es.celiski)], ['Bölgede bilgi var', String(ON.es.bolgede)], ['Yalnız bölgede', String(ON.es.yalnizBolge)], ['Yalnız Türkiye’de', String(ON.es.yalnizTurkiye)]]), [m1.seg, m1.kutu]);
+    denet('farklar sınıfına göre: çelişki 2 (sonuç, 20 gün farklı numune tarihi), bölgede bilgi var 3, yalnız bölgede 1, yalnız Türkiye’de 1; 1 günlük fark çelişki sayılmaz',
+      ON.es.celiski === 2 && ON.es.bolgede === 3 && ON.es.yalnizBolge === 1 && ON.es.yalnizTurkiye === 1 && ON.es.gun === 1 && ON.donor.celiski === 1 && ON.donor.bolgede === 1 && ON.harcama.yalnizBolge + ON.harcama.yalnizTurkiye === 0 &&
+      m1.chip.indexOf('Gün farkı1') >= 0 && m1.tabloDeg === '{"deg":0,"yeni":0}', [ON.es, ON.donor, m1.chip]);
+    await ekran(k, 'f4_mutabakat');
+    await git(k, '#/gm/mutabakat/' + KOD + '/es/celiski'); await bekle(k, 300);
+    const m2 = await k.evaluate(() => Array.from(document.querySelectorAll('.mfl .mfi')).map((x) => ({ ad: x.querySelector('.name').textContent, yol: x.getAttribute('data-h') || '', alan: Array.from(x.querySelectorAll('.mfa:not(.bas)')).map((a) => Array.from(a.children).map((c) => c.textContent)) })));
+    const cSonuc = m2.filter((x) => x.alan.some((a) => a[0] === 'Sonuç'))[0], cNum = m2.filter((x) => x.alan.some((a) => a[0] === 'Numune tarihi'))[0];
+    denet('çelişkide iki tarafın değeri yan yana (Türkiye · Bölge); kayda dokununca Türkiye tablosundaki kayıt açılır', m2.length === 2 && !!cSonuc && cSonuc.alan[0][1] === is.eskiSonuc && cSonuc.alan[0][2] === is.yeniSonuc && /^\/kt\/es\/kayit\/\d+$/.test(cSonuc.yol) && !!cNum && /\+20 gün/.test(cNum.alan[0][2]), m2);
+    await ekran(k, 'f5_celiski');
+    await k.evaluate(() => { window.__dosya = []; });
+    await k.click('[data-act=mutExcel]'); await k.waitForFunction(() => window.__dosya.length === 1, null, { timeout: 15000 }); await bekle(k, 300);
+    const xl = await k.evaluate(() => ({ ad: window.__dosya[0].ad, b64: window.__dosya[0].b64 })), wbx = await global.XLSXIO.openWorkbook(new Uint8Array(Buffer.from(xl.b64, 'base64')));
+    denet('mutabakat listesi Excel’e verilir (bölgeyle çelişkiler bu listeyle konuşulur): Özet, Eşleşme, Donör süreçleri, Harcama sayfaları', xl.ad === 'Mutabakat_' + KOD + '_' + BUGUN + '.xlsx' && wbx.sheetNames.join('|') === 'Özet|Eşleşme|Donör süreçleri|Harcama', [xl.ad, wbx.sheetNames]);
+    await git(k, '#/gm/mutabakat/' + KOD + '/donor'); await bekle(k, 300);
+    const m3 = await metin(k);
+    denet('donör süreçlerinde: bölgenin iptal yazdığı süreç “bölgede bilgi var”, 12 gün farklı toplama tarihi çelişki', m3.indexOf(is.topAd) >= 0 && /Toplama tarihi/.test(m3) && /\+12 gün/.test(m3), m3.slice(-500));
+    await git(k, '#/gm/mutabakat/' + KOD + '/donor/bolgede'); await bekle(k, 300);
+    const m3b = await metin(k);
+    denet('  süreç durumu: Türkiye boş · Bölge İptal', m3b.indexOf(is.iptalAd) >= 0 && /Süreç durumu/.test(m3b) && /İptal/.test(m3b) && !(await k.evaluate(() => !!document.querySelector('[data-act=mutIsle]'))), m3b.slice(-400));
+    // ---- F7. bölgedeki bilgiyi Türkiye tablosuna işle ----
+    await git(k, '#/gm/mutabakat/' + KOD + '/es/bolgede'); await bekle(k, 400);
+    const i0 = await k.evaluate(() => ({ dugme: (document.querySelector('[data-act=mutIsle]') || {}).textContent || '', metin: document.querySelector('#view').innerText }));
+    await k.click('[data-act=mutIsle]'); await bekle(k, 300);
+    const i1 = await metin(k, '#sheet'); await ekran(k, 'f6_isle');
+    denet('“Türkiye tablosuna işle”: önce ne yazılacağı gösterilir (3 kayıt; Sonuç: Nakil 2, Serbest 1); yalnız boş hücreler', /3 kaydı Türkiye tablosuna işle/.test(i0.dugme) && /3 kayıtta 3 boş hücre/.test(i0.metin) && /Sonuç\s*3/.test(i1) && /Sonuç: Nakil 2/.test(i1) && /Sonuç: Serbest 1/.test(i1) && /Yalnız boş hücreler dolar/.test(i1) && /geri alınabilir/.test(i1), i1.slice(0, 400));
+    await k.click('#miOk'); await bekle(k, 1200);
+    const i2 = await k.evaluate(async (o) => { const T = DTApp.kt('es'), cU = KT.C(T, 'unit'), cD = KT.C(T, 'durum'), cT = KT.C(T, 'talep'); let s1 = null, c1 = null;
+      for (let j = 0; j < T.n; j++) { if (KT.al(T, j, cU) === o.s1 && KT.al(T, j, cT) === o.s1talep) s1 = KT.al(T, j, cD); if (KT.al(T, j, cU) === o.c1) c1 = KT.al(T, j, cD); }
+      return { deg: JSON.stringify(KT.degisimSay(T)), s1: s1, c1: c1, toast: (document.querySelector('#toast') || {}).textContent || '', metin: document.querySelector('#view').innerText, kutu: Array.from(document.querySelectorAll('.kpis.k4 .kpi .n')).map((x) => x.textContent),
+        dk: (await DTApp.degisiklik()).filter((x) => x.is === 'olay').map((x) => x.kay + ' · ' + ((x.f[0] || [])[2] || '')) }; }, is);
+    denet('işlendi: 3 boş hücre doldu (Türkiye tablosunda sonuç artık yazılı), çelişen kayıt değişmedi; değişiklik “Excel’e yazılmadı” olarak izlenir', /3 kayıt işlendi/.test(i2.toast) && i2.deg === '{"deg":3,"yeni":0}' && i2.s1 === 'Nakil' && i2.c1 === is.eskiSonuc &&
+      /Excel’e yazılmamış 3 değişiklik/.test(i2.metin) && i2.kutu.join('|') === '2|0|1|1' && i2.dk.some((x) => /^Bölgedeki bilgi Türkiye eşleşme tablosuna işlendi/.test(x) && /3 kayıt, 3 hücre/.test(x)), i2);
+    await ekran(k, 'f7_islendi');
+    // ---- F8. yalnız bölgede olan kaydı Türkiye tablosuna ekle ----
+    await git(k, '#/gm/mutabakat/' + KOD + '/es/yalnizBolge'); await bekle(k, 400);
+    await k.click('[data-act=mutEkle]'); await k.waitForFunction(() => location.hash === '#/kt/es/kayit/yeni/mut' && !!document.querySelector('#ktform'), null, { timeout: 10000 }); await bekle(k, 300);
+    const e0 = await k.evaluate(() => { const T = DTApp.kt('es'), v = (a) => { const el = document.querySelector('#kt_c' + KT.C(T, a)); return el ? el.value : null; }; return { unit: v('unit'), ad: v('ad'), talep: v('talep'), bolge: v('bolge'), nd: v('ndurum'), not: document.querySelector('#view').innerText.slice(0, 300) }; });
+    denet('“Türkiye tablosuna ekle”: yeni kayıt formu bölgenin kaydıyla dolu açılır (Unit No, ad, talep tarihi, bölge tablodaki yazılışla); kayıt kendiliğinden eklenmez',
+      e0.unit === 'T555000000001' && e0.ad === 'UYDURMA BÖLGE KAYDI' && e0.talep === '2026-12-20' && global.GM.bolgeIdx(e0.bolge) === BI && /bildirimindeki kayıttan dolduruldu/.test(e0.not) && (await k.evaluate(() => DTApp.kt('es').n)) === B.es, e0);
+    await ekran(k, 'f8_ekle');
+    await k.click('#ktform button[type=submit]'); await bekle(k, 500);
+    if (await k.evaluate(() => !!document.querySelector('#cfOk') && !document.querySelector('#sheet').hidden)) { await k.click('#cfOk'); await bekle(k, 500); }
+    await k.waitForFunction((n) => DTApp.kt('es').n === n, B.es + 1, { timeout: 10000 });
+    await git(k, '#/gm/mutabakat/' + KOD + '/es'); await k.waitForFunction(() => document.querySelectorAll('.kpis.k4 .kpi').length === 4, null, { timeout: 20000 }); await bekle(k, 400);
+    const e1b = await k.evaluate(() => ({ kutu: Array.from(document.querySelectorAll('.kpis.k4 .kpi .n')).map((x) => x.textContent), deg: JSON.stringify(KT.degisimSay(DTApp.kt('es'))) }));
+    denet('eklenen kayıt mutabakatta artık iki tarafta da var; tabloda 3 değişiklik ve 1 yeni kayıt Excel’e yazılmayı bekliyor', e1b.kutu.join('|') === '2|0|0|1' && e1b.deg === '{"deg":3,"yeni":1}', e1b);
+    // ---- F9. durum satırları, kalıcılık, eski bildirim uyarısı ----
+    await git(k, '#/gm/kurulum'); await k.waitForFunction((i) => /Mutabakat \d+ fark/.test(document.querySelectorAll('.bklist .bkit')[i].innerText), BI, { timeout: 20000 });
+    const va1 = await k.evaluate((i) => ({ satir: document.querySelectorAll('.bklist .bkit')[i].innerText, mut: !!document.querySelectorAll('.bklist .bkit')[i].querySelector('[data-h^="/gm/mutabakat/"]'), sayac: (document.querySelector('.sec-title .cnt') || {}).textContent }), BI);
+    denet('Veri akışı listesinde bölgenin satırı: Türkiye’den, Bölgeden (bildirim tarihi), Mutabakat (fark sayısı)', /Bölgeden bildirim/.test(va1.satir) && /Mutabakat 5 fark/.test(va1.satir) && va1.mut && /1 bildirim/.test(va1.sayac), va1);
+    await ekran(k, 'f9_veri_akisi');
+    await yenidenAc(k, '#/'); await k.waitForFunction(() => /bölgeden bildirim/.test((Array.from(document.querySelectorAll('.anabtn')).filter((x) => /VERİ AKIŞI/.test(x.innerText))[0] || {}).innerText || ''), null, { timeout: 20000 });
+    const va2 = await k.evaluate(() => Array.from(document.querySelectorAll('.anabtn')).filter((x) => /VERİ AKIŞI/.test(x.innerText))[0].innerText);
+    denet('bildirim cihazda saklanır (uygulama yeniden açılınca yerinde); ana sayfadaki VERİ AKIŞI düğmesi durumu gösterir', /1 bölgeden bildirim/.test(va2), va2);
+    const eskiB = JSON.parse(bil.metin); delete eskiB._butunluk; eskiB.olusturma = '2026-12-01T08:00:00.000Z';
+    await git(k, '#/gm/kurulum'); await bekle(k, 400);
+    await dosyaSec(k, () => k.click('[data-act=bildirimYukle]'), 'DonorTakip_Bildirim_' + KOD + '_2026-12-01.json', BK.metin(eskiB));
+    const va3 = await metin(k, '#sheet');
+    denet('daha eski tarihli bildirim alınırken uyarılır (cihazda daha yenisi var)', /Bu cihazda daha yeni bir bildirim var/.test(va3), va3.slice(0, 300));
+    await k.click('#sheet .btn[data-act=closeSheet]'); await bekle(k, 200);
+    // ---- F10. bölgeye gir (bildirimle), bölge değiştir ----
+    await git(k, '#/gm/bolgeler'); await bekle(k, 500);
+    const h0 = await k.evaluate(() => ({ gir: document.querySelectorAll('.gmbl [data-act=bkGir]').length, satir: document.querySelectorAll('.gmbl .gmb').length }));
+    const A0 = await k.evaluate(ANLIK);
+    await k.click('.gmbl [data-act=bkGir][data-i="' + BI + '"]');
+    await k.waitForFunction(() => !!document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 30000 }); await bekle(k, 1500);
+    const h1 = await k.evaluate(() => ({ bant: document.querySelector('#onizbant').innerText, kod: DT.MERKEZ.kod, rol: DTApp.nav.rol(), donor: DTApp.state().donors.length, es: DTApp.es() ? DTApp.es().kayitlar.length : -1,
+      bolgeKaydi: !!DTApp.es() && DTApp.es().kayitlar.some((r) => r.id === 'BOLGEYENI'), iptal: DTApp.state().donors.filter((d) => d.aciklama === 'TOPLAMA İPTAL').length }));
+    denet('haritadaki listeden tek dokunuşla bölgeye girilir; bildirimi olan bölge kendi güncel haliyle açılır (bölgenin eklediği kayıt ve iptali görünür)', h0.gir === 18 && h0.satir === 18 && /KOORDİNASYON GÖRÜNÜMÜ/.test(h1.bant) && /Bölgenin bildirimi/.test(h1.bant) && /saklanmaz/.test(h1.bant) &&
+      h1.kod === KOD && h1.rol === 'koordinator' && h1.donor === bb.surec && h1.es === bb.es && h1.bolgeKaydi && h1.iptal === 1, h1);
+    await ekran(k, 'f10_bolgede');
+    for (const hh of ['#/g/eslesme', '#/es/kayitlar', '#/donorler', '#/takip/surec', '#/g/harcama', '#/dashboard', '#/ayarlar/veri']) await git(k, hh);
+    const h2 = await k.evaluate(() => { let t = ''; const b = document.querySelector('[data-act=bildirimAc]'); if (b) b.click(); t = (document.querySelector('#toast') || {}).textContent || ''; return t; });
+    denet('Koordinasyon görünümünde bildirim hazırlanmaz', /Koordinasyon görünümünde bildirim hazırlanmaz/.test(h2), h2);
+    await k.click('#onizbant [data-act=bkBolgeDegis]'); await bekle(k, 300);
+    const h3 = await k.evaluate(() => ({ n: document.querySelectorAll('#sheet .bolgesec [data-act=bkBolgeGec]').length, on: (document.querySelector('#sheet .bolgesec button.on b') || {}).textContent || '' })); await ekran(k, 'f11_bolge_degis');
+    await k.click('#sheet [data-act=bkBolgeGec][data-i="' + BASKA + '"]');
+    await k.waitForFunction((kod) => !!document.querySelector('#onizbant') && window.DTApp && window.DT && DT.MERKEZ.kod === kod, DT.MERKEZLER[BASKA][2], { timeout: 40000 }); await bekle(k, 1200);
+    const h4 = await k.evaluate(() => ({ bant: document.querySelector('#onizbant').innerText, kod: DT.MERKEZ.kod, donor: DTApp.state().donors.length, sonra: sessionStorage.getItem('donorTakip.onizSonra') }));
+    denet('“Bölge değiştir”: 18 bölge listelenir, seçilen bölgenin uygulaması açılır (bildirimi yoksa Türkiye tablolarından)', h3.n === 18 && AD.indexOf(h3.on) === 0 && h4.kod === DT.MERKEZLER[BASKA][2] && /Türkiye tablolarından/.test(h4.bant) && h4.donor === B.bolge[BASKA].surec && h4.sonra == null, [h3, h4]);
+    await k.click('#onizbant [data-act=bkOnizCik]');
+    await k.waitForFunction(() => !document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 20000 }); await bekle(k, 1500);
+    const A1 = await k.evaluate(ANLIK), h5 = await k.evaluate(() => ({ rol: DTApp.nav.rol(), hash: location.hash, es: 0 }));
+    await git(k, '#/gm/kurulum'); await k.waitForFunction(() => !!DTApp.kt('es'), null, { timeout: 20000 }); h5.es = await k.evaluate(() => DTApp.kt('es').n);   // tablolar sayfa isteyince okunur
+    const sade = (S) => { const o = {}; Object.keys(S.idb).forEach((x) => { if (x.indexOf('oniz/') !== 0 && !/dk|degisiklik/i.test(x)) o[x] = S.idb[x]; }); return JSON.stringify(o); }, sadeLs = (S) => { const o = {}; Object.keys(S.ls).forEach((x) => { if (!/dk|degisiklik/i.test(x)) o[x] = S.ls[x]; }); return JSON.stringify(o); };
+    denet('dönünce Koordinasyon yerinde (harita sayfası); iki bölgeye girip çıkmak cihazın kalıcı verisini değiştirmez, iz bırakmaz', h5.rol === 'koordinasyon' && h5.hash === '#/gm/bolgeler' && h5.es === B.es + 1 && sade(A0) === sade(A1) && sadeLs(A0) === sadeLs(A1) &&
+      !A1.ss.some((x) => /oniz/i.test(x)) && !Object.keys(A1.idb).some((x) => x.indexOf('oniz/') === 0), { h5: h5, idb: Object.keys(A1.idb).concat(Object.keys(A0.idb)).filter((x, j, L) => L.indexOf(x) === j && A0.idb[x] !== A1.idb[x]), ls: Object.keys(A1.ls).concat(Object.keys(A0.ls)).filter((x, j, L) => L.indexOf(x) === j && A0.ls[x] !== A1.ls[x]), ss: A1.ss });
+    // ---- F11. birim rolü: yalnız kendi tablosu karşılaştırılır; eşleşme tablosuna işleyemez ----
+    await k.evaluate(() => localStorage.setItem('donorTakip.rol', 'koor-mih')); await yenidenAc(k, '#/gm/mutabakat/' + KOD);
+    await k.waitForFunction(() => document.querySelectorAll('.kpis.k4 .kpi').length === 4 || /bulunamadı|alınmadı/.test(document.querySelector('#view').innerText), null, { timeout: 20000 }); await bekle(k, 400);
+    const r1 = await k.evaluate(() => ({ seg: Array.from(document.querySelectorAll('.seg button')).map((x) => x.textContent.replace(/\d+$/, '').trim()), metin: document.querySelector('#view').innerText, isle: !!document.querySelector('[data-act=mutIsle]') }));
+    denet('Koordinasyon · Mihmandarlık rolü: mutabakatta yalnız donör süreçleri; öbür tabloların karşılaştırılmadığı yazılır', r1.seg.join('|') === 'Donör süreçleri' && /karşılaştırılmadı/.test(r1.metin) && !r1.isle, r1.seg);
+    // birim rolü bölgeye bildirimle değil, kendi Türkiye tablosuyla girer (bildirim bölgenin bütün bölümlerini taşır)
+    await git(k, '#/gm/kurulum'); await k.waitForFunction((i) => !!document.querySelectorAll('.bklist .bkit')[i] && !!document.querySelectorAll('.bklist .bkit')[i].querySelector('[data-act=bkGir]'), BI, { timeout: 20000 });
+    await k.click('.bklist .bkit:nth-child(' + (BI + 1) + ') [data-act=bkGir]');
+    await k.waitForFunction(() => !!document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 30000 }); await bekle(k, 1200);
+    const r2 = await k.evaluate(() => ({ bant: document.querySelector('#onizbant').innerText, es: DTApp.es() ? DTApp.es().kayitlar.length : -1, donor: DTApp.state().donors.length, harcama: DTApp.state().harcama.length }));
+    denet('birim rolü (Mihmandarlık) bölgeye kendi Türkiye tablosuyla girer: bölgenin bildirimindeki eşleşme kayıtları ve harcamalar görünmez', /Türkiye tablolarından/.test(r2.bant) && !/Bölgenin bildirimi/.test(r2.bant) && r2.es === 0 && r2.donor === bb.surec && r2.harcama === 0, r2);
+    await k.click('#onizbant [data-act=bkOnizCik]');
+    await k.waitForFunction(() => !document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 20000 }); await bekle(k, 800);
+    await k.evaluate(() => localStorage.setItem('donorTakip.rol', 'koor-mali')); await yenidenAc(k, '#/gm/mutabakat/' + KOD);
+    await k.waitForFunction(() => /karşılaştırılacak tablo yok|Karşılaştırılıyor/.test(document.querySelector('#view').innerText), null, { timeout: 20000 });
+    await k.waitForFunction(() => !/Karşılaştırılıyor|yükleniyor/.test(document.querySelector('#view').innerText), null, { timeout: 20000 });
+    const r3 = await metin(k);
+    denet('Koordinasyon · Mali İşler rolü: harcama karşılaştırması Mihmandarlık tablosunu da gerektirir; sayfa bunu söyler, hata vermez', /Bu rolde karşılaştırılacak tablo yok/.test(r3) && /Mihmandarlık tablosunu da gerektirir/.test(r3), r3.slice(0, 300));
+    // bildirimi cihazdan silme
+    await k.evaluate(() => localStorage.setItem('donorTakip.rol', 'koordinasyon')); await yenidenAc(k, '#/gm/mutabakat/' + KOD);
+    await k.waitForFunction(() => !!document.querySelector('[data-act=bildirimSil]'), null, { timeout: 20000 });
+    await k.click('[data-act=bildirimSil]'); await bekle(k, 250); await k.click('#cfOk');
+    await k.waitForFunction(() => location.hash === '#/gm/kurulum' && document.querySelectorAll('.bklist .bkit').length === 18, null, { timeout: 15000 }); await bekle(k, 500);
+    const r4 = await k.evaluate(async (o) => { const db = await new Promise((res) => { const r = indexedDB.open('donorTakip', 1); r.onsuccess = () => res(r.result); });
+      const anahtar = await new Promise((res) => { const g = db.transaction('dosya').objectStore('dosya').getAllKeys(); g.onsuccess = () => res(g.result); }); db.close();
+      return { satir: document.querySelectorAll('.bklist .bkit')[o.i].innerText, bb: anahtar.filter((x) => /bb:/.test(x)), es: DTApp.kt('es').n, dk: (await DTApp.degisiklik()).filter((x) => x.is === 'olay').map((x) => x.kay) }; }, { i: BI });
+    denet('“Bu bölgenin bildirimini cihazdan sil”: bildirim silinir, Türkiye tabloları ve tabloya işlenenler yerinde', /bildirim alınmadı/.test(r4.satir) && !r4.bb.length && r4.es === B.es + 1 && r4.dk.indexOf('Bölge bildirimi silindi') >= 0, r4);
+    await K2.ctx.close();
     denet('hiçbir sayfada betik hatası yok', !sayfaHata.length, sayfaHata.slice(0, 4));
   } catch (e) { hata.push('test yarıda kaldı: ' + e.message); console.error(e); }
   await br.close(); srv.close();

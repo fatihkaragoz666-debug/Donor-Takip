@@ -1631,3 +1631,49 @@ div.kedag { cursor: default; }
 .bkbtn { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 .bkbtn .btn { flex: 1 1 auto; white-space: nowrap; }
 table.t.bkplan th, table.t.bkplan td { padding: 9px 8px; }
+
+/* ---------- Veri akışı (1.0.108): bölge bildirimi, mutabakat, bölgeye giriş, ilk kurulum ---------- */
+#onizbant .ok { display: inline; }
+@media (min-width: 720px) { #onizbant .ok { display: none; } }
+#onizbant .btn.ob2 { background: transparent; color: #4A3600; }
+/* akış şeridi: Türkiye tabloları → … → Türkiye tabloları */
+.akis { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin: 0 0 12px; font-size: 12px; font-weight: 650; color: #17325A; }
+.akis span { background: #EAF1FA; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.akis i { font-style: normal; color: var(--ink-3); }
+/* “Türkiye’den / Bölgeden / Mutabakat” satırları */
+.bkak { display: flex; flex-direction: column; gap: 3px; line-height: 1.4; }
+.bkak b { font-weight: 650; color: var(--ink); margin-right: 4px; }
+/* bölge seçimi (ilk kurulum, bölge değiştir) */
+.bolgesec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .bolgesec { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bolgesec button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 13px; background: #fff; text-align: left; color: var(--ink); }
+.bolgesec button b { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.bolgesec button small { font-size: 11.5px; color: var(--ink-3); }
+.bolgesec button:active { transform: scale(.985); }
+.bolgesec button.on { border-color: #17325A; background: #EAF1FA; }
+#sheet .bolgesec { max-height: 52vh; overflow-y: auto; margin: 4px 0 2px; padding: 2px; }
+/* bölge listesinde tek dokunuşla giriş (Koordinasyon) */
+.gmbl.gmblk { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .gmbl.gmblk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .gmbl.gmblk { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gmb.gmbk { flex-wrap: nowrap; } }
+.gmb.gmbk { padding: 0; gap: 0; overflow: hidden; align-items: stretch; }
+.gmb.gmbk:active { transform: none; }
+.gmbk .gmbm { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 8px 8px 8px 10px; border: 0; background: none; text-align: left; color: inherit; }
+.gmbk .gmbm > i { flex: none; width: 10px; align-self: stretch; border-radius: 5px; }
+.gmbk .gmbm:active { background: var(--grey-bg); }
+.gmbk .gmbg { flex: none; min-width: 52px; padding: 0 14px; border: 0; border-left: 1px solid rgba(16,24,40,.08); background: #EAF1FA; color: #17325A; font-size: 13px; font-weight: 750; }
+.gmbk .gmbg:active { background: #D6E4F5; }
+/* mutabakat: dört sınıf kutusu telefonda 2 × 2, geniş ekranda tek sıra */
+.kpis.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .kpis.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* mutabakat kayıtları */
+.mfl .mfi { display: block; }
+.mfl .mfi .t2 { white-space: normal; }
+.mfal { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.mfa { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 0 8px; padding: 6px 10px; border-top: 1px solid var(--line); align-items: baseline; }
+.mfa:first-child { border-top: 0; }
+.mfa b { font-weight: 650; color: var(--ink-2); }
+.mfa span { min-width: 0; overflow-wrap: anywhere; }
+.mfa i { font-style: normal; color: var(--ink-3); }
+.mfa em { font-style: normal; font-size: 11.5px; font-weight: 700; color: #8A5A00; margin-left: 6px; white-space: nowrap; }
+.mfa.bas { background: var(--grey-bg); font-size: 11.5px; font-weight: 700; color: var(--ink-3); padding: 4px 10px; }

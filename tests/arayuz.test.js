@@ -152,13 +152,13 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       DTApp.replaceState(s2, ''); await bekle(300); o.donorSonra = DTApp.state().donors.length;
       return o;
     });
-    if (!(kr.rol === 'koordinasyon' && kr.donor === 0 && kr.kod === 'KOOR' && kr.kbm === 18 && kr.harita && !kr.mesai && kr.bolum === 6 && /Erişim|kapalı/i.test(kr.mesaiSayfa) && !kr.mesaiBolum &&
+    if (!(kr.rol === 'koordinasyon' && kr.donor === 0 && kr.kod === 'KOOR' && kr.kbm === 18 && kr.harita && !kr.mesai && kr.bolum === 7 && /Erişim|kapalı/i.test(kr.mesaiSayfa) && !kr.mesaiBolum &&
         kr.bolge === 18 && kr.igne === 18 && kr.liste === 18 && kr.giris === '#/gm/bolge/EBKM' && /Ege/.test(kr.baslik) && kr.donorSonra === 2))
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
     for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/donorler', 'kt/es/hastalar', 'kt/es/hasta/uydhasta5', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/sorgu', 'kt/mih/bagisci/3', 'kt/mih/surec', 'kt/mih/durdu', 'kt/mih/kayitlar', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/ay', 'kt/mali/butce', 'kt/mali/bagisci', 'kt/mali/bagisci/1', 'kt/mali/kontrol', 'kt/mali/kayitlar', 'kt/mali/kayit/yeni',
-      'kt/arsiv', 'kt/arsiv/donorler', 'kt/arsiv/hastalar', 'kt/arsiv/donor/2', 'kt/arsiv/hasta/uydhasta5', 'gm/kurulum']) await sayfaBak();
+      'kt/arsiv', 'kt/arsiv/donorler', 'kt/arsiv/hastalar', 'kt/arsiv/donor/2', 'kt/arsiv/hasta/uydhasta5', 'gm/kurulum', 'gm/mutabakat/OABKM', 'gm/mutabakat/ABKM/es/celiski']) await sayfaBak();
     rota = '(koordinasyon tabloları)';
     const kt = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
@@ -203,7 +203,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       document.querySelector('[data-act="ktDeg"]').click(); await bekle(350); o.rozet = document.querySelectorAll('#ktlist .item').length === 1 && !!document.querySelector('#ktlist .p-mk');
       return o;
     });
-    if (!(kt.dugme === '/gm/bolgeler,/kt/es,/kt/mih,/kt/mali,/kt/arsiv,/gm' && kt.masa === 5 && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
+    if (!(kt.dugme === '/gm/bolgeler,/gm/kurulum,/kt/es,/kt/mih,/kt/mali,/kt/arsiv,/gm' && kt.masa === 5 && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
         kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.bek === 4 && kt.adim === 7 &&
         kt.planSekme === 'Planlayıcı,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
@@ -233,7 +233,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         await baslik('/gm/bolge/OABKM'); o.kart = Array.from(document.querySelectorAll('.page.gm .kpi .l')).map((x) => x.textContent).join('|');
         return o;
       }, BIRIM[br]);
-      const beklenenDugme = '/gm/bolgeler,' + BIRIM[br][0] + ',/kt/arsiv,' + BIRIM[br][2], digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
+      const beklenenDugme = '/gm/bolgeler,/gm/kurulum,' + BIRIM[br][0] + ',/kt/arsiv,' + BIRIM[br][2], digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
       if (!(u.donor === 2 && u.dugme === beklenenDugme && u.sekme === '/,' + BIRIM[br][0] + ',' + BIRIM[br][2] + ',/gm/bolgeler' && !u.kapali.length && !u.acik.length && u.kart && !digerAlan.test(u.kart)))
         sonuc.hatalar.push(k.ad + ' ' + br + ' birim rolü: ' + JSON.stringify(u));
     }
