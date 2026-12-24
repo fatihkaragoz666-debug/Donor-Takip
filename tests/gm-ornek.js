@@ -14,7 +14,7 @@
       var b = X.buildXlsx(sayfalar.map(function (s) { return { name: s[0], cols: s[1][0].map(function () { return 14; }), rows: s[1] }; }));
       return b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b;
     };
-    var B = { es: { n: 0, bolge: {}, numune: 0, dtl: 0, nakil: 0, vaz: 0, inak: 0, bekN: 0, bekT: 0, sonucYok: 0, devir: 0, y2026: 0 },
+    var B = { es: { n: 0, bolge: {}, devirVeren: {}, devirAlan: {}, numune: 0, dtl: 0, nakil: 0, vaz: 0, inak: 0, bekN: 0, bekT: 0, sonucYok: 0, devir: 0, y2026: 0 },
       mih: { n: 0, top: 0, topYI: 0, topYD: 0, teslim: 0, sk: 0, uygun: 0, kurye: {}, bolgeTop: {}, hava: 0, plan: 0, ertelendi: 0 },
       mali: { n: 0, toplam: 0, fonk: [0, 0, 0], bolge: {}, bagisci: {}, butce: 5000000, gelir: 4000000, tup: 1000 } };
 
@@ -31,7 +31,10 @@
       else if (nd === 'Alınmadı') { durum = ['Sistem İnaktivasyonu', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Sistem İnaktivasyonu'][i % 4]; neden = durum === 'Sistem İnaktivasyonu' ? ['Tıbbi Red', 'Ulaşılamadı'][i % 2] : ['Aile Baskısı', 'Neden Belirtmeksizin Vazgeçme'][i % 2]; red = i % 3 ? 'Kalıcı Red' : 'Geçici Red'; }
       es.push([i + 1, 'T00' + (700000000 + i * 7919), i % 3 ? 'Erkek' : 'Kadın', 1975 + (i % 30), 'UYDURMA İL', 'UYDURMA İL', kh, devir ? 'Devir' : 'Devredilmedi', devir ? BOLGE[(bi + 5) % 18] + ' KHBM' : '', devir ? talep + 1 : '',
         'UYD-HASTA-' + i, ['T.C. Vatandaşı', 'T.C. Vatandaşı', 'Yurt Dışı'][i % 3], talep, nd, alim, teslim, durum, durum ? talep + 20 : '', neden, red, 'UYDURMA NOT ' + i, yil - (1975 + (i % 30)), i % 50 === 7 ? 'Durum tarihi eksik' : '']);
-      B.es.n++; B.es.bolge[BOLGE[bi]] = (B.es.bolge[BOLGE[bi]] || 0) + 1;
+      // eşleşmenin bölgesi = yürüten (sorumlu) bölge: devredildiyse devir yapılan, değilse bağışta bulunulan bölge (1.0.109)
+      var sorB = BOLGE[devir ? (bi + 5) % 18 : bi];
+      B.es.n++; B.es.bolge[sorB] = (B.es.bolge[sorB] || 0) + 1;
+      if (devir) { B.es.devirVeren[BOLGE[bi]] = (B.es.devirVeren[BOLGE[bi]] || 0) + 1; B.es.devirAlan[BOLGE[(bi + 5) % 18]] = (B.es.devirAlan[BOLGE[(bi + 5) % 18]] || 0) + 1; }
       if (nd === 'Alındı') B.es.numune++;
       if (teslim !== '') B.es.dtl++;
       if (durum === 'Nakil') B.es.nakil++;

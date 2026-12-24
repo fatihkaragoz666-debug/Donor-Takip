@@ -44,7 +44,7 @@
     var t = fold(xtrim(S(v))).replace(/bölge kan merkezi/g, ' ').replace(/(^|\s)(khbm|bkm|gvm|kbm)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     if (!t) return -1;
     if (t in bAnahtar) return bAnahtar[t];
-    if (t === fold('kan hizmetleri') || t === fold('genel müdürlük')) return GM.B_GM;
+    if (t === fold('kan hizmetleri') || t === fold('genel müdürlük') || t === fold('genel müdürlük (kan hizmetleri)')) return GM.B_GM;   // son yazım: veri kaynağındaki ad
     return GM.B_DIGER;
   };
 
@@ -87,6 +87,7 @@
   var sayfaBul = function (N, ad) { var k = bk(ad); for (var i = 0; i < N.length; i++) if (bk(N[i]) === k) return N[i]; return null; };
   /** çalışma kitabı hangi Genel Müdürlük dosyası · 'es' | 'mih' | 'mali' | null (yalnız sayfa adlarına bakar; kesin karar okurken verilir) */
   GM.tani = function (sayfaAdlari) {
+    if (root.VK && root.VK.tani(sayfaAdlari)) return null;   // veri kaynağı çalışma kitabı üç tabloyu birden taşır: ayrı yoldan alınır (js/veri-kaynagi.js)
     if (sayfaBul(sayfaAdlari, 'URUN_TASIMA') || sayfaBul(sayfaAdlari, 'ÜRÜN TAŞIMA')) return 'mih';
     if (sayfaBul(sayfaAdlari, 'GİDER')) return 'mali';
     if (sayfaBul(sayfaAdlari, 'ANA TABLO')) return 'es';
@@ -145,7 +146,7 @@
         K.neden.push(sz.neden.i(al(c, 'neden')));
         K.red.push(sz.red.i(al(c, 'red')));
         K.dtar.push(tarih(al(c, 'dtar')));
-        K.vk.push(sz.vk.i(al(c, 'vk')));
+        var vkv = al(c, 'vk'); K.vk.push(sz.vk.i(esit(vkv, 'UYGUN') ? '' : vkv));   // veri kaynağı temiz kayda “UYGUN” yazar: uyarı sayılmaz
         K.son.push(sz.son.i(al(c, 'son')));
         D.n++;
       });
@@ -433,14 +434,25 @@
     var htK = E.s.hturu.map(function (e) { var f = fold(e); return f.indexOf('turizm') >= 0 ? 3 : /di[sş]/.test(f) ? 2 : 1; });
     return (E._h = { dk: dk, nd: nd, son: son, redK: redK, cinsK: cinsK, htK: htK });
   }
+  /* Eşleşmenin bölgesi = eşleşmeyi yürüten (sorumlu) bölge: devredildiyse ve hedefi yazılıysa devir yapılan bölge, değilse bağışta bulunulan
+   * bölge (1.0.109). Veri kaynağındaki SORUMLU BÖLGE tanımı ve Koordinasyon Eşleşme masasındaki “süreci izleyen bölge” ile aynıdır: numune,
+   * DTL teslimi ve sonuç işi yapan bölgeye yazılır; her eşleşme tam bir bölgede sayılır. Devir verilen, bağışta bulunulan bölgeye; devir
+   * alınan, devir yapılan bölgeye ayrıca yazılır. Saklı eski Türkiye verisinde de aynı dizilerden hesaplanır (yeniden okumak gerekmez). */
+  function esSorumlu(E) {
+    var Hh = esHazirla(E); if (Hh.sor) return Hh.sor;
+    var K = E.k, sor = new Array(E.n);
+    for (var i = 0; i < E.n; i++) sor[i] = K.devir[i] && K.dbolge[i] >= 0 ? K.dbolge[i] : K.bolge[i];
+    return (Hh.sor = sor);
+  }
+  GM.esSorumlu = esSorumlu;
   GM.ES_SON_AD = ['Nakil', 'Rezerve', 'Serbest', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Sistem İnaktivasyonu', 'Bağışçı Kaynaklı İnaktivasyon', 'Daha Önce CT Çalışıldı',
     'DTL Teslim Edildi', 'Diğer durum', GM.ES_SON.sonucYok, GM.ES_SON.bekT, GM.ES_SON.bekN, GM.ES_SON.alinmadi, GM.ES_SON.yok];
   function esTopla(E, from, to, tumu) {
-    var Hh = esHazirla(E), K = E.k, B = [], T = esBos(), i;
+    var Hh = esHazirla(E), K = E.k, B = [], T = esBos(), i, SOR = esSorumlu(E);
     for (i = 0; i < GM.NB; i++) B.push(esBos());
     var neden = { vaz: {}, inak: {} }, sonS = {};
     for (i = 0; i < E.n; i++) {
-      var t = K.talep[i], b = K.bolge[i] >= 0 ? K.bolge[i] : GM.B_DIGER, o = B[b], sn = Hh.son[i], nk = K.ndurum[i] >= 0 ? Hh.nd[K.ndurum[i]] : 0;
+      var t = K.talep[i], b = SOR[i] >= 0 ? SOR[i] : GM.B_DIGER, o = B[b], sn = Hh.son[i], nk = K.ndurum[i] >= 0 ? Hh.nd[K.ndurum[i]] : 0;
       // dönemde yapılan iş: numune alımı ve DTL teslimi kendi tarihine göre (talebi önceki dönemde gelmiş olabilir)
       if (nk === 1 && (ic(K.nalim[i], from, to) || (tumu && K.nalim[i] == null))) o.aNumune++;
       if (K.nteslim[i] != null && ic(K.nteslim[i], from, to)) o.aDtl++;
@@ -456,7 +468,7 @@
       if (sn < 10) o[GM.ES_KAT[sn]] = (o[GM.ES_KAT[sn]] || 0) + 1;
       else if (sn === 10) o.sonucYok++; else if (sn === 11) o.bekT++; else if (sn === 12) o.bekN++;
       art(sonS, sn);
-      if (K.devir[i]) { o.devirGiden++; if (K.dbolge[i] >= 0) B[K.dbolge[i]].devirGelen++; }
+      if (K.devir[i]) { B[K.bolge[i] >= 0 ? K.bolge[i] : GM.B_DIGER].devirGiden++; if (K.dbolge[i] >= 0) B[K.dbolge[i]].devirGelen++; }
       var rk = K.red[i] >= 0 ? Hh.redK[K.red[i]] : 0; if (rk === 1) o.kalici++; else if (rk === 2) o.gecici++;
       var ck = K.cins[i] >= 0 ? Hh.cinsK[K.cins[i]] : 0; if (ck === 1) o.erkek++; else if (ck === 2) o.kadin++;
       if (K.yas[i] != null) { o.yasT += K.yas[i]; o.yasN++; }
@@ -466,7 +478,7 @@
     }
     B.forEach(function (o) { Object.keys(T).forEach(function (k) { T[k] += o[k]; }); esBitir(o); });
     esBitir(T);
-    T.devirGelen = T.devirGiden;
+    // Türkiye toplamında devir alınan = hedefi yazılmış devirler (hedefi boş bırakılan devir kaydı “alınan”da sayılmaz; veri uyarısıdır)
     var bosEkle = function (L, top) { var v = top - L.reduce(function (x, y) { return x + y[1]; }, 0); if (v > 0) L.push(['Neden girilmemiş', v]); return L; };
     return { B: B, T: T, vazNeden: bosEkle(sirala(neden.vaz, E.s.neden), T.vazTop), inakNeden: bosEkle(sirala(neden.inak, E.s.neden), T.inakTop),
       sonDurum: Object.keys(sonS).map(function (k) { return [GM.ES_SON_AD[k], sonS[k], +k]; }).sort(function (x, y) { return y[1] - x[1]; }) };
@@ -675,6 +687,7 @@
     var K = F.k, ys = {}, i;
     for (i = 0; i < F.n; i++) art(ys, DT.year(K.tarih[i]));
     var yil = +Object.keys(ys).sort(function (a, b) { return ys[b] - ys[a]; })[0];
+    if (F.yillik && F.butce && F.butce.yil && ys[F.butce.yil]) yil = +F.butce.yil;   // veri kaynağı: yıllar tek tabloda; bütçesi olan en yeni yıl
     var ay = [], kisi = [], disYil = 0;
     for (i = 0; i < 12; i++) { ay.push([0, 0, 0, 0]); kisi.push({}); }
     for (i = 0; i < F.n; i++) {
@@ -738,12 +751,12 @@
     var U = [], ekle = function (alan, onem, baslik, sayi, metin, bolge) { if (sayi) U.push({ alan: alan, onem: onem, baslik: baslik, sayi: sayi, metin: metin, bolge: bolge || null }); };
     var bol = function (sayac) { return Object.keys(sayac).map(function (k) { return [+k, sayac[k]]; }).sort(function (x, y) { return y[1] - x[1]; }); };
     if (depo.es) {
-      var E = depo.es, Hh = esHazirla(E), K = E.k, n30 = {}, t14 = {}, vk = {}, vkB = {}, vkN = 0, i;
+      var E = depo.es, Hh = esHazirla(E), K = E.k, n30 = {}, t14 = {}, vk = {}, vkB = {}, vkN = 0, i, SORu = esSorumlu(E);
       for (i = 0; i < E.n; i++) {
-        var sn = Hh.son[i], bb = K.bolge[i] >= 0 ? K.bolge[i] : GM.B_DIGER;
+        var sn = Hh.son[i], bb = SORu[i] >= 0 ? SORu[i] : GM.B_DIGER;
         if (sn === 12 && K.talep[i] != null && today - K.talep[i] > 30) art(n30, bb);
         if (sn === 11 && K.nalim[i] != null && today - K.nalim[i] > 14) art(t14, bb);
-        if (K.vk[i] >= 0) { vkN++; art(vkB, bb); S(E.s.vk[K.vk[i]]).split(/\s*,\s*/).forEach(function (p) { if (p) art(vk, p); }); }
+        if (K.vk[i] >= 0) { vkN++; art(vkB, bb); S(E.s.vk[K.vk[i]]).split(S(E.s.vk[K.vk[i]]).indexOf(';') >= 0 ? /\s*;\s*/ : /\s*,\s*/).forEach(function (p) { if (p) art(vk, p); }); }
       }
       var top = function (s) { return Object.keys(s).reduce(function (x, k) { return x + s[k]; }, 0); };
       ekle('es', 2, 'Numune 30 günden uzun süredir bekleniyor', top(n30), 'Talebi 30 günden eski olup numunesi hâlâ “Bekliyor” olan eşleşmeler.', bol(n30));
@@ -806,9 +819,12 @@
     }
     if (depo.mih) L.push({ alan: 'mih', ad: 'Mihmandarlık süreç sayısı', alinan: depo.mih.n, dosya: null, ok: true, not: 'URUN_TASIMA sayfasındaki dolu satırlar' });
     if (depo.mali) {
-      var F = depo.mali, top = 0; for (var j = 0; j < F.n; j++) top += F.k.tutar[j];
+      var F = depo.mali, top = 0, yilTop = {}; for (var j = 0; j < F.n; j++) { top += F.k.tutar[j]; var yj = DT.year(F.k.tarih[j]); yilTop[yj] = (yilTop[yj] || 0) + F.k.tutar[j]; }
       var g = F.butce && F.butce.gider != null ? F.butce.gider : null;
-      L.push({ alan: 'mali', ad: 'Gider toplamı (₺)', alinan: r2(top), dosya: g, ok: !!F.uygulama || g == null || Math.abs(g - top) < 1, not: F.uygulama ? UYG_NOT : g == null ? 'Gelir-Gider Raporu’nda GİDER hücresi yok' : 'Gelir-Gider Raporu’ndaki GİDER ile karşılaştırıldı', para: true });
+      // veri kaynağı: gider tablosu yıl yıl BÜTÇE sayfasındaki toplamla karşılaştırılır
+      if (F.yillik) Object.keys(F.yillik).sort().forEach(function (y) { var by = F.yillik[y].butce, gy = by && by.gider != null ? by.gider : null; if (gy == null && !yilTop[y]) return;
+        L.push({ alan: 'mali', ad: y + ' gider toplamı (₺)', alinan: r2(yilTop[y] || 0), dosya: gy, ok: !!F.uygulama || gy == null || Math.abs(gy - (yilTop[y] || 0)) < 1, not: F.uygulama ? UYG_NOT : gy == null ? 'BÜTÇE sayfasında bu yılın gideri yok' : 'Veri kaynağının BÜTÇE sayfasıyla karşılaştırıldı', para: true }); });
+      else L.push({ alan: 'mali', ad: 'Gider toplamı (₺)', alinan: r2(top), dosya: g, ok: !!F.uygulama || g == null || Math.abs(g - top) < 1, not: F.uygulama ? UYG_NOT : g == null ? 'Gelir-Gider Raporu’nda GİDER hücresi yok' : 'Gelir-Gider Raporu’ndaki GİDER ile karşılaştırıldı', para: true });
     }
     return L;
   };
@@ -816,12 +832,12 @@
   /* ---- kayıt listeleri (Uyarılar ve bölge ayrıntısı): kişisel bilgi yok, yalnız barkod, bölge, tarihler ---- */
   GM.esBekleyen = function (depo, today, bolge) {
     if (!depo.es) return [];
-    var E = depo.es, Hh = esHazirla(E), K = E.k, L = [];
+    var E = depo.es, Hh = esHazirla(E), K = E.k, L = [], SOR = esSorumlu(E);
     for (var i = 0; i < E.n; i++) {
       var sn = Hh.son[i];
       if (sn !== 11 && sn !== 12) continue;
-      if (bolge != null && K.bolge[i] !== bolge) continue;
-      L.push({ unit: K.unit[i], bolge: K.bolge[i], talep: K.talep[i], alim: K.nalim[i], tur: sn === 12 ? 'Numune bekleniyor' : 'Teslim bekleniyor', gun: today - (sn === 12 ? K.talep[i] : (K.nalim[i] != null ? K.nalim[i] : K.talep[i])) });
+      if (bolge != null && SOR[i] !== bolge) continue;
+      L.push({ unit: K.unit[i], bolge: SOR[i], talep: K.talep[i], alim: K.nalim[i], tur: sn === 12 ? 'Numune bekleniyor' : 'Teslim bekleniyor', gun: today - (sn === 12 ? K.talep[i] : (K.nalim[i] != null ? K.nalim[i] : K.talep[i])) });
     }
     return L.sort(function (a, b) { return b.gun - a.gun; });
   };

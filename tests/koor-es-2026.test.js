@@ -47,7 +47,8 @@ for (i = 0; i < N; i++) {
     'Lise', 'UYDURMA MESLEK', 3, '', devir ? GVM[(bi + 4) % 18] : GVM[bi], yil, nd === 'Alındı' ? ntar - talep : '', yil - (1980 + (i % 25))];
   assert.strictEqual(r.length, NC);
   rows.push(r.concat(bos(12)).concat([i < 3 ? LISTE[i] || '' : '', i < 18 ? GVM[i] : '', i < 5 ? 'UYDURMA BKM ' + i : '', i < 2 ? ['Devir', 'Devir Yok'][i] : '', '', 0, 0]));
-  B.n++; B.bolge[GVM[bi]] = (B.bolge[GVM[bi]] || 0) + 1;
+  var sorB = GVM[devir ? (bi + 4) % 18 : bi];   // eşleşmenin bölgesi = yürüten (sorumlu) bölge; tablonun “Sorumlu Bölge” sütunuyla aynı (1.0.109)
+  B.n++; B.bolge[sorB] = (B.bolge[sorB] || 0) + 1;
   B.donor = B.donor || {}; B.hasta = B.hasta || {}; (B.donor[bd] = B.donor[bd] || []).push(i); (B.hasta[hd] = B.hasta[hd] || []).push(i);
   if (yil === 2026) { B.y2026++; if (devir) B.devir2026++; }
   if (nd === 'Alındı') { B.nsT += ntar - talep; B.nsN++; }

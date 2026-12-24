@@ -75,6 +75,8 @@ jobs:
         run: node tests/koor-es-2026.test.js
       - name: Bölge kurulumu testleri
         run: node tests/bolge-kur.test.js
+      - name: Veri kaynağı testleri (uydurma Türkiye dosyası ve bölge dosyaları)
+        run: node tests/veri-kaynagi.test.js
       - name: Veri güvenliği testi (gerçek tarayıcı)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
@@ -83,3 +85,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/bolge-kurulum.test.js
+      - name: Veri kaynağı testi (gerçek tarayıcı)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/veri-kaynagi-arayuz.test.js

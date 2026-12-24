@@ -86,7 +86,9 @@ test('eşleşme (tüm kayıtlar): toplamlar düz sayımla aynı', function () {
 });
 
 test('eşleşme: bölgelere dağılım (kısa yazılan bölge adı dahil) ve yıllık dizi', function () {
-  O.bolge.forEach(function (b) { assert.strictEqual(bolge(M, b).es.talep, B.es.bolge[b], b); });
+  // her eşleşme, yürüten (sorumlu) bölgede sayılır; devir verilen bağışta bulunulan bölgeye, devir alınan devir yapılan bölgeye yazılır
+  O.bolge.forEach(function (b) { assert.strictEqual(bolge(M, b).es.talep, B.es.bolge[b] || 0, b); assert.strictEqual(bolge(M, b).es.devirGiden, B.es.devirVeren[b] || 0, b + ' devir veren'); assert.strictEqual(bolge(M, b).es.devirGelen, B.es.devirAlan[b] || 0, b + ' devir alan'); });
+  assert.strictEqual(O.bolge.reduce(function (a, b) { return a + bolge(M, b).es.talep; }, 0), B.es.n, 'her eşleşme tam bir bölgede');
   assert.strictEqual(M.bolgeler[GM.B_DIGER].es.talep, 0, 'tanınmayan bölge yok');
   var y = M.seri.es.yillik, i26 = y.yil.indexOf(2026);
   assert.strictEqual(y.talep[i26], B.es.y2026);

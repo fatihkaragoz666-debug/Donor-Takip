@@ -73,6 +73,64 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## Veri kaynağı: ana kaynak (1.0.109)
+
+Koordinasyon’un ve 18 bölgenin verisi artık **tek dosyadan** gelir: *Kök Hücre Veri Kaynağı* (yapı sürümü 2). Dosyada kayıt tabloları
+(EŞLEŞME, ÜRÜN TAŞIMA, GİDER), kişi kartları (BAĞIŞÇI, HASTA), tanım ve özet sayfaları (BÖLGE, KBM, BÖLGE ÖZET, AYLIK GÖSTERGE, GELİR,
+BÜTÇE, TIBBİ SARF, HARCAMA KALEMİ, TOPLAMA MERKEZİ, NAKİL MERKEZİ, KURYE, LİSTELER, VERİ UYARILARI, DEĞİŞİKLİK KAYDI, SÖZLÜK, TANIMLAR,
+İLİŞKİLER), künye (DOSYA BİLGİSİ) ve dosyanın kendi mutabakatı (KONTROL) vardır. İki kapsamı olur: **Türkiye dosyası** (bütün kayıtlar)
+ve **bölge dosyası** (bir bölgenin kayıtları ve o bölgeyle ilişkili bilgi satırları). Modül: `js/veri-kaynagi.js` (`VK`).
+
+**Eksiksizlik.** Dosyadaki her sayfa ve her sütun alınır; tek istisna **T.C. Kimlik No**’dur: sütun hiç okunmaz, hiçbir tabloya ve
+saklanan veriye girmez (kişi kimliği bağışçı numarasıdır). TARİH (takvim), ANA SAYFA ve KONTROL veri taşımaz. SÜREÇ OLAYLARI saklanmaz:
+aynı 17 olay üç kayıt tablosundan aynı kurallarla üretilir (`VK.olayGez`, kartlardaki “Süreç günlüğü”).
+
+**Yüklemeden önce denetim** (`VK.denetle`; biri tutmazsa dosya kaydedilmez, cihazdaki veri değişmez). Sayılar ve tutarlar uygulamanın
+okuduğu tablolardan yeniden hesaplanır ve dosyanın kendi beyanlarıyla karşılaştırılır:
+
+| Grup | Ne karşılaştırılır |
+|---|---|
+| Künye (DOSYA BİLGİSİ) | beş tablonun satır sayısı, sayıma giren kayıt ve gider tutarı, süreç olayı ve uyarı sayısı |
+| Sayfa listesi (ANA SAYFA) | her sayfanın satır sayısı |
+| Kaynak dosyalarla mutabakat (KONTROL 1. bölüm) | kaynak Excel dosyalarından bağımsız sayılmış değerler: yıl yıl talep, durumlar, süre ve yaş toplamları, süreç sonuçları, gider tutarları, gelir, tıbbi sarf; bölge dosyasında bölgenin kendi sayıları |
+| Anahtarlar ve ilişkiler | her tabloda anahtar dolu ve tekil; eşleşme → bağışçı / hasta kartı, süreç → eşleşme, gider → süreç / eşleşme / kart |
+| Bölgeler (BÖLGE) ve yıllar (BÖLGE ÖZET) | 18 bölge ve Genel Müdürlük: bağışçı, eşleşme, süreç, gider; yıl yıl eşleşme, süreç, gider |
+
+**Program aynı tablolarla çalışır.** Üç kayıt sayfası `KT.oku` ile okunur; başlıklar dosyadaki adıyla durur (`T.H`), programın tanıdığı
+ad ayrı tutulur (`T.HK`: `EŞLEŞME NO → Kayıt No`, `BAĞIŞ BÖLGESİ → Bağışta Bulunulan GVM`, `GİDER TÜRÜ → NOT`…). Böylece Koordinasyon
+masaları, kayıt kartı, Türkiye istatistikleri (`GM`), bölge kurulum paketleri ve mutabakat (`BK`) değişmeden bu kaynaktan beslenir.
+Kişi kartları (`vk:bagisci`, `vk:hasta`) Donör ve Hasta Kartı’na kimlik bilgilerini ve kaynaktaki özeti verir; bölge paketinde bağışçının
+doğum tarihi, öğrenim, meslek, kan bağışı bilgisi karttan gelir, gider bağışçıya ad soyadla değil numarayla bağlanır.
+
+**Hesaplanan sütunlar** (dosyanın TANIMLAR sayfasındaki kurallar: sorumlu bölge, eşleşme son durumu, ulaşılan aşama, genel son durum,
+numune süreleri, geçici red bitişi; ürün taşımada son durum ve grubu, bölge kodları; giderde yıl, hesap kodu, gider no) kayıt kartında
+salt okunurdur. Kayıt değişince aynı satırdan hesaplanabilenler aynı kuralla güncellenir (`VK.turet`); kurallar yüklemede dosyadaki
+değerlerle karşılaştırılır (`VK.kuralDenetle`).
+
+**Excel’e yazma.** Değişen hücreler ve yeni kayıtlar kaynağın kendi sayfasına işlenir (`XLSXTablo.tabloYaz`; Excel tablosunun aralığı
+uzar, öbür sayfalar baytı baytına aynı kalır). Kartı olmayan bir bağışçıyla ya da hastayla kayıt eklendiyse kartı BAĞIŞÇI / HASTA
+sayfasına eklenir (`VK.kartEksik`, `VK.kartYazim`; BİLGİ İŞLEM KAYDI = YOK). Künyedeki sayılar güncellenir ve dosya “UYGULAMADA
+GÜNCELLENDİ” diye işaretlenir (`VK.kunyeYazim`). Böyle bir dosya yeniden yüklenebilir: künye ve ilişkiler denetlenir; üretim günündeki
+özetler (ANA SAYFA listesi, KONTROL’deki kaynak dosya sayıları, BÖLGE, BÖLGE ÖZET, olay sayısı) bilgi olarak gösterilir. **Kaynağın özet
+sayfaları yeniden üretilmez:** BAĞIŞÇI ve HASTA özet sütunları, SÜREÇ OLAYLARI, BÖLGE ÖZET, AYLIK GÖSTERGE üretildiği günkü hâliyle kalır
+(uygulama bu özetleri kayıtlardan kendisi hesaplar).
+
+**Roller.** Koordinasyon Türkiye dosyasını yükler (Ana Sayfa › Veri Kaynağı); birim rolleri yalnız kendi tablosunu ve kişi kartlarını
+alır; Genel Müdürlük rolünde yalnız Türkiye istatistikleri üretilir (kayıt tablosu, kişi kartı ve dosya saklanmaz). Bölge dosyası
+Koordinasyon’da yüklenmez. Bölgede Birim Yöneticisi, Ayarlar › Excel aktarma › “Excel’den içe aktar” ile bölge dosyasını (ya da Türkiye
+dosyasını) seçer: dosya aynı denetimden geçer, bölgenin dilimi kurulum paketindeki gibi yüklenir (yalnız eksikler eklenir, dolu alan
+değişmez); başka bölgenin dosyası ve Personel rolü reddedilir. Bölge dosyasından kurulan paket, Türkiye dosyasından ayrılan dilimle
+kayıt kayıt aynıdır.
+
+**Bu sürümde değişen iki tanım.** (1) Eşleşmenin bölgesi, Türkiye istatistiklerinde, kayıt listesinin bölge süzgecinde, uyarılarda ve
+bekleyen listelerinde artık **yürüten bölgedir** (devir varsa devir yapılan bölge; kaynağın SORUMLU BÖLGE tanımı). “Devir verilen”
+bağışın yapıldığı bölgeye, “devir alınan” hedef bölgeye sayılır. (2) Gider tutarı: sıfır tutar hatadır; **eksi tutar** (iade, düzeltme)
+artık uyarıyla kaydedilir.
+
+Saklama (IndexedDB, paylaşılmaz): `vk` (künye, küçük sayfalar, denetim sonucu), `vk:bagisci`, `vk:hasta`, `ktf:vk` (özgün dosya),
+`kt:<tablo>` (kayıt tabloları). Testler: `tests/veri-kaynagi.test.js` (18 test; `tests/vk-ornek.js` gerçek yapıda uydurma Türkiye dosyası
+ve 18 bölge dosyası üretir, beklenenler orada bağımsız düz sayımla çıkar) ve `tests/veri-kaynagi-arayuz.test.js` (gerçek tarayıcı, 61 denetim).
+
 ## Türkiye’de tek sistem: veri akışı (1.0.108)
 
 Donör Takip artık tek bölgenin uygulaması değil, **Koordinasyon ve 18 bölgenin ortak sistemidir.** Kaynak tektir: Koordinasyon’un Türkiye
@@ -1185,6 +1243,11 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   hasta kodu kuralı, Koordinasyon kartları (1.0.107).
 - `node tests/bolge-kurulum.test.js` — gerçek tarayıcıda (Chromium) uçtan uca bölge kurulumu: paket, önizleme (kalıcı veriye dokunmaz),
   bölge cihazında yükleme, Türkiye tablosu koruması, 18 paketin klasöre yazılması, Koordinasyon Donör Kayıt ve Arşiv (1.0.107).
+- `node tests/veri-kaynagi.test.js` — veri kaynağı (ana kaynak): tanıma, eksiksiz okuma, T.C. Kimlik No’nun alınmaması, kaynakla denetim
+  ve bozuk dosyanın yakalanması, hesaplanan sütun kuralları, süreç olayları, kişi kartları, Türkiye istatistikleri, 18 bölge dosyası ve
+  bölge paketleri, Excel’e yazma ve yeniden yükleme (1.0.109).
+- `node tests/veri-kaynagi-arayuz.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri kaynağı: yükleme ve onay, kaynaktan beslenen
+  masalar ve kartlar, Excel’e yazma, reddedilen dosyalar, roller, bölge cihazı, bilgisayar (1.0.109).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
@@ -1474,6 +1537,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/koor-mih.js`, `js/koor-mali.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları
   - `js/bolge-kur.js` — Bölge kurulumu: Türkiye tablolarından bölge verisi, kurulum paketi, bölge cihazında yalnız eksikleri ekleyen
     yükleme, Koordinasyon kartlarının öbür tablolarla bağı
+  - `js/veri-kaynagi.js` — Veri kaynağı (ana kaynak): Türkiye ve bölge dosyasının okunması, kaynakla denetim, hesaplanan sütunların
+    kuralları, süreç olayları, kişi kartları, Excel’e yazarken künye ve kart
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

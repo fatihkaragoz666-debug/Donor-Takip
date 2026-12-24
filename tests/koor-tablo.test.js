@@ -96,7 +96,9 @@ test('denetim: zorunlu alan, tarih, tutar, aynı kayıt', function () {
   var V2 = {}; ['barkod', 'surec', 'talep', 'bolge'].forEach(function (a) { V2[C(a)] = KT.alan(T.mih, 5, a); });
   assert.ok(/Aynı kayıt/.test(KT.denetle(T.mih, -1, V2, BUGUN).uyari.join()), 'aynı kayıt uyarısı');
   assert.ok(!/Aynı kayıt/.test(KT.denetle(T.mih, 5, V2, BUGUN).uyari.join()), 'kaydın kendisi sayılmaz');
-  var M = {}; M[KT.C(T.mali, 'tutar')] = -5; assert.ok(/sıfırdan büyük/.test(KT.denetle(T.mali, 0, M, BUGUN).hata.join()));
+  // tutar: sıfır yazılamaz; eksi tutar (iade / düzeltme: kaynak dosyalarda vardır) uyarıyla, onaylanarak yazılır
+  var M = {}; M[KT.C(T.mali, 'tutar')] = 0; assert.ok(/sıfır olamaz/.test(KT.denetle(T.mali, 0, M, BUGUN).hata.join()));
+  M[KT.C(T.mali, 'tutar')] = -5; var eksi = KT.denetle(T.mali, 0, M, BUGUN); assert.strictEqual(eksi.hata.length, 0); assert.ok(/eksi/.test(eksi.uyari.join()));
 });
 
 var temelMih, iDeg = 7;

@@ -396,9 +396,9 @@ function denet(ad, kosul, ayrinti) {
     await tablolariAl(a);
     await git(a, '#/'); await bekle(a, 500);
     const e1 = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn')).map((x) => [x.querySelector('.gt').textContent, x.getAttribute('data-h'), (x.querySelector('.gc') || {}).textContent || '']));
-    const adlar = e1.map((x) => x[0]).filter((x) => x !== '18 BÖLGE' && x !== 'VERİ AKIŞI'), ai = e1.findIndex((x) => x[0] === 'DONÖR KAYIT VE ARŞİV');
-    denet('Koordinasyon ana sayfası: 18 BÖLGE, VERİ AKIŞI ve bölge modelindeki bölümler (EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD)', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
-      e1[0][0] === '18 BÖLGE' && e1[1][0] === 'VERİ AKIŞI' && e1[1][1] === '/gm/kurulum' &&
+    const adlar = e1.map((x) => x[0]).filter((x) => x !== '18 BÖLGE' && x !== 'VERİ KAYNAĞI' && x !== 'VERİ AKIŞI'), ai = e1.findIndex((x) => x[0] === 'DONÖR KAYIT VE ARŞİV');
+    denet('Koordinasyon ana sayfası: 18 BÖLGE, VERİ KAYNAĞI, VERİ AKIŞI ve bölge modelindeki bölümler (EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD)', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
+      e1[0][0] === '18 BÖLGE' && e1[1][0] === 'VERİ KAYNAĞI' && e1[1][1] === '/gm/kaynak' && e1[2][0] === 'VERİ AKIŞI' && e1[2][1] === '/gm/kurulum' &&
       e1[ai][1] === '/kt/arsiv' && /bağışçı · \d+ hasta/.test(e1[ai][2]), e1);
     await ekran(a, 'e1_koor_ana');
     await git(a, '#/kt/arsiv'); await bekle(a, 400);
@@ -450,7 +450,7 @@ function denet(ad, kosul, ayrinti) {
     const e8k = await a.evaluate(() => ({ kapali: /görünümünde kapalı|Erişim yok/.test(document.querySelector('#view').innerText + document.querySelector('#title').textContent), liste: !!document.querySelector('#kekq') }));
     await git(a, '#/'); await bekle(a, 300);
     const e8a = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn .gt')).map((x) => x.textContent));
-    denet('Koordinasyon · Mihmandarlık rolü: bölümde Donör Kayıt ve Arşiv; eşleşme kartları kapalı', e8.kart.join('|') === 'Donör Kayıt|Arşiv' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE' && x !== 'VERİ AKIŞI').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
+    denet('Koordinasyon · Mihmandarlık rolü: bölümde Donör Kayıt ve Arşiv; eşleşme kartları kapalı', e8.kart.join('|') === 'Donör Kayıt|Arşiv' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE' && x !== 'VERİ KAYNAĞI' && x !== 'VERİ AKIŞI').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
     await A.ctx.close();
     }
 

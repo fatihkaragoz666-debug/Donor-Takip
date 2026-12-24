@@ -111,6 +111,7 @@
     ['/kt/mali/kayitlar', 'Koordinasyon · Mali İşler kayıtları', 'Türkiye gider tablosu: kayıt listesi, Excel’e yazma'],
     ['/kt/arsiv', 'Koordinasyon · Donör Kayıt ve Arşiv', 'Donör ve hasta kartları, donör kayıtları, arşiv'], ['/kt/arsiv/donorler', 'Koordinasyon · Donör kartları', 'Her bağışçı bir kez: eşleşmeleri, süreçleri, giderleri tek kartta'],
     ['/kt/arsiv/hastalar', 'Koordinasyon · Hasta kartları', 'Hasta kodundan: bağışçıları, eşleşmeleri, süreçleri'],
+    ['/gm/kaynak', 'Türkiye · Veri kaynağı', 'Ana kaynak dosyası, eksiksizlik denetimi, veri uyarıları, kaynaktaki sayfalar'],
     ['/gm/kurulum', 'Türkiye · Veri akışı', 'Bölge kurulum paketleri, bölge bildirimi, mutabakat, bölgeye giriş'],
     ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
     ['/gm/eslesme', 'Türkiye · Eşleşme', 'Talep, numune, DTL teslimi, son durum'], ['/gm/surec', 'Türkiye · Mihmandarlık', 'Sağlık kontrolü, toplama, ürün taşıma'],
