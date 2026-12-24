@@ -45,5 +45,5 @@ jobs:
         run: node tests/koor-es-2026.test.js
       - name: Bölge kurulumu testleri (Türkiye tablolarından bölge verisi, kurulum paketi)
         run: node tests/bolge-kur.test.js
-      - name: Veri kaynağı testleri (ana kaynak: okuma, kaynakla denetim, kurallar, bölge dosyaları, Excel’e yazma)
+      - name: Veri kaynağı testleri (okuma, kaynakla denetim, kurallar, bölge dosyaları, Excel’e yazma)
         run: node tests/veri-kaynagi.test.js
