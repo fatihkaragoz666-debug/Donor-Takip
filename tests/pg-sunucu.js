@@ -98,7 +98,11 @@ async function baslat(o) {
   try { dosyayaCalistir('pg_ctl start', path.join(bin, exe('pg_ctl')), ['-D', veri, '-l', gunluk, '-w', '-t', '60', 'start'], kurulumCikti); }
   catch (e) { const g = KOK ? (() => { try { return calistir('tail', ['-n', '15', gunluk]); } catch (e2) { return ''; } })() : dosyaSonu(gunluk, 15); durdur(); throw new Error(e.message + (g ? '\nSunucu günlüğü:\n' + g : '')); }
   iz('sunucu çalışıyor');
-  const ortam = Object.assign({}, process.env, { PGPASSWORD: sifre, PGCLIENTENCODING: 'UTF8' });
+  // psql’e parola dosyayla verilir (PGPASSFILE). Ortam değişkeniyle verilirse Windows’ta psql onu ANSI kod sayfasıyla okur:
+  // paroladaki Türkçe harf (ğ) değişir ve parola tutmaz. Dosya bayt bayt okunur; programın kendi istemcisi parolayı UTF-8 gönderir.
+  const pgpass = path.join(kok, 'pgpass');
+  fs.writeFileSync(pgpass, ['127.0.0.1', String(port), '*', 'dt_yonetici', sifre.replace(/([\\:])/g, '\\$1')].join(':') + '\n', { mode: 0o600 });
+  const ortam = Object.assign({}, process.env, { PGPASSFILE: pgpass, PGCLIENTENCODING: 'UTF8' }); delete ortam.PGPASSWORD;
   // psql ile dosya ya da komut çalıştırır (paketin BT’de çalışacağı yol): { kod, cikti, hata }
   const psql = (arg, vt) => { const r = cp.spawnSync(path.join(bin, exe('psql')), ['-h', '127.0.0.1', '-p', String(port), '-U', 'dt_yonetici', '-d', vt || 'postgres', '-X', '-q', '-v', 'ON_ERROR_STOP=1'].concat(arg), { encoding: 'utf8', env: ortam, maxBuffer: 1 << 28, timeout: 600000 }); return { kod: r.status, cikti: r.stdout || '', hata: (r.stderr || '') + (r.error ? '\npsql: ' + r.error.message : '') }; };
   return { bin, kok, sunucu: '127.0.0.1', port, kullanici: 'dt_yonetici', sifre, veritabani: 'postgres', tls: !!tlsDosya, ca: tlsDosya ? tlsDosya.ca : null, gunluk, psql, durdur,
