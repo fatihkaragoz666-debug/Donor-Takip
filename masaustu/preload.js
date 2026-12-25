@@ -24,6 +24,9 @@ ISLER.forEach((ad) => {
 });
 contextBridge.exposeInMainWorld('AndroidBridge', kopru);
 contextBridge.exposeInMainWorld('DTMasaustu', { bilgisayar: true });
+// PostgreSQL’e doğrudan bağlantı (main.js › 'pg'): cagir(islem, veri) → Promise<{ ok, sonuc } | { ok: false, hata }>
+// işlemler: baglan · kapat · durum · sorgu · kopyaYaz · kopyaOku
+contextBridge.exposeInMainWorld('DTPg', { cagir: (islem, veri) => ipcRenderer.invoke('pg', String(islem), veri == null ? {} : veri) });
 
 /* ---- Esc: açık pencereyi kapatır ---- */
 window.addEventListener('keydown', (e) => {

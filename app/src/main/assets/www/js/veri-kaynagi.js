@@ -757,9 +757,14 @@
       var son = T.sonSatir || T.n + 1, yeni = L.map(function (z) { return kisiEkle(T, fn(z)); });
       out[tur] = { sayfa: T.sayfa, sonSatir: son, deg: {}, yeni: yeni }; T.sonSatir = son + yeni.length;
     };
-    yap('bagisci', eksik.bagisci, function (z) { return { 'BAĞIŞÇI NO': z.no, 'AD SOYAD': z.ad, 'CİNSİYET': z.cins, 'DOĞUM YILI': z.dy, 'NÜFUSA KAYITLI İL': z.nufusIl, 'BAĞLI KBM / BKM': z.kbm, 'KBM İLİ': z.kbmIl, 'BÖLGE KODU': z.bolgeKod, 'BÖLGE': z.bolge, 'BİLGİ İŞLEM KAYDI': 'YOK' }; });
-    yap('hasta', eksik.hasta, function (z) { return { 'HASTA KODU': z.kod, 'KOD TÜRÜ': VK.hastaKodTuru(z.kod), 'HASTA TÜRÜ': z.tur, 'KAYNAK': z.kaynak }; });
+    yap('bagisci', eksik.bagisci, function (z) { return VK.kartSatir('bagisci', z); });
+    yap('hasta', eksik.hasta, function (z) { return VK.kartSatir('hasta', z); });
     return out;
+  };
+  /** eksik kartın satırı: { başlık: değer } (VK.kartEksik’in verdiği bağışçı ya da hastadan; Excel’e ve veritabanına aynı satır yazılır) */
+  VK.kartSatir = function (tur, z) {
+    return tur === 'bagisci' ? { 'BAĞIŞÇI NO': z.no, 'AD SOYAD': z.ad, 'CİNSİYET': z.cins, 'DOĞUM YILI': z.dy, 'NÜFUSA KAYITLI İL': z.nufusIl, 'BAĞLI KBM / BKM': z.kbm, 'KBM İLİ': z.kbmIl, 'BÖLGE KODU': z.bolgeKod, 'BÖLGE': z.bolge, 'BİLGİ İŞLEM KAYDI': 'YOK' }
+      : { 'HASTA KODU': z.kod, 'KOD TÜRÜ': VK.hastaKodTuru(z.kod), 'HASTA TÜRÜ': z.tur, 'KAYNAK': z.kaynak };
   };
 
   /* ---------------- Excel’e yazınca künye (DOSYA BİLGİSİ) ----------------

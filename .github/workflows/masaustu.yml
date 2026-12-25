@@ -64,6 +64,19 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-kurulum.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
 
+      # PostgreSQL (1.0.77): istemci (masaustu/pg.js), model ve uçtan uca testler Windows’ta da çalıştırılır (koşucuda PostgreSQL kurulu gelir).
+      # Kalite kapısındaki eşleri telefon sürümünün iş akışındadır (Linux, biri geçmezse yayın durur); buradaki sonuç Windows’a özgü bir
+      # sorunu görmek içindir ve programın yayımını durdurmaz. Testler geçici bir küme açar; yalnız uydurma veri.
+      - name: PostgreSQL testleri (Windows)
+        shell: bash
+        continue-on-error: true
+        run: |
+          sonuc=0
+          node tests/pg-istemci.test.js || sonuc=1
+          node tests/postgres.test.js || sonuc=1
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js || sonuc=1
+          exit $sonuc
+
       - name: Paketler
         working-directory: masaustu
         run: npm install --no-audit --no-fund

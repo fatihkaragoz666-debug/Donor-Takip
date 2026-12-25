@@ -158,7 +158,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
     for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/donorler', 'kt/es/hastalar', 'kt/es/hasta/uydhasta5', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/sorgu', 'kt/mih/bagisci/3', 'kt/mih/surec', 'kt/mih/durdu', 'kt/mih/kayitlar', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/ay', 'kt/mali/butce', 'kt/mali/bagisci', 'kt/mali/bagisci/1', 'kt/mali/kontrol', 'kt/mali/kayitlar', 'kt/mali/kayit/yeni',
-      'kt/arsiv', 'kt/arsiv/donorler', 'kt/arsiv/hastalar', 'kt/arsiv/donor/2', 'kt/arsiv/hasta/uydhasta5', 'gm/kurulum', 'gm/kaynak', 'gm/kaynak/uyari', 'gm/kaynak/denetim', 'gm/mutabakat/OABKM', 'gm/mutabakat/ABKM/es/celiski']) await sayfaBak();
+      'kt/arsiv', 'kt/arsiv/donorler', 'kt/arsiv/hastalar', 'kt/arsiv/donor/2', 'kt/arsiv/hasta/uydhasta5', 'gm/kurulum', 'gm/kaynak', 'gm/kaynak/uyari', 'gm/kaynak/denetim', 'gm/kaynak/pg', 'gm/mutabakat/OABKM', 'gm/mutabakat/ABKM/es/celiski']) await sayfaBak();
     rota = '(koordinasyon tabloları)';
     const kt = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};

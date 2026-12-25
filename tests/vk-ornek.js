@@ -11,6 +11,7 @@
  */
 (function (root) {
   'use strict';
+  var VKSozluk = require('./vk-sozluk.js');
   var KOD = ['AVR', 'BAK', 'BAN', 'BKD', 'DAK', 'DAN', 'DKD', 'EGE', 'GAN', 'GBA', 'GDO', 'GEG', 'GMR', 'IAN', 'KMR', 'OAK', 'OAN', 'OKD'];
   var AD = ['AVRUPA', 'BATI AKDENİZ', 'BATI ANADOLU', 'BATI KARADENİZ', 'DOĞU AKDENİZ', 'DOĞU ANADOLU', 'DOĞU KARADENİZ', 'EGE', 'GÜNEY ANADOLU', 'GÜNEY BATI ANADOLU', 'GÜNEY DOĞU', 'GÜNEY EGE', 'GÜNEY MARMARA',
     'İÇ ANADOLU', 'KUZEY MARMARA', 'ORTA AKDENİZ', 'ORTA ANADOLU', 'ORTA KARADENİZ'];
@@ -276,7 +277,7 @@
       return R;
     };
     // gelir, bütçe, tıbbi sarf (yalnız Türkiye dosyasında)
-    var gelir = [], gNo = 0, gelirEkle = function (y, ay, fonk, birim, tup, kaz, mihT) { gelir.push([++gNo, DT.serial(y, ay, 20), y, ay, fonk, birim, tup, kaz, mihT, r2(kaz + mihT), 'UYDURMA gelir dilimi']); };
+    var gelir = [], gNo = 0, gelirEkle = function (y, ay, fonk, birim, tup, kaz, mihT) { gelir.push([y + '-' + ('00' + (++gNo)).slice(-3), DT.serial(y, ay, 20), y, ay, fonk, birim, tup, kaz, mihT, r2(kaz + mihT), 'UYDURMA gelir dilimi']); };
     gelirEkle(2025, 4, 'KAZANIM', 9000, 90, 810000, 0); gelirEkle(2025, 10, 'KAZANIM VE MİHMANDARLIK', 9000, 110, 990000, 425000.5);
     gelirEkle(2026, 3, 'KAZANIM', 11000, 80, 880000, 0); gelirEkle(2026, 7, 'KAZANIM', 11000, 95, 1045000, 0); gelirEkle(2026, 11, 'MİHMANDARLIK', '', '', 0, 615250.75);
     var sarf = [], sarfEkle = function (y, ay, ad, birim, kur, adet) { sarf.push([y, ay, AY_AD[ay - 1], ad, birim, kur === 1 ? 'TL' : 'USD', kur, r2(birim * kur), adet, r2(birim * kur * adet), '', 10 + ay, 20 + ay]); };
@@ -399,13 +400,12 @@
       lEkle('EŞLEŞME', 'NUMUNE DURUMU', esL, function (z) { return z[0].nd; }); lEkle('EŞLEŞME', 'DURUM', esL, function (z) { return z[0].durum; }); lEkle('EŞLEŞME', 'RED DURUMU', esL, function (z) { return z[0].red; });
       lEkle('EŞLEŞME', 'DEVİR DURUMU', esL, function (z) { return z[0].devir ? 'Devir' : 'Devir Yok'; }); lEkle('ÜRÜN TAŞIMA', 'SON DURUM', mihL, function (z) { return z[0].son; }); lEkle('ÜRÜN TAŞIMA', 'YÖNTEM', mihL, function (z) { return z[0].yontem; });
       lEkle('GİDER', 'FONKSİYON', gdL, function (z) { return z[0].fonk; }); lEkle('GİDER', 'KİŞİ', gdL, function (z) { return z[0].kisi; });
-      var sozluk = [], sEkle = function (tablo, tbl, L) { L.forEach(function (h, n) { sozluk.push([tablo, tbl, n + 1, h, /TARİH/.test(h) ? 'tarih' : /SAYISI|TUTAR|\(TL\)|YIL|NO$/.test(h) ? 'sayı' : 'metin', n === 0 ? 'ANAHTAR' : '', 'UYDURMA açıklama: ' + h, 'uydurma kaynak']); }); };
-      sEkle('BAĞIŞÇI', 'tblBagisci', H.bagisci); sEkle('HASTA', 'tblHasta', H.hasta); sEkle('EŞLEŞME', 'tblEslesme', H.es); sEkle('ÜRÜN TAŞIMA', 'tblUrunTasima', H.mih); sEkle('GİDER', 'tblGider', H.mali);
+      // sözlük ve ilişkiler: gerçek kaynağın yapı beyanları (tests/vk-sozluk.js: sütun, veri türü, anahtar / bağlantı; 33 ilişki)
+      var sozluk = VKSozluk.sozluk();
       var tanim = [['BAĞIŞÇI NO', 'Bağışçının ISBT barkodu (T00 + 10 rakam = 13 karakter).'], ['SORUMLU BÖLGE', 'Eşleşmeyi yürüten bölge: devir varsa devir yapılan bölge, yoksa bağışın yapıldığı bölge.'],
         ['EŞLEŞME SON DURUMU', 'Durum doluysa o; değilse DTL teslim tarihi varsa "DTL Teslim - Sonuç Bekleniyor"; numune Alındı ise "Numune Alındı - DTL Teslim Bekleniyor"; Beklemede ise "Numune Bekleniyor"; Alınmadı ise "Numune Alınmadı - Sonuç Girilmemiş".'],
         ['GİDER NO', 'Dosya yılı + kaynaktaki SIRA NO (ör. 2025-00001).'], ['BÖLGE İLİŞKİSİ ve SAYIMA GİRER', 'Türkiye dosyasında bütün kayıtlar sayıma girer. Bölge dosyasında yalnız bölgenin yürüttüğü kayıtlar sayılır.']];
-      var iliski = [[1, 'EŞLEŞME', 'BAĞIŞÇI NO', 'BAĞIŞÇI', 'BAĞIŞÇI NO', 'çok-bir', 'etkin', 'Eşleşmenin bağışçısı', 0], [2, 'EŞLEŞME', 'HASTA KODU', 'HASTA', 'HASTA KODU', 'çok-bir', 'etkin', 'Eşleşmenin hastası', 0],
-        [3, 'ÜRÜN TAŞIMA', 'EŞLEŞME NO', 'EŞLEŞME', 'EŞLEŞME NO', 'çok-bir', 'etkin', 'Sürecin eşleşmesi', 0], [4, 'GİDER', 'SÜREÇ NO', 'ÜRÜN TAŞIMA', 'SÜREÇ NO', 'çok-bir', 'etkin', 'Giderin süreci', 0]];
+      var iliski = VKSozluk.iliski();
       var degisiklik = [[1, 'KAYIT DÜZELTME', 'BAĞIŞÇI', donL[0].no, 'DOĞUM YERİ', 'uydurma yer 0', 'UYDURMA YER 0', 'büyük harf', 'Bilgi İşlem listesi', donL[0].no, '', 'UYDURMA_BİLGİ_İŞLEM.xlsx › Sayfa1', 2],
         [2, 'TOPLU KURAL', 'TÜM TABLOLAR', '', '', '', '', 'Boş hücre yer tutucusuz bırakıldı', '', '', '', '', ''], [3, 'YAPI', 'EŞLEŞME', '', 'SORUMLU BÖLGE KODU', '', '', 'Sütun eklendi', '', '', '', '', '']];
       var tarihR = []; for (var t = bugun - 9; t <= bugun; t++) { var tp = DT.parts(t); tarihR.push([t, tp.y, tp.m, AY_AD[tp.m - 1], 'Ç' + Math.ceil(tp.m / 3), tp.y + '-' + ('0' + tp.m).slice(-2), 51, tp.d, '', 'HAYIR']); }

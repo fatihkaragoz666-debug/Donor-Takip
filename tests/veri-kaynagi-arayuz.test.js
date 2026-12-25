@@ -264,7 +264,7 @@ function denet(ad, kosul, ayrinti) {
     await git(p, '#/gm/kaynak'); await bekle(p, 300);
     await dosyaSec(p, '[data-act=vkSec]', O.ad, TR);
     const bk = await pencere(p);
-    denet('Excel’e yazılmamış değişiklik varken yeni kaynak yüklenmez (önce yazın ya da geri alın)', /Excel’e yazılmamış değişiklik var/.test(bk) && !(await p.$('#vkOk')), bk.slice(-300));
+    denet('Excel’e yazılmamış değişiklik varken yeni kaynak yüklenmez (önce yazın ya da geri alın)', /Yazılmamış değişiklik var/.test(bk) && /“Excel’e yaz”/.test(bk) && !(await p.$('#vkOk')), bk.slice(-300));
     await p.click('#sheet [data-act=closeSheet].btn'); await bekle(p, 200);
 
     /* ============ D. Roller ============ */

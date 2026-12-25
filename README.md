@@ -73,6 +73,72 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## PostgreSQL: ana kaynağın veritabanı (1.0.110)
+
+Ana kaynak (*Kök Hücre Veri Kaynağı*) bir **PostgreSQL veritabanına** kurulur; uygulama ve program bu veritabanının kurucusu ve
+istemcisidir. Modül: `js/postgres.js` (`PG`; saf işlevler, arayüz `app.js`’te). Bilgisayar programı veritabanına doğrudan bağlanır
+(`masaustu/pg.js`: PostgreSQL bağlantı protokolünün ek bağımlılığı olmayan istemcisi). **Telefon veritabanına bağlanmaz:** Android
+uygulamasının internet izni yoktur ve eklenmemiştir; telefon kurulum paketini üretir.
+
+**Model kaynağın kendi sözlüğünden kurulur.** `SÖZLÜK` her sütunun türünü (Metin → `text`, Tarih → `date`, Tam sayı → `integer`, Para (TL) →
+`numeric(14,2)`, Sayı → `numeric`), birincil anahtarı ve açıklamasını; `İLİŞKİLER` tablolar arası bağlantıları verir. Beyan veriyle
+sınanır: tür tutmuyorsa sütun veriyi bozmayacak türe genişler (tam sayı → sayı → metin) ve not edilir. Şema `dt`:
+
+| | |
+|---|---|
+| Tablolar | kaynaktaki 27 sayfanın 24’ü tablo: `bagisci`, `hasta`, `eslesme`, `urun_tasima`, `gider`, `surec_olaylari` ve 18 küçük sayfa. `TARİH` görünümdür (`dt.tarih`); `ANA SAYFA` ve `KONTROL` `dt.kaynak_sayfa` / `dt.kaynak_kontrol` tablolarındadır |
+| Adlar | başlıktan türetilir (küçük harf, Türkçe harfler düz, ayraçlar alt çizgi: `1. KURYE` → `kurye_1`); özgün başlık ve açıklama sütunun yorumunda ve `dt.kurulum_sutun` tablosundadır |
+| Satır kimliği | her tabloda `dt_sira` (kaynaktaki satır sırası) |
+| Anahtarlar | 17 birincil anahtar (sözlükteki `BİRİNCİL` beyanı; bileşik olanlar dahil), 23 yabancı anahtar. Kayıtlardan üretilen özet tablolarına (KBM, merkezler, kurye, harcama kalemi) bağlantı denetlenir ama kısıt kurulmaz: yeni kayıt yeni bir ad getirebilir |
+| T.C. Kimlik No | modelde yoktur: sütun hiçbir tabloya, pakete ve veritabanına girmez |
+| Süreç olayları | kaynak dosyadaki sayfadan alınır (`PG.sayfaOku`; üretim günündeki hâl). Özgün dosya cihazda yoksa uygulamanın kurallarıyla üretilir ve not edilir |
+
+**Yükleme her hücreyi denetler.** Veri `COPY` ile yüklenir. Her satırın ve her tablonun içerik özeti (MD5; uygulamada hesaplanır,
+`PG.md5`) veritabanında aynı kuralla yeniden hesaplanır ve karşılaştırılır. Sonra `dt.denetim()` çalışır: uygulamadaki yükleme
+denetiminin (`VK.denetle`) SQL karşılığıdır; künyedeki kayıt sayılarını, sayıma giren kayıtları ve tutarı, anahtarların tekilliğini,
+ilişkileri, bölge ve yıl toplamlarını veritabanındaki kayıtlardan yeniden hesaplar. Kurulum **tek işlemdir**: bir kontrol tutmazsa
+hiçbir şey kaydedilmez. `SELECT * FROM dt.denetim();` sonradan her zaman çalıştırılabilir. Sonuçlar `dt.kurulum_denetim` tablosundadır.
+
+**İki kurulum yolu, aynı SQL.** (1) *Kurulum paketi* (`PG.paketDosyalari`; telefon ve bilgisayar): `kurulum.sql`, `OKU.md` ve `sql/`
+altında şema, veri, kısıt, işlev, iz, yetki, denetim dosyaları; BT `psql -f kurulum.sql` ile kurar. (2) *Doğrudan bağlantı*
+(`PG.kur`; bilgisayar): Veri Kaynağı › PostgreSQL › “Veritabanını kur ve kaynağı yükle”. Var olan kurulumun üstüne yazılmaz; yeniden
+kurulum istenirse eski şema silinmez, `dt_eski_…` adıyla saklanır, iz kaydı ve bölge kullanıcıları yeni kuruluma taşınır.
+
+**Veritabanından alma** (`PG.kitap`). Veritabanı, uygulamanın dosya okuyucusuna sanal bir çalışma kitabı olarak verilir: `VK.oku` ve
+`VK.denetle` dosyadaki gibi çalışır, aynı onay penceresi açılır. Cihazın kaynağı veritabanı olur (`vk.pg`).
+
+**Veritabanına yazma** (`PG.yazPlan`, `PG.yaz`; Koordinasyon › Dosya › “Veritabanına yaz”). Değişen her hücre, uygulamanın gördüğü eski
+değerle birlikte gider: veritabanındaki değer o değilse (başka bir bilgisayar değiştirmişse) yazımın **tamamı geri alınır** ve çakışan
+kayıtlar (sizdeki, veritabanındaki, yazılacak değer) gösterilir. Yeni kayıt satır sırasını veritabanında alır; numarası kullanılmışsa
+çakışmadır. Kartı olmayan bağışçının ve hastanın kartı eklenir; bağışçı numarası ve hasta kodu kartındaki yazımla yazılır. Künyedeki
+sayılar veritabanındaki kayıtlardan yeniden yazılır; işlem bitmeden `dt.denetim()` çalışır. Yazımdan sonra kaynak veritabanından
+yeniden alınır. Özet tabloları (BAĞIŞÇI ve HASTA özet sütunları, SÜREÇ OLAYLARI, BÖLGE ÖZET, AYLIK GÖSTERGE) üretim günündeki hâliyle kalır.
+
+**Roller ve satır güvenliği** (`dt.yetki_kur()`; roller giriş yapamaz, kullanıcılara üyelik verilir):
+
+| Rol | Yetki |
+|---|---|
+| `dt_okur` | bütün tabloları okur (rapor) |
+| `dt_koordinasyon` | okur; eşleşme, ürün taşıma, gider ve kişi kartlarına yazar |
+| `dt_eslesme`, `dt_mihmandarlik`, `dt_mali` | okur; yalnız kendi kayıt tablosuna (ve gerekiyorsa kişi kartlarına) yazar |
+| `dt_genel` | yalnız özet ve tanım tablolarını okur (kişi verisi yok) |
+| `dt_bolge` | yalnız `dt.yetki_bolge`’de yazılı bölgelerinin kayıtlarını okur: yürüttüğü eşleşmeler; takip ettiği, kuryeliğini yaptığı ya da bağışçısı kendi bölgesinden olan süreçler; kendi giderleri; bu kayıtlardaki bağışçı ve hasta kartları |
+
+Kayıt silme yetkisi hiçbir role verilmez. Kuran kullanıcının rol oluşturma yetkisi yoksa tablolar yalnız sahibine açık kalır.
+
+**İz kaydı** (`dt.iz`). Kurulumdan sonra tablolardaki her ekleme ve değişiklik tetikleyiciyle yazılır: zaman, kullanıcı, uygulama,
+tablo, kayıt, eski ve yeni değer (yalnız değişen sütunlar). Hiçbir rol iz kaydını değiştiremez.
+
+**Bağlantı.** Sunucu, port, veritabanı, kullanıcı ve şifreleme seçimi bilgisayarda saklanır; **şifre saklanmaz**, her oturumda sorulur.
+Şifreleme varsayılanı TLS’tir; şifresiz bağlantı açıkça seçilir ve ekranda uyarılır. Kimlik doğrulama: SCRAM-SHA-256, MD5.
+Bölge cihazları bu sürümde veritabanına bağlanmaz; Koordinasyon’un bölge paketleri ve dosyalarıyla beslenir.
+
+Testler (gerçek PostgreSQL sunucusu; `tests/pg-sunucu.js` geçici bir küme açar): `tests/pg-istemci.test.js` (13 test: kimlik doğrulama,
+TLS, sorgu, hata alanları, COPY, sayfa köprüsü), `tests/postgres.test.js` (11 test: model, kurulum, veritabanındaki denetim, geri okuma,
+psql paketi, bozuk yüklemenin geri alınması, roller ve satır güvenliği, iz kaydı, veritabanına yazma ve çakışma, bölge dosyası) ve
+`tests/postgres-arayuz.test.js` (gerçek tarayıcı ve gerçek sunucu, 36 denetim). `tests/vk-sozluk.js`: kaynağın sözlük yapısı (yalnız
+tablo, sütun, tür ve anahtar beyanı; veri yok).
+
 ## Veri kaynağı: ana kaynak (1.0.109)
 
 Koordinasyon’un ve 18 bölgenin verisi artık **tek dosyadan** gelir: *Kök Hücre Veri Kaynağı* (yapı sürümü 2). Dosyada kayıt tabloları
@@ -1248,6 +1314,13 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   bölge paketleri, Excel’e yazma ve yeniden yükleme (1.0.109).
 - `node tests/veri-kaynagi-arayuz.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri kaynağı: yükleme ve onay, kaynaktan beslenen
   masalar ve kartlar, Excel’e yazma, reddedilen dosyalar, roller, bölge cihazı, bilgisayar (1.0.109).
+- `node tests/pg-istemci.test.js` — PostgreSQL istemcisi (`masaustu/pg.js`), gerçek sunucuda: SCRAM / MD5 / parolasız, TLS kipleri, sorgu ve
+  hata alanları, COPY (200 bin satır, bozuk veri), ulaşılamayan sunucu, kopan bağlantı, sayfa köprüsü (1.0.110).
+- `node tests/postgres.test.js` — PostgreSQL modeli (`js/postgres.js`), gerçek sunucuda: sözlükten model, kurulum ve içerik özeti,
+  `dt.denetim()`, veritabanından geri okuma, psql paketi ve yeniden kurulum, bozuk yüklemenin geri alınması, roller ve satır güvenliği,
+  iz kaydı, veritabanına yazma ve çakışma, bölge dosyası (1.0.110).
+- `node tests/postgres-arayuz.test.js` — gerçek tarayıcıda ve gerçek sunucuda uçtan uca PostgreSQL: telefonda paket (psql ile kurulur),
+  bilgisayarda bağlantı, kurulum, veritabanına yazma, ikinci bilgisayar ve çakışma, yeniden kurulum (1.0.110).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
@@ -1539,6 +1612,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
     yükleme, Koordinasyon kartlarının öbür tablolarla bağı
   - `js/veri-kaynagi.js` — Veri kaynağı (ana kaynak): Türkiye ve bölge dosyasının okunması, kaynakla denetim, hesaplanan sütunların
     kuralları, süreç olayları, kişi kartları, Excel’e yazarken künye ve kart
+  - `js/postgres.js` — PostgreSQL modeli: sözlükten şema, COPY verisi ve içerik özeti, kısıtlar, `dt.denetim()`, roller ve satır güvenliği,
+    iz kaydı, kurulum paketi, doğrudan kurulum, veritabanından okuma (sanal çalışma kitabı), veritabanına yazma
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

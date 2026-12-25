@@ -36,6 +36,7 @@
       "main.js",
       "preload.js",
       "ocr.js",
+      "pg.js",
       "oztest.js",
       "arayuz/**/*",
       "package.json",

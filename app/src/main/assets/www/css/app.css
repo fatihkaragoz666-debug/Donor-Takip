@@ -1681,6 +1681,9 @@ table.t.bkplan th, table.t.bkplan td { padding: 9px 8px; }
 /* ---- Veri kaynağı (1.0.109): yükleme denetimi, sayfa tablosu, uyarılar ---- */
 .vkok { margin: 10px 0; padding: 11px 13px; border-radius: 12px; background: #E9F7EF; border: 1px solid #B7E1C7; color: #0B4A2B; font-size: 13.5px; line-height: 1.45; }
 .vkok b { color: #05603A; }
+/* PostgreSQL sayfası: sayfa içindeki uyarı kutusu (penceredeki .iared’in karşılığı) */
+.pguyari { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: #FDECEA; border: 1px solid #F3B8B2; color: #5E120C; font-size: 14px; line-height: 1.45; }
+.pguyari span { color: #7A140D; font-size: 12.5px; overflow-wrap: anywhere; }
 .vks { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 800; line-height: 1; }
 .vks.i { color: #05603A; background: #D3F0DF; }
 .vks.k { color: #fff; background: #B42318; }

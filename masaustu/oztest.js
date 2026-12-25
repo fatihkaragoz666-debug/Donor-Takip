@@ -71,6 +71,11 @@ module.exports = async function oztest(ctx) {
     adim('Donör Kayıt tablo başlığı ve menüde seçili sayfa', await js('!!document.querySelector("#dlist a.item") && !!document.querySelector("#dlist .dt-liste-bas") && (document.querySelector("#dt-yan .dt-menu a.on") || {}).textContent === "Donör Kayıt"'),
       await js('(document.querySelector("#dt-yan .dt-menu a.on") || {}).textContent + " · " + document.getElementById("dt-yol").textContent'));
     adim('pano yaz / oku', await js('AndroidBridge.copyText("dt öz test ğüşıöç 123"), AndroidBridge.panoOku() === "dt öz test ğüşıöç 123"'));
+    // PostgreSQL köprüsü: sayfa → ana süreç (pg.js). Sunucu gerekmez: bağlı değilken durum ve sorgu, kapalı bir porta bağlanma denemesi
+    const pgK = JSON.parse(await js('(async function(){ if (!window.DTPg || !window.PG) return JSON.stringify({ yok: true }); var d = await DTPg.cagir("durum", {}), q = await DTPg.cagir("sorgu", { sql: "select 1" }), ' +
+      'b = await DTPg.cagir("baglan", { sunucu: "127.0.0.1", port: 1, veritabani: "x", kullanici: "x", sifre: "x", tls: "kapali" }); return JSON.stringify({ d: d, q: q, b: b, model: typeof PG.model, md5: PG.md5("ğüşıöç") }); })()'));
+    adim('PostgreSQL köprüsü (bağlı değilken durum, sorgu ve bağlantı hatası sayfaya ulaşıyor)', !pgK.yok && pgK.d.ok && pgK.d.sonuc.bagli === false && !pgK.q.ok && pgK.q.hata.baglanti === true && !pgK.b.ok && pgK.b.hata.baglanti === true && /kabul etmedi|yanıt vermedi/.test(pgK.b.hata.mesaj) &&
+      pgK.model === 'function' && pgK.md5 === 'a85d0af1b4e6f496544091f74389b2ad', JSON.stringify(pgK).slice(0, 600));
     const bd = await js('(function(){ if (!AndroidBridge.fileBegin("Öz test tablosu.xlsx")) return "başlatılamadı " + AndroidBridge.sonHata(); ' +
       'if (!AndroidBridge.fileAppend(btoa("PK deneme 1"))) return "yazılamadı"; if (!AndroidBridge.fileAppend(btoa(" 2"))) return "yazılamadı 2"; return "ok"; })()');
     adim('büyük dosya parça parça yazma', bd === 'ok', bd);

@@ -1249,6 +1249,15 @@ ipcMain.on('nb', (e, ad, args) => {
   } catch (err) { hataKaydi(err); sonHata = hataYazi(err); r = null; }
   e.returnValue = r === undefined ? null : r;
 });
+/* ---------------- PostgreSQL: doğrudan bağlantı ----------------
+ * Sayfa (www/js/app.js › PostgreSQL) veritabanına bu köprüyle ulaşır: tek bağlantı ana süreçte durur (pg.js; ek bağımlılık yok).
+ * Şifre yalnız bağlanırken gelir; hiçbir yere yazılmaz. Yalnız programın kendi sayfası çağırabilir. Zarf ve işlemler: pg.js › kopru. */
+const pgKopru = require('./pg.js').kopru({ uygulama: () => 'Donor Takip ' + app.getVersion() });
+ipcMain.handle('pg', async (e, islem, veri) => {
+  const cerceve = e.senderFrame;
+  if (!cerceve || cerceve !== e.sender.mainFrame || !S(cerceve.url).startsWith(ADRES)) return { ok: false, hata: { mesaj: 'Bu işlem yalnız programın kendi sayfasından yapılır' } };
+  return pgKopru(S(islem), veri);
+});
 ipcMain.on('esc', () => calistir('window.handleBack && window.handleBack()'));
 ipcMain.on('birak', (e, yollar) => dosyalariAl(Array.isArray(yollar) ? yollar.map(String) : []));
 ipcMain.on('birakMetin', (e, t) => calistir('window.receiveSharedText && window.receiveSharedText("", ' + JSON.stringify(S(t)) + ')'));
@@ -1295,7 +1304,7 @@ function basla() {
     const d = argumanDosyalari(args);
     if (d.length) dosyalariAl(d);
   });
-  app.on('before-quit', () => { cikiliyor = true; });
+  app.on('before-quit', () => { cikiliyor = true; pgKopru.kapat(); });
   app.on('child-process-gone', (e, d) => { if (d && d.type === 'GPU') hataKaydi(new Error('Ekran kartı süreci kapandı: ' + d.reason + ' (' + d.exitCode + ')')); });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {

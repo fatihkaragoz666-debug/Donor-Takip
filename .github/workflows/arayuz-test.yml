@@ -77,6 +77,13 @@ jobs:
         run: node tests/bolge-kur.test.js
       - name: Veri kaynağı testleri (uydurma Türkiye dosyası ve bölge dosyaları)
         run: node tests/veri-kaynagi.test.js
+      - name: PostgreSQL (testler için; koşucuda yoksa kurulur)
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/initdb > /dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y postgresql; fi
+      - name: PostgreSQL istemcisi testleri (gerçek sunucu)
+        run: node tests/pg-istemci.test.js
+      - name: PostgreSQL modeli testleri (kurulum, denetim, roller, iz kaydı, veritabanına yazma)
+        run: node tests/postgres.test.js
       - name: Veri güvenliği testi (gerçek tarayıcı)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
@@ -89,3 +96,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/veri-kaynagi-arayuz.test.js
+      - name: PostgreSQL uçtan uca testi (gerçek tarayıcı, gerçek sunucu)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/postgres-arayuz.test.js

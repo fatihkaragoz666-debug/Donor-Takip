@@ -28,6 +28,12 @@ jobs:
         with:
           node-version: '22'
 
+      # PostgreSQL testleri gerçek sunucu ister: koşucuda kurulu gelir (yoksa kurulur). Testler geçici bir küme açar; sistemdeki sunucuya dokunmaz.
+      - name: PostgreSQL (testler için)
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/initdb > /dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y postgresql; fi
+          ls /usr/lib/postgresql/*/bin/initdb
+
       - name: Testler (biri geçmezse sürüm yayımlanmaz)
         run: |
           set -e
@@ -43,6 +49,8 @@ jobs:
           node tests/koor-es-2026.test.js
           node tests/bolge-kur.test.js
           node tests/veri-kaynagi.test.js
+          node tests/pg-istemci.test.js
+          node tests/postgres.test.js
 
       # Tarayıcıda uçtan uca veri güvenliği testi (içe aktarma, geri dönüş noktaları, güvenli açılış, yapı onarımı, hata kaydı,
       # yedek hatırlatması, otomatik yedek): geçmezse APK derlenmez. Yalnız uydurma veri.
@@ -59,6 +67,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-kurulum.test.js
           # veri kaynağı (1.0.109): ana kaynağın yüklenmesi ve denetimi, kaynaktan beslenen masalar ve kartlar, Excel’e yazma, roller, bölge cihazı
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
+          # PostgreSQL (1.0.110): kurulum paketi (psql ile kurulur), doğrudan bağlantı, kurulum, veritabanına yazma, çakışma (gerçek sunucu)
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js
 
       - name: Java 17
         uses: actions/setup-java@v4

@@ -646,6 +646,46 @@
       return out;
     });
   };
+  /** sıralı zip: dosyalar tek tek eklenir ve eklenirken sıkıştırılır; büyük pakette bellekte bir dosyanın ham hâli ve sıkıştırılmışların toplamı durur
+   *  → { ekle(ad, yazı | Uint8Array) → Promise, bitir() → Uint8Array } */
+  X.zipSirali = function () {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0, n = 0;
+    var deflate = function (u8) {
+      if (typeof CompressionStream === 'undefined') return Promise.resolve(null);
+      try {
+        var cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter();
+        w.write(u8); w.close();
+        return new Response(cs.readable).arrayBuffer().then(function (ab) { return new Uint8Array(ab); }, function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    };
+    return {
+      ekle: function (ad, veri) {
+        var name = enc.encode(ad), data = typeof veri === 'string' ? enc.encode(veri) : veri;
+        return deflate(data).then(function (z) {
+          var crc = crc32(data), comp = z && z.length < data.length, body = comp ? z : data, m = comp ? 8 : 0;
+          var h = new DataView(new ArrayBuffer(30));
+          h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, m, true);
+          h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true);
+          h.setUint32(18, body.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+          parts.push(new Uint8Array(h.buffer), name, body);
+          var c = new DataView(new ArrayBuffer(46));
+          c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+          c.setUint16(10, m, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+          c.setUint32(20, body.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+          c.setUint32(42, off, true);
+          central.push(new Uint8Array(c.buffer), name);
+          off += 30 + name.length + body.length; n++;
+        });
+      },
+      bitir: function () {
+        var cdSize = central.reduce(function (a, q) { return a + q.length; }, 0), e = new DataView(new ArrayBuffer(22));
+        e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+        var all = parts.concat(central, [new Uint8Array(e.buffer)]), total = all.reduce(function (a, q) { return a + q.length; }, 0), out = new Uint8Array(total), p = 0;
+        all.forEach(function (a) { out.set(a, p); p += a.length; });
+        return out;
+      }
+    };
+  };
   // meta.kaydedilme (1.0.104): verilirse docProps/core.xml yazılır (oluşturma ve son kaydedilme zamanı, ISO). İçe aktarma kapısının
   // “eski dosya” denetimi bu zamanı okur; böylece uygulamanın kendi Excel’e aktar dosyası da denetlenir. Excel dosyayı kaydedince günceller.
   X.coreXml = function (z) {
