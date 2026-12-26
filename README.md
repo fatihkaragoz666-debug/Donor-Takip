@@ -1238,6 +1238,21 @@ satırlardır (tarih, tür, tutar; konaklamada refakatçi ve gece). Donor_Harcam
 “Excel’den al” ile donörlere (hasta kodu + donör no) bağlanarak yüklenir. Dashboard hesapları Excel’deki dashboard’la
 karşılaştırılarak doğrulandı; şehir içi = ikamet ili Ankara.
 
+### Mali İşler’in bütün kayıtlarını silme (1.0.112)
+
+Bölgenin MALİ İŞLER sayfasının altındaki “Bütün kayıtları sil” (Harcama Kayıtları, Yemek Kartı › Yüklemeler ve Ayarlar › Yedek ve geri yükleme’de de
+vardır) harcama satırlarının (`state.harcama`), yemek kartı yüklemelerinin (`state.yemekKart`) ya da ikisinin tamamını siler. Yalnız Birim Yöneticisi
+rolündedir; Personel ve Koordinasyon rollerinde yoktur.
+
+- Önce satır sayısı, toplam tutar ve tarih aralığı gösterilir; ne silineceği seçilir ve ayrıca onaylanır.
+- Donör, eşleşme, plan, mesai ve listelere dokunulmaz. Harcama istatistikleri, DLİ ödemeleri ve donör sayfasındaki tutarlar boşalır.
+- Silmeden önce geri dönüş noktası yazılır. Yazılamazsa hiçbir şey silinmez, ayrıca sorulur.
+- “Silinenleri geri getir” o noktadan yalnız mali kayıtları ekler (`HR.maliGeri`): silmeden sonra girilenler kalır, aynı satır ikinci kez eklenmez,
+  kimliği değişen donörler hasta kodu / donör no / ad ile bulunur. Son 10 geri dönüş noktası tutulur; nokta düşünce bu yol da kapanır.
+- Silme ve geri getirme Değişiklik Kaydı’na yazılır. Telefon ve bilgisayarın verisi ayrıdır; silme yalnız yapıldığı cihazda olur.
+
+Testi: `tests/veri-guvenligi.test.js` 9. bölüm (telefon ve bilgisayar biçiminde).
+
 ## DLİ ödemeleri
 
 DLİ bağışçısı: AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıt (`x.dli`). DASHBOARD › DLİ Ödemeleri (ve Raporlar › DLİ ödeme

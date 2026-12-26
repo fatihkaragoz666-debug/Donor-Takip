@@ -1587,6 +1587,9 @@ div.kedag { cursor: default; }
 .aysat .ar svg { width: 18px; height: 18px; }
 .aysat.tehlike .ai { background: linear-gradient(160deg, #B3261E, #7F1A14); box-shadow: 0 8px 12px -9px #B3261E; }
 .aysat.tehlike b { color: var(--red); }
+/* Mali İşler listelerinde “Bütün kayıtları sil” (1.0.112): asıl düğmelerden ayrı, sağda ve küçük */
+.malisil { display: flex; justify-content: flex-end; margin: 0 12px 10px; }
+.malisil .btn { flex: none; min-height: 44px; }
 .aysay { line-height: 1.5; }
 #sheet .rolgrup { margin: 12px 4px 6px; color: var(--ink-2); font-size: 13px; font-weight: 700; }
 #sheet .rolgrup:first-of-type { margin-top: 4px; }

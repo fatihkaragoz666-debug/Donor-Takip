@@ -267,6 +267,63 @@
     return R;
   };
 
+  /* ---- Mali İşler kayıtlarının tamamını silme ve geri getirme (1.0.112) ----
+   * Kayıt = harcama satırları (state.harcama) ve yemek kartı yüklemeleri (state.yemekKart). Donör, eşleşme, plan, mesai ve listelere dokunulmaz.
+   * Geri getirme silmeden önceki geri dönüş noktasından yalnız bu iki kümeyi okur ve ekler: sonradan girilen hiçbir kayıt silinmez,
+   * cihazda aynısı olan satır ikinci kez eklenmez. */
+  HR.maliOzet = function (state) {
+    var oz = function (L) {
+      var o = { n: 0, t: 0, ilk: null, son: null };
+      (L || []).forEach(function (r) {
+        o.n++; o.t += +r.tutar || 0;
+        if (r.tarih != null) { if (o.ilk == null || r.tarih < o.ilk) o.ilk = r.tarih; if (o.son == null || r.tarih > o.son) o.son = r.tarih; }
+      });
+      o.t = Math.round(o.t * 100) / 100;
+      return o;
+    };
+    return { harcama: oz(state.harcama), yemek: oz(state.yemekKart) };
+  };
+  // sec: { harcama, yemek } — yalnız seçilen küme boşaltılır; dönüş: silinen satır sayıları
+  HR.maliSil = function (state, sec) {
+    var o = HR.maliOzet(state), R = { harcama: 0, yemek: 0 };
+    if (sec && sec.harcama) { R.harcama = o.harcama.n; state.harcama = []; }
+    if (sec && sec.yemek) { R.yemek = o.yemek.n; state.yemekKart = []; }
+    return R;
+  };
+  HR.maliGeri = function (state, eski, sec) {
+    var R = { harcama: 0, harcamaVar: 0, yemek: 0, yemekVar: 0 }, donors = state.donors || [], eskiD = eski.donors || [], kimlik = {}, adlar = {};
+    donors.forEach(function (d) { kimlik[d.id] = 1; adlar[d.id] = d.ad; });
+    // donörü hâlâ aynı kimlikle duran satır olduğu gibi bağlanır; donörler sonradan yeniden alındıysa hasta kodu / donör no / ad ile bağlanır
+    var bagla = function (L) {
+      var kalan = [], yer = [], out = (L || []).map(function (r, i) {
+        if (r.donorId && !kimlik[r.donorId]) { kalan.push(r); yer.push(i); }
+        return Object.assign({}, r);
+      });
+      if (kalan.length) HR.relink(kalan, eskiD, donors).forEach(function (n, i) { if (n.donorId && !kimlik[n.donorId]) n.donorId = null; out[yer[i]] = n; });
+      return out;
+    };
+    var anah = function (r) { return [key(adlar[r.donorId] || r.ad), r.tarih == null ? '' : r.tarih, (Math.round((+r.tutar || 0) * 100) / 100).toFixed(2), key(r.detay)].join('|'); };
+    if (!sec || sec.harcama) {
+      var var_ = {}, ids = {};
+      state.harcama = state.harcama || [];
+      state.harcama.forEach(function (r) { var k = anah(r); var_[k] = (var_[k] || 0) + 1; ids[r.id] = 1; });
+      bagla(eski.harcama).forEach(function (r) {
+        var k = anah(r);
+        if (var_[k] > 0) { var_[k]--; R.harcamaVar++; return; }
+        if (!r.id || ids[r.id]) r.id = DT.uid();
+        ids[r.id] = 1; state.harcama.push(r); R.harcama++;
+      });
+    }
+    if ((!sec || sec.yemek) && root.YK) {
+      var yid = {}, yk = bagla(eski.yemekKart);
+      (state.yemekKart || []).forEach(function (r) { yid[r.id] = 1; });
+      yk.forEach(function (r) { if (!r.id || yid[r.id]) r.id = DT.uid(); });
+      var mg = root.YK.merge(state.yemekKart || [], yk);
+      state.yemekKart = mg.list; R.yemek = mg.eklenen; R.yemekVar = mg.ayni;
+    }
+    return R;
+  };
+
   // Donör listesi yenilenince (Excel'den içe aktarma) harcamaları yeni donör kayıtlarına bağla
   HR.relink = function (harcama, eski, yeni) {
     // 1.0.103: içe aktarma kapısının bire bir eşleştirmesi (IA.harita) kullanılır; önizleme ile uygulama aynı olur ve iki eski kayıt

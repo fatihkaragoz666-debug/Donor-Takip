@@ -11,6 +11,7 @@
  *  6. Hata kaydı (1.0.104): sayfada oluşan hata kaydedilir, Ayarlar › Hata kaydı’nda görünür.
  *  7. Yedek hatırlatması (1.0.104, telefon): yedeksiz ya da 7 günden eski yedekte Ana Sayfa’da; yedek alınca kalkar.
  *  8. Otomatik yedek (1.0.104, bilgisayar): günde bir kez, bütünlük özetli; yazılamazsa Ana Sayfa’da uyarı.
+ *  9. Mali İşler bütün kayıtları sil (1.0.112): yalnız seçilen mali kayıtlar gider, gerisi aynı kalır; tek başına geri getirilir.
  *
  * Çalıştırma: npm i playwright && npx playwright install chromium; node tests/veri-guvenligi.test.js
  * Kalite kapısındadır: biri tutmazsa telefon ve bilgisayar sürümü yayımlanmaz.
@@ -109,6 +110,73 @@ const say = (p) => p.evaluate(() => { const s = DTApp.state(); return { d: s.don
 const idbAnahtar = (p, re) => p.evaluate((kaynak) => new Promise((r) => {
   const q = indexedDB.open('donorTakip'); q.onsuccess = () => { const g = q.result.transaction('dosya').objectStore('dosya').getAllKeys(); g.onsuccess = () => r(g.result.some((k) => new RegExp(kaynak).test(k))); };
 }), re.source);
+
+const MALI = `(() => { const s = JSON.parse(JSON.stringify(DTApp.state())), T = DT.today(), tur = ['Uçak bileti', 'Konaklama', 'Yemek', 'Otobüs bileti'];
+  s.harcama = []; s.yemekKart = [];
+  for (let i = 0; i < 20; i++) s.harcama.push(HR.yeni({ tarih: T - 200 + i * 9, detay: tur[i % 4], tutar: 1000 + i * 10.25, donorId: i === 19 ? null : 'U' + (i % 8), ad: i === 19 ? 'EŞLEŞMEYEN ÖRNEK' : '', gece: 2, refakatci: 'VAR' }));
+  for (let i = 0; i < 12; i++) s.yemekKart.push({ id: 'Y' + i, tarih: T - 40 + i * 2, saat: '12:0' + (i % 10), kullanici: 'K' + (i % 8), ad: 'ÖRNEK DONÖR ' + (i % 8 + 1), siparis: 'S' + i, tutar: i === 3 ? -150 : 500 + i, tip: 'Yükleme', aciklama: '' });
+  DTApp.replaceState(s, ''); return [s.harcama.length, s.yemekKart.length].join(); })()`;
+// mali kümeler dışındaki verinin tamamı (karşılaştırma için)
+const gerisi = (p) => p.evaluate(() => { const s = JSON.parse(JSON.stringify(DTApp.state())); delete s.harcama; delete s.yemekKart; return JSON.stringify(s); });
+const maliSay = (p) => p.evaluate(() => { const s = DTApp.state(), k = JSON.parse(localStorage.getItem('donorTakip.v1')); return [s.harcama.length, s.yemekKart.length, k.harcama.length, k.yemekKart.length].join(); });
+async function T9(tarayici, port) {
+  for (const masaustu of [false, true]) {
+    const X = await sayfa(tarayici, port, masaustu), p = X.p, yer = masaustu ? 'bilgisayar: ' : 'telefon: ';
+    await p.evaluate(KUR); await p.waitForTimeout(300);
+    ok(await p.evaluate(MALI) === '20,12', yer + '20 harcama, 12 yemek kartı yüklemesi kuruldu'); await p.waitForTimeout(400);
+    const once = await gerisi(p), kayit0 = await p.evaluate(() => JSON.stringify([DTApp.state().harcama, DTApp.state().yemekKart]));
+    // vazgeçme: hiçbir şey değişmez
+    await git(p, '/g/harcama'); await p.click('[data-act=maliSil]'); await p.waitForTimeout(250);
+    let s = await sheet(p);
+    ok(/Harcama kayıtları 20 satır/.test(s.t) && /Yemek kartı yüklemeleri 12 satır/.test(s.t) && await p.evaluate(() => document.querySelector('#ms_harcama').checked && document.querySelector('#ms_yemek').checked), yer + 'pencerede satır sayıları, ikisi de seçili', s.t);
+    await p.click('#msDevam'); await p.waitForTimeout(250); await p.click('#sheet button[data-act=closeSheet]'); await p.waitForTimeout(250);
+    ok(await maliSay(p) === '20,12,20,12', yer + 'onayda vazgeçilince hiçbir kayıt silinmez');
+    // yalnız yemek kartı: Yüklemeler’deki düğme yalnız kendi kümesini seçer
+    await git(p, '/harcama/yemek'); await p.click('[data-act=ykTab][data-v=liste]'); await p.waitForTimeout(200); await p.click('[data-act=maliSil]'); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => !document.querySelector('#ms_harcama').checked && document.querySelector('#ms_yemek').checked), yer + 'Yemek Kartı’ndaki düğme yalnız yemek kartını seçer');
+    await p.click('#msDevam'); await p.waitForTimeout(250); await p.click('#cfOk'); await p.waitForTimeout(600);
+    ok(await maliSay(p) === '20,0,20,0', yer + 'yalnız yemek kartı silindi, harcamalar duruyor', await maliSay(p));
+    // hepsi (kalan harcama)
+    await git(p, '/harcama/kayitlar'); await p.click('[data-act=maliSil]'); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => document.querySelector('#ms_yemek').disabled), yer + 'kaydı olmayan küme seçilemez');
+    await p.click('#msDevam'); await p.waitForTimeout(250); await p.click('#cfOk'); await p.waitForTimeout(600);
+    ok(await maliSay(p) === '0,0,0,0' && await gerisi(p) === once, yer + 'bütün mali kayıtlar silindi; donör, atama, plan, mesai ve listeler birebir aynı', await maliSay(p));
+    ok(!(await p.$('[data-act=maliSil]')), yer + 'kayıt kalmayınca silme düğmesi görünmez');
+    for (const y of ['/harcama', '/harcama/donorler', '/harcama/yemek', '/dash/dli', '/dash/surecharcama', '/donor/U1']) await git(p, y, 250);
+    // sildikten sonra girilenler: yeni donör, yeni harcama ve silinenlerden birinin aynısı
+    await p.evaluate(() => { const s = DTApp.state(), T = DT.today();
+      s.donors.push(Object.assign(DT.emptyDonor(), { id: 'YENI', hk: 'KK98001P', dno: 'T500001', ad: 'SONRADAN ÖRNEK' }));
+      s.harcama.push(HR.yeni({ tarih: T, detay: 'Yemek', tutar: 77, donorId: 'YENI' }));
+      s.harcama.push(HR.yeni({ tarih: T - 200, detay: 'Uçak bileti', tutar: 1000, donorId: 'U0' })); DTApp.commit(); });
+    await git(p, '/g/harcama');
+    ok(await p.evaluate(() => document.querySelectorAll('[data-act=maliGeri]').length) === 2, yer + 'silinen iki küme geri getirilebilir görünür');
+    for (let i = 0; i < 2; i++) { await p.click('[data-act=maliGeri]'); await p.waitForTimeout(250); await p.click('#cfOk'); await p.waitForTimeout(600); }
+    ok(await maliSay(p) === '21,12,21,12', yer + 'geri geldi: 20 eski + 1 yeni harcama, 12 yükleme; aynı satır ikinci kez eklenmedi', await maliSay(p));
+    ok(await p.evaluate((k) => { const [H, Y] = JSON.parse(k), s = DTApp.state(), a = (r) => [r.donorId, r.ad, r.tarih, r.tutar, r.detay, r.gece, r.refakatci].join('|');
+      const v = s.harcama.map(a), y = s.yemekKart.map((r) => JSON.stringify(r));
+      return H.every((r) => v.indexOf(a(r)) >= 0) && Y.every((r) => y.indexOf(JSON.stringify(r)) >= 0) && s.donors.some((d) => d.id === 'YENI') && s.donors.length === 9; }, kayit0), yer + 'geri gelen satırlar öncekiyle aynı, sonradan eklenen donör duruyor');
+    ok(!(await p.$('[data-act=maliGeri]')), yer + 'geri getirilen küme listeden kalktı');
+    // donörler yeniden alınmış olsa da (kimlikler değişir) silinen satır donörünü bulur
+    ok(await p.evaluate((k) => { const [H, Y] = JSON.parse(k), E = DTApp.state().donors.filter((d) => d.id !== 'YENI'), N = E.map((d) => Object.assign({}, d, { id: 'N' + d.id })), st = { donors: N, harcama: [], yemekKart: [] };
+      const r = HR.maliGeri(st, { donors: E, harcama: H, yemekKart: Y });
+      return r.harcama === 20 && r.yemek === 12 && st.harcama.every((x, i) => x.donorId === (H[i].donorId ? 'N' + H[i].donorId : null)); }, kayit0), yer + 'kimlikleri değişen donörlere hasta kodu / donör no ile bağlanır');
+    await git(p, '/arsiv/degisiklik', 900);
+    const dk = await metin(p);
+    ok(/Mali İşler kayıtları silindi/.test(dk) && /Silinen mali kayıtlar geri getirildi/.test(dk), yer + 'silme ve geri getirme Değişiklik Kaydı’nda');
+    // geri dönüş noktası yazılamazsa silmez, ayrıca sorar
+    await p.evaluate(() => { window.__sp = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/anlikDizin/.test(k)) throw new Error('dolu'); return window.__sp.call(this, k, v); }; });
+    await git(p, '/g/harcama'); await p.click('[data-act=maliSil]'); await p.waitForTimeout(250); await p.click('#msDevam'); await p.waitForTimeout(250); await p.click('#cfOk'); await p.waitForTimeout(600);
+    s = await sheet(p);
+    ok(s.acik && /Geri dönüş noktası yazılamadı/.test(s.t) && await maliSay(p) === '21,12,21,12', yer + 'geri dönüş noktası yazılamazsa hiçbir kayıt silinmez', s.t);
+    await p.click('#sheet button[data-act=closeSheet]'); await p.evaluate(() => { Storage.prototype.setItem = window.__sp; });
+    // personel rolünde yok
+    await p.evaluate(() => { localStorage.setItem('donorTakip.rol', 'personel'); }); await p.reload(); await p.waitForTimeout(900);
+    await git(p, '/g/harcama'); const v1 = await p.$('[data-act=maliSil]'); await git(p, '/harcama/kayitlar'); const v2 = await p.$('[data-act=maliSil]');
+    ok(!v1 && !v2, yer + 'personel rolünde silme yok');
+    ok(X.err.length === 0, yer + 'konsol hatası yok', X.err.slice(0, 3));
+    await X.ctx.close();
+  }
+}
 
 (async () => {
   const srv = sunucu();
@@ -244,6 +312,9 @@ const idbAnahtar = (p, re) => p.evaluate((kaynak) => new Promise((r) => {
   ok(/Otomatik yedek yazılamadı/.test(await metin(q)), 'yazılamayınca Ana Sayfa’da uyarı');
   ok((await q.evaluate(() => window.__sayfaHata)).some((m) => /Otomatik yedek yazılamadı/.test(m)), 'hata bilgisayarın hata.log’una da gönderildi');
   ok(B.err.length === 0, 'bilgisayarda konsol hatası yok', B.err.slice(0, 3));
+
+  console.log('9) Mali İşler: bütün kayıtları sil ve geri getir');
+  await T9(tarayici, port);
 
   await tarayici.close(); srv.close();
   fs.rmSync(gecici, { recursive: true, force: true });

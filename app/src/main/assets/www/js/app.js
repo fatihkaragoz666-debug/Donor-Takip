@@ -1408,6 +1408,7 @@
     hasta: svgIkon('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M12 9v6.5M8.8 12.2h6.4"/>'),
     idcard: svgIkon('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.5-1.5 1.6-2.3 3-2.3s2.5.8 3 2.3M14 10h4.5M14 13.5h3"/>'),
     ban: svgIkon('<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'),
+    cop: svgIkon('<path d="M4 6.5h16M9.5 6.5V4h5v2.5"/><path d="M6 6.5 7 20a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 20l1-13.5"/><path d="M10 10.5v7M14 10.5v7"/>'),
     pin: svgIkon('<path d="M12 21s-6.5-5.5-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.5 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>'),
     food: svgIkon('<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17.5 21V3c-2 1.4-3.2 4-3.2 7.4V13h3.2"/>'),
     nakil: svgIkon('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15.2 2 2 4-4.2"/>'),
@@ -1461,7 +1462,7 @@
     var g = GROUPS[k];
     var html = '<div class="page">' + gBaslik(g.renk, GIKON[k] || I.doc, g.ad, h(g.alt)) +
       (g.pages.length ? '' : '<div class="card pad"><b>Bu bölüm hazırlanıyor.</b><div class="small muted" style="margin-top:6px">Eşleşme tablosunun sayfaları buraya eklenecek.</div></div>') +
-      (k === 'dashboard' ? dashKartlar() : gKartlar(g.pages, g.renk) + dashBagi(k)) + '</div>';
+      (k === 'dashboard' ? dashKartlar() : gKartlar(g.pages, g.renk) + dashBagi(k)) + (k === 'harcama' ? maliSilHtml() : '') + '</div>';
     return { title: basHarf(g.ad), html: html };
   }
   // Dashboard bölüm sayfası: altı başlık, her birinde sayfaları
@@ -3846,6 +3847,9 @@
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) üç sayfa var: Harcama Kayıtları, Donör Harcama ve Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’dadır. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili ' + DT.ilAd() + ') / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
+    ['Mali İşler kayıtlarını silme', 'MALİ İŞLER sayfasının altındaki (Harcama Kayıtları ve Yemek Kartı › Yüklemeler’de de olan) “Bütün kayıtları sil” harcama kayıtlarının, yemek kartı yüklemelerinin ya da ikisinin tamamını siler: önce kaç satır ve ne kadar tutar olduğu gösterilir, siz seçip ayrıca onaylarsınız. ' +
+      'Donörler, eşleşme, planlama ve personel mesaisi değişmez; harcama istatistikleri, DLİ ödemeleri ve donör sayfalarındaki tutarlar boşalır. Silmeden önce geri dönüş noktası yazılır. “Silinenleri geri getir” yalnız mali kayıtları geri ekler; sildikten sonra girdikleriniz kalır, aynısı olan satır ikinci kez eklenmez. ' +
+      'Son ' + ANLIK_EN + ' geri dönüş noktası tutulduğu için uzun süre sonra geri getirmek gerekebilecekse önce yedek alın. Telefon ve bilgisayarın kayıtları ayrıdır: silme yalnız yapıldığı cihazda olur. Yalnız Birim Yöneticisi rolünde vardır.'],
     ['DLİ ödemeleri', 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ yazan kayıt. DASHBOARD › DLİ Ödemeleri bu bağışçılara yapılan ödemeleri gösterir: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ve yemek kartı yüklemeleri; dönem ödeme tarihine göre (varsayılan bu yıl). ' +
       'Göstergeler: toplam ödeme, ödeme yapılan DLİ bağışçısı, bağışçı başına ortalama, bütün bağışçı ödemeleri içindeki payı, ulaşım, konaklama, yemek ve yemek kartı, diğer bağışçılarda bağışçı başına ortalama. ' +
       'Tablolar: ödeme türü ve harcama kalemi, aylara göre, DLİ ve diğer bağışçılar karşılaştırması, hastane ve ikamet, bağışçı listesi (aynı hasta kodlu ilk bağıştaki ödemeyle) ve ödeme satırları; PDF ve Excel (Raporlar’da da var). ' +
@@ -4195,6 +4199,77 @@
       closeSheet(); commit(); toast(r ? 'Harcama kaydedildi' : 'Harcama eklendi · ' + tl(tutar, true));
     });
   }
+  /* ---------------- Mali İşler: bütün kayıtları sil / geri getir (1.0.112) ----------------
+   * Yalnız Birim Yöneticisi. Önce ne silineceği sayı ve tutarla gösterilir ve seçilir, sonra ayrıca onaylanır. Silmeden önce geri dönüş noktası
+   * yazılır; yazılamazsa silme durur ve ayrıca sorulur. Silinen kayıtlar o noktadan tek başına geri getirilir (HR.maliGeri): silmeden sonra
+   * girilen donör, plan ve mesai olduğu gibi kalır. */
+  function maliSilinir() { return rol === 'koordinator' && !PROFIL; }
+  function maliVar() { return !!((state.harcama || []).length || (state.yemekKart || []).length); }
+  function maliSayiYazi(h0, y0) { return [h0 ? num(h0) + ' harcama' : '', y0 ? num(y0) + ' yemek kartı yüklemesi' : ''].filter(Boolean).join(' ve '); }
+  function maliOzetYazi() { var o = HR.maliOzet(state); return maliSayiYazi(o.harcama.n, o.yemek.n); }
+  function maliDizin() { return maliSilinir() ? anlikDizin().filter(function (x) { return x.mali && !x.maliGeri; }) : []; }
+  function maliGeriHtml() {
+    var L = maliDizin();
+    return L.length ? ayListe('Silinen mali kayıtlar', GROUPS.harcama.renk, L.map(function (x) {
+      return { act: 'maliGeri', v: x.k, ikon: IK.history, ad: 'Silinenleri geri getir', alt: iaZaman(x.zaman) + ' · ' + maliSayiYazi(x.mali.h, x.mali.y) };
+    })) : '';
+  }
+  function maliSilHtml() {
+    if (!maliSilinir()) return '';
+    return maliGeriHtml() + (maliVar() ? ayListe('Kayıtları sil', GROUPS.harcama.renk, [
+      { act: 'maliSil', ikon: IK.cop, ad: 'Bütün kayıtları sil', alt: maliOzetYazi() + ' · donörler ve diğer kayıtlar kalır', tehlike: true }]) : '');
+  }
+  function maliSilDugme(tur) {
+    if (!maliSilinir() || !(tur === 'yemek' ? state.yemekKart : state.harcama || []).length) return '';
+    return '<div class="malisil"><button class="btn danger" data-act="maliSil" data-v="' + tur + '">' + IK.cop + 'Bütün kayıtları sil</button></div>';
+  }
+  // tur: 'harcama' | 'yemek' → pencere o küme seçili açılır; boşsa ikisi de seçilidir
+  function maliSilSheet(tur) {
+    if (!maliSilinir()) { toast('Bu işlem Birim Yöneticisi rolündedir'); return; }
+    if (!maliVar()) { toast('Silinecek mali kayıt yok'); return; }
+    var o = HR.maliOzet(state), satir = function (k, ad, z) {
+      return '<label class="opt"><input type="checkbox" id="ms_' + k + '"' + (z.n && (!tur || tur === k) ? ' checked' : '') + (z.n ? '' : ' disabled') + '><span class="grow">' + ad +
+        '<div class="s">' + (z.n ? num(z.n) + ' satır · ' + tl(z.t, true) + (z.ilk != null ? ' · ' + DT.fmt(z.ilk) + ' – ' + DT.fmt(z.son) : '') : 'Kayıt yok') + '</div></span></label>';
+    };
+    openSheet('<h3>Mali İşler kayıtlarını sil</h3><div class="sub">Seçtiklerinizin tamamı bu cihazdan silinir. Donörler, eşleşme, planlama ve personel mesaisi değişmez.</div>' +
+      satir('harcama', 'Harcama kayıtları', o.harcama) + satir('yemek', 'Yemek kartı yüklemeleri', o.yemek) +
+      '<div class="note" style="margin:10px 2px 14px">Silmeden önce geri dönüş noktası yazılır; silinenleri Mali İşler sayfasından geri getirebilirsiniz.</div>' +
+      '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn danger" id="msDevam">Devam</button></div>');
+    $('#msDevam').onclick = function () {
+      var sec = { harcama: $('#ms_harcama').checked, yemek: $('#ms_yemek').checked };
+      if (!sec.harcama && !sec.yemek) { toast('Silinecek kaydı seçin'); return; }
+      var hN = sec.harcama ? o.harcama.n : 0, yN = sec.yemek ? o.yemek.n : 0, yazi = maliSayiYazi(hN, yN);
+      confirmSheet(yazi + ' silinsin mi?', 'Toplam ' + tl((sec.harcama ? o.harcama.t : 0) + (sec.yemek ? o.yemek.t : 0), true) + '. Harcama istatistikleri, DLİ ödemeleri ve donör sayfalarındaki tutarlar da boşalır.', 'Hepsini sil', true, function () {
+        var sil = function (nokta) {
+          HR.maliSil(state, sec);
+          ui.hrYil = ui.hrKYil = ui.hrKat = ui.hrAra = ui.hrDAra = ui.ykAy = ui.ykAra = ui.ykAsama = '';
+          dkKaynak = 'Mali İşler kayıtlarını silme'; commit(false);
+          dkOlay('Mali İşler kayıtları silindi', yazi + (nokta ? ' · geri dönüş noktası yazıldı' : ' · geri dönüş noktası yazılamadı'));
+          toast(yazi + ' silindi');
+        };
+        busy(true, 'Geri dönüş noktası yazılıyor…');
+        anlikAl('Mali İşler kayıtlarını silme öncesi · ' + yazi, { mali: { h: hN, y: yN } }).then(function (tamam) {
+          busy(false);
+          if (tamam) { sil(true); return; }
+          confirmSheet('Geri dönüş noktası yazılamadı', 'Hiçbir kayıt silinmedi. Şimdi silerseniz geri getiremezsiniz; önce Ayarlar › Yedek ve geri yükleme’den yedek alın.', 'Yine de sil', true, function () { sil(false); });
+        });
+      });
+    };
+  }
+  function maliGeriAl(k) {
+    var x = maliDizin().filter(function (z) { return z.k === k; })[0]; if (!x) { toast('Geri dönüş noktası bulunamadı'); return; }
+    confirmSheet('Silinen mali kayıtları geri getir', maliSayiYazi(x.mali.h, x.mali.y) + ' geri eklenecek (silinme: ' + iaZaman(x.zaman) + ').\n\nSildikten sonra girdiğiniz kayıtlar kalır; aynısı olan satır ikinci kez eklenmez.', 'Geri getir', false, function () {
+      busy(true, 'Silinen kayıtlar okunuyor…');
+      anlikOku(x).then(function (o) {
+        busy(false);
+        var r = HR.maliGeri(state, o.state || {}, { harcama: !!x.mali.h, yemek: !!x.mali.y }), eklenen = maliSayiYazi(r.harcama, r.yemek);
+        anlikIsaret(x.k, 'maliGeri');
+        dkKaynak = 'Silinen mali kayıtları geri getirme'; commit(false);
+        dkOlay('Silinen mali kayıtlar geri getirildi', (eklenen || 'eklenecek kayıt yok') + (r.harcamaVar + r.yemekVar ? ' · ' + num(r.harcamaVar + r.yemekVar) + ' satır zaten vardı' : ''));
+        toast(eklenen ? eklenen + ' geri geldi' : 'Bu kayıtların hepsi zaten var');
+      }).catch(function (e) { busy(false); toast('Geri getirilemedi: ' + e.message); });
+    });
+  }
   function hrImport(buf, name) {
     busy(true, 'Harcamalar okunuyor…');
     HR.importWorkbook(buf, state).then(function (res) {
@@ -4220,7 +4295,7 @@
     var html = '<div class="page flush">' + hrToolbar('/harcama');
     if (!hrows.length) {
       return { title: 'Harcama Dashboard', html: html + '<div class="page">' + emptyBox('Harcama kaydı yok', 'Harcama Kayıtları’ndan harcama ekleyin ya da Excel’den (Donor_Harcama_Dashboard) alın.') +
-        '<button class="btn pri block" data-act="hrImportPick" style="margin-top:10px">' + I.up + 'Excel’den harcamaları al</button></div></div>' };
+        '<button class="btn pri block" data-act="hrImportPick" style="margin-top:10px">' + I.up + 'Excel’den harcamaları al</button>' + maliGeriHtml() + '</div></div>' };
     }
     var R = HR.dashboard(state, D, hrows, { yil: ui.hrYil, today: today }), Y = R.Y, P = R.P, ay = DT.AYLAR[R.ayMax - 1];
     var tab = ui.hrTab || 'ozet';
@@ -4319,6 +4394,7 @@
       '<option value="eslesmeyen"' + (kat === 'eslesmeyen' ? ' selected' : '') + '>Eşleşmeyen</option></select></div>' +
       '<div class="summary">' + list.length + ' harcama · <b>' + tl(top, true) + '</b></div>' +
       '<div class="btns" style="margin:0 12px 10px"><button class="btn pri" data-act="hrNew">' + I.plus + 'Harcama ekle</button><button class="btn" data-act="hrImportPick">' + I.up + 'Excel’den al</button></div>' +
+      maliSilDugme('harcama') + (hrows.length ? '' : maliGeriHtml()) +
       '<div class="card">' + (list.length ? list.slice(0, MAX).map(function (o) {
         var r = o.r;
         return '<button class="hrrow" data-act="hrEdit" data-id="' + h(r.id) + '"><span class="grow"><b>' + h(o.x ? o.x.d.ad : (r.ad || '—')) + '</b>' + (o.x ? '' : ' <span class="small" style="color:var(--orange)">eşleşmedi</span>') +
@@ -4371,7 +4447,7 @@
     var top0 = (state.yemekKart || []).length;
     if (!top0) {
       return { title: 'Yemek Kartı', html: html + '<div class="page">' + emptyBox('Yemek kartı yüklemesi yok', 'MetropolCard’dan aldığınız Yükleme Detay Raporu Excel’ini seçin. Uygulama her yüklemeyi donöre bağlar ve tarihine göre sağlık kontrolü, aşı + toplama, toplama süreci olarak ayırır.') +
-        '<button class="btn pri block" data-act="ykPick" style="margin-top:10px">' + I.up + 'Yükleme detayı Excel’ini seç</button></div></div>' };
+        '<button class="btn pri block" data-act="ykPick" style="margin-top:10px">' + I.up + 'Yükleme detayı Excel’ini seç</button>' + maliGeriHtml() + '</div></div>' };
     }
     var aylar = {}; yrows.forEach(function (o) { var p0 = DT.parts(o.r.tarih); aylar[p0.y + '-' + ('0' + p0.m).slice(-2)] = 1; });
     var ayList = Object.keys(aylar).sort().reverse(), P0 = ykDonem();
@@ -4388,7 +4464,7 @@
         .sort(function (a, b) { return b.r.tarih - a.r.tarih || S(b.r.saat).localeCompare(S(a.r.saat)); });
       html += '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Ad, hasta kodu…" value="' + h(ui.ykAra || '') + '" data-ui="ykAra"></div>' +
         '<select class="inp" data-ui="ykAsama" style="flex:none;width:auto"><option value="">Tüm aşamalar</option>' + YK.ASAMA.map(function (a) { return '<option' + (asm === a ? ' selected' : '') + '>' + h(a) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="summary">' + list.length + ' yükleme · <b>' + tl(list.reduce(function (a, o) { return a + o.tutar; }, 0), true) + '</b> · Aşamayı değiştirmek için yüklemeye dokunun.</div><div class="card">' +
+        '<div class="summary">' + list.length + ' yükleme · <b>' + tl(list.reduce(function (a, o) { return a + o.tutar; }, 0), true) + '</b> · Aşamayı değiştirmek için yüklemeye dokunun.</div>' + maliSilDugme('yemek') + '<div class="card">' +
         list.slice(0, 400).map(function (o) {
           var r = o.r;
           return '<button class="hrrow" data-act="ykEdit" data-id="' + h(r.id) + '"><span class="grow"><b>' + h(o.x ? o.x.d.ad : r.ad) + '</b>' + (o.x ? '' : ' <span class="pillx p-red">donör bulunamadı</span>') +
@@ -7401,6 +7477,7 @@
               return { act: 'anlikDon', v: x.k, ikon: IK.history, ad: iaZaman(x.zaman) + ' · ' + num(x.donor) + ' donör', alt: x.etiket };
             })) : '<div class="sec-title">Geri dönüş noktaları</div><div class="card pad small muted aynok">Henüz yok. Her içe aktarmadan, yedekten yüklemeden ve silmeden önce kendiliğinden yazılır; son ' + ANLIK_EN + ' nokta tutulur.</div>';
           })() + ayListe('Tehlikeli bölge', r, [
+            maliSilinir() && maliVar() && { act: 'maliSil', ikon: IK.cop, ad: 'Mali İşler kayıtlarını sil', alt: maliOzetYazi() + ' · donörler ve diğer kayıtlar kalır', tehlike: true },
             { act: 'wipe', ikon: I.warn, ad: 'Tüm verileri sil', alt: 'Bu cihazdaki donör kayıtları, atamalar ve listeler silinir; önce yedek alın', tehlike: true }
           ]);
       }];
@@ -12381,14 +12458,14 @@
   var veriKurtar = null, kayitHata = false, dolulukUyarildi = false, lsBoy = 0;
   function anlikDizin() { try { var d = JSON.parse(localStorage.getItem(ANLIK_DIZIN) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
   // dönüş: Promise<boolean> — nokta yazıldıysa true
-  function anlikAl(etiket) {
+  function anlikAl(etiket, ek) {
     var z = new Date().toISOString(), k = 'anlik:' + z + ':' + Math.random().toString(36).slice(2, 6);
     var govde;
     try { govde = JSON.stringify({ sema: 'donortakip-anlik/1', zaman: z, etiket: etiket, surum: NB && NB.appVersion ? NB.appVersion() : 'web', state: state, eslesme: esData || null }); }
     catch (e) { return Promise.resolve(false); }
     return IDB.put(k, govde).then(function () {
       var d = anlikDizin();
-      d.unshift({ k: k, zaman: z, etiket: etiket, donor: state.donors.length, eslesme: esData && esData.kayitlar ? esData.kayitlar.length : 0, sha: VD.sha256(govde) });
+      d.unshift(Object.assign({ k: k, zaman: z, etiket: etiket, donor: state.donors.length, eslesme: esData && esData.kayitlar ? esData.kayitlar.length : 0, sha: VD.sha256(govde) }, ek || {}));
       var at = d.slice(ANLIK_EN); d = d.slice(0, ANLIK_EN);
       try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { return false; }
       at.forEach(function (x) { IDB.del(x.k).catch(function () { /* geç */ }); });
@@ -12400,20 +12477,32 @@
     busy(true, 'Geri dönüş noktası yazılıyor…');
     anlikAl(etiket).then(function (ok) { busy(false); if (!ok) toast('Geri dönüş noktası yazılamadı'); fn(); });
   }
+  // noktanın içeriği: özet tutmazsa hata verir
+  function anlikOku(x) {
+    return IDB.get(x.k).then(function (g) {
+      if (!g) throw new Error('Nokta deposunda yok');
+      if (x.sha && VD.sha256(g) !== x.sha) throw new Error('Nokta değişmiş ya da bozulmuş (SHA-256 tutmuyor)');
+      return JSON.parse(g);
+    });
+  }
+  function anlikIsaret(k, alan) {
+    var d = anlikDizin(), x = d.filter(function (z) { return z.k === k; })[0];
+    if (!x || (alan === 'maliGeri' && !x.mali)) return;
+    x[alan] = true;
+    try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { /* depolama dolu: satır listede kalır, tekrar geri getirme bir şey eklemez */ }
+  }
   function anlikDon(k) {
     var x = anlikDizin().filter(function (z) { return z.k === k; })[0]; if (!x) { toast('Geri dönüş noktası bulunamadı'); return; }
     confirmSheet('Geri dönüş noktasına dön', iaZaman(x.zaman) + ' · ' + x.etiket + '\n\n' + num(x.donor) + ' donörlük veri' + (x.eslesme ? ' ve ' + num(x.eslesme) + ' eşleşme kaydı' : '') +
       ' geri yüklenecek. Şimdiki veri de önce geri dönüş noktası olarak saklanır.', 'Geri dön', false, function () {
       busy(true, 'Geri dönüş noktası okunuyor…');
-      IDB.get(k).then(function (g) {
-        if (!g) throw new Error('Nokta deposunda yok');
-        if (x.sha && VD.sha256(g) !== x.sha) throw new Error('Nokta değişmiş ya da bozulmuş (SHA-256 tutmuyor)');
-        var o = JSON.parse(g);
+      anlikOku(x).then(function (o) {
         return anlikAl('Geri dönüş öncesi (' + iaZaman(x.zaman) + ' noktasına)').then(function () {
           busy(false); veriKurtar = null;
           state = migrate(o.state); gcBaslat();
           if (o.eslesme) { esData = o.eslesme; esDegisti(); }
           dkKaynak = 'Geri dönüş noktasından yükleme'; save(); recompute(); go('/', true); render();
+          anlikIsaret(x.k, 'maliGeri');   // silinen mali kayıtlar da bu noktayla geri geldi
           dkOlay('Geri dönüş noktasına dönüldü', iaZaman(x.zaman) + ' · ' + x.etiket + ' · SHA-256 ' + (x.sha || '–'));
           toast('Veri ' + iaZaman(x.zaman) + ' noktasına döndü');
         });
@@ -12923,6 +13012,8 @@
       });
     },
     anlikDon: function (el) { anlikDon(el.dataset.v); },
+    maliSil: function (el) { maliSilSheet(el.dataset.v || ''); },
+    maliGeri: function (el) { maliGeriAl(el.dataset.v); },
     kurtarmaIndir: function () {
       if (!veriKurtar || veriKurtar.ham == null) { toast('Ham veri yok'); return; }
       saveFile(new TextEncoder().encode(veriKurtar.ham), 'DonorTakip_kurtarma_' + stamp() + '.json', 'application/json');
