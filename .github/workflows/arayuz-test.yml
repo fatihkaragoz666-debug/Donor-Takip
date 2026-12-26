@@ -61,6 +61,8 @@ jobs:
         run: node tests/veri-al.test.js
       - name: Türkiye Geneli testleri (uydurma Genel Müdürlük dosyaları)
         run: node tests/gm.test.js
+      - name: Donör Profili testleri
+        run: node tests/profil.test.js
       - name: Koordinasyon kayıt tabloları testleri
         run: node tests/koor-tablo.test.js
       - name: Koordinasyon Eşleşme çalışma masası testleri

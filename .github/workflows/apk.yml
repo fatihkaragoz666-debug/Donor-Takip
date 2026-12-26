@@ -41,6 +41,7 @@ jobs:
           node tests/powerbi.test.js
           node tests/veri-al.test.js
           node tests/gm.test.js
+          node tests/profil.test.js
           node tests/koor-tablo.test.js
           node tests/koor-es.test.js
           node tests/koor-mih-mali.test.js

@@ -151,16 +151,25 @@
         ['Donör Tipi', 'm', 'Düşük, orta ya da yüksek riskli'],
         ['Bağışçının Eşleşme Sırası', 's', 'Aynı bağışçının (Bağışçı Unit No) kaçıncı eşleşmesi; 2 ve üstü mükerrer eşleşme'], ['Bağışçının Eşleşme Sayısı', 's', 'Aynı bağışçının toplam eşleşme sayısı (çift kayıtlar hariç)'],
         ['Hastanın Eşleşme Sayısı', 's', 'Aynı hasta koduyla yazılmış eşleşme sayısı; hasta kodu yazılmamışsa boş (hasta kodunun kendisi yazılmaz)'],
-        ['Çift Kayıt', 'e', 'Aynı bağışçı aynı talep tarihiyle birden çok kez girilmiş']]).concat(adlar ? [['Görüş', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
+        ['Çift Kayıt', 'e', 'Aynı bağışçı aynı talep tarihiyle birden çok kez girilmiş'],
+        ['Bağışçı Yaşı', 's', 'Talep yılı − doğum yılı (Türkiye tablosundan gelen kayıtlarda)'], ['Yaş Grubu', 'm', '18–24, 25–34, 35–44, 45–54, 55+ (Donör Profili ile aynı)'], ['Öğrenim Durumu', 'm', 'Bilgi İşlem bağışçı listesinden'],
+        ['Kan Bağışı Grubu', 'm', 'Toplam kan bağışı: Hiç yok, 1, 2–4, 5–9, 10+'], ['Nüfus İli', 'm', 'Nüfusa kayıtlı il (güncel il adıyla)']]).concat(adlar ? [['Görüş', 'm', 'Serbest metin; kişisel veri içerebilir']] : []));
     if (es) {
-      var mkS = root.ES.mukerrer(es, t).sira;
+      var mkS = root.ES.mukerrer(es, t).sira, DP = root.DP;
+      // donör profili sütunları (js/profil.js ile aynı gruplar); bilgi yalnız Türkiye tablosundan ya da veri kaynağından gelen kayıtta vardır
+      var profil = function (r) {
+        var x = r.tr || {}, dy = +x.dy > 1900 ? +x.dy : typeof x.dogT === 'number' ? DT.year(x.dogT) : null, y = dy != null && typeof r.talep === 'number' ? DT.year(r.talep) - dy : null;
+        if (!DP) return [y, '', S(x.ogr), '', S(x.nufusIl)];
+        var g = DP.yasGrup(y), d = x.donasyon == null || x.donasyon === '' || !isFinite(+x.donasyon) ? -1 : DP.donGrup(+x.donasyon);
+        return [g < 0 ? null : y, g < 0 ? '' : DP.YAS[g], S(x.ogr), d < 0 ? '' : DP.DON[d], DP.ilAd(x.nufusIl)];
+      };
       es.kayitlar.forEach(function (r, i) {
         esT.satirlar.push([S(r.id) || 'E' + (i + 1), esKayit[r.id] || '', esV(r.unit)].concat(adlar ? [esV(r.ad)] : []).concat([
           esV(r.cins), esV(r.gvm), esV(r.kbm), esV(r.devir), esV(r.devreden), esV(r.devirYapilan), esV(r.alim), esV(r.oran).replace('\\', '/'), esV(r.yas), esV(r.tur),
           tarihEkle(typeof r.talep === 'number' ? r.talep : null), typeof r.talep === 'number' ? DT.year(r.talep) : null,
           tarihEkle(typeof r.devirT === 'number' ? r.devirT : null), tarihEkle(typeof r.numune === 'number' ? r.numune : null), esV(r.nDurum), esV(r.durum), esV(r.neden), esV(r.pers),
           root.ES.surecAd(r.surec), tarihEkle(typeof r.randevuT === 'number' ? r.randevuT : null), tarihEkle(typeof r.dtlT === 'number' ? r.dtlT : null), root.ES.tipAd(r.tip),
-          (mkS[r.id] || {}).n || 1, (mkS[r.id] || {}).top || 1, mkS[r.id] && mkS[r.id].hk ? mkS[r.id].hn : null, evet(!!(mkS[r.id] && mkS[r.id].cift))]).concat(adlar ? [esV(r.gorus)] : []));
+          (mkS[r.id] || {}).n || 1, (mkS[r.id] || {}).top || 1, mkS[r.id] && mkS[r.id].hk ? mkS[r.id].hn : null, evet(!!(mkS[r.id] && mkS[r.id].cift))]).concat(profil(r), adlar ? [esV(r.gorus)] : []));
       });
     }
 

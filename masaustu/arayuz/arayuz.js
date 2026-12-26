@@ -54,7 +54,9 @@
     var b = { k: a[0], ad: basHarf(g.ad), renk: g.renk, ikon: a[1], giris: a[2] ? { yol: '/g/' + a[0], ad: 'Genel bakış', alt: g.alt } : null, sayfalar: g.pages.filter(gorunur).map(sayfa) };
     // Dashboard: bütün istatistikler altı başlıkta; tek sayfalı başlık kendisi bağlantı, öbürlerinde sayfaları
     // Dashboard sayfalarının aramada kullanılan açıklamaları (menüde yalnız kısa adları yazar)
-    var ARA_EK = { '/es/surec': 'Donör süreci ve donör tipi: beklemede, randevu alındı, DTL teslim; düşük, orta, yüksek riskli',
+    var ARA_EK = { '/es/profil': 'Donör profili: cinsiyet, yaş, öğrenim, kan bağışı; eşleşmeden nakle geçiş', '/es/profil/kirilim': 'Donör profili: gruplara göre numune, nakil, vazgeçme oranları', '/es/profil/egilim': 'Donör profili: yıllara göre dönüşüm (konversiyon) ve vazgeçme eğilimi',
+      '/es/profil/neden': 'Donör profili: vazgeçme ve inaktivasyon nedenleri', '/es/profil/tablo': 'Donör profili: merkez ve neden tabloları', '/es/profil/rehber': 'Donör profili: kullanım ve tanımlar',
+      '/es/surec': 'Donör süreci ve donör tipi: beklemede, randevu alındı, DTL teslim; düşük, orta, yüksek riskli',
       '/dash/asamalar': 'Her aşamadaki donör: eşleşme, sağlık kontrolü, aşı, toplama, son izlem, arşiv; aşamalar arası süre' };
     if (a[0] === 'dashboard' && nav.DASH) {
       b.giris = null; b.sayfalar = [];
@@ -89,7 +91,8 @@
     B = B.filter(function (b) { return b.k !== 'dashboard'; });
     if (DSH) (DSH.gruplar || []).forEach(function (g) {
       (g.yol ? [{ yol: g.yol, ad: basHarf(g.ad), alt: g.alt }] : []).concat(g.sayfalar).forEach(function (pg) {
-        if (/^\/es\//.test(pg.yol)) IST.push(pg); else if (/^\/mesai\//.test(pg.yol) && MSB) MSB.sayfalar.push(pg);
+        if (/^\/es\/profil(\/|$)/.test(pg.yol)) { if (pg.yol === '/es/profil') IST.push({ yol: pg.yol, ad: 'Donör Profili', alt: g.alt }); }   // tek satır; alt sayfaları sayfanın üstündedir
+        else if (/^\/es\//.test(pg.yol)) IST.push(pg); else if (/^\/mesai\//.test(pg.yol) && MSB) MSB.sayfalar.push(pg);
       });
     });
     if (ESB && IST.length) ESB.gruplar.push({ k: 'esist', ad: 'İSTATİSTİKLER', renk: ESB.renk, yol: null, sayfalar: IST });
@@ -115,6 +118,9 @@
     ['/gm/kaynak/pg', 'Türkiye · PostgreSQL', 'Veritabanı: kurulum paketi, bağlantı, kur ve yükle, veritabanından al, denetim'],
     ['/gm/kurulum', 'Türkiye · Veri akışı', 'Bölge kurulum paketleri, bölge bildirimi, mutabakat, bölgeye giriş'],
     ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
+    ['/gm/profil', 'Türkiye · Donör Profili', 'Cinsiyet, yaş, öğrenim, kan bağışı, il; numune, nakil ve vazgeçme oranları'], ['/gm/profil/kirilim', 'Türkiye · Donör Profili › Kırılımlar', 'Gruplara göre oranlar'],
+    ['/gm/profil/egilim', 'Türkiye · Donör Profili › Eğilimler', 'Yıllara göre dönüşüm (konversiyon), vazgeçme, inaktivasyon'], ['/gm/profil/neden', 'Türkiye · Donör Profili › Nedenler', 'Vazgeçme ve inaktivasyon nedenleri'],
+    ['/gm/profil/tablo', 'Türkiye · Donör Profili › Tablolar', 'Excel’deki Eşleşme, Vazgeçme, Sistem İnak. ve BEKLEYENLER sayfaları'],
     ['/gm/eslesme', 'Türkiye · Eşleşme', 'Talep, numune, DTL teslimi, son durum'], ['/gm/surec', 'Türkiye · Mihmandarlık', 'Sağlık kontrolü, toplama, ürün taşıma'],
     ['/gm/mali', 'Türkiye · Mali işler', 'Gider, bütçe, birim maliyetler'], ['/gm/uyari', 'Türkiye · Uyarılar', 'Bekleyen numuneler, tarihi geçmiş süreçler'],
     ['/gm/veri', 'Türkiye · Veri', 'Genel Müdürlük Excel dosyaları, mutabakat'],
@@ -165,7 +171,7 @@
     var ust = HIZLI ? HIZLI.filter(function (t) { return t[0] !== 'bolumler'; }) : [['home', '/', 'Ana Sayfa', I.home]];
     // Koordinasyon rollerinde hızlı liste uygulamadan gelir: Ana Sayfa, birimlerin Türkiye tabloları (/kt/…), İstatistik ve 18 Bölge
     // Türkiye Geneli sol menüde yok (1.0.101, kullanıcının isteği); Ctrl+K aramasından açılır. Genel Müdürlük’ün menüsü zaten Türkiye geneli
-    if (ROL === 'genel') ust = ust.concat([['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
+    if (ROL === 'genel') ust = ust.concat([['profil', '/gm/profil', 'Donör Profili', I.users], ['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
     }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');

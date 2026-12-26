@@ -100,12 +100,17 @@
   var ES_SUTUN = {
     unit: ['Bağışçı Unit No', 'Barkod Numarası', 'Unit No'], bolge: ['Bağışta Bulunulan KHBM', '^Bağışta Bulunulan KHBM', 'KHBM', 'Bağışta Bulunulan GVM', '^Bağışta Bulunulan GVM'],
     cins: ['Cinsiyet'], dy: ['Doğum Yılı'], il: ['Bağışta Bulunulan il'], devir: ['Devir Durumu'], dbolge: ['Devir Yapılan KHBM'], dtar: ['Devir Tarihi'],
-    hturu: ['Hasta Türü'], talep: ['Talep Tarihi'], ndurum: ['^Konfirmasyon Numunesi Durum'], nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'],
+    hturu: ['Hasta Türü'], talep: ['Talep Tarihi'], ndurum: ['^Konfirmasyon Numunesi Durum'], nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Korfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'],
     nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'], durum: ['Durum Nedenleri', 'Durum'], dtarih: ['Durum Tarih', 'Durum Tarihi'],
     neden: ['^Vazgeçme / Sistem İnaktivasyon Neden', '^Vazgeçme / İnaktivasyon Neden'], red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'],
     yas: ['Bağışçı Yaşı', '^Bağışçı Yaşı'], vk: ['Veri Kontrol'], son: ['Son Durum']
   };
   var ES_ZORUNLU = ['unit', 'bolge', 'talep', 'ndurum', 'durum'];
+  // Donör Profili (js/profil.js) için bağışçının kişisel olmayan özellikleri: nüfusa kayıtlı il, öğrenim, meslek, toplam kan bağışı.
+  // Dosyada olmayan sütun saklanmaz; veri kaynağında bunlar BAĞIŞÇI sayfasındadır (GM.profilEkle).
+  var ES_PROFIL = { nil: ['Nüfusa Kayıtlı İl', '^Nüfusa Kayıtlı İl'], ogr: ['^Öğrenim Durumu'], mes: ['^Meslek'], don: ['^Toplam Donasyon', '^Toplam Bağış', '^Toplam Kan Bağışı'] };
+  // “Seçiniz”: açılır listenin seçilmemiş hâli. Boş hücre demektir; yalnız “Seçiniz” yazan şablon satırları kayıt sayılmaz.
+  GM.secilmemis = function (v) { return typeof v === 'string' && /^\s*seçiniz\s*$/i.test(v.replace(/İ/g, 'i').replace(/I/g, 'ı').replace(/ı/g, 'i')); };
   GM.ES_SON = { sonucYok: 'DTL Teslim Edildi – Sonuç Girilmemiş', bekT: 'Numune Alındı – Teslim Bekleniyor', bekN: 'Numune Bekleniyor', alinmadi: 'Numune Alınmadı – Durum Girilmemiş', yok: 'Durum Girilmemiş' };
 
   GM.esOku = function (wb, o) {
@@ -122,7 +127,9 @@
       var C = esle(bs.H, ES_SUTUN), eksik = C._eksik.filter(function (a) { return ES_ZORUNLU.indexOf(a) >= 0; });
       if (eksik.length) throw new Error('ANA TABLO’da gerekli sütun yok: ' + eksik.map(function (a) { return ES_SUTUN[a][0].replace('^', ''); }).join(', '));
       D.sutunYok = C._eksik.filter(function (a) { return ES_ZORUNLU.indexOf(a) < 0; });
-      var al = function (c, a) { return C[a] == null ? null : c[C[a]]; };
+      var P = esle(bs.H, ES_PROFIL), pv = Object.keys(ES_PROFIL).filter(function (a) { return P[a] != null; });
+      pv.forEach(function (a) { K[a] = []; if (a !== 'don') sz[a] = new Sozluk(); });
+      var al = function (c, a) { var v = C[a] == null ? null : c[C[a]]; return GM.secilmemis(v) ? null : v; };
       return wb.eachRow(sayfa, { minRow: bs.r + 1, maxCol: 60 }, function (r, c) {
         var unit = xtrim(S(al(c, 'unit'))), talep = tarih(al(c, 'talep')), bolgeY = al(c, 'bolge');
         if (!unit && talep == null && !xtrim(S(bolgeY))) return;   // boş şablon satırı
@@ -134,7 +141,9 @@
         K.devir.push(esit(al(c, 'devir'), 'Devir') ? 1 : 0);
         K.cins.push(sz.cins.i(al(c, 'cins')));
         var dy = sayi(al(c, 'dy')); K.dy.push(dy != null && dy > 1900 && dy < 2100 ? Math.round(dy) : null);
-        var yas = sayi(al(c, 'yas')); K.yas.push(yas != null && yas >= 0 && yas < 120 ? Math.round(yas) : null);
+        // yaş: dosyada yoksa talep yılı − doğum yılı (veri kaynağındaki “Bağışçı Yaşı (talep yılı)” ile aynı tanım)
+        var yas = sayi(al(c, 'yas')); if (yas == null && talep != null && K.dy[D.n] != null) yas = DT.year(talep) - K.dy[D.n];
+        K.yas.push(yas != null && yas >= 0 && yas < 120 ? Math.round(yas) : null);
         K.il.push(sz.il.i(al(c, 'il')));
         K.hturu.push(sz.hturu.i(al(c, 'hturu')));
         K.talep.push(talep);
@@ -148,6 +157,7 @@
         K.dtar.push(tarih(al(c, 'dtar')));
         var vkv = al(c, 'vk'); K.vk.push(sz.vk.i(esit(vkv, 'UYGUN') ? '' : vkv));   // veri kaynağı temiz kayda “UYGUN” yazar: uyarı sayılmaz
         K.son.push(sz.son.i(al(c, 'son')));
+        pv.forEach(function (a) { var v = c[P[a]]; if (GM.secilmemis(v)) v = null; if (a === 'don') { v = sayi(v); K.don.push(v != null && v >= 0 ? Math.round(v) : null); } else K[a].push(sz[a].i(v)); });
         D.n++;
       });
     }).then(function () {
@@ -162,6 +172,21 @@
         if (esit(c[1], 'ANA TABLO kayıt sayısı') && sayi(c[2]) != null) D.dosyaKontrol = sayi(c[2]);
       }).then(function () { return D; });
     });
+  };
+
+  /** veri kaynağının BAĞIŞÇI tablosundan (VK) eşleşme bölümüne profil sütunlarını ekler: nüfus ili, öğrenim, meslek, toplam kan bağışı.
+   *  Bağ bağışçı numarasıyla kurulur; ad soyad ve doğum tarihi alınmaz. Eşleşme tablosunda bu sütunlar zaten doluysa dokunmaz. */
+  GM.profilEkle = function (D, kisi) {
+    var V = root.VK; if (!D || !kisi || !V || D.k.ogr) return D;
+    var c = { nil: V.C(kisi, 'NÜFUSA KAYITLI İL'), ogr: V.C(kisi, 'ÖĞRENİM DURUMU'), mes: V.C(kisi, 'MESLEK'), don: V.C(kisi, 'TOPLAM KAN BAĞIŞI (ADET)') }, sz = {}, K = D.k, i;
+    ['nil', 'ogr', 'mes'].forEach(function (a) { sz[a] = new Sozluk(); K[a] = new Array(D.n); }); K.don = new Array(D.n);
+    for (i = 0; i < D.n; i++) {
+      var r = V.bul(kisi, K.unit[i]), d = r < 0 ? null : V.al(kisi, r, c.don);
+      ['nil', 'ogr', 'mes'].forEach(function (a) { K[a][i] = r < 0 ? -1 : sz[a].i(V.al(kisi, r, c[a])); });
+      K.don[i] = isNum(d) && d >= 0 ? Math.round(d) : null;
+    }
+    ['nil', 'ogr', 'mes'].forEach(function (a) { D.s[a] = sz[a].L; });
+    return D;
   };
 
   /* ================= 2. MİHMANDARLIK – ÜRÜN TAŞIMA ================= */
@@ -445,6 +470,7 @@
     return (Hh.sor = sor);
   }
   GM.esSorumlu = esSorumlu;
+  GM.esHazirla = esHazirla; GM.esDurumKat = esDurumKat;   // Donör Profili aynı durum tanımlarını kullanır
   GM.ES_SON_AD = ['Nakil', 'Rezerve', 'Serbest', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Sistem İnaktivasyonu', 'Bağışçı Kaynaklı İnaktivasyon', 'Daha Önce CT Çalışıldı',
     'DTL Teslim Edildi', 'Diğer durum', GM.ES_SON.sonucYok, GM.ES_SON.bekT, GM.ES_SON.bekN, GM.ES_SON.alinmadi, GM.ES_SON.yok];
   function esTopla(E, from, to, tumu) {

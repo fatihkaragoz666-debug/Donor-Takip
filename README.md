@@ -73,6 +73,32 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## Donör Profili (1.0.111)
+
+Eşleşen bağışçının profili, eşleşmeden nakle geçiş (dönüşüm) oranları ve bunların yıllara göre eğilimi. Tek hesap modülü (`js/profil.js` · `DP`),
+iki yer:
+
+| Adres | Kaynak | Roller |
+| --- | --- | --- |
+| `#/gm/profil` | Türkiye eşleşme tablosu (GM deposu) | Genel Müdürlük, Koordinasyon Birimi, Koordinasyon · Eşleşme |
+| `#/es/profil` | Bölgenin kendi eşleşme kayıtları (devrettikleri hariç) | Birim Yöneticisi, Personel |
+
+Sayfalar: Özet, Kırılımlar (12 boyut × 7 ölçü), Eğilimler, Nedenler, Tablolar (Excel’deki Eşleşme, BEKLEYENLER, Vazgeçme, Sistem İnak.), Nasıl
+Okunur (tanımlar ve kullanım). Süzgeç bütün sayfalarda ortaktır; PDF ve Excel raporu vardır (Excel’de `Kırılımlar` sayfası düz tablodur, Power
+BI’a alınabilir; oranların %95 güven aralığı da yazılır).
+
+- **Tanımlar** Türkiye istatistikleriyle aynıdır (`GM.esHazirla`). Oranların paydası grubun bütün eşleşmeleridir; yaş = talep yılı − doğum yılı;
+  30 kayıttan az grupta oran yazılmaz. Bölge, Excel’deki gibi bağışta bulunulan bölgedir; süzgeçten sorumlu bölgeye çevrilebilir.
+- **Öne çıkanlar**: en az 200 eşleşmeli gruplarda iki oran farkı sınaması (|z| ≥ 3,29); ilişkiyi gösterir, sebebi göstermez.
+- **Öğrenim, meslek, kan bağışı, nüfus ili**: eşleşme tablosunda varsa oradan, veri kaynağında BAĞIŞÇI sayfasından (`GM.profilEkle`). Türkiye
+  deposunda ad soyad, hasta kodu ve not yine yoktur; ekran ve raporlar yalnız toplam sayı gösterir.
+- **Özgün Genel Müdürlük dosyası** (`ANA TABLO`, başlık 4. satırda): açılır listede “Seçiniz” kalan hücre boş sayılır, yalnız “Seçiniz” yazan
+  şablon satırları kayıt sayılmaz (önceki sürümler bunları kayıt sayıyordu); `Korfirmasyon Numunesi Alım Tarihi` yazımı tanınır; yaş yoksa doğum
+  yılından hesaplanır. DTL teslim tarihi Excel’deki formülün değeridir: talepten önceki teslim tarihleri sayfada veri notu olarak yazılır.
+- Bölgenin Power BI dosyasında `Eslesme` tablosuna Bağışçı Yaşı, Yaş Grubu, Öğrenim Durumu, Kan Bağışı Grubu, Nüfus İli sütunları eklendi.
+
+Testler: `tests/profil.test.js` (beklenen sayılar modülden bağımsız sayılır), arayüz testinde iki kaynağın sayfaları.
+
 ## PostgreSQL: ana kaynağın veritabanı (1.0.110)
 
 Ana kaynak (*Kök Hücre Veri Kaynağı*) bir **PostgreSQL veritabanına** kurulur; uygulama ve program bu veritabanının kurucusu ve
@@ -713,7 +739,7 @@ aşama şeridi, eşleşmede donör süreci ve tipi, tek dokunuşla bu ayın PDF 
 
 ### Dashboard: bütün istatistikler (1.0.71)
 
-Bütün istatistik sayfaları DASHBOARD’dadır, altı başlıkta. İstatistik sayfalarının üstünde iki sıra düğme durur: başlıklar ve
+Bütün istatistik sayfaları DASHBOARD’dadır, yedi başlıkta (Donör Profili 1.0.111’de eklendi). İstatistik sayfalarının üstünde iki sıra düğme durur: başlıklar ve
 başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı başlıklar). Sayfaların adresleri değişmedi.
 
 | Başlık | Sayfalar |
@@ -721,6 +747,7 @@ başlığın sayfaları (bilgisayarda sol menüde Dashboard’un altında aynı 
 | Mihmandarlık (1.0.96’ya dek “Genel”) | Genel (donör ve görev istatistikleri, grafikler; `/dashboard`), Ayın Özeti (`/dash/ozet`, 1.0.84) |
 | Süreç | Aşamalar, İptal · Red · Erteleme, Son İzlem, Şehir Dışı Aşı |
 | Eşleşme | Özet, Süreç ve Tip, Yıllık, Bölge Devirleri, Hasta Türü, Aylık Bekleyen, Numune Süresi, Vazgeçme, Devir Vazgeçme, Personel |
+| Donör Profili (1.0.111) | Özet, Kırılımlar, Eğilimler, Nedenler, Tablolar, Nasıl Okunur |
 | Personel | İş Yükü, Gün İçi Saatler, Ürün Taşıma, Fazla Mesai, Mesai Dönemi |
 | Harcama | Harcama, Süreç ve Harcama, DLİ Ödemeleri |
 | Raporlar | Tarih aralığına göre PDF ve Excel rapor |

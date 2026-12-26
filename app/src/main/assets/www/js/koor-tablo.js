@@ -34,7 +34,7 @@
       ad: 'Eşleşme tablosu', kisa: 'Eşleşme', sayfa: ['ANA TABLO'], isaret: ['Bağışçı Unit No', 'Talep Tarihi', 'Durum Nedenleri', 'Bağışta Bulunulan KHBM', 'Bağışta Bulunulan GVM'],
       a: { no: 'Kayıt No', unit: 'Bağışçı Unit No', ad: 'Bağışçının Adı-Soyadı', cins: 'Cinsiyet', il: 'Bağışta Bulunulan il', bolge: ['Bağışta Bulunulan KHBM', 'Bağışta Bulunulan GVM'], devir: 'Devir Durumu',
         dbolge: 'Devir Yapılan KHBM', devirT: 'Devir Tarihi', hasta: 'Hasta Kodu', hturu: 'Hasta Türü', talep: 'Talep Tarihi', ndurum: '^Konfirmasyon Numunesi Durum',
-        nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'], nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'],
+        nalim: ['^Konfirmasyon Numunesi Alım Tarih', '^Korfirmasyon Numunesi Alım Tarih', '^Konfirmasyon Numunesi Alındı'], nteslim: ['^Konfirmasyon Numunesi Teslim Tarih', 'DTL Teslim Tarihi'],
         durum: ['Durum Nedenleri', 'Durum'], dtarih: '^Durum Tarih', neden: ['^Vazgeçme / Sistem İnaktivasyon Neden', '^Vazgeçme / İnaktivasyon Neden'],
         red: ['^Vazgeçme / Sistem İnaktivasyon Durum', 'Red Durumu'], not: 'Notlar', son: 'Son Durum',
         // Donör Kartı ve Hasta Kartı için (dosyada yoksa yok sayılır)
@@ -130,6 +130,7 @@
   KT.C = function (T, a) { return T._.C[a] == null ? -1 : T._.C[a]; };
 
   /** Çalışma kitabından tabloyu okur. wb: XLSXIO.openWorkbook sonucu · Promise<T> */
+  var SECINIZ = /^\s*(seçiniz|SEÇİNİZ|Seçiniz|FALSE|false|YANLIŞ)\s*$/;   // son üçü: karşılığını bulamayan formülün metne dönüşmüş hâli
   KT.oku = function (wb, tur, o) {
     o = o || {};
     var tn = KT.TANIM[tur];
@@ -159,6 +160,8 @@
       var dolu = tn.dolu.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; }), hazir = {}, hazirSay = 0;
       return wb.eachRow(sayfa, { minRow: bas + 1, maxCol: nc, f: true }, function (r, hc, fm) {
         var var_ = false, j;
+        // eşleşme tablosu: “Seçiniz” seçilmemiş hücredir (boş); YANLIŞ veren formül (ör. DTL TESLİM’de karşılığı olmayan teslim tarihi) değer değildir
+        if (tur === 'es') for (var sk in hc) if (hc[sk] === false || SECINIZ.test(hc[sk])) delete hc[sk];
         for (j = 0; j < dolu.length; j++) { var dv = hc[dolu[j] + 1]; if (dv != null && dv !== '' && !(fm && fm[dolu[j] + 1])) { var_ = true; break; } }
         if (!var_) {   // kayıt değil: boş şablon satırı (yalnız formül) ya da önceden hazırlanmış satır (yalnız varsayılan değerler)
           var hz = null;

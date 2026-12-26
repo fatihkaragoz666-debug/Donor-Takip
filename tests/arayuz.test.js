@@ -58,7 +58,7 @@ function sunucu(masaustu) {
 }
 
 // uydurma deneme verisi (öz testtekiyle aynı biçim): sayfalar dolu görünsün
-const GM_ORNEK = fs.readFileSync(path.join(__dirname, 'gm-ornek.js'), 'utf8');
+const GM_ORNEK = fs.readFileSync(path.join(__dirname, 'gm-ornek.js'), 'utf8'), PROFIL_ORNEK = fs.readFileSync(path.join(__dirname, 'profil-ornek.js'), 'utf8');
 const TOHUM = '(function(){ var s = JSON.parse(JSON.stringify(DTApp.state())), t = DT.today(), ' +
   'ad = ["AHMET KAYA", "FATMA DEMİR", "MUSTAFA ÇELİK", "EMİNE ŞAHİN", "ALİ YILDIZ", "ZEHRA ÖZTÜRK", "HASAN AYDIN", "ELİF KOÇ"]; ' +
   's.lists.personel = ["AYŞE", "MEHMET", "EMRE", "ZEYNEP"]; s.settings.merkez = DT.merkezVarsayilan("OABKM"); s.donors = ad.map(function (a, i) { return { id: "OZ" + i, dno: "T48" + (2300 + i), ' +
@@ -127,6 +127,36 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       if (EKRAN) await p.screenshot({ path: path.join(EKRAN, k.ad + '_' + (rota || 'ana').replace(/\//g, '-') + '.png') });
     };
     for (rota of ROTALAR) await sayfaBak();
+    // Donör Profili · bölge: bölgenin kendi eşleşme kayıtlarından (uydurma, Türkiye bilgileriyle); süzgeç, kırılım seçimi, öne çıkana dokunma, Excel raporu
+    rota = '(donör profili)';
+    await p.addScriptTag({ content: PROFIL_ORNEK });
+    await p.evaluate(() => {
+      const o = window.ProfilOrnek(DT, XLSXIO, DT.today(), { n: 2400, sablon: 0 }), E = DTApp.es();
+      o.K.forEach((x, i) => E.kayitlar.push(Object.assign(ES.yeni(), { id: 'PR' + i, no: i + 1, unit: x.u, ad: 'UYDURMA BAĞIŞÇI ' + i, cins: x.c, gvm: ES.BIZIM, kbm: ES.KBM[i % ES.KBM.length], devir: i % 10 ? 'Devir Yok' : 'Devir Yapılan GVM', tur: x.ht.replace('T.C.', 'TC'), talep: x.talep,
+        nDurum: x.nd === 'Bekliyor' ? 'Beklemede' : x.nd, numune: x.alim, durum: x.durum, neden: x.neden, dtlT: x.dtl ? x.alim + 3 : null, tr: { dy: x.yil - x.yas, ogr: x.ogr, donasyon: x.don, meslek: x.mes, nufusIl: x.il, red: x.red } })));
+      DTApp.esDegisti();
+    });
+    for (rota of ['es/profil', 'es/profil/kirilim', 'es/profil/egilim', 'es/profil/neden', 'es/profil/tablo', 'es/profil/rehber']) await sayfaBak();
+    rota = '(donör profili denetimi)';
+    const dp = await p.evaluate(async () => {
+      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, sayi = (s) => +String(s || '').replace(/[^\d]/g, '');
+      const P = DP.setES(DTApp.es()), sec = (k, v) => { const e = document.querySelector('[data-ui="' + k + '"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+      location.hash = '#/es/profil'; await bekle(400); o.n = sayi(document.querySelector('.dpoz b').textContent) === P.n && P.n === 2160; o.kart = document.querySelectorAll('.gmh').length; o.bulgu = document.querySelectorAll('.dpbu').length; o.secili = Array.from(document.querySelectorAll('.dsub button.on')).map((b) => b.textContent).join(',');
+      sec('dpYil', String(P.yillar[P.yillar.length - 1])); await bekle(300); document.querySelector('.dpek summary').click(); await bekle(150); sec('dpCins', '1'); await bekle(300);
+      const L = DP.sec(P, { yil: P.yillar[P.yillar.length - 1], cins: 1 }); o.suz = sayi(document.querySelector('.dpoz b').textContent) === L.length && L.length > 50; o.fark = document.querySelectorAll('.gmh .gmd').length; o.puan = /puan/.test(document.querySelector('.gmhs').textContent);
+      location.hash = '#/es/profil/kirilim'; await bekle(350); document.querySelector('[data-act="dpBoyut"][data-v="ogr"]').click(); await bekle(300); document.querySelector('[data-act="dpOlcu"][data-v="numune"]').click(); await bekle(300);
+      const R = DP.kirilim(P, L, 'ogr'); o.satir = document.querySelectorAll('.dptb tr').length === R.L.length + (R.bilinmiyor ? 3 : 2); o.ilk = document.querySelector('.dptb tr:nth-child(2) td:nth-child(2)').textContent === R.L[0].m.n.toLocaleString('tr-TR');
+      document.querySelector('[data-act="dpTemiz"]').click(); await bekle(300); o.temiz = sayi(document.querySelector('.dpoz b').textContent) === P.n;
+      location.hash = '#/es/profil'; await bekle(350); const b = document.querySelector('.dpbu'); if (b) b.click(); await bekle(350); o.git = /^#\/es\/profil\/(egilim|kirilim)$/.test(location.hash);
+      // Türkiye geneli: aynı sayılar Eşleşme istatistiğiyle (GM.model) tutar
+      location.hash = '#/gm/profil'; await bekle(450); const G = await new Promise((res, rej) => { const q = indexedDB.open('donorTakip'); q.onsuccess = () => { const g = q.result.transaction('dosya').objectStore('dosya').get('gm'); g.onsuccess = () => res(g.result); g.onerror = rej; }; q.onerror = rej; });
+      const Q = DP.setGM(G.es), m = DP.olc(Q, DP.sec(Q, {})), T = GM.model(G, null, null, DT.today(), null).es.T; o.gm = m.n === T.talep && m.al === T.nAlindi && m.dtl === T.dtl && m.nakil === T.nakil && m.vaz === T.vazTop && m.inak === T.inakTop && sayi(document.querySelector('.dpoz b').textContent) === m.n;
+      return o;
+    });
+    if (!(dp.n && dp.kart === 6 && dp.bulgu >= 2 && dp.secili === 'Özet' && dp.suz && dp.fark >= 4 && dp.puan && dp.satir && dp.ilk && dp.temiz && dp.git && dp.gm)) sonuc.hatalar.push(k.ad + ' Donör Profili: ' + JSON.stringify(dp));
+    await p.evaluate(async () => { location.hash = '#/es/profil/tablo'; await new Promise((r) => setTimeout(r, 350)); document.querySelector('[data-act="dpRapor"][data-v="xlsx"]').click(); });
+    await p.waitForFunction(() => /Donör Profili Raporu hazır/.test((document.querySelector('.sheet') || document.body).textContent), null, { timeout: 15000 }).catch(() => sonuc.hatalar.push(k.ad + ' Donör Profili: Excel raporu hazırlanmadı'));
+    await p.evaluate(async () => { const x = document.querySelector('[data-act="closeSheet"]'); if (x) x.click(); DTApp.es().kayitlar.length = 0; DTApp.esDegisti(); await new Promise((r) => setTimeout(r, 400)); });
     // Koordinasyon rolleri: ayrı veri alanı (bölgenin kayıtları karışmaz), bölge biçimindeki bölümler yok, 18 bölgenin haritası, bölgeye giriş;
     // bölümler birimlerin Türkiye kayıt tablolarıdır; birim rolleri (Eşleşme, Mihmandarlık, Mali İşler) yalnız kendi tablosunu görür
     rota = '(koordinasyon)';
@@ -217,9 +247,9 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     if (!(/_DonorTakip_\d\d\.\d\d\.\d{4}\.xlsx$/.test(inen.suggestedFilename()) && yz.n === 216 && yz.not === 'UYDURMA DÜZELTME' && yz.deg.deg === 0 && !yz.bant)) sonuc.hatalar.push(k.ad + ' Excel’e yazma: ' + inen.suggestedFilename() + ' ' + JSON.stringify(yz));
     try { fs.unlinkSync(inenYol); } catch (e) { /* geç */ }
     // birim rolleri: aynı Koordinasyon verisi, yalnız kendi bölümü
-    const BIRIM = { 'koor-es': ['/kt/es', ['/g/eslesme', '/mihmandarlik', '/g/harcama', '/harcama', '/donorler', '/kt/mih', '/kt/mali', '/gm/surec', '/gm', '/g/dashboard'], '/gm/eslesme'],
-      'koor-mih': ['/kt/mih', ['/mihmandarlik', '/g/eslesme', '/es/kayitlar', '/g/harcama', '/kt/es', '/gm/mali', '/bolumler', '/mesai'], '/gm/surec'],
-      'koor-mali': ['/kt/mali', ['/g/harcama', '/harcama/veri', '/g/eslesme', '/mihmandarlik', '/donorler', '/kt/mih', '/gm/eslesme', '/dash/raporlar'], '/gm/mali'] };
+    const BIRIM = { 'koor-es': ['/kt/es', ['/g/eslesme', '/mihmandarlik', '/g/harcama', '/harcama', '/donorler', '/kt/mih', '/kt/mali', '/gm/surec', '/gm', '/g/dashboard', '/es/profil'], '/gm/eslesme', ['/gm/profil', '/gm/profil/egilim']],
+      'koor-mih': ['/kt/mih', ['/mihmandarlik', '/g/eslesme', '/es/kayitlar', '/g/harcama', '/kt/es', '/gm/mali', '/gm/profil', '/bolumler', '/mesai'], '/gm/surec'],
+      'koor-mali': ['/kt/mali', ['/g/harcama', '/harcama/veri', '/g/eslesme', '/mihmandarlik', '/donorler', '/kt/mih', '/gm/eslesme', '/gm/profil/kirilim', '/dash/raporlar'], '/gm/mali'] };
     for (const br of Object.keys(BIRIM)) {
       rota = '(' + br + ')';
       await rolAc(br);
@@ -229,7 +259,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         o.donor = DTApp.state().donors.length; o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
         o.sekme = Array.from(document.querySelectorAll('#tabs button')).map((x) => x.getAttribute('data-h')).join(',');
         for (const y of B[1]) if (!/Erişim/.test(await baslik(y))) o.kapali.push(y);
-        for (const y of [B[0], B[0] + '/takip', B[0] + '/dosya', B[0] + '/kayit/0', B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/gm/veri', '/ayarlar']) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
+        for (const y of [B[0], B[0] + '/takip', B[0] + '/dosya', B[0] + '/kayit/0', B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/gm/veri', '/ayarlar'].concat(B[3] || [])) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
         await baslik('/gm/bolge/OABKM'); o.kart = Array.from(document.querySelectorAll('.page.gm .kpi .l')).map((x) => x.textContent).join('|');
         return o;
       }, BIRIM[br]);
