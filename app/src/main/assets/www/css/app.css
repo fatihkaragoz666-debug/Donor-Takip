@@ -1688,6 +1688,11 @@ table.t.bkplan th, table.t.bkplan td { padding: 9px 8px; }
 /* PostgreSQL sayfası: sayfa içindeki uyarı kutusu (penceredeki .iared’in karşılığı) */
 .pguyari { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: #FDECEA; border: 1px solid #F3B8B2; color: #5E120C; font-size: 14px; line-height: 1.45; }
 .pguyari span { color: #7A140D; font-size: 12.5px; overflow-wrap: anywhere; }
+/* Merkez veritabanı (1.0.113): “merkezde yeni veri var” bilgi kutusu; işlenmiş bildirimin rozeti */
+.pgyeni { margin: 10px 0; padding: 11px 13px; border-radius: 12px; background: #EAF2FD; border: 1px solid #B9D2F3; color: #123A6B; font-size: 13.5px; line-height: 1.45; }
+.pgyeni b { color: #0F3D7A; }
+.p-ok { background: #D3F0DF; color: #05603A; }
+#sheet .note + .btns { margin-top: 12px; }   /* penceredeki açıklama ile düğmeler arasında boşluk */
 .vks { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 800; line-height: 1; }
 .vks.i { color: #05603A; background: #D3F0DF; }
 .vks.k { color: #fff; background: #B42318; }

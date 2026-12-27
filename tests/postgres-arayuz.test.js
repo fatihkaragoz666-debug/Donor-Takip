@@ -35,6 +35,7 @@ const DT = global.DT, X = global.XLSXIO;
 const pg = require(path.join(KOK, 'masaustu', 'pg.js')), Sunucu = require('./pg-sunucu.js');
 const VKOrnek = require('./vk-ornek.js'), GUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: GUN }), B = O.b, Md = B.model;
 const TR = Buffer.from(O.turkiye());
+const SURUM_PC = '1.0.81', SURUM_TEL = '1.0.113';   // köprü taklidinin bildirdiği program ve uygulama sürümleri
 
 function sunucu() {
   return http.createServer((q, r) => {
@@ -50,10 +51,11 @@ function sunucu() {
     r.end(b);
   });
 }
-const KOPRU = (masaustu) => {
+const KOPRU = (o) => {   // tarayıcıda çalışır: Node’daki değişkenleri görmez, gerekenler o ile gelir
+  const masaustu = o.masaustu;
   window.__dosya = [];
   const b = {
-    appVersion: () => (masaustu ? '1.0.78' : '1.0.110'), hasOutlook: () => false, sonHata: () => '', copyText: () => {}, shareText: () => {}, shareWhatsApp: () => {}, shareEmail: () => {},
+    appVersion: () => o.surum, hasOutlook: () => false, sonHata: () => '', copyText: () => {}, shareText: () => {}, shareWhatsApp: () => {}, shareEmail: () => {},
     shareFile: (x, ad) => { window.__dosya.push({ b64: x, ad: ad, paylas: true }); },
     saveFile: (x, ad) => { window.__dosya.push({ b64: x, ad: ad }); setTimeout(() => window.onNativeFileSaved && window.onNativeFileSaved(true), 10); },
     ayarAc: () => {}, toast: () => {}, whatsappUygulamalari: () => '[]', panoOku: () => '', ocrSec: () => true, bildirimIzniIste: () => {},
@@ -91,8 +93,8 @@ function denet(ad, kosul, ayrinti) {
   const sayfaHata = [], kopruler = [];
   const baglam = async (masaustu) => {
     const ctx = await br.newContext(masaustu ? { viewport: { width: 1366, height: 820 }, locale: 'tr-TR' } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'tr-TR' });
-    if (masaustu) { const k = pg.kopru({ uygulama: 'Donor Takip 1.0.78', metin: true }); kopruler.push(k); await ctx.exposeFunction('__dtPg', (islem, veri) => k(islem, veri)); }
-    await ctx.addInitScript(KOPRU, masaustu);
+    if (masaustu) { const k = pg.kopru({ uygulama: 'Donor Takip ' + SURUM_PC, metin: true }); kopruler.push(k); await ctx.exposeFunction('__dtPg', (islem, veri) => k(islem, veri)); }
+    await ctx.addInitScript(KOPRU, { masaustu: !!masaustu, surum: masaustu ? SURUM_PC : SURUM_TEL });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => sayfaHata.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) sayfaHata.push(m.text()); });
     await p.goto(TABAN + (masaustu ? '&pc=1' : ''));
@@ -140,8 +142,8 @@ function denet(ad, kosul, ayrinti) {
     await t.click('[data-act=pgPaket]'); await t.waitForFunction(() => !!DTApp.pg().paket, null, { timeout: 120000 }); await bekle(t, 300);   // (bildirim “Dosya kaydedildi” ile değişebilir: sayfanın durumu beklenir)
     const pk = await t.evaluate(() => { const d = window.__dosya[window.__dosya.length - 1]; return { ad: d.ad, b64: d.b64 }; });
     const zip = X.readZip(Uint8Array.from(Buffer.from(pk.b64, 'base64')).buffer);
-    denet('paket dosyası: ad ve içerik (kurulum.sql, OKU.md, şema, 24 veri dosyası, kısıt, işlev, iz, yetki, denetim)', pk.ad === 'DonorTakip_PostgreSQL_Turkiye_' + BUGUN + '.zip' && zip.names.length === 32 && zip.names[0] === 'kurulum.sql' && zip.names[1] === 'OKU.md' &&
-      zip.names.filter((n) => /^sql\/02_veri_\d\d_/.test(n)).length === 24 && zip.has('sql/07_denetim.sql'), zip.names.slice(0, 5));
+    denet('paket dosyası: ad ve içerik (kurulum.sql, OKU.md, şema, 24 veri dosyası, kısıt, işlev, iz, yetki, denetim; yükseltme ve bölge kullanıcıları dosyaları)', pk.ad === 'DonorTakip_PostgreSQL_Turkiye_' + BUGUN + '.zip' && zip.names.length === 34 && zip.names[0] === 'kurulum.sql' && zip.names[1] === 'OKU.md' &&
+      zip.names.filter((n) => /^sql\/02_veri_\d\d_/.test(n)).length === 24 && zip.has('sql/07_denetim.sql') && zip.has('yukselt.sql') && zip.has('bolge_kullanicilari.sql'), zip.names.slice(0, 5));
     const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'dtarayuz-')); fs.mkdirSync(path.join(dizin, 'sql'));
     let hepsi = '';
     for (const n of zip.names) { const y = await zip.text(n); hepsi += y; fs.writeFileSync(path.join(dizin, n), y, 'utf8'); }
@@ -150,7 +152,7 @@ function denet(ad, kosul, ayrinti) {
     const vtP = await pg.baglan({ sunucu: S.sunucu, port: S.port, kullanici: S.kullanici, sifre: S.sifre, veritabani: 'dt_paket', tls: 'kapali' });
     denet('telefonda üretilen paket psql ile kurulur: denetimin tamamı tutuyor', ps.kod === 0 && /Kurulum tamamlandı/.test(ps.cikti) && !/FARK/.test(ps.cikti) && (await sayi(vtP, "SELECT count(*) FROM dt.kurulum_denetim WHERE sonuc = 'TAMAM'")) > 100 &&
       (await sayi(vtP, "SELECT count(*) FROM dt.kurulum_denetim WHERE sonuc <> 'TAMAM'")) === 0, ps.hata.slice(0, 300));
-    denet('paketle kurulan veritabanı: kayıt sayıları ve uygulama sürümü', (await satirlar(vtP, 'SELECT (SELECT count(*) FROM dt.eslesme), (SELECT count(*) FROM dt.bagisci), (SELECT count(*) FROM dt.gider), uygulama, kaynak_dosya FROM dt.kurulum'))[0].join('|') === [Md.es.length, Md.don.length, Md.gd.length, '1.0.110', O.ad].join('|'));
+    denet('paketle kurulan veritabanı: kayıt sayıları ve uygulama sürümü', (await satirlar(vtP, 'SELECT (SELECT count(*) FROM dt.eslesme), (SELECT count(*) FROM dt.bagisci), (SELECT count(*) FROM dt.gider), uygulama, kaynak_dosya FROM dt.kurulum'))[0].join('|') === [Md.es.length, Md.don.length, Md.gd.length, SURUM_TEL, O.ad].join('|'));
     const telSon = await metin(t);
     denet('sayfada paketin özeti', /DonorTakip_PostgreSQL_Turkiye_.*kaydedildi: 24 tablo/.test(telSon) && /23 yabancı anahtar/.test(telSon), telSon.slice(0, 400));
     await vtP.kapat(); fs.rmSync(dizin, { recursive: true, force: true }); await Tl.ctx.close();
@@ -177,7 +179,7 @@ function denet(ad, kosul, ayrinti) {
     await bekle(a, 500); await ekran(a, 'pg-03-kuruldu');
     await a.click('#sheet .btn[data-act=closeSheet]'); await bekle(a, 300);
     const vtDurum = (await satirlar(vt, "SELECT (SELECT count(*) FROM dt.eslesme), (SELECT count(*) FROM dt.surec_olaylari), (SELECT count(*) FROM dt.kurulum_denetim WHERE sonuc <> 'TAMAM'), kuran, uygulama, kaynak_dosya, yetki FROM dt.kurulum"))[0];
-    denet('veritabanı: kayıtlar yüklü, denetim tam, kuran kullanıcı ve sürüm kayıtlı', vtDurum.slice(0, 6).join('|') === [Md.es.length, 2581, 0, 'dt_kurucu', '1.0.78', O.ad].join('|') && /^TAMAM/.test(vtDurum[6]), vtDurum);
+    denet('veritabanı: kayıtlar yüklü, denetim tam, kuran kullanıcı ve sürüm kayıtlı', vtDurum.slice(0, 6).join('|') === [Md.es.length, O.bilgi().say.olay, 0, 'dt_kurucu', SURUM_PC, O.ad].join('|') && /^TAMAM/.test(vtDurum[6]), vtDurum);
     denet('veritabanında T.C. Kimlik No sütunu yok', (await sayi(vt, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'dt' AND column_name LIKE '%kimlik%'")) === 0);
     d = await durum(a);
     denet('cihazın kaynağı veritabanı oldu: aynı kayıt sayıları, aynı denetim, yazılmamış değişiklik yok', d.pg && d.pg.veritabani === 'dt_arayuz' && d.pg.kullanici === 'dt_kurucu' && /^PostgreSQL · dt_arayuz · /.test(d.dosya) &&

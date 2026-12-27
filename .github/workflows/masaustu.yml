@@ -80,6 +80,7 @@ jobs:
           node tests/pg-istemci.test.js || sonuc=1
           node tests/postgres.test.js || sonuc=1
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js || sonuc=1
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-bolge-arayuz.test.js || sonuc=1
           exit $sonuc
 
       - name: Paketler

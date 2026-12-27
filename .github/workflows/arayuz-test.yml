@@ -102,3 +102,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/postgres-arayuz.test.js
+      - name: PostgreSQL · bölgeler uçtan uca testi (gerçek tarayıcı, gerçek sunucu)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/postgres-bolge-arayuz.test.js

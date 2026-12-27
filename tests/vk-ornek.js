@@ -1,6 +1,12 @@
 /* Veri kaynağı (js/veri-kaynagi.js) testleri ve ekran görüntüleri için UYDURMA “KÖK HÜCRE VERİ KAYNAĞI” çalışma kitabı (yapı sürümü 2).
  * Türkiye dosyası ve 18 bölge dosyası aynı uydurma içerikten üretilir; kayıtlar birbirine bağlıdır:
  *   bağışçı kartı → eşleşme → ürün taşıma süreci → gider · hasta kartı → eşleşme, süreç
+ * Bölge dosyasının kapsamı gerçek kaynağın kurallarıdır (bölgenin veritabanında gördüğü kayıtlar da bunlardır; js/postgres.js “bölge görünümü”):
+ *   EŞLEŞME      SORUMLU · DEVREDEN (bağış bölgesi) · BAĞIŞÇININ GÜNCEL BÖLGESİ (kartındaki bölge) · BAĞLI SÜREÇ (bölgenin doğrudan gördüğü sürecin eşleşmesi)
+ *   ÜRÜN TAŞIMA  TAKİP EDEN · KURYE · BAĞIŞÇININ BÖLGESİ · GİDERİNİ BÖLGENİN ÖDEDİĞİ SÜREÇ · BAĞLI EŞLEŞME (gördüğü eşleşmenin öbür süreci)
+ *   GİDER        BÖLGENİN GİDERİ · BAĞLI SÜREÇ (takip ettiği ya da bağışçısı bölgeden olan sürecin başka bölgece ödenen gideri)
+ *   bağışçı ve hasta kartları: bölgenin bağışçıları ve bu kayıtlarda geçenler · olaylar ve uyarılar: kaydı görülenler · kurye: bölgenin ve süreçlerde geçenler
+ * Bu durumların her biri uydurma içerikte vardır: kartındaki bölgesi değişmiş bağışçı, başka bölgenin ödediği gider, başka bölgenin kuryesi, firma kuryesi.
  * Bütün adlar, numaralar ve tutarlar uydurmadır; T.C. kimlik numaraları geçersiz kurulur (son hanesi tek: gerçek bir numara olamaz). Hesaplanan sütunlar, özet sayfaları, künye (DOSYA BİLGİSİ), ANA SAYFA
  * listesi, KONTROL sayfası, süreç olayları ve beklenen sayılar burada veri-kaynagi.js’ten bağımsız, düz kurallarla çıkarılır (dosyanın TANIMLAR
  * sayfasındaki tanımlar). Sayfa ve sütun adları gerçek veri kaynağının yapısıdır.
@@ -108,9 +114,10 @@
     // T.C. kimlik no: uydurma ve geçersiz (son hanesi tek: gerçek bir numara olamaz)
     for (i = 0; i < ND + EKB; i++) {
       var dy = 1975 + (i % 28), bi0 = i % 18, yokBI = i < ND && i % 53 === 5;   // yokBI: eşleşmede olup Bilgi İşlem listesinde olmayan bağışçı
+      var guncel = i < ND && i % 23 === 6 ? (bi0 + 7) % 18 : bi0;   // taşınmış bağışçı: kartındaki (güncel) bölge, bağışın yapıldığı bölgeden başka
       don.push({ d: i, no: 'T00' + String(1220000000 + i * 7919), ad: 'UYDURMA BAĞIŞÇI ' + i, tc: yokBI ? '' : '99' + String(10000000 + i * 37).slice(-8) + '7', cins: i % 3 ? 'Erkek' : 'Kadın', dy: dy,
         dogT: yokBI ? null : DT.serial(dy, 1 + (i % 12), 1 + (i % 27)), dogYer: yokBI ? '' : 'UYDURMA YER ' + (i % 9), nufus: 'UYDURMA İL ' + (i % 7), ogr: yokBI ? '' : ['Lise', 'Üniversite', 'İlköğretim'][i % 3],
-        meslek: yokBI ? '' : 'UYDURMA MESLEK ' + (i % 11), b: bi0, kbm: KBM[bi0][Math.floor(i / 18) % KBM[bi0].length], kbmIl: DT.MERKEZLER[bi0][3], kan: yokBI ? null : 1 + (i % 14),
+        meslek: yokBI ? '' : 'UYDURMA MESLEK ' + (i % 11), b: guncel, bEs: bi0, kbm: KBM[bi0][Math.floor(i / 18) % KBM[bi0].length], kbmIl: DT.MERKEZLER[bi0][3], kan: yokBI ? null : 1 + (i % 14),
         sonKan: !yokBI && i % 5 ? DT.serial(2025, 1 + (i % 12), 3) : null, bi: yokBI ? 'YOK' : 'VAR', es: [], mih: [], gd: [], uyari: 0 });
     }
     for (i = 0; i < NH; i++) {
@@ -118,7 +125,7 @@
       has.push({ h: i, kod: adli ? 'UYDURMA HASTA ' + harf(i) : 'UY' + (10000 + i) + 'P', kodTur: adli ? 'AD SOYAD' : 'KOD', tur: ['TC Vatandaşı', 'Yurt Dışı', 'TC Vatandaşı', 'Sağlık Turizmi'][i % 4], es: [], mih: [], uyari: 0 });
     }
     for (i = 0; i < NE; i++) {
-      var D = don[i < ND ? i : i - ND], P = has[i < NH ? i : i - NH], bi = D.b, talep = DT.serial(2024, 2, 1) + Math.floor(i * 1040 / NE), m = rnd(12);
+      var D = don[i < ND ? i : i - ND], P = has[i < NH ? i : i - NH], bi = D.bEs, talep = DT.serial(2024, 2, 1) + Math.floor(i * 1040 / NE), m = rnd(12);
       var nd = m < 7 ? 'Alındı' : i % 4 === 1 && talep > bugun - 120 ? 'Beklemede' : 'Alınmadı';   // son dört ayın bir bölümünde numune bekleniyor
       var ntar = nd === 'Alındı' ? talep + 2 + (i % 8) : nd === 'Alınmadı' ? talep + 10 : null, dtl = nd === 'Alındı' && rnd(5) ? ntar + 3 : null;
       var durum = '', neden = '', red = '', sure = null, devir = rnd(7) === 3, hedef = (bi + 1 + rnd(17)) % 18;
@@ -144,22 +151,26 @@
     };
     var grupAd = function (s) { return s === 'TESLİM EDİLDİ' || s === 'YURT DIŞINA GÖNDERİLDİ' ? 'TAMAMLANDI' : s === 'TESLİM BEKLENİYOR' || s === 'SÜREÇ DEVAM EDİYOR' ? 'DEVAM EDİYOR' : s === 'SONUÇ GİRİLMEMİŞ' ? 'VERİ EKSİK' : 'TOPLANMADAN SONLANDI'; };
     var sira = 0;
-    es.forEach(function (e) {
-      if (e.durum !== 'Nakil') return;
-      var b = e.sorumlu, k = sira % 8, mt = e.dtl + 6, sk = mt + 10 + (sira % 5), top = sk + 22 + (sira % 6), yd = sira % 6 === 5, skGecti = sk < bugun, gelecek = top >= bugun;
+    // mt: talebin geldiği gün · kSabit: sürecin gidişi (verilmezse sıradan)
+    var surecEkle = function (e, mt, kSabit) {
+      var b = e.sorumlu, k = kSabit != null ? kSabit : sira % 8, sk = mt + 10 + (sira % 5), top = sk + 22 + (sira % 6), yd = sira % 6 === 5, skGecti = sk < bugun, gelecek = top >= bugun;
       // k: 0–4 toplanır · 5 aferez merkezi reddi · 6 toplama ertelendi · 7 bağışçı vazgeçti
       var toplandi = k <= 4 && !gelecek, kb = sira % 4 !== 3 ? b : (b + 1) % 18, firma = toplandi && yd && sira % 12 === 5;
       var p = { sira: sira, no: sira + 1, e: e, d: e.d, h: e.h, b: b, k: k, talep: mt, tyil: yil(mt), sk: sk, skGecti: skGecti, rsk: sira % 13 === 9 ? sk + 4 : null, yd: yd,
         sds: !skGecti ? '' : (k <= 4 || k === 6) ? 'UYGUN' : k === 5 ? 'AFEREZ MERKEZİ REDDİ' : 'BAĞIŞÇI VAZGEÇTİ', vazT: k === 7 && skGecti ? sk + 3 : null,
         top: top, tie: k === 5 || k === 7 ? 'İPTAL' : k === 6 ? 'ERTELEME' : '', rtop: k === 6 && sira % 16 === 6 ? top + 20 : null, rtie: '', top2: toplandi && sira % 9 === 2 ? top + 1 : null,
         toplandi: toplandi, gcsf: toplandi ? top - 4 : null, tasT: toplandi ? top : null, teslim: toplandi && !yd, teslimT: toplandi && !yd ? top + (sira % 3 === 2 ? 1 : 0) : null,
-        kb: toplandi ? (firma ? 19 : kb) : -1, kurye: toplandi && !yd ? pers(kb, sira % 3) : '', tm: 'UYDURMA AFEREZ MERKEZİ ' + (b + 1) + (sira % 2 ? 'B' : 'A'), rtm: sira % 17 === 4 ? 'UYDURMA AFEREZ MERKEZİ ' + (b + 1) + 'C' : '',
+        kb: toplandi ? (firma ? 19 : kb) : -1, kurye: toplandi && !yd ? pers(kb, sira % 3) : firma ? 'UYDURMA FİRMA KURYESİ' : '', tm: 'UYDURMA AFEREZ MERKEZİ ' + (b + 1) + (sira % 2 ? 'B' : 'A'), rtm: sira % 17 === 4 ? 'UYDURMA AFEREZ MERKEZİ ' + (b + 1) + 'C' : '',
         nm: toplandi ? 'UYDURMA NAKİL MERKEZİ ' + (sira % 6) : '', nmIl: toplandi ? (yd ? 'YURT DIŞI' : 'UYDURMA ŞEHİR ' + (sira % 4)) : '', vasita: toplandi && !yd ? (sira % 2 ? 'KARAYOLU' : 'HAVAYOLU') : '',
         yontem: sira % 10 === 3 ? 'KEMİK İLİĞİ' : 'PERİFERİK', not: sira % 9 === 4 ? 'UYDURMA NOT: bağışçı arandı, ertelenmesini istemedi' : 'UYDURMA MİH NOTU ' + sira, gd: [], sirasi: e.d.mih.length + 1,
         kontrol: sira % 31 === 7 ? 'Teslim tarihi toplama tarihinden önce olamaz' : 'UYGUN' };
       p.son = sonDurum(p); p.grup = grupAd(p.son);
       mih.push(p); e.mih.push(p); e.d.mih.push(p); e.h.mih.push(p); sira++;
-    });
+      return p;
+    };
+    es.forEach(function (e) { if (e.durum === 'Nakil') surecEkle(e, e.dtl + 6); });
+    // aferez merkezinin reddettiği bazı süreçlerden sonra aynı eşleşme için yeni süreç açılır: bir eşleşmenin iki süreci olur
+    mih.slice().forEach(function (p0) { if (p0.k === 5 && p0.skGecti && p0.sira % 16 === 5) surecEkle(p0.e, p0.top + 12, 1); });
     es.forEach(function (e) {
       var L = e.mih, son = L.length ? L[L.length - 1] : null, enIleri = 0;
       L.forEach(function (p) { var s = p.son === 'TESLİM EDİLDİ' || p.son === 'YURT DIŞINA GÖNDERİLDİ' ? 6 : p.son === 'TESLİM BEKLENİYOR' ? 5 : 4; if (s > enIleri) enIleri = s; });
@@ -179,7 +190,8 @@
       var ad = p.d.ad.toLocaleLowerCase('tr-TR');
       giderEkle(p.b, 'MİHMANDARLIK', 'YURTİÇİ GEÇİCİ GÖREV ULAŞIM GİDERLERİ', '213--bağışçı uçak bileti', 'BAĞIŞÇI', ad, p, 'YOK', null, 3200.5 + p.sira, p.top - 5);
       giderEkle(p.b, 'MİHMANDARLIK', 'YURTİÇİ GEÇİCİ GÖREV KONAKLAMA GİDERLERİ', '212--bağışçı konaklama', 'BAĞIŞÇI', ad, p, p.sira % 4 ? 'YOK' : 'VAR', 2, 4100, p.top - 4);
-      giderEkle(p.b, p.sira % 4 ? 'MİHMANDARLIK' : 'ÜRÜN TAŞIMA', 'BAĞIŞÇILARA VERİLEN İKRAM VE PROMOSYON GİDERLERİ', '485--bağışçı yemeği', 'BAĞIŞÇI', ad, p, 'YOK', null, 850.25, p.top);
+      // bazı süreçlerde yemek giderini başka bölge öder (bağışçının bulunduğu bölge): o bölge süreci, takip eden bölge de bu gideri bilgi olarak görür
+      giderEkle(p.sira % 10 === 6 ? (p.b + 2) % 18 : p.b, p.sira % 4 ? 'MİHMANDARLIK' : 'ÜRÜN TAŞIMA', 'BAĞIŞÇILARA VERİLEN İKRAM VE PROMOSYON GİDERLERİ', '485--bağışçı yemeği', 'BAĞIŞÇI', ad, p, 'YOK', null, 850.25, p.top);
     });
     for (i = 0; i < 18; i++) {
       giderEkle(i, 'KAZANIM', 'AYLIKLAR', 'personel ücreti', 'PERSONEL', '', null, '', null, 50000, DT.serial(2026, 6, 15));
@@ -305,13 +317,25 @@
     var bolgePersonel = function (b) { return [0, 1, 2].map(function (k) { return [pers(b, k), KOD[b], AD[b], say(mih, function (p) { return p.kurye === pers(b, k); }), 0, '', '']; }); };
 
     var dosya = function (b) {
-      var tr = b < 0, esL = [], mihL = [], gdL = [], esVar = {}, mihVar = {};
-      es.forEach(function (e) { var il = tr ? 'TÜRKİYE GENELİ' : e.sorumlu === b ? 'SORUMLU' : e.bi === b ? 'DEVREDEN' : ''; if (il) { esL.push([e, il, il === 'DEVREDEN' ? 'HAYIR' : 'EVET']); esVar[e.no] = 1; } });
-      mih.forEach(function (p) { var il = tr ? 'TÜRKİYE GENELİ' : p.b === b ? 'TAKİP EDEN' : p.kb === b ? 'KURYE' : ''; if (il) { mihL.push([p, il, il === 'KURYE' ? 'HAYIR' : 'EVET']); mihVar[p.no] = 1; } });
-      // bölge dosyası bağlarıyla kapalıdır: dosyadaki sürecin eşleşmesi başka bölgedeyse bilgi satırı olarak gelir
-      if (!tr) mihL.forEach(function (z) { var e = z[0].e; if (!esVar[e.no]) { esL.push([e, 'BAĞLI SÜREÇ', 'HAYIR']); esVar[e.no] = 1; } });
-      esL.sort(function (x, y) { return x[0].no - y[0].no; });
-      gd.forEach(function (g) { if (tr || g.b === b) gdL.push([g, tr ? 'TÜRKİYE GENELİ' : 'BÖLGENİN GİDERİ', 'EVET']); });
+      var tr = b < 0, esL = [], mihL = [], gdL = [], eB = {}, uB = {};
+      if (tr) {
+        es.forEach(function (e) { esL.push([e, 'TÜRKİYE GENELİ', 'EVET']); }); mih.forEach(function (p) { mihL.push([p, 'TÜRKİYE GENELİ', 'EVET']); }); gd.forEach(function (g) { gdL.push([g, 'TÜRKİYE GENELİ', 'EVET']); });
+      } else {
+        // bölge dosyasının kapsamı (başlıktaki kurallar). Yalnız bölgenin yürüttüğü kayıtlar sayıma girer; ötekiler bilgi satırıdır.
+        es.forEach(function (e) { var il = e.sorumlu === b ? 'SORUMLU' : e.bi === b ? 'DEVREDEN' : e.d.b === b ? 'BAĞIŞÇININ GÜNCEL BÖLGESİ' : ''; if (il) eB[e.no] = il; });
+        mih.forEach(function (p) {
+          var il = p.b === b ? 'TAKİP EDEN' : p.kb === b ? 'KURYE' : (p.e.sorumlu === b || p.d.b === b || p.e.bi === b) ? 'BAĞIŞÇININ BÖLGESİ' : p.gd.some(function (g) { return g.b === b; }) ? 'GİDERİNİ BÖLGENİN ÖDEDİĞİ SÜREÇ' : '';
+          if (il) uB[p.no] = il;
+        });
+        mih.forEach(function (p) { if (uB[p.no] && !eB[p.e.no]) eB[p.e.no] = 'BAĞLI SÜREÇ'; });       // doğrudan görülen sürecin eşleşmesi
+        mih.forEach(function (p) { if (!uB[p.no] && eB[p.e.no]) uB[p.no] = 'BAĞLI EŞLEŞME'; });       // görülen eşleşmenin öbür süreci
+        es.forEach(function (e) { if (eB[e.no]) esL.push([e, eB[e.no], eB[e.no] === 'SORUMLU' ? 'EVET' : 'HAYIR']); });
+        mih.forEach(function (p) { if (uB[p.no]) mihL.push([p, uB[p.no], uB[p.no] === 'TAKİP EDEN' ? 'EVET' : 'HAYIR']); });
+        gd.forEach(function (g) {
+          if (g.b === b) gdL.push([g, 'BÖLGENİN GİDERİ', 'EVET']);
+          else if (g.p && (uB[g.p.no] === 'TAKİP EDEN' || uB[g.p.no] === 'BAĞIŞÇININ BÖLGESİ')) gdL.push([g, 'BAĞLI SÜREÇ (başka bölgenin gideri)', 'HAYIR']);
+        });
+      }
       if (boz === 'satir') esL.pop();
       var donVar = {}, hasVar = {};
       esL.forEach(function (z) { donVar[z[0].d.d] = 1; hasVar[z[0].h.h] = 1; }); mihL.forEach(function (z) { donVar[z[0].d.d] = 1; hasVar[z[0].h.h] = 1; }); gdL.forEach(function (z) { if (z[0].p) { donVar[z[0].p.d.d] = 1; hasVar[z[0].p.h.h] = 1; } });
@@ -383,9 +407,9 @@
       /* küçük sayfalar */
       var kbmR = [], kbmGor = {};
       for (var x = 0; x < 18; x++) KBM[x].forEach(function (k) { if (kbmGor[k]) return; kbmGor[k] = 1; kbmR.push([k, / BKM$/.test(k) ? 'BKM' : 'KBM', DT.MERKEZLER[x][3], KOD[x], AD[x], '', '', k, say(don, function (d) { return d.kbm === k; }), say(es, function (e) { return e.d.kbm === k; })]); });
-      var kuryeR = [];
-      for (x = 0; x < 18; x++) if (tr || x === b || say(mihL, function (z) { return z[0].toplandi && z[0].kb === x; })) kuryeR = kuryeR.concat(bolgePersonel(x));
-      kuryeR.push(['UYDURMA FİRMA KURYESİ', 'FRM', 'FİRMA', 0, 0, '', '']);
+      var kuryeR = [], gorev = {}; mihL.forEach(function (z) { if (z[0].kurye) gorev[z[0].kurye] = 1; });
+      for (x = 0; x < 18; x++) bolgePersonel(x).forEach(function (r) { if (tr || x === b || gorev[r[0]]) kuryeR.push(r); });
+      if (tr || gorev['UYDURMA FİRMA KURYESİ']) kuryeR.push(['UYDURMA FİRMA KURYESİ', 'FRM', 'FİRMA', say(mih, function (p) { return p.kurye === 'UYDURMA FİRMA KURYESİ'; }), 0, '', '']);
       var tmM = {}, nmM = {}, hkM = {};
       mihL.forEach(function (z) { var p = z[0], t = p.rtm || p.tm, q = tmM[t] || (tmM[t] = [t, 'UYDURMA İL', KOD[p.b], AD[p.b], 0, 0, 0]); q[4]++; if (p.toplandi) q[5]++; if (!p.rtm) q[6]++; if (p.nm) { var w = nmM[p.nm] || (nmM[p.nm] = [p.nm, p.nmIl, 0, 0, 0]); w[2]++; if (p.teslim) w[3]++; w[4]++; } });
       gdL.forEach(function (z) { var g = z[0], q = hkM[g.tur] || (hkM[g.tur] = [g.tur, g.hkod, g.tur.replace(/^\d{3}-+/, ''), g.kalem, 0, g.kisi, g.fonk, String(g.yil), 0, 0]); q[8]++; q[9] = r2(q[9] + g.tutar); });
@@ -471,7 +495,10 @@
       ['BÖLGE', 'KBM', 'BÖLGE ÖZET', 'AYLIK GÖSTERGE', 'GELİR', 'BÜTÇE', 'TIBBİ SARF', 'HARCAMA KALEMİ', 'TOPLAMA MERKEZİ', 'NAKİL MERKEZİ', 'KURYE', 'TARİH', 'LİSTELER', 'DOSYA BİLGİSİ', 'VERİ UYARILARI', 'DEĞİŞİKLİK KAYDI'].forEach(function (a) { if (EKS[a]) S.push([a, [EK[a]].concat(EKS[a])]); });
       S.push(['KONTROL', kontrol, [1, 2, 3, 4]]);
       ['SÖZLÜK', 'TANIMLAR', 'İLİŞKİLER'].forEach(function (a) { S.push([a, [EK[a]].concat(EKS[a])]); });
-      return { buf: kitap(S), say: { bagisci: donR.length, hasta: hasR.length, es: esR.length, esSayim: sayim(esL), mih: mihR.length, mihSayim: sayim(mihL), mali: gdR.length, maliSayim: sayim(gdL), maliTutar: sayimTutar, olay: olayR.length, uyari: uyari.length },
+      var ilis = function (L) { var M = {}; L.forEach(function (z) { M[z[1]] = (M[z[1]] || 0) + 1; }); return M; };
+      var anahtar = { es: esL.map(function (z) { return String(z[0].no); }), mih: mihL.map(function (z) { return String(z[0].no); }), mali: gdL.map(function (z) { return z[0].no; }), bagisci: donL.map(function (d) { return d.no; }), hasta: hasL.map(function (h) { return h.kod; }),
+        kurye: kuryeR.map(function (r) { return r[0]; }), uyari: uyari.map(function (r) { return [r[2], r[3], r[4]].join('|'); }), olay: olay.map(olayAnahtar), iliski: { es: ilis(esL), mih: ilis(mihL), mali: ilis(gdL) } };
+      return { buf: kitap(S), anahtar: anahtar, say: { bagisci: donR.length, hasta: hasR.length, es: esR.length, esSayim: sayim(esL), mih: mihR.length, mihSayim: sayim(mihL), mali: gdR.length, maliSayim: sayim(gdL), maliTutar: sayimTutar, olay: olayR.length, uyari: uyari.length },
         olay: olay.map(olayAnahtar).sort(), kontrol: K1, sayfa: sayfaSay, kurye: kuryeR.length };
     };
 
@@ -482,11 +509,11 @@
         var kendi = es.filter(function (e) { return e.bi === b; }), gelen = es.filter(function (e) { return e.devir && e.hedef === b; });
         return { kod: k, ad: AD[b], bagisci: say(don, function (d) { return d.b === b; }), sorumlu: say(es, function (e) { return e.sorumlu === b; }), kendi: kendi.length, gelen: gelen.length, giden: say(kendi, function (e) { return e.devir; }),
           hastaAd: say(kendi.concat(gelen), function (e) { return e.h.kodTur === 'AD SOYAD'; }), surec: say(mih, function (p) { return p.b === b; }), kuryeBaska: say(mih, function (p) { return p.toplandi && p.kb === b && p.b !== b; }),
-          giderN: say(gd, function (g) { return g.b === b; }), gider: r2(topla(gd, function (g) { return g.b === b ? g.tutar : 0; })), bagisciGideri: say(gd, function (g) { return g.b === b && g.kisi === 'BAĞIŞÇI'; }), bagliGider: say(gd, function (g) { return g.b === b && !!g.p; }), personel: 3 };
+          giderN: say(gd, function (g) { return g.b === b; }), gider: r2(topla(gd, function (g) { return g.b === b ? g.tutar : 0; })), bagisciGideri: say(gd, function (g) { return g.b === b && g.kisi === 'BAĞIŞÇI'; }), bagliGider: say(gd, function (g) { return g.b === b && !!g.p && g.p.b === b; }), personel: 3 };   // donöre bağlı gider: süreci de bu bölgenin (başka bölgenin sürecine ödenen gider bölgede donöre bağlanmaz)
       }) };
     var onbellek = {};
     var uret = function (b) { return onbellek[b] || (onbellek[b] = dosya(b)); };
-    return { turkiye: function () { return uret(-1).buf; }, bolge: function (b) { return uret(b).buf; }, bilgi: function (b) { var z = uret(b == null ? -1 : b); return { say: z.say, olay: z.olay, kontrol: z.kontrol, sayfa: z.sayfa, kurye: z.kurye }; },
+    return { turkiye: function () { return uret(-1).buf; }, bolge: function (b) { return uret(b).buf; }, bilgi: function (b) { var z = uret(b == null ? -1 : b); return { say: z.say, olay: z.olay, kontrol: z.kontrol, sayfa: z.sayfa, kurye: z.kurye, anahtar: z.anahtar }; },
       ad: 'UYDURMA_TÜRKİYE_VERİ_KAYNAĞI.xlsx', bolgeAd: function (b) { return ('0' + (b + 1)).slice(-2) + '_UYDURMA_' + AD[b].replace(/ /g, '_') + '_VERİ_KAYNAĞI.xlsx'; }, b: B, bugun: bugun };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = VKOrnek;

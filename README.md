@@ -73,6 +73,81 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## PostgreSQL: bölgeler merkez veritabanında (1.0.113)
+
+1.0.110 ana kaynağı PostgreSQL’e kurdu; bağlanan yalnız Koordinasyon’du, bölgeler dosyayla beslendi. Bu sürümde **18 bölge merkez
+veritabanına kendi kullanıcısıyla bağlanır**: verisini veritabanından alır, bildirimini veritabanına gönderir. Dosya alışverişi
+(bölge paketi, bildirim dosyası) veritabanına bağlı bölgede gerekmez; bağlı olmayan bölge ve telefon için aynen durur.
+
+```
+Türkiye verisi (dt.*)  ──satır güvenliği──►  bölge kullanıcısı  ──PG.bolgeDilim──►  BK.kur ► önizleme ► yalnız eksikler
+                                                    │
+Türkiye tabloları ◄── Veritabanına yaz ◄── mutabakat ◄── Koordinasyon ◄── dt.bolge_bildirim ◄── PG.bildirimGonder
+```
+
+**İlke: Türkiye verisine yine Koordinasyon yazar.** Bölgeye ana tablolarda yalnız okuma yetkisi verilir. Bölgenin işi bildirimle gider,
+Koordinasyon mutabakatta görür ve işler. Tek yazar olduğu için iki tarafın aynı kaydı farklı yazması veritabanında çakışmaya dönüşmez;
+fark mutabakatta görünür.
+
+**Bölge ne görür: bölge dosyasında ne varsa o** (model 2). Satır güvenliği kuralları kaynağın 18 bölge dosyasından çıkarıldı ve
+veritabanında küme karşılaştırmasıyla sınandı; `c` bölgenin kodudur:
+
+| Tablo | Bölgenin gördüğü satırlar |
+|---|---|
+| EŞLEŞME | sorumlu bölge `c` · bağış bölgesi `c` (devrettiği) · bağışçının güncel bölgesi `c` · bölgenin gördüğü bir sürecin eşleşmesi |
+| ÜRÜN TAŞIMA | takip eden `c` · kurye bölgesi `c` · bağışçının sorumlu ya da güncel bölgesi `c` · giderini bölgenin ödediği süreç · bölgenin gördüğü bir eşleşmenin süreçleri |
+| GİDER | bölgenin gideri · bölgenin takip ettiği ya da bağışçısı bölgeden olan sürecin başka bölgece ödenen gideri |
+| BAĞIŞÇI, HASTA | güncel bölgesi `c` olan bağışçılar · görülen eşleşme, süreç ve giderlerdeki bağışçılar ve hastalar |
+| SÜREÇ OLAYLARI, VERİ UYARILARI | bağlı olduğu kayıt görülüyorsa |
+| KURYE | bölgenin kuryeleri · görülen süreçlerde görev alanlar |
+| BÖLGE ÖZET | bölgenin satırları ve Türkiye toplamı |
+
+Kural SQL işlevlerindedir: `dt.b_eslesme(kodlar)`, `b_surec`, `b_gider`, `b_bagisci`, `b_hasta`, `b_kurye` (anahtar kümeleri; yalnız
+bütün tabloları okuyan roller çağırır: Koordinasyon bir bölgenin ne göreceğini sorabilir) ve oturumdaki kullanıcının bölgeleriyle
+çalışan `dt.bolgem_…()` (bölge kullanıcısı; başka bölgenin kodunu veremez). Politika `anahtar IN (SELECT dt.bolgem_…())` biçimindedir:
+sorgu başına bir kez hesaplanır. Bölge GELİR, BÜTÇE, TIBBİ SARF, AYLIK GÖSTERGE, DEĞİŞİKLİK KAYDI ve iz kaydını okuyamaz. Kaynakta
+gereken sütunlar yoksa yalın kural (model 1’deki) kurulur ve kurulum notuna yazılır.
+
+**Bölge kullanıcıları** (`dt.yetki_bolge`; `PG.bolgeKullanicilar`, `bolgeKullaniciEkle`, `bolgeKullaniciSil`). Giriş kullanıcısını ve
+şifresini **BT açar**; uygulama kullanıcı ve şifre üretmez, saklamaz. Koordinasyon (veritabanını kuran kullanıcıyla) var olan kullanıcıyı
+bölgeye bağlar: `dt_bolge` üyeliği ve bölge eşlemesi tek işlemde. Paketteki `bolge_kullanicilari.sql` 18 bölgenin kullanıcısını şifresiz
+tanımlar; şifreyi BT `\password` ile verir. Rolü olmayan kullanıcı bağlanınca hata değil durum görür (`PG.durum` → `yetkisiz`).
+
+**Veriyi alma** (`PG.bolgeDilim`; Ayarlar › Merkez veritabanı › “Bölge verisini veritabanından al”). Okuma tek anlık görüntüdedir
+(`REPEATABLE READ`, salt okunur). Okunan her tablonun satır sayısı ve içerik özeti (her satır, her hücre) cihazda gelen veriden,
+veritabanında aynı anlık görüntüden hesaplanır ve karşılaştırılır: yolda değişen ya da eksik gelen satır varsa hiçbir şey alınmaz.
+Dilimden bölge paketi kurulur (`BK.kur`) ve dosyadaki akışla aynı yerden geçer: önizleme, onay, geri dönüş noktası, yalnız eksik
+kayıtlar. Yeni cihazda merkez de buradan ayarlanır. Son alımın **damgası** saklanır (`PG.bolgeDamga`; bölgenin kayıt tablolarının özeti,
+künye girmez): sayfa “Cihazınız güncel” ya da “Merkezde bölgeniz için yeni veri var” der.
+
+**Bildirim** (`dt.bolge_bildirim`; `PG.bildirimGonder`, `bildirimListe`, `bildirimOku`, `bildirimIsaret`). Bildirimin içeriği dosyadakiyle
+aynıdır (kendi SHA-256 bütünlük özetiyle). Veritabanı kuralları tetikleyicide ve satır güvenliğindedir:
+
+- bölge yalnız kendi bölgesi için gönderir ve yalnız kendi bildirimlerini görür; göndereni, zamanı ve boyutu veritabanı yazar;
+- içeriğin özeti (MD5) veritabanında yeniden hesaplanır, tutmazsa ya da içerik bölge bildirimi değilse satır kabul edilmez;
+- gönderilen bildirim **değişmez ve silinmez** (kuran kullanıcı için de); bölge başına son 3 bildirimin içeriği saklanır, öncekilerin
+  künyesi kalır;
+- Koordinasyon alınca `alindi` / `alan`, işleyince `islendi` / `isleyen` / `islenen` yazılır (zamanı ve kullanıcıyı veritabanı yazar).
+
+Koordinasyon bildirimleri Türkiye Geneli › Veri akışı › “Veritabanındaki bildirimler”den alır; bildirim dosyadan alınanla aynı yerde
+saklanır, **mutabakat aynıdır**. “İşlendi” işareti, mutabakatta işlenen bilgi merkezdeki tabloya gerçekten girince yazılır (kaynak
+veritabanıysa “Veritabanına yaz”dan sonra; sayı tablodaki değerlerden yeniden sayılır): bölge yanlış bilgi görmez.
+
+**Telefon çevrimdışı kalır.** İnternet izni yine yoktur. Bölgenin bilgisayarı telefon için kurulum paketini veritabanından üretir
+(“Telefon için paketi kaydet”) ve telefonun kaydettiği bildirim dosyasını doğrulayıp veritabanına iletir.
+
+**Kurulu veritabanı silinmez: yerinde yükseltme** (`PG.yukselt`; Veri Kaynağı › PostgreSQL › “Veritabanını güncelle”, ya da paketteki
+`yukselt.sql`). Model 1 → 2 tek işlemdir ve **veriye dokunmaz**: bölge görünümü, bildirim tablosu ve kurulum geçmişi
+(`dt.kurulum_gecmis`) eklenir. Veritabanının kendi denetimi yükseltmeden önce ve sonra çalışır; tutmayan kontrol artarsa işlem geri
+alınır. Yükseltilmiş veritabanı yeni kurulumla aynıdır (testte tablolar, sütunlar, kısıtlar, dizinler, politikalar, işlevler,
+tetikleyiciler ve izinler tek tek karşılaştırılır). Yükseltmeyi veritabanını kuran kullanıcı yapar.
+
+Testler: `tests/postgres.test.js` 15 test oldu (18 bölgenin veritabanında gördüğü satırlar uydurma kaynağın 18 bölge dosyasıyla her
+tabloda aynı; bölge dilimi ve paket eşitliği; bildirim kuralları; bölge kullanıcıları; yayımlanmış 1.0.110 üreticisiyle kurulan
+veritabanının yükseltilmesi: `tests/eski/postgres-1.0.110.js`). `tests/postgres-bolge-arayuz.test.js` (gerçek tarayıcı ve gerçek sunucu,
+52 denetim): yükseltme, bölge kullanıcıları, bölgenin bağlanması, veriyi alma, telefon paketi, bildirim, Koordinasyon’da alma,
+mutabakat, veritabanına yazma, bölgenin “işlendi” ve “yeni veri var” bilgisini görmesi. Uydurma kaynak (`tests/vk-ornek.js`) bölge
+dosyalarını gerçek kaynağın kurallarıyla üretir; bölge dosyasındaki her ilişki türü örnekte vardır.
 ## Donör Profili (1.0.111)
 
 Eşleşen bağışçının profili, eşleşmeden nakle geçiş (dönüşüm) oranları ve bunların yıllara göre eğilimi. Tek hesap modülü (`js/profil.js` · `DP`),
@@ -148,7 +223,7 @@ yeniden alınır. Özet tabloları (BAĞIŞÇI ve HASTA özet sütunları, SÜRE
 | `dt_koordinasyon` | okur; eşleşme, ürün taşıma, gider ve kişi kartlarına yazar |
 | `dt_eslesme`, `dt_mihmandarlik`, `dt_mali` | okur; yalnız kendi kayıt tablosuna (ve gerekiyorsa kişi kartlarına) yazar |
 | `dt_genel` | yalnız özet ve tanım tablolarını okur (kişi verisi yok) |
-| `dt_bolge` | yalnız `dt.yetki_bolge`’de yazılı bölgelerinin kayıtlarını okur: yürüttüğü eşleşmeler; takip ettiği, kuryeliğini yaptığı ya da bağışçısı kendi bölgesinden olan süreçler; kendi giderleri; bu kayıtlardaki bağışçı ve hasta kartları |
+| `dt_bolge` | yalnız `dt.yetki_bolge`’de yazılı bölgelerinin kayıtlarını okur. 1.0.113’ten (model 2) beri bölge dosyasındaki kayıtların aynısı (yukarıdaki bölüm); bildirimini `dt.bolge_bildirim`’e gönderir |
 
 Kayıt silme yetkisi hiçbir role verilmez. Kuran kullanıcının rol oluşturma yetkisi yoksa tablolar yalnız sahibine açık kalır.
 
@@ -157,7 +232,7 @@ tablo, kayıt, eski ve yeni değer (yalnız değişen sütunlar). Hiçbir rol iz
 
 **Bağlantı.** Sunucu, port, veritabanı, kullanıcı ve şifreleme seçimi bilgisayarda saklanır; **şifre saklanmaz**, her oturumda sorulur.
 Şifreleme varsayılanı TLS’tir; şifresiz bağlantı açıkça seçilir ve ekranda uyarılır. Kimlik doğrulama: SCRAM-SHA-256, MD5.
-Bölge cihazları bu sürümde veritabanına bağlanmaz; Koordinasyon’un bölge paketleri ve dosyalarıyla beslenir.
+Bölge cihazları 1.0.110’da veritabanına bağlanmazdı; 1.0.113’te kendi kullanıcılarıyla bağlanır (yukarıdaki bölüm).
 
 Testler (gerçek PostgreSQL sunucusu; `tests/pg-sunucu.js` geçici bir küme açar): `tests/pg-istemci.test.js` (13 test: kimlik doğrulama,
 TLS, sorgu, hata alanları, COPY, sayfa köprüsü), `tests/postgres.test.js` (11 test: model, kurulum, veritabanındaki denetim, geri okuma,
@@ -1360,9 +1435,13 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   hata alanları, COPY (200 bin satır, bozuk veri), ulaşılamayan sunucu, kopan bağlantı, sayfa köprüsü (1.0.110).
 - `node tests/postgres.test.js` — PostgreSQL modeli (`js/postgres.js`), gerçek sunucuda: sözlükten model, kurulum ve içerik özeti,
   `dt.denetim()`, veritabanından geri okuma, psql paketi ve yeniden kurulum, bozuk yüklemenin geri alınması, roller ve satır güvenliği,
-  iz kaydı, veritabanına yazma ve çakışma, bölge dosyası (1.0.110).
+  iz kaydı, veritabanına yazma ve çakışma, bölge dosyası (1.0.110); 18 bölgenin veritabanındaki görünümünün bölge dosyalarıyla aynı
+  olması, bölge dilimi, bölge bildirimi, bölge kullanıcıları, model 1 → 2 yükseltmesi (1.0.113).
 - `node tests/postgres-arayuz.test.js` — gerçek tarayıcıda ve gerçek sunucuda uçtan uca PostgreSQL: telefonda paket (psql ile kurulur),
   bilgisayarda bağlantı, kurulum, veritabanına yazma, ikinci bilgisayar ve çakışma, yeniden kurulum (1.0.110).
+- `node tests/postgres-bolge-arayuz.test.js` — gerçek tarayıcıda ve gerçek sunucuda uçtan uca bölgeler: eski modeldeki veritabanının
+  güncellenmesi, bölge kullanıcıları, bölge bilgisayarının bağlanması ve verisini veritabanından alması, telefon paketi, bildirimin
+  veritabanına gönderilmesi, Koordinasyon’da alma ve mutabakat, veritabanına yazma, bölgenin durumu görmesi (1.0.113).
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
@@ -1655,7 +1734,8 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/veri-kaynagi.js` — Veri kaynağı (ana kaynak): Türkiye ve bölge dosyasının okunması, kaynakla denetim, hesaplanan sütunların
     kuralları, süreç olayları, kişi kartları, Excel’e yazarken künye ve kart
   - `js/postgres.js` — PostgreSQL modeli: sözlükten şema, COPY verisi ve içerik özeti, kısıtlar, `dt.denetim()`, roller ve satır güvenliği,
-    iz kaydı, kurulum paketi, doğrudan kurulum, veritabanından okuma (sanal çalışma kitabı), veritabanına yazma
+    iz kaydı, kurulum paketi, doğrudan kurulum, veritabanından okuma (sanal çalışma kitabı), veritabanına yazma; bölge görünümü,
+    bölge dilimi, bölge bildirimi, bölge kullanıcıları, model yükseltme (1.0.113)
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

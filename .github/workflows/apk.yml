@@ -70,6 +70,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
           # PostgreSQL (1.0.110): kurulum paketi (psql ile kurulur), doğrudan bağlantı, kurulum, veritabanına yazma, çakışma (gerçek sunucu)
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js
+          # PostgreSQL · bölgeler (1.0.113): model yükseltme, bölge kullanıcıları, bölgenin verisini veritabanından alması, bildirim, mutabakat (gerçek sunucu)
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-bolge-arayuz.test.js
 
       - name: Java 17
         uses: actions/setup-java@v4

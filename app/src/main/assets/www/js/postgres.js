@@ -25,11 +25,11 @@
   var yaz = function (v) { return S(v).replace(/\s+/g, ' ').trim(); };
   var isNum = function (v) { return typeof v === 'number' && isFinite(v); };
 
-  PG.SURUM = 1;          // model sürümü (dt.kurulum.model_surumu)
+  PG.SURUM = 2;          // model sürümü (dt.kurulum.model_surumu) · 2: bölge görünümü bölge dosyasıyla aynı, bölge bildirimi, kurulum geçmişi
   PG.SEMA = 'dt';
   PG.ROLLER = ['dt_okur', 'dt_koordinasyon', 'dt_eslesme', 'dt_mihmandarlik', 'dt_mali', 'dt_genel', 'dt_bolge'];
   PG.ROL_AD = { dt_okur: 'bütün tabloları okur (rapor)', dt_koordinasyon: 'bütün tabloları okur, kayıt tablolarına yazar', dt_eslesme: 'okur; eşleşme kayıtlarına yazar', dt_mihmandarlik: 'okur; ürün taşıma kayıtlarına yazar',
-    dt_mali: 'okur; gider kayıtlarına yazar', dt_genel: 'yalnız özet ve tanım tablolarını okur (kişi verisi yok)', dt_bolge: 'yalnız kendi bölgesinin kayıtlarını okur (dt.yetki_bolge)' };
+    dt_mali: 'okur; gider kayıtlarına yazar', dt_genel: 'yalnız özet ve tanım tablolarını okur (kişi verisi yok)', dt_bolge: 'bölge dosyasındaki kayıtlarını okur (dt.yetki_bolge); bildirimini gönderir; ana tablolara yazamaz' };
 
   /* ---------------- MD5 (içerik özeti; PostgreSQL’deki md5() ile aynı sonucu verir) ---------------- */
   var MK = new Int32Array(64), MS = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], HEX = '0123456789abcdef';
@@ -391,6 +391,8 @@
     o.push('COMMENT ON TABLE ' + sm + '.kaynak_kontrol IS ' + d('Kaynak dosyalarla mutabakat (KONTROL sayfasının 1. bölümü): kaynak Excel dosyalarındaki sayılar.') + ';');
     o.push('INSERT INTO ' + sm + '.kurulum (uygulama, model_surumu, kaynak_dosya, kaynak_surumu, yapi_surumu, uretim_tarihi, kapsam, bolge_kodu, tablo_sayisi, satir_sayisi) VALUES (' +
       [d(M.uygulama || null), PG.SURUM, d(M.dosya || null), d(Ku.surum || null), isNum(Ku.yapi) ? Math.round(Ku.yapi) : 'NULL', d(Ku.uretim || null), d(Ku.kapsam || null), d(Ku.bolgeKod || null), M.tablolar.length, M.satir].join(', ') + ');');
+    o.push(PG.gecmisSql(sm));
+    o.push('INSERT INTO ' + sm + ".kurulum_gecmis (olay, model_surumu, aciklama) VALUES ('KURULUM', " + PG.SURUM + ', ' + d(M.dosya || null) + ');');
     var satirlar = function (tablo, sutunlar, L) { for (var p = 0; p < L.length; p += 200) o.push('INSERT INTO ' + sm + '.' + tablo + ' (' + sutunlar + ') VALUES\n' + L.slice(p, p + 200).join(',\n') + ';'); };
     satirlar('kurulum_tablo', 'sira, tablo, sayfa, tur, satir, sutun, anahtar, anahtar_notu', M.tablolar.map(function (T, n) {
       return '(' + [n + 1, d(T.ad), d(T.sayfa), d(T.tip), T.n, T.sutunlar.length, d(T.pk ? T.pk.join(', ') : null), d(T.pkNot || null)].join(', ') + ')'; }));
@@ -551,54 +553,188 @@
     return o.join('\n') + '\n';
   };
 
-  /* ---------------- SQL: roller ve satır güvenliği ---------------- */
+  /* ---------------- SQL: roller, satır güvenliği, bölge görünümü, bölge bildirimi ----------------
+   * Bölge kullanıcısı (dt_bolge) veritabanında, bölge dosyasında bulunan kayıtların aynısını görür. Kurallar kaynağın 18 bölge dosyasından
+   * çıkarılmış ve o dosyalarla satır satır sınanmıştır (c: bölgenin kodu):
+   *   EŞLEŞME         sorumlu bölgesi c · bağışın yapıldığı bölge c (başka bölgeye devredilen kayıt) · bağışçısının kartındaki bölge c ·
+   *                   bölgenin doğrudan gördüğü bir sürecin eşleşmesi (bağlı süreç)
+   *   ÜRÜN TAŞIMA     doğrudan: takip eden bölge c · kuryesi c · bağışçının sorumlu bölgesi c · bağışçısının kartındaki bölge c · giderini c’nin
+   *                   ödediği süreç · ayrıca bölgenin gördüğü bir eşleşmenin süreci (bağlı eşleşme)
+   *   GİDER           bölgenin gideri · bölgenin takip ettiği ya da (kuryeliğini yapmadığı ve) bağışçısı bölgeden olan sürecin başka bölgece
+   *                   ödenen gideri
+   *   BAĞIŞÇI         kartındaki bölge c · bölgenin gördüğü eşleşme, süreç ve giderlerin bağışçıları · HASTA: o kayıtların hastaları
+   *   SÜREÇ OLAYLARI  eşleşmesi görülen olaylar (gider olayında gideri de görülüyorsa) · VERİ UYARILARI: konusu olan kayıt görülüyorsa
+   *   KURYE           bölgenin kuryeleri ve bölgenin gördüğü süreçlerde görev alan kuryeler · BÖLGE ÖZET: bölgenin satırları ve Türkiye toplamı
+   * Kurallar birbirine bağlıdır (eşleşme ↔ süreç); politikaların içine yazılırsa politikalar birbirini çağırır. Bu yüzden anahtar kümesi
+   * döndüren işlevlerde durur:
+   *   dt.b_<tablo>(kodlar)   verilen bölgelerin göreceği kayıtların anahtarları (yalnız bütün tabloları okuyan roller çağırabilir)
+   *   dt.bolgem_<tablo>()    oturumdaki bölge kullanıcısının göreceği anahtarlar (politikalar bunu kullanır; sorguda bir kez hesaplanır)
+   * Bölge ana tablolara yazamaz; güncel kayıtlarını dt.bolge_bildirim tablosuna bildirim olarak gönderir (içerik: uygulamanın bölge bildirimi,
+   * kendi bütünlük özetiyle). Koordinasyon bildirimi alır (alindi), mutabakatta Türkiye tablosuna işler (islendi). */
+  var dolarsiz = function (y) { return S(y).replace(/\$/g, ''); };   // $f$ … $f$ gövdesine giren yazı gövdeyi kapatamasın
+  PG.BILDIRIM_TUR = 'donortakip-bolge-bildirimi';   // BK.BILDIRIM
+  PG.BILDIRIM_SAKLA = 3;                             // bölge başına içeriği saklanan son bildirim sayısı (öncekilerin künyesi kalır)
+  var BOLGE_SUTUN = [['EŞLEŞME', 'eNo', 'EŞLEŞME NO'], ['EŞLEŞME', 'eBag', 'BAĞIŞÇI NO'], ['EŞLEŞME', 'eHas', 'HASTA KODU'], ['EŞLEŞME', 'eBb', 'BAĞIŞ BÖLGESİ', 1], ['EŞLEŞME', 'eSor', 'SORUMLU BÖLGE KODU', 1],
+    ['ÜRÜN TAŞIMA', 'uNo', 'SÜREÇ NO'], ['ÜRÜN TAŞIMA', 'uBag', 'BAĞIŞÇI NO'], ['ÜRÜN TAŞIMA', 'uHas', 'HASTA KODU'], ['ÜRÜN TAŞIMA', 'uEs', 'EŞLEŞME NO'], ['ÜRÜN TAŞIMA', 'uTak', 'TAKİP EDEN BÖLGE KODU', 1],
+    ['ÜRÜN TAŞIMA', 'uKur', 'KURYE BÖLGE KODU', 1], ['ÜRÜN TAŞIMA', 'uSor', 'BAĞIŞÇI SORUMLU BÖLGE KODU', 1],
+    ['GİDER', 'gNo', 'GİDER NO'], ['GİDER', 'gBol', 'BÖLGE KODU', 1], ['GİDER', 'gSur', 'SÜREÇ NO'], ['GİDER', 'gBag', 'BAĞIŞÇI NO'], ['GİDER', 'gHas', 'HASTA KODU'],
+    ['BAĞIŞÇI', 'bNo', 'BAĞIŞÇI NO'], ['BAĞIŞÇI', 'bBol', 'BÖLGE KODU', 1], ['HASTA', 'hNo', 'HASTA KODU'], ['BÖLGE', 'lKod', 'BÖLGE KODU', 1], ['BÖLGE', 'lAd', 'BÖLGE', 1]];
+  /** bölge görünümünün dayandığı sütunlar modelde var mı → { tam, eksik: ['SAYFA › BAŞLIK'], s: { kısa ad: sütun } } (4. öğe 1: bölge kodu / adı, metin olmalı) */
+  PG.bolgeSutun = function (M) {
+    var s = {}, eksik = [];
+    BOLGE_SUTUN.forEach(function (z) { var c = PG.sutun(M, z[0], z[2]); if (!c || (z[3] && c.tur !== 'text')) eksik.push(z[0] + ' › ' + z[2]); else s[z[1]] = c; });
+    return { tam: !eksik.length, eksik: eksik, s: s };
+  };
+  /** bölge görünümü işlevleri → { sql: [yazı], kural: { tablo adı: politika koşulu }, tam } · tam değilse (kaynakta sütun eksik) yalın kurallar */
+  var bolgeGorunum = function (M) {
+    var sm = M.sema, tam = sm + '.', o = [], kural = {}, BS = PG.bolgeSutun(M), s = BS.s;
+    var E = PG.tablo(M, 'EŞLEŞME'), Mi = PG.tablo(M, 'ÜRÜN TAŞIMA'), F = PG.tablo(M, 'GİDER'), B = PG.tablo(M, 'BAĞIŞÇI'), H = PG.tablo(M, 'HASTA'), Ol = PG.tablo(M, PG.OLAY_SAYFA), Uy = PG.tablo(M, 'VERİ UYARILARI'),
+      Oz = PG.tablo(M, 'BÖLGE ÖZET'), Bl = PG.tablo(M, 'BÖLGE'), Ky = PG.tablo(M, 'KURYE');
+    var bolgem = '(SELECT ' + sm + '.bolgelerim())::text[]', sut = function (t, baslik) { return t ? t.sutun[bk(baslik)] || null : null; };
+    var kod = function (t, baslik, x) { var c = sut(t, baslik); return c && c.tur === 'text' ? (x || '') + c.ad + ' = ANY (' + bolgem + ')' : null; };
+    var veya = function (L) { L = L.filter(Boolean); return L.length ? L.join(' OR ') : 'false'; };
+    if (!BS.tam) {
+      // yalın kurallar (model 1): kaynağın yapısı bölge görünümünün dayandığı sütunları taşımıyor
+      var varMi = function (t, anahtarBaslik, hedefSutun) { var c = sut(t, anahtarBaslik); return c ? 'EXISTS (SELECT 1 FROM ' + tam + t.ad + ' k WHERE k.' + c.ad + ' = ' + hedefSutun + ')' : null; };
+      if (E) kural[E.ad] = veya([kod(E, 'SORUMLU BÖLGE KODU')]);
+      if (Mi) kural[Mi.ad] = veya([kod(Mi, 'TAKİP EDEN BÖLGE KODU'), kod(Mi, 'KURYE BÖLGE KODU'), kod(Mi, 'BAĞIŞÇI SORUMLU BÖLGE KODU')]);
+      if (F) kural[F.ad] = veya([kod(F, 'BÖLGE KODU')]);
+      if (B && sut(B, 'BAĞIŞÇI NO')) { var bn = B.ad + '.' + sut(B, 'BAĞIŞÇI NO').ad; kural[B.ad] = veya([kod(B, 'BÖLGE KODU'), varMi(E, 'BAĞIŞÇI NO', bn), varMi(Mi, 'BAĞIŞÇI NO', bn), varMi(F, 'BAĞIŞÇI NO', bn)]); }
+      if (H && sut(H, 'HASTA KODU')) { var hn = H.ad + '.' + sut(H, 'HASTA KODU').ad; kural[H.ad] = veya([varMi(E, 'HASTA KODU', hn), varMi(Mi, 'HASTA KODU', hn)]); }
+      if (Ol && sut(Ol, 'BAĞIŞÇI NO')) kural[Ol.ad] = veya([varMi(B, 'BAĞIŞÇI NO', Ol.ad + '.' + sut(Ol, 'BAĞIŞÇI NO').ad)]);
+      if (Uy) kural[Uy.ad] = veya([kod(Uy, 'BÖLGE KODU')]);
+      if (Oz) kural[Oz.ad] = veya([kod(Oz, 'BÖLGE KODU')]);
+      if (Ky) kural[Ky.ad] = 'true';
+      return { sql: o, kural: kural, tam: false, eksik: BS.eksik, islev: [], oturum: [] };
+    }
+    var esit = function (a, ca, b, cb) { return ca.tur === cb.tur ? a + ' = ' + b : a + '::text = ' + b + '::text'; };
+    var islev = [], oturum = [];
+    var yaz = function (ad, govde, aciklama) {
+      o.push('CREATE OR REPLACE FUNCTION ' + tam + 'b_' + ad + '(k text[]) RETURNS SETOF text LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $f$\n' + govde + '\n$f$;');
+      o.push('COMMENT ON FUNCTION ' + tam + 'b_' + ad + '(text[]) IS ' + d('Bölge görünümü: verilen bölge kodlarının göreceği ' + aciklama + '. Örnek: SELECT count(*) FROM ' + tam + 'b_' + ad + "(ARRAY['OAN']);") + ';');
+      o.push('CREATE OR REPLACE FUNCTION ' + tam + 'bolgem_' + ad + '() RETURNS SETOF text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$\n  SELECT ' + tam + 'b_' + ad + '(' + tam + 'bolgelerim())\n$f$;');
+      o.push('COMMENT ON FUNCTION ' + tam + 'bolgem_' + ad + '() IS ' + d('Oturumdaki bölge kullanıcısının göreceği ' + aciklama + ' (satır güvenliği politikaları kullanır).') + ';');
+      islev.push(tam + 'b_' + ad + '(text[])'); oturum.push(tam + 'bolgem_' + ad + '()');
+    };
+    var kartlilar = '(SELECT c.' + s.bNo.ad + '::text FROM ' + tam + B.ad + ' c WHERE c.' + s.bBol.ad + ' = ANY (k))';
+    // sürecin “doğrudan” görülmesi
+    var uTaban = function (u) {
+      return [u + '.' + s.uTak.ad + ' = ANY (k)', u + '.' + s.uKur.ad + ' = ANY (k)', u + '.' + s.uSor.ad + ' = ANY (k)', u + '.' + s.uBag.ad + '::text IN ' + kartlilar,
+        u + '.' + s.uNo.ad + '::text IN (SELECT x.' + s.gSur.ad + '::text FROM ' + tam + F.ad + ' x WHERE x.' + s.gBol.ad + ' = ANY (k))'].join('\n       OR ');
+    };
+    yaz('eslesme', '  SELECT e.' + s.eNo.ad + '::text FROM ' + tam + E.ad + ' e\n    WHERE e.' + s.eSor.ad + ' = ANY (k)\n       OR e.' + s.eBb.ad + ' IN (SELECT b.' + s.lAd.ad + ' FROM ' + tam + Bl.ad + ' b WHERE b.' + s.lKod.ad + ' = ANY (k))\n' +
+      '       OR e.' + s.eBag.ad + '::text IN ' + kartlilar + '\n       OR e.' + s.eNo.ad + '::text IN (SELECT u.' + s.uEs.ad + '::text FROM ' + tam + Mi.ad + ' u\n    WHERE ' + uTaban('u').replace(/\n/g, '\n  ') + ')', 'eşleşme kayıtlarının numaraları');
+    yaz('surec', '  SELECT u.' + s.uNo.ad + '::text FROM ' + tam + Mi.ad + ' u\n    WHERE ' + uTaban('u') + '\n       OR u.' + s.uEs.ad + '::text IN (SELECT ' + tam + 'b_eslesme(k))', 'ürün taşıma süreçlerinin numaraları');
+    yaz('gider', '  SELECT g.' + s.gNo.ad + '::text FROM ' + tam + F.ad + ' g\n    WHERE g.' + s.gBol.ad + ' = ANY (k)\n       OR g.' + s.gSur.ad + '::text IN (SELECT u.' + s.uNo.ad + '::text FROM ' + tam + Mi.ad + ' u JOIN ' + tam + Bl.ad + ' b ON b.' + s.lKod.ad + ' = ANY (k)\n' +
+      '            WHERE u.' + s.uTak.ad + ' = b.' + s.lKod.ad + '\n               OR (u.' + s.uKur.ad + ' IS DISTINCT FROM b.' + s.lKod.ad + ' AND (u.' + s.uSor.ad + ' = b.' + s.lKod.ad + '\n' +
+      '                   OR EXISTS (SELECT 1 FROM ' + tam + B.ad + ' c WHERE ' + esit('c.' + s.bNo.ad, s.bNo, 'u.' + s.uBag.ad, s.uBag) + ' AND c.' + s.bBol.ad + ' = b.' + s.lKod.ad + ')\n' +
+      '                   OR EXISTS (SELECT 1 FROM ' + tam + E.ad + ' e WHERE ' + esit('e.' + s.eNo.ad, s.eNo, 'u.' + s.uEs.ad, s.uEs) + ' AND (e.' + s.eBb.ad + ' = b.' + s.lAd.ad + ' OR e.' + s.eSor.ad + ' = b.' + s.lKod.ad + ')))))', 'gider kayıtlarının numaraları');
+    var kisiler = function (kisiKol, es, ur, gi) {
+      return '  SELECT e.' + es.ad + '::text FROM ' + tam + E.ad + ' e WHERE e.' + es.ad + ' IS NOT NULL AND e.' + s.eNo.ad + '::text IN (SELECT ' + tam + 'b_eslesme(k))\n  UNION SELECT u.' + ur.ad + '::text FROM ' + tam + Mi.ad + ' u WHERE u.' + ur.ad + ' IS NOT NULL AND u.' + s.uNo.ad + '::text IN (SELECT ' + tam + 'b_surec(k))\n' +
+        '  UNION SELECT g.' + gi.ad + '::text FROM ' + tam + F.ad + ' g WHERE g.' + gi.ad + ' IS NOT NULL AND g.' + s.gNo.ad + '::text IN (SELECT ' + tam + 'b_gider(k))';
+    };
+    yaz('bagisci', '  SELECT c.' + s.bNo.ad + '::text FROM ' + tam + B.ad + ' c WHERE c.' + s.bBol.ad + ' = ANY (k)\n  UNION' + kisiler(null, s.eBag, s.uBag, s.gBag).slice(1), 'bağışçı kartlarının numaraları');
+    yaz('hasta', kisiler(null, s.eHas, s.uHas, s.gHas), 'hasta kartlarının kodları');
+    var ic = function (kol, ad) { return kol + '::text IN (SELECT ' + tam + 'bolgem_' + ad + '())'; };
+    kural[E.ad] = ic(s.eNo.ad, 'eslesme'); kural[Mi.ad] = ic(s.uNo.ad, 'surec'); kural[F.ad] = ic(s.gNo.ad, 'gider'); kural[B.ad] = ic(s.bNo.ad, 'bagisci'); kural[H.ad] = ic(s.hNo.ad, 'hasta');
+    // süreç olayları: bağlı olduğu kayıt görülüyorsa
+    var oE = sut(Ol, 'EŞLEŞME NO'), oG = sut(Ol, 'GİDER NO'), oB = sut(Ol, 'BAĞIŞÇI NO');
+    if (Ol) kural[Ol.ad] = oE ? ic(oE.ad, 'eslesme') + (oG ? ' AND (' + oG.ad + ' IS NULL OR ' + ic(oG.ad, 'gider') + ')' : '') : oB ? ic(oB.ad, 'bagisci') : 'false';
+    // veri uyarıları: konusu olan kayıt görülüyorsa (TABLO: kaynaktaki sayfa adı · KAYIT NO: o tablonun anahtarı)
+    var yT = sut(Uy, 'TABLO'), yK = sut(Uy, 'KAYIT NO');
+    if (Uy) kural[Uy.ad] = yT && yK ? 'CASE ' + yT.ad + [[E, 'eslesme'], [Mi, 'surec'], [F, 'gider'], [B, 'bagisci'], [H, 'hasta']].map(function (z) { return ' WHEN ' + d(dolarsiz(z[0].sayfa)) + ' THEN ' + ic(yK.ad, z[1]); }).join('') + ' ELSE false END' : veya([kod(Uy, 'BÖLGE KODU')]);
+    // kuryeler: bölgenin kuryeleri ve bölgenin gördüğü süreçlerde görev alanlar
+    var kA = sut(Ky, 'KURYE'), k1 = sut(Mi, '1. KURYE'), k2 = sut(Mi, '2. KURYE (TESLİM EDEN)');
+    if (Ky && kA && (k1 || k2)) {
+      yaz('kurye', [k1, k2].filter(Boolean).map(function (c) { return 'SELECT u.' + c.ad + '::text FROM ' + tam + Mi.ad + ' u WHERE u.' + c.ad + ' IS NOT NULL AND u.' + s.uNo.ad + '::text IN (SELECT ' + tam + 'b_surec(k))'; }).join('\n  UNION ').replace(/^/, '  '), 'süreçlerde görev alan kuryelerin adları');
+      kural[Ky.ad] = veya([kod(Ky, 'BÖLGE KODU'), ic(kA.ad, 'kurye')]);
+    } else if (Ky) kural[Ky.ad] = veya([kod(Ky, 'BÖLGE KODU')]);
+    // bölge özeti: bölgenin satırları ve hiçbir birime ait olmayan satırlar (Türkiye toplamı)
+    var zK = sut(Oz, 'BÖLGE KODU');
+    if (Oz) kural[Oz.ad] = zK && zK.tur === 'text' ? zK.ad + ' = ANY (' + bolgem + ') OR ' + zK.ad + ' NOT IN (SELECT b.' + s.lKod.ad + ' FROM ' + tam + Bl.ad + ' b)' : 'false';
+    return { sql: o, kural: kural, tam: true, eksik: [], islev: islev, oturum: oturum };
+  };
+  /** bölge bildirimi tablosu ve tetikleyicileri (yeniden çalıştırılabilir) */
+  var bildirimSql = function (M) {
+    var sm = M.sema, tam = sm + '.', o = [], Bl = PG.tablo(M, 'BÖLGE'), bkPk = Bl && Bl.pk && Bl.pk.length === 1 ? Bl.pk[0] : null;
+    o.push('CREATE TABLE IF NOT EXISTS ' + tam + 'bolge_bildirim (\n  bildirim_no bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  bolge_kodu text NOT NULL' + (bkPk ? ' REFERENCES ' + tam + Bl.ad + ' (' + bkPk + ')' : '') + ',\n' +
+      "  zaman timestamptz NOT NULL DEFAULT clock_timestamp(),\n  gonderen text NOT NULL DEFAULT session_user,\n  uygulama text DEFAULT current_setting('application_name', true),\n  olusturma text NOT NULL,\n" +
+      '  eslesme integer,\n  donor integer,\n  harcama integer,\n  personel integer,\n  boyut integer NOT NULL DEFAULT 0,\n  icerik_md5 text NOT NULL,\n  icerik text,\n  alindi timestamptz,\n  alan text,\n  islendi timestamptz,\n  isleyen text,\n  islenen integer\n);');
+    o.push('COMMENT ON TABLE ' + tam + 'bolge_bildirim IS ' + d('Bölge bildirimleri: bölgenin güncel kayıtları (uygulamanın bölge bildirimi; içerik kendi SHA-256 bütünlük özetini taşır). Satır değişmez ve silinmez; ' +
+      'Koordinasyon alınca alindi / alan, mutabakatta işleyince islendi / isleyen / islenen yazılır. Bölge başına son ' + PG.BILDIRIM_SAKLA + ' bildirimin içeriği saklanır; öncekilerin künyesi kalır.') + ';');
+    o.push('CREATE INDEX IF NOT EXISTS bolge_bildirim_bolge ON ' + tam + 'bolge_bildirim (bolge_kodu, bildirim_no DESC);');
+    o.push('CREATE OR REPLACE FUNCTION ' + tam + 'bildirim_once() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $f$\nDECLARE tur text;\nBEGIN\n' +
+      "  IF TG_OP = 'INSERT' THEN\n    IF NEW.icerik IS NULL OR md5(NEW.icerik) IS DISTINCT FROM NEW.icerik_md5 THEN\n      RAISE EXCEPTION 'Bildirimin içeriği gönderilen özetle tutmuyor' USING ERRCODE = 'DT004', HINT = 'Bildirim yolda değişmiş olabilir; yeniden gönderin.';\n    END IF;\n" +
+      "    BEGIN\n      tur := NEW.icerik::jsonb ->> 'tur';\n    EXCEPTION WHEN others THEN\n      tur := NULL;\n    END;\n" +
+      '    IF tur IS DISTINCT FROM ' + d(PG.BILDIRIM_TUR) + " THEN\n      RAISE EXCEPTION 'İçerik bir bölge bildirimi değil' USING ERRCODE = 'DT004';\n    END IF;\n" +
+      "    NEW.zaman := clock_timestamp(); NEW.gonderen := session_user; NEW.uygulama := current_setting('application_name', true); NEW.boyut := octet_length(NEW.icerik);\n" +
+      '    NEW.alindi := NULL; NEW.alan := NULL; NEW.islendi := NULL; NEW.isleyen := NULL; NEW.islenen := NULL;\n    RETURN NEW;\n  END IF;\n' +
+      '  IF (NEW.bildirim_no, NEW.bolge_kodu, NEW.zaman, NEW.gonderen, NEW.olusturma, NEW.icerik_md5, NEW.boyut) IS DISTINCT FROM (OLD.bildirim_no, OLD.bolge_kodu, OLD.zaman, OLD.gonderen, OLD.olusturma, OLD.icerik_md5, OLD.boyut)\n' +
+      "     OR (NEW.icerik IS NOT NULL AND NEW.icerik IS DISTINCT FROM OLD.icerik) THEN\n    RAISE EXCEPTION 'Gönderilmiş bildirim değiştirilemez' USING ERRCODE = 'DT005';\n  END IF;\n" +
+      '  IF NEW.alindi IS NULL THEN NEW.alindi := OLD.alindi; NEW.alan := OLD.alan;\n  ELSIF OLD.alindi IS NULL THEN NEW.alindi := clock_timestamp(); NEW.alan := session_user;\n  ELSE NEW.alindi := OLD.alindi; NEW.alan := OLD.alan; END IF;\n' +
+      '  IF NEW.islendi IS NULL THEN NEW.islendi := OLD.islendi; NEW.isleyen := OLD.isleyen; NEW.islenen := OLD.islenen;\n  ELSIF NEW.islendi IS DISTINCT FROM OLD.islendi OR NEW.islenen IS DISTINCT FROM OLD.islenen THEN NEW.islendi := clock_timestamp(); NEW.isleyen := session_user; END IF;\n' +
+      '  RETURN NEW;\nEND\n$f$;');
+    o.push('CREATE OR REPLACE FUNCTION ' + tam + 'bildirim_sonra() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$\nBEGIN\n' +
+      '  UPDATE ' + tam + 'bolge_bildirim b SET icerik = NULL WHERE b.bolge_kodu = NEW.bolge_kodu AND b.icerik IS NOT NULL\n    AND b.bildirim_no NOT IN (SELECT x.bildirim_no FROM ' + tam + 'bolge_bildirim x WHERE x.bolge_kodu = NEW.bolge_kodu ORDER BY x.bildirim_no DESC LIMIT ' + PG.BILDIRIM_SAKLA + ');\n  RETURN NULL;\nEND\n$f$;');
+    o.push('DROP TRIGGER IF EXISTS dt_bildirim_once ON ' + tam + 'bolge_bildirim;');
+    o.push('CREATE TRIGGER dt_bildirim_once BEFORE INSERT OR UPDATE ON ' + tam + 'bolge_bildirim FOR EACH ROW EXECUTE FUNCTION ' + tam + 'bildirim_once();');
+    o.push('DROP TRIGGER IF EXISTS dt_bildirim_sonra ON ' + tam + 'bolge_bildirim;');
+    o.push('CREATE TRIGGER dt_bildirim_sonra AFTER INSERT ON ' + tam + 'bolge_bildirim FOR EACH ROW EXECUTE FUNCTION ' + tam + 'bildirim_sonra();');
+    return o;
+  };
+  /** roller, izinler, satır güvenliği; bölge görünümü ve bölge bildirimi. Yeniden çalıştırılabilir (model yükseltmesinde de bu yazılır). */
   PG.yetki = function (M) {
     var sm = M.sema, o = [], G = [], ad = function (sayfa) { var t = PG.tablo(M, sayfa); return t ? t.ad : null; }, tam = sm + '.';
     var okur = 'dt_okur, dt_koordinasyon, dt_eslesme, dt_mihmandarlik, dt_mali', hepsi = PG.ROLLER.join(', ');
     var E = PG.tablo(M, 'EŞLEŞME'), Mi = PG.tablo(M, 'ÜRÜN TAŞIMA'), F = PG.tablo(M, 'GİDER'), B = PG.tablo(M, 'BAĞIŞÇI'), H = PG.tablo(M, 'HASTA'), Ol = PG.tablo(M, PG.OLAY_SAYFA), Uy = PG.tablo(M, 'VERİ UYARILARI'), Dg = PG.tablo(M, 'DEĞİŞİKLİK KAYDI'),
-      Oz = PG.tablo(M, 'BÖLGE ÖZET'), Bl = PG.tablo(M, 'BÖLGE'), Ds = PG.tablo(M, 'DOSYA BİLGİSİ');
+      Oz = PG.tablo(M, 'BÖLGE ÖZET'), Bl = PG.tablo(M, 'BÖLGE'), Ds = PG.tablo(M, 'DOSYA BİLGİSİ'), Ky = PG.tablo(M, 'KURYE');
     var bkPk = Bl && Bl.pk && Bl.pk.length === 1 ? Bl.pk[0] : null;
-    o.push('CREATE TABLE ' + sm + '.yetki_bolge (\n  kullanici name NOT NULL,\n  bolge_kodu text NOT NULL' + (bkPk ? ' REFERENCES ' + sm + '.' + Bl.ad + ' (' + bkPk + ')' : '') + ',\n  PRIMARY KEY (kullanici, bolge_kodu)\n);');
+    o.push('CREATE TABLE IF NOT EXISTS ' + sm + '.yetki_bolge (\n  kullanici name NOT NULL,\n  bolge_kodu text NOT NULL' + (bkPk ? ' REFERENCES ' + sm + '.' + Bl.ad + ' (' + bkPk + ')' : '') + ',\n  PRIMARY KEY (kullanici, bolge_kodu)\n);');
     o.push('COMMENT ON TABLE ' + sm + '.yetki_bolge IS ' + d('Bölge kullanıcıları: dt_bolge rolündeki kullanıcı yalnız burada yazılı bölgelerinin kayıtlarını görür. Örnek: INSERT INTO ' + sm + ".yetki_bolge VALUES ('ayse', 'OAN');") + ';');
-    o.push('CREATE FUNCTION ' + sm + '.bolgelerim() RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$\n  SELECT coalesce(array_agg(y.bolge_kodu), ARRAY[]::text[]) FROM ' + sm + '.yetki_bolge y WHERE y.kullanici = session_user\n$f$;');
+    o.push('CREATE OR REPLACE FUNCTION ' + sm + '.bolgelerim() RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$\n  SELECT coalesce(array_agg(y.bolge_kodu), ARRAY[]::text[]) FROM ' + sm + '.yetki_bolge y WHERE y.kullanici = session_user\n$f$;');
     o.push('COMMENT ON FUNCTION ' + sm + '.bolgelerim() IS ' + d('Oturumdaki kullanıcının bölge kodları (' + sm + '.yetki_bolge).') + ';');
+    var BG = bolgeGorunum(M);
+    BG.sql.forEach(function (x) { o.push(x); });
+    if (BG.islev.length) o.push('REVOKE ALL ON FUNCTION ' + BG.islev.concat(BG.oturum).join(', ') + ' FROM PUBLIC;');
+    if (!BG.tam && M.notlar && M.notlar.indexOf('Bölge görünümü yalın kurallarla kuruldu: kaynakta ' + BG.eksik.join(', ') + ' yok') < 0) M.notlar.push('Bölge görünümü yalın kurallarla kuruldu: kaynakta ' + BG.eksik.join(', ') + ' yok');
+    M.bolgeTam = BG.tam;
+    bildirimSql(M).forEach(function (x) { o.push(x); });
     // izinler
     var ozetler = ['BÖLGE', 'KBM', 'BÖLGE ÖZET', 'AYLIK GÖSTERGE', 'GELİR', 'BÜTÇE', 'TIBBİ SARF', 'HARCAMA KALEMİ', 'TOPLAMA MERKEZİ', 'NAKİL MERKEZİ', 'LİSTELER', 'DOSYA BİLGİSİ', 'SÖZLÜK', 'TANIMLAR', 'İLİŞKİLER'].map(ad).filter(Boolean);
     var tanimlar = ['BÖLGE', 'KBM', 'HARCAMA KALEMİ', 'TOPLAMA MERKEZİ', 'NAKİL MERKEZİ', 'KURYE', 'LİSTELER', 'DOSYA BİLGİSİ', 'SÖZLÜK', 'TANIMLAR', 'İLİŞKİLER'].map(ad).filter(Boolean);
-    var sistem = ['kurulum', 'kurulum_tablo', 'kurulum_sutun', 'kurulum_iliski', 'kurulum_denetim', 'kaynak_sayfa', 'kaynak_kontrol', 'tarih'];
-    var kisili = [E, Mi, F, B, H, Ol, Uy, Dg, Oz].filter(Boolean);
+    var sistem = ['kurulum', 'kurulum_tablo', 'kurulum_sutun', 'kurulum_iliski', 'kurulum_denetim', 'kurulum_gecmis', 'kaynak_sayfa', 'kaynak_kontrol', 'tarih'];
+    var kisili = [E, Mi, F, B, H, Ol, Uy, Dg, Oz, Ky].filter(Boolean);
     G.push('GRANT USAGE ON SCHEMA ' + sm + ' TO ' + hepsi + ';');
     G.push('GRANT SELECT ON ALL TABLES IN SCHEMA ' + sm + ' TO ' + okur + ';');
     G.push('REVOKE ALL ON ' + tam + 'yetki_bolge FROM dt_eslesme, dt_mihmandarlik, dt_mali;');
     G.push('GRANT SELECT ON ' + sistem.concat(ozetler).map(function (a) { return tam + a; }).join(', ') + ' TO dt_genel;');
-    G.push('GRANT SELECT ON ' + sistem.concat(tanimlar).concat([E, Mi, F, B, H, Ol, Uy, Oz].filter(Boolean).map(function (t) { return t.ad; })).map(function (a) { return tam + a; }).join(', ') + ' TO dt_bolge;');
+    G.push('GRANT SELECT ON ' + sistem.concat(tanimlar).concat([E, Mi, F, B, H, Ol, Uy, Oz].filter(Boolean).map(function (t) { return t.ad; })).concat(['bolge_bildirim']).map(function (a) { return tam + a; }).join(', ') + ' TO dt_bolge;');
     var yazar = function (t, roller) { if (t) G.push('GRANT INSERT, UPDATE ON ' + tam + t.ad + ' TO ' + roller + ';'); };
     yazar(E, 'dt_koordinasyon, dt_eslesme'); yazar(Mi, 'dt_koordinasyon, dt_mihmandarlik'); yazar(F, 'dt_koordinasyon, dt_mali');
     yazar(B, 'dt_koordinasyon, dt_eslesme, dt_mihmandarlik'); yazar(H, 'dt_koordinasyon, dt_eslesme, dt_mihmandarlik'); yazar(Ds, 'dt_koordinasyon, dt_eslesme, dt_mihmandarlik, dt_mali');
     if (Ol) G.push('GRANT INSERT, UPDATE, DELETE ON ' + tam + Ol.ad + ' TO dt_koordinasyon, dt_eslesme, dt_mihmandarlik, dt_mali;');
+    // bölge görünümü işlevleri: b_… yalnız bütün tabloları okuyan rollere, bolgem_… bölge kullanıcılarına
+    if (BG.islev.length) { G.push('GRANT EXECUTE ON FUNCTION ' + BG.islev.join(', ') + ' TO ' + okur + ';'); G.push('GRANT EXECUTE ON FUNCTION ' + BG.oturum.join(', ') + ' TO dt_bolge;'); }
+    // bölge bildirimi: bölge kendi bölgesi için ekler ve kendi bildirimlerini görür; Koordinasyon hepsini görür, alındı / işlendi yazar
+    G.push('GRANT INSERT (bolge_kodu, olusturma, eslesme, donor, harcama, personel, icerik_md5, icerik) ON ' + tam + 'bolge_bildirim TO dt_bolge;');
+    G.push('GRANT UPDATE (alindi, islendi, islenen) ON ' + tam + 'bolge_bildirim TO dt_koordinasyon, dt_eslesme, dt_mihmandarlik, dt_mali;');
     // satır güvenliği
-    var bolgem = '(SELECT ' + sm + '.bolgelerim())::text[]', kod = function (t, baslik, x) { var c = t ? t.sutun[bk(baslik)] : null; return c && c.tur === 'text' ? (x || '') + c.ad + ' = ANY (' + bolgem + ')' : null; };
-    var veya = function (L) { L = L.filter(Boolean); return L.length ? L.join(' OR ') : 'false'; };
-    var varMi = function (t, anahtarBaslik, hedefSutun) { var c = t ? t.sutun[bk(anahtarBaslik)] : null; return c ? 'EXISTS (SELECT 1 FROM ' + tam + t.ad + ' k WHERE k.' + c.ad + ' = ' + hedefSutun + ')' : null; };
-    var kural = {};
-    if (E) kural[E.ad] = veya([kod(E, 'SORUMLU BÖLGE KODU')]);
-    if (Mi) kural[Mi.ad] = veya([kod(Mi, 'TAKİP EDEN BÖLGE KODU'), kod(Mi, 'KURYE BÖLGE KODU'), kod(Mi, 'BAĞIŞÇI SORUMLU BÖLGE KODU')]);
-    if (F) kural[F.ad] = veya([kod(F, 'BÖLGE KODU')]);
-    if (B && B.sutun[bk('BAĞIŞÇI NO')]) { var bn = B.ad + '.' + B.sutun[bk('BAĞIŞÇI NO')].ad; kural[B.ad] = veya([kod(B, 'BÖLGE KODU'), varMi(E, 'BAĞIŞÇI NO', bn), varMi(Mi, 'BAĞIŞÇI NO', bn), varMi(F, 'BAĞIŞÇI NO', bn)]); }
-    if (H && H.sutun[bk('HASTA KODU')]) { var hn = H.ad + '.' + H.sutun[bk('HASTA KODU')].ad; kural[H.ad] = veya([varMi(E, 'HASTA KODU', hn), varMi(Mi, 'HASTA KODU', hn)]); }
-    if (Ol && Ol.sutun[bk('BAĞIŞÇI NO')]) kural[Ol.ad] = veya([varMi(B, 'BAĞIŞÇI NO', Ol.ad + '.' + Ol.sutun[bk('BAĞIŞÇI NO')].ad)]);
-    if (Uy) kural[Uy.ad] = veya([kod(Uy, 'BÖLGE KODU')]);
-    if (Oz) kural[Oz.ad] = veya([kod(Oz, 'BÖLGE KODU')]);
+    var bolgem = '(SELECT ' + sm + '.bolgelerim())::text[]';
     kisili.forEach(function (t) {
       G.push('ALTER TABLE ' + tam + t.ad + ' ENABLE ROW LEVEL SECURITY;');
       G.push('DROP POLICY IF EXISTS dt_tam ON ' + tam + t.ad + ';'); G.push('CREATE POLICY dt_tam ON ' + tam + t.ad + ' FOR ALL TO ' + okur + (t === Oz ? ', dt_genel' : '') + ' USING (true) WITH CHECK (true);');
       G.push('DROP POLICY IF EXISTS dt_bolge ON ' + tam + t.ad + ';');
-      if (kural[t.ad]) G.push('CREATE POLICY dt_bolge ON ' + tam + t.ad + ' FOR SELECT TO dt_bolge USING (' + kural[t.ad] + ');');
+      if (BG.kural[t.ad]) G.push('CREATE POLICY dt_bolge ON ' + tam + t.ad + ' FOR SELECT TO dt_bolge USING (' + BG.kural[t.ad] + ');');
     });
-    o.push('CREATE FUNCTION ' + sm + '.yetki_kur() RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE r text; eksik text[] := ARRAY[]::text[];\nBEGIN\n  FOREACH r IN ARRAY ARRAY[' + PG.ROLLER.map(d).join(', ') + '] LOOP\n' +
+    G.push('ALTER TABLE ' + tam + 'bolge_bildirim ENABLE ROW LEVEL SECURITY;');
+    ['dt_tam', 'dt_bolge', 'dt_bolge_ekle'].forEach(function (p) { G.push('DROP POLICY IF EXISTS ' + p + ' ON ' + tam + 'bolge_bildirim;'); });
+    G.push('CREATE POLICY dt_tam ON ' + tam + 'bolge_bildirim FOR ALL TO ' + okur + ' USING (true) WITH CHECK (true);');
+    G.push('CREATE POLICY dt_bolge ON ' + tam + 'bolge_bildirim FOR SELECT TO dt_bolge USING (bolge_kodu = ANY (' + bolgem + '));');
+    G.push('CREATE POLICY dt_bolge_ekle ON ' + tam + 'bolge_bildirim FOR INSERT TO dt_bolge WITH CHECK (bolge_kodu = ANY (' + bolgem + '));');
+    o.push('CREATE OR REPLACE FUNCTION ' + sm + '.yetki_kur() RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE r text; eksik text[] := ARRAY[]::text[];\nBEGIN\n  FOREACH r IN ARRAY ARRAY[' + PG.ROLLER.map(d).join(', ') + '] LOOP\n' +
       "    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN\n      BEGIN\n        EXECUTE format('CREATE ROLE %I NOLOGIN', r);\n      EXCEPTION WHEN insufficient_privilege THEN\n        eksik := eksik || r;\n      END;\n    END IF;\n  END LOOP;\n" +
       "  IF cardinality(eksik) > 0 THEN\n    RETURN 'ROLLER OLUŞTURULAMADI (bu kullanıcının CREATEROLE yetkisi yok): ' || array_to_string(eksik, ', ') || '. Tablolar yalnız sahibine açık. Rol oluşturabilen bir kullanıcıyla SELECT " + sm + ".yetki_kur() çalıştırın.';\n  END IF;\n  " +
-      G.join('\n  ') + "\n  RETURN 'TAMAM: " + PG.ROLLER.length + " rol, " + kisili.length + " tabloda satır güvenliği';\nEND\n$f$;");
+      G.join('\n  ') + "\n  RETURN 'TAMAM: " + PG.ROLLER.length + " rol, " + (kisili.length + 1) + ' tabloda satır güvenliği' + (BG.tam ? ', bölge görünümü bölge dosyasıyla aynı' : ', bölge görünümü yalın') + "';\nEND\n$f$;");
     o.push('COMMENT ON FUNCTION ' + sm + '.yetki_kur() IS ' + d('Rolleri (yoksa) oluşturur, izinleri ve bölge kullanıcıları için satır güvenliğini kurar. Yeniden çalıştırılabilir.') + ';');
     PG.ROLLER.forEach(function (r) { M.rolNot = M.rolNot || {}; M.rolNot[r] = PG.ROL_AD[r]; });
     return o.join('\n') + '\n';
@@ -636,13 +772,24 @@
     o.push('UPDATE ' + sm + ".kurulum SET onceki_sema = nullif(current_setting('dt.onceki', true), ''), denetim = (SELECT count(*) FILTER (WHERE sonuc = 'TAMAM') || ' kontrol tutuyor' || CASE WHEN count(*) FILTER (WHERE sonuc = 'BİLGİ') > 0 THEN ', ' || count(*) FILTER (WHERE sonuc = 'BİLGİ') || ' bilgi' ELSE '' END FROM " + sm + '.kurulum_denetim);');
     return o.join('\n') + '\n';
   };
-  /** son adım: roller ve izinler; yeniden kurulumda bölge kullanıcıları ve iz kaydı eski şemadan yenisine taşınır */
+  /** son adım: roller ve izinler; yeniden kurulumda bölge kullanıcıları, iz kaydı, bölge bildirimleri ve kurulum geçmişi eski şemadan yenisine taşınır */
   PG.sonSql = function (M) {
     var sm = M.sema, Bl = PG.tablo(M, 'BÖLGE'), bkPk = Bl && Bl.pk && Bl.pk.length === 1 ? Bl.pk[0] : null;
     return 'UPDATE ' + sm + '.kurulum SET yetki = ' + sm + ".yetki_kur();\nDO $f$\nDECLARE eski text := nullif(current_setting('dt.onceki', true), '');\nBEGIN\n  IF eski IS NULL THEN RETURN; END IF;\n" +
       "  IF to_regclass(format('%I.yetki_bolge', eski)) IS NOT NULL THEN\n    EXECUTE format('INSERT INTO " + sm + ".yetki_bolge (kullanici, bolge_kodu) SELECT y.kullanici, y.bolge_kodu FROM %I.yetki_bolge y" +
       (bkPk ? ' WHERE EXISTS (SELECT 1 FROM ' + sm + '.' + Bl.ad + ' b WHERE b.' + bkPk + ' = y.bolge_kodu)' : '') + "', eski);\n  END IF;\n" +
-      "  IF to_regclass(format('%I.iz', eski)) IS NOT NULL THEN\n    EXECUTE format('INSERT INTO " + sm + ".iz (zaman, islem_no, kullanici, uygulama, tablo, dt_sira, anahtar, islem, eski, yeni) SELECT zaman, islem_no, kullanici, uygulama, tablo, dt_sira, anahtar, islem, eski, yeni FROM %I.iz ORDER BY iz_no', eski);\n  END IF;\nEND\n$f$;\n";
+      "  IF to_regclass(format('%I.iz', eski)) IS NOT NULL THEN\n    EXECUTE format('INSERT INTO " + sm + ".iz (zaman, islem_no, kullanici, uygulama, tablo, dt_sira, anahtar, islem, eski, yeni) SELECT zaman, islem_no, kullanici, uygulama, tablo, dt_sira, anahtar, islem, eski, yeni FROM %I.iz ORDER BY iz_no', eski);\n  END IF;\n" +
+      // bölge bildirimleri numaralarıyla taşınır (tetikleyiciler bu sırada kapalı: zaman ve gönderen olduğu gibi kalır)
+      "  IF to_regclass(format('%I.bolge_bildirim', eski)) IS NOT NULL THEN\n    ALTER TABLE " + sm + ".bolge_bildirim DISABLE TRIGGER USER;\n" +
+      "    EXECUTE format('INSERT INTO " + sm + ".bolge_bildirim (bildirim_no, bolge_kodu, zaman, gonderen, uygulama, olusturma, eslesme, donor, harcama, personel, boyut, icerik_md5, icerik, alindi, alan, islendi, isleyen, islenen) OVERRIDING SYSTEM VALUE " +
+      "SELECT b.bildirim_no, b.bolge_kodu, b.zaman, b.gonderen, b.uygulama, b.olusturma, b.eslesme, b.donor, b.harcama, b.personel, b.boyut, b.icerik_md5, b.icerik, b.alindi, b.alan, b.islendi, b.isleyen, b.islenen FROM %I.bolge_bildirim b" +
+      (bkPk ? ' WHERE EXISTS (SELECT 1 FROM ' + sm + '.' + Bl.ad + ' x WHERE x.' + bkPk + ' = b.bolge_kodu)' : '') + " ORDER BY b.bildirim_no', eski);\n" +
+      "    ALTER TABLE " + sm + ".bolge_bildirim ENABLE TRIGGER USER;\n" +
+      "    PERFORM setval(pg_get_serial_sequence('" + sm + ".bolge_bildirim', 'bildirim_no'), coalesce((SELECT max(bildirim_no) FROM " + sm + ".bolge_bildirim), 1), EXISTS (SELECT 1 FROM " + sm + ".bolge_bildirim));\n  END IF;\n" +
+      // kurulum geçmişi: eski şemanın geçmişi (model 1’de yoktu: kurulum satırından yazılır), sonra bu kurulum “YENİDEN KURULUM” olarak
+      "  IF to_regclass(format('%I.kurulum_gecmis', eski)) IS NOT NULL THEN\n    EXECUTE format('INSERT INTO " + sm + ".kurulum_gecmis (zaman, kullanici, uygulama, olay, model_surumu, aciklama) SELECT zaman, kullanici, uygulama, olay, model_surumu, aciklama FROM %I.kurulum_gecmis ORDER BY gecmis_no', eski);\n" +
+      "  ELSIF to_regclass(format('%I.kurulum', eski)) IS NOT NULL THEN\n    EXECUTE format('INSERT INTO " + sm + ".kurulum_gecmis (zaman, kullanici, uygulama, olay, model_surumu, aciklama) SELECT zaman, kuran, uygulama, ''KURULUM'', model_surumu, kaynak_dosya FROM %I.kurulum', eski);\n  END IF;\n" +
+      "  UPDATE " + sm + ".kurulum_gecmis SET olay = 'YENİDEN KURULUM', aciklama = concat_ws(' · ', aciklama, 'önceki şema ' || eski) WHERE gecmis_no = (SELECT min(gecmis_no) FROM " + sm + ".kurulum_gecmis);\nEND\n$f$;\n";
   };
 
   /** Kurulum: bağlantı üzerinden tek işlemde. bag: { sorgu(sql) → Promise, kopyaYaz(sql, [yazı]) → Promise } · o: { yenile, ilerleme: fn(yazı) }
@@ -675,12 +822,17 @@
   };
   var nesne = function (R) { var a = R.alanlar.map(function (x) { return x.ad; }); return R.satirlar.map(function (s) { var z = {}; a.forEach(function (k, n) { z[k] = s[n]; }); return z; }); };
   var sonSonuc = function (r) { return r && r.sonuclar ? r.sonuclar[r.sonuclar.length - 1] : r; };
-  /** veritabanındaki kurulumun durumu: { var: false } ya da { var: true, kurulum, denetim, tablolar, iz } */
+  /** veritabanındaki kurulumun durumu: { var: false } ya da { var: true, kurulum, denetim, tablolar, iz }
+   *  Kurulum var ama kullanıcının şemaya erişimi yoksa (rol verilmemiş): { var: true, yetkisiz: true } (kurulumun ayrıntısı okunmaz) */
   PG.durum = function (bag, sm) {
     sm = sm || PG.SEMA;
-    return bag.sorgu("SELECT to_regclass(" + d(sm + '.kurulum') + ") IS NOT NULL AS kurulu, current_database() AS veritabani, current_user AS kullanici, current_setting('server_version') AS surum, current_setting('server_encoding') AS kodlama, (SELECT count(*) FROM pg_namespace WHERE nspname LIKE " + d(sm + '\\_eski\\_%') + ") AS eski").then(function (r) {
+    // katalogdan sorulur: to_regclass, şemaya erişimi olmayan kullanıcıda hata verir
+    return bag.sorgu("SELECT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = " + d(sm) + " AND c.relname = 'kurulum' AND c.relkind = 'r') AS kurulu, " +
+      "coalesce((SELECT has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = " + d(sm) + " AND c.relname = 'kurulum' AND c.relkind = 'r'), false) AS erisim, " +
+      "current_database() AS veritabani, current_user AS kullanici, current_setting('server_version') AS surum, current_setting('server_encoding') AS kodlama, (SELECT count(*) FROM pg_namespace WHERE nspname LIKE " + d(sm + '\\_eski\\_%') + ") AS eski").then(function (r) {
       var z = nesne(sonSonuc(r))[0], D = { var: z.kurulu === 't', veritabani: z.veritabani, kullanici: z.kullanici, surum: z.surum, kodlama: z.kodlama, eski: +z.eski };
       if (!D.var) return D;
+      if (z.erisim !== 't') { D.yetkisiz = true; return D; }
       return bag.sorgu('SELECT * FROM ' + sm + '.kurulum').then(function (k) {
         D.kurulum = nesne(sonSonuc(k))[0] || null;
         return bag.sorgu('SELECT grup, ad, beklenen, bulunan, sonuc, aciklama FROM ' + sm + '.kurulum_denetim ORDER BY sira');
@@ -714,7 +866,25 @@
       "SELECT set_config('dt.yenile', :'yenile', true) AS yenile, set_config('dt.onceki', '', true) AS onceki \\gset dt_\n" + PG.basSql(M) + ana.join('\n') + '\nCOMMIT;\n' +
       "\\echo\n\\echo 'Kurulum tamamlandı. Denetim:'\nSELECT grup, ad, beklenen, bulunan, sonuc FROM " + sm + ".kurulum_denetim ORDER BY sira;\nSELECT zaman, kuran, kaynak_dosya, tablo_sayisi, satir_sayisi, denetim, yetki, onceki_sema FROM " + sm + '.kurulum;\n';
     F.unshift({ name: 'kurulum.sql', uret: function () { return kurulum; } }, { name: 'OKU.md', uret: function () { return PG.belge(M); } });
+    // kurulumun çağırmadığı iki yardımcı dosya: eski modeldeki kurulumu veriye dokunmadan yükseltme; bölge kullanıcılarını açma
+    F.push({ name: 'yukselt.sql', uret: function () { return PG.yukseltDosya(M); } }, { name: 'bolge_kullanicilari.sql', uret: function () { return PG.bolgeKullaniciSql(PG.bolgeListe(M), { sema: sm }); } });
     return F;
+  };
+  /** psql için yükseltme dosyası: eski modeldeki (1) kurulumu veriye dokunmadan bu modele getirir; tek işlem */
+  PG.yukseltDosya = function (M) {
+    var sm = M.sema;
+    return '-- Donör Takip · PostgreSQL modelini yükseltme (' + PG.SURUM + ') · ' + kunyeYazi(M) + '\n-- Daha önce kurulmuş veritabanını VERİYE DOKUNMADAN bu sürümün modeline getirir: bölge görünümü, bölge bildirimi, kurulum geçmişi.\n' +
+      '-- Aynı yapıdaki kaynaktan kurulmuş veritabanı içindir. Çalıştırma:   psql -h SUNUCU -U KURAN_KULLANICI -d VERITABANI -f yukselt.sql\n-- Bilgisayar programı da aynı işi yapar: Veri Kaynağı › PostgreSQL › “Veritabanını güncelle”.\n' +
+      '\\set ON_ERROR_STOP on\n\\encoding UTF8\nBEGIN;\nSET LOCAL standard_conforming_strings = on;\nSET LOCAL client_min_messages = warning;\nSET LOCAL search_path = pg_catalog;\nLOCK TABLE ' + sm + '.kurulum IN EXCLUSIVE MODE;\n' +
+      PG.yukseltSql(M) + 'COMMIT;\n\\echo\n\\echo \'Yükseltme tamamlandı.\'\nSELECT zaman, kullanici, olay, model_surumu, aciklama FROM ' + sm + '.kurulum_gecmis ORDER BY gecmis_no;\nSELECT model_surumu, yetki FROM ' + sm + '.kurulum;\n' +
+      "SELECT 'Denetim: ' || count(*) || ' kontrol, tutmayan ' || count(*) FILTER (WHERE sonuc = 'FARK') AS denetim FROM " + sm + '.denetim();\n';
+  };
+  /** modeldeki BÖLGE tablosundan bölgeler: [{ kod, ad }] (TÜR sütunu varsa yalnız “BÖLGE” satırları); tablo verisi yoksa uygulamanın 18 bölgesi */
+  PG.bolgeListe = function (M) {
+    var T = PG.tablo(M, 'BÖLGE'), cK = PG.sutun(M, 'BÖLGE', 'BÖLGE KODU'), cA = PG.sutun(M, 'BÖLGE', 'BÖLGE'), cT = PG.sutun(M, 'BÖLGE', 'TÜR'), L = [], VK = root.VK;
+    if (T && T.k && cK && cA) for (var i = 0; i < T.k.n; i++) { var kod = yaz(T.k.al(i, cK.j)), tur = cT ? bk(T.k.al(i, cT.j)) : 'bölge'; if (kod && (tur === 'bölge' || tur === 'bolge')) L.push({ kod: kod, ad: yaz(T.k.al(i, cA.j)) }); }
+    if (!L.length && VK && VK.BOLGE_KOD) VK.BOLGE_KOD.forEach(function (kod, i) { L.push({ kod: kod, ad: VK.bolgeAd(i) }); });
+    return L;
   };
   /** Paketin dosyaları: [{ name, data }] (kurulum.sql, OKU.md, sql/…) */
   PG.paket = function (M) { return PG.paketDosyalari(M).map(function (f) { return { name: f.name, data: f.uret() }; }); };
@@ -725,12 +895,16 @@
       '## İçindekiler', '', '- `kurulum.sql`: tek komutla kurulum (psql)', '- `sql/01_sema.sql`: `' + sm + '` şeması, ' + M.tablolar.length + ' tablo, sütun açıklamaları',
       '- `sql/02_veri_…sql`: tabloların verisi (COPY), toplam ' + M.satir.toLocaleString('tr-TR') + ' satır', '- `sql/03_kisit.sql`: birincil anahtarlar, ' + kur + ' yabancı anahtar, dizinler',
       '- `sql/04_islev.sql`: `' + sm + '.denetim()`, `' + sm + '.kunye()`, `' + sm + '.tarih` (takvim görünümü)', '- `sql/05_iz.sql`: iz kaydı (`' + sm + '.iz`) ve tetikleyiciler', '- `sql/06_yetki.sql`: roller ve satır güvenliği (`' + sm + '.yetki_kur()`)',
-      '- `sql/07_denetim.sql`: yüklenen verinin veritabanında denetimi', '',
+      '- `sql/07_denetim.sql`: yüklenen verinin veritabanında denetimi', '- `yukselt.sql`: daha önce kurulmuş veritabanını veriye dokunmadan bu modele getirir (kurulum çağırmaz; aşağıda)',
+      '- `bolge_kullanicilari.sql`: 18 bölgenin kullanıcılarını açar (kurulum çağırmaz; aşağıda)', '',
       '## Kurulum', '', '1. Boş bir veritabanı oluşturun (kodlama UTF8 olmalı):', '', '       CREATE DATABASE donortakip ENCODING \'UTF8\' TEMPLATE template0;', '',
       '2. Paketi açtığınız klasörde çalıştırın:', '', '       psql -h SUNUCU -U KULLANICI -d donortakip -f kurulum.sql', '',
       '   Kurulum tek işlemdir. Sonunda denetim tablosu yazılır; bir satır bile tutmazsa hiçbir şey kaydedilmez.', '',
       '3. Var olan kurulumun yerine yenisini kurmak için `-v yenile=1` ekleyin. Eski şema silinmez; `' + sm + '_eski_YYYYAAGG_SSDDSS` adıyla saklanır (gerekmiyorsa `DROP SCHEMA … CASCADE` ile siz silersiniz).', '',
-      'PostgreSQL 12 ve sonrası; 16 ve 18 sürümlerinde sınandı. psql 10 ve sonrası gerekir.', '',
+      'PostgreSQL 12 ve sonrası; 16, 17 ve 18 sürümlerinde sınandı. psql 10 ve sonrası gerekir.', '',
+      '## Yükseltme', '', 'Önceki sürümle (model 1) kurulmuş veritabanı silinmez ve yeniden yüklenmez; modeli yerinde yükseltilir:', '', '       psql -h SUNUCU -U KURAN_KULLANICI -d donortakip -f yukselt.sql', '',
+      'Yükseltme veriye dokunmaz: bölge görünümünün kurallarını, bölge bildirimi tablosunu ve kurulum geçmişini ekler. Tek işlemdir. Bilgisayar programı da aynı işi yapar (Veri Kaynağı › PostgreSQL › “Veritabanını güncelle”).',
+      '`kurulum.sql -v yenile=1` ise veritabanını kaynak dosyadan YENİDEN kurar: kurulumdan sonra veritabanına yazılmış değişiklikleri içermez. Yalnız yükseltmek için `yukselt.sql` kullanın.', '',
       '## Tablolar', '', '| Tablo | Kaynaktaki sayfa | Satır | Sütun | Birincil anahtar |', '|---|---|---:|---:|---|');
     M.tablolar.forEach(function (T) { L.push('| `' + sm + '.' + T.ad + '` | ' + T.sayfa + ' | ' + T.n.toLocaleString('tr-TR') + ' | ' + T.sutunlar.length + ' | ' + (T.pk ? T.pk.join(', ') : '–') + ' |'); });
     L.push('', 'Her tabloda `dt_sira` (kaynaktaki satır sırası) vardır. Sütun adları kaynaktaki başlıklardan türetilir (küçük harf, Türkçe harfler düz); özgün başlık ve açıklama sütunun yorumundadır (`\\d+ ' + sm + '.eslesme`) ve `' + sm + '.kurulum_sutun` tablosundadır.',
@@ -741,8 +915,20 @@
       'Denetim her zaman yeniden çalıştırılabilir:', '', '       SELECT * FROM ' + sm + '.denetim();', '',
       '## Roller', '', 'Roller giriş yapamaz (NOLOGIN); kullanıcılara üyelik verilir: `GRANT dt_koordinasyon TO ayse;`', '', '| Rol | Yetki |', '|---|---|');
     PG.ROLLER.forEach(function (r) { L.push('| `' + r + '` | ' + PG.ROL_AD[r] + ' |'); });
-    L.push('', 'Bölge kullanıcısı (`dt_bolge`) için bölge tanımı: `INSERT INTO ' + sm + '.yetki_bolge VALUES (\'kullanici_adi\', \'OAN\');`', 'Bölge kullanıcısı şunları görür: yürüttüğü eşleşmeler (sorumlu bölge); takip ettiği, kuryeliğini yaptığı ya da bağışçısı kendi bölgesinden olan ürün taşıma süreçleri; kendi giderleri; bu kayıtlardaki bağışçı ve hasta kartları; kendi uyarıları ve özet satırları.',
-      'Kuran kullanıcının rol oluşturma yetkisi (CREATEROLE) yoksa tablolar yalnız sahibine açık kalır; yetkili kullanıcı `SELECT ' + sm + '.yetki_kur();` çalıştırınca roller ve izinler kurulur.', 'Kayıt silme yetkisi hiçbir role verilmez.', '',
+    L.push('', 'Kuran kullanıcının rol oluşturma yetkisi (CREATEROLE) yoksa tablolar yalnız sahibine açık kalır; yetkili kullanıcı `SELECT ' + sm + '.yetki_kur();` çalıştırınca roller ve izinler kurulur.', 'Kayıt silme yetkisi hiçbir role verilmez.', '',
+      '## Bölge kullanıcıları', '', 'Her bölge kan merkezi kendi kullanıcısıyla bağlanır. Bölge kullanıcısı `dt_bolge` rolündedir ve bölgesi `' + sm + '.yetki_bolge` tablosunda yazılıdır:', '',
+      '       CREATE ROLE dt_bolge_oan LOGIN;   -- şifreyi siz verirsiniz: \\password dt_bolge_oan', '       GRANT dt_bolge TO dt_bolge_oan;', '       INSERT INTO ' + sm + '.yetki_bolge VALUES (\'dt_bolge_oan\', \'OAN\');', '',
+      '`bolge_kullanicilari.sql` bunu 18 bölge için yapar (şifre yazmaz).', '',
+      (M.bolgeTam === false ? 'Bu kaynakta bölge görünümünün dayandığı sütunların bir bölümü yok; bölge kullanıcısı yalın kurallarla (sorumlu olduğu, takip ettiği kayıtlar ve kendi giderleri) görür.' :
+        'Bölge kullanıcısı veritabanında, **bölge dosyasında bulunan kayıtların aynısını** görür; kurallar veritabanındadır (satır güvenliği), programa bağlı değildir:'), '');
+    if (M.bolgeTam !== false) L.push('- **Eşleşme:** sorumlu olduğu kayıtlar; başka bölgeye devrettiği kayıtlar; bağışçısının güncel bölgesi olduğu kayıtlar; gördüğü bir sürecin eşleşmesi.',
+      '- **Ürün taşıma:** takip ettiği, kuryeliğini yaptığı, bağışçısı bölgeden olan, giderini ödediği süreçler; gördüğü bir eşleşmenin süreçleri.', '- **Gider:** kendi giderleri; takip ettiği ya da bağışçısı bölgeden olan sürecin başka bölgece ödenen giderleri.',
+      '- **Bağışçı ve hasta kartları:** bölgenin bağışçıları ve yukarıdaki kayıtlarda geçen bağışçılar ve hastalar.', '- **Süreç olayları, veri uyarıları:** bağlı oldukları kayıt görülüyorsa. **Kurye:** bölgenin kuryeleri ve gördüğü süreçlerde görev alanlar. **Bölge özeti:** kendi satırları ve Türkiye toplamı.', '',
+      'Bir bölgenin ne göreceği, kuran kullanıcıyla ya da birim rolleriyle sorulabilir:', '', '       SELECT count(*) FROM ' + sm + '.b_eslesme(ARRAY[\'OAN\']);   -- b_surec, b_gider, b_bagisci, b_hasta', '');
+    L.push('Bölge kullanıcısı ana tablolara yazamaz. Gelir, bütçe, tıbbi sarf, aylık gösterge ve değişiklik kaydı tablolarını görmez.', '',
+      '## Bölge bildirimi', '', 'Bölge, güncel kayıtlarını `' + sm + '.bolge_bildirim` tablosuna bildirim olarak gönderir (bilgisayar programından: Ayarlar › Veritabanı). Bildirim bölgenin kayıtlarının tamamıdır; içeriği kendi bütünlük özetini (SHA-256) taşır, veritabanı da gönderilen özeti (MD5) aldığı içerikten yeniden hesaplar.',
+      'Bölge yalnız kendi bölgesi için ekler ve yalnız kendi bildirimlerini görür; gönderilmiş bildirim değiştirilemez ve silinemez. Koordinasyon bildirimi alınca `alindi`, mutabakatta Türkiye tablosuna işleyince `islendi` yazılır (zamanı ve kullanıcıyı veritabanı yazar).',
+      'Bölge başına son ' + PG.BILDIRIM_SAKLA + ' bildirimin içeriği saklanır; öncekilerin künyesi (kim, ne zaman, kaç kayıt) kalır.', '',
       '## İz kaydı', '', 'Kurulumdan sonra tablolardaki her ekleme ve değişiklik `' + sm + '.iz` tablosuna yazılır: zaman, kullanıcı, uygulama, tablo, anahtar, eski ve yeni değer (yalnız değişen sütunlar).', '');
     if (M.notlar.length) { L.push('## Bu kaynağa özgü notlar', ''); M.notlar.forEach(function (n) { L.push('- ' + n); }); L.push(''); }
     return L.join('\n');
@@ -760,16 +946,17 @@
   var yaziyaCevir = function (v) { if (typeof v === 'string') return v; if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8').decode(v); return root.Buffer.from(v).toString('utf8'); };
   /** Veritabanındaki kurulumdan sanal çalışma kitabı (XLSXIO.openWorkbook’un verdiğiyle aynı arayüz: sheetNames, eachRow, has): uygulamanın dosya
    *  okuyucusu (VK.oku) bunu dosya gibi okur. bag: { sorgu(sql), kopyaOku(sql) → bayt ya da yazı } */
-  PG.kitap = function (bag, sm) {
+  PG.kitap = function (bag, sm, o) {
     sm = sm || PG.SEMA;
-    var Tb = {}, adlar = [], sayfalar = [], kontrol = [], kurulum = null, onbellek = { ad: null, R: null };
+    // o.ozet: okunan her tablonun içerik özeti (satır sayısı + MD5) gelen ham veriden hesaplanır → kitap.pg.ozet[tablo]; aynı özetin SQL’i kitap.pg.ozetSql(tablo)
+    var Tb = {}, adlar = [], sayfalar = [], kontrol = [], kurulum = null, onbellek = { ad: null, R: null }, ozetIste = !!(o && o.ozet), ozetler = {};
     var bkN = function (a) { return bk(a); };
     return bag.sorgu('SELECT tablo, sayfa, tur, satir FROM ' + sm + '.kurulum_tablo ORDER BY sira').then(function (r) {
       nesne(sonSonuc(r)).forEach(function (t) { Tb[bkN(t.sayfa)] = { ad: t.tablo, sayfa: t.sayfa, tip: t.tur, n: +t.satir, C: [] }; adlar.push(t.sayfa); });
-      return bag.sorgu('SELECT tablo, sutun, baslik, okuma FROM ' + sm + '.kurulum_sutun ORDER BY tablo, sira');
+      return bag.sorgu('SELECT tablo, sutun, baslik, okuma, tur FROM ' + sm + '.kurulum_sutun ORDER BY tablo, sira');
     }).then(function (r) {
       var ters = {}; Object.keys(Tb).forEach(function (k) { ters[Tb[k].ad] = Tb[k]; });
-      nesne(sonSonuc(r)).forEach(function (c) { if (ters[c.tablo]) ters[c.tablo].C.push({ ad: c.sutun, baslik: c.baslik, oku: OKU[c.okuma] || OKU.m }); });
+      nesne(sonSonuc(r)).forEach(function (c) { if (ters[c.tablo]) ters[c.tablo].C.push({ ad: c.sutun, baslik: c.baslik, oku: OKU[c.okuma] || OKU.m, tur: c.tur }); });
       return bag.sorgu('SELECT sayfa, satir FROM ' + sm + '.kaynak_sayfa ORDER BY sira');
     }).then(function (r) {
       sayfalar = nesne(sonSonuc(r)).map(function (z) { return [z.sayfa, +z.satir]; });
@@ -785,14 +972,21 @@
         if (onbellek.ad === T.ad) return Promise.resolve(onbellek.R);
         return Promise.resolve(bag.kopyaOku('COPY (SELECT dt_sira, ' + T.C.map(function (c) { return c.ad; }).join(', ') + ' FROM ' + sm + '.' + T.ad + ' ORDER BY dt_sira) TO STDOUT')).then(function (ham) {
           var t = yaziyaCevir(ham), R = [], bas = {}, p = 0, q, satir, A, h, j, nc = T.C.length;
+          var oz = ozetIste ? new Md5() : null, h32 = oz ? new Uint8Array(32) : null, hamS = '', hx, cz, nS = 0;
           T.C.forEach(function (c, n) { bas[n + 1] = c.baslik; }); R.push([1, bas]);
           while (p < t.length) {
             q = t.indexOf('\n', p); if (q < 0) q = t.length;
             satir = t.slice(p, q); p = q + 1; if (!satir) continue;
             A = satir.split('\t'); h = {};
-            for (j = 0; j < nc; j++) { var f = A[j + 1]; if (f !== '\\N' && f !== undefined) h[j + 1] = T.C[j].oku(kacisCoz(f)); }
+            if (oz) hamS = A[0];
+            for (j = 0; j < nc; j++) {
+              var f = A[j + 1];
+              if (f !== '\\N' && f !== undefined) { cz = kacisCoz(f); h[j + 1] = T.C[j].oku(cz); if (oz) hamS += AYR + cz; } else if (oz) hamS += AYR + BOS;
+            }
+            if (oz) { hx = PG.md5(hamS); for (j = 0; j < 32; j++) h32[j] = hx.charCodeAt(j); oz.ekle(h32, 32); nS++; }
             R.push([+A[0], h]);
           }
+          if (oz) ozetler[T.ad] = { sayfa: T.sayfa, n: nS, md5: oz.bitir() };
           onbellek.ad = T.ad; onbellek.R = R;
           return R;
         });
@@ -803,8 +997,14 @@
         else if (kontrol.length) { R.push([1, { 1: '1. Kaynak dosyalarla mutabakat' }]); kontrol.forEach(function (z, n) { R.push([n + 2, { 1: z[0], 2: z[1], 3: z[1], 4: 'TUTUYOR' }]); }); }
         return R;
       };
+      // tablonun veritabanındaki satır sayısı ve içerik özeti (PG.veri’nin hesapladığıyla aynı tanım; satır güvenliği altında yalnız görülen satırlar)
+      var ozetSql = function (tabloAd) {
+        var T = null; Object.keys(Tb).forEach(function (k) { if (Tb[k].ad === tabloAd) T = Tb[k]; });
+        if (!T) throw new Error('Veritabanındaki kurulumda tablo yok: ' + tabloAd);
+        return "SELECT count(*), md5(coalesce(string_agg(" + satirOzetSql({ sutunlar: T.C }, 'x') + ", '' ORDER BY x.dt_sira), '')) FROM " + sm + '.' + T.ad + ' x';
+      };
       return {
-        sheetNames: hepsi, pg: { kurulum: kurulum, sema: sm },
+        sheetNames: hepsi, pg: { kurulum: kurulum, sema: sm, ozet: ozetler, ozetSql: ozetSql },
         has: function (ad) { return hepsi.some(function (a) { return a === ad; }); },
         cekirdek: function () { return Promise.resolve(''); },
         eachRow: function (ad, opt, cb) {
@@ -975,6 +1175,234 @@
           return q('COMMIT');
         }).then(function () { basladi = false; return R; });
     }).catch(dur);
+  };
+
+  /* ---------------- oturum, model sürümü ve yükseltme ---------------- */
+  var TAM_ROL = ['dt_okur', 'dt_koordinasyon', 'dt_eslesme', 'dt_mihmandarlik', 'dt_mali'];
+  /** oturumdaki kullanıcının veritabanındaki yeri → { kullanici, ustun, sahip, roller: [dt_…], tam, bolge, bolgeler: [kod], kurulu, model }
+   *  tam: bütün kayıtları görür (kuran kullanıcı, üstün kullanıcı ya da birim rollerinden biri) · bolge: yalnız bölge kullanıcısı */
+  PG.oturum = function (bag, sm) {
+    sm = sm || PG.SEMA;
+    var O = { kullanici: '', ustun: false, sahip: false, roller: [], tam: false, bolge: false, bolgeler: [], kurulu: false, model: null };
+    return bag.sorgu("SELECT session_user AS kullanici, coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = session_user), false) AS ustun, " +
+      "coalesce((SELECT pg_has_role(session_user, c.relowner, 'USAGE') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = " + d(sm) + " AND c.relname = 'kurulum'), false) AS sahip, " +
+      "coalesce((SELECT string_agg(r.rolname, ',' ORDER BY r.rolname) FROM pg_roles r WHERE r.rolname = ANY (ARRAY[" + PG.ROLLER.map(d).join(', ') + "]::name[]) AND pg_has_role(session_user, r.oid, 'MEMBER')), '') AS roller, " +
+      'EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ' + d(sm) + " AND p.proname = 'bolgelerim' AND p.pronargs = 0) AS bolgeli, " +
+      'EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ' + d(sm) + " AND c.relname = 'kurulum' AND c.relkind = 'r') AS kurulu").then(function (r) {
+      var z = nesne(sonSonuc(r))[0];
+      O.kullanici = z.kullanici; O.ustun = z.ustun === 't'; O.sahip = z.sahip === 't'; O.roller = z.roller ? z.roller.split(',') : []; O.kurulu = z.kurulu === 't';
+      O.tam = O.ustun || O.sahip || O.roller.some(function (x) { return TAM_ROL.indexOf(x) >= 0; });
+      O.bolge = !O.tam && O.roller.indexOf('dt_bolge') >= 0;
+      if (!O.kurulu) return O;
+      return bag.sorgu('SELECT model_surumu FROM ' + sm + '.kurulum').then(function (k) { var x = nesne(sonSonuc(k))[0]; O.model = x ? +x.model_surumu : null; }, function () { O.model = null; })
+        .then(function () { return z.bolgeli === 't' ? bag.sorgu("SELECT array_to_string(" + sm + ".bolgelerim(), ',') AS b").then(function (b) { var t = nesne(sonSonuc(b))[0].b; O.bolgeler = t ? t.split(',') : []; }, function () { O.bolgeler = []; }) : null; })
+        .then(function () { return O; });
+    });
+  };
+  /** veritabanındaki kurulumun kendi yapısından model (sayfa → tablo, başlık → sütun): yetkiler ve bölge görünümü kaynağa gerek kalmadan yeniden yazılabilsin */
+  PG.modelVt = function (bag, sm) {
+    sm = sm || PG.SEMA;
+    var M = { sema: sm, tablolar: [], tablo: {}, notlar: [], hatalar: [], vt: true };
+    return bag.sorgu('SELECT tablo, sayfa, tur, satir, anahtar FROM ' + sm + '.kurulum_tablo ORDER BY sira').then(function (r) {
+      nesne(sonSonuc(r)).forEach(function (t) { var T = { ad: t.tablo, sayfa: t.sayfa, tip: t.tur, n: +t.satir, pk: t.anahtar ? t.anahtar.split(/\s*,\s*/) : null, sutunlar: [], sutun: {} }; M.tablolar.push(T); M.tablo[bk(t.sayfa)] = T; });
+      return bag.sorgu('SELECT tablo, sutun, baslik, tur, okuma FROM ' + sm + '.kurulum_sutun ORDER BY tablo, sira');
+    }).then(function (r) {
+      var ters = {}; M.tablolar.forEach(function (T) { ters[T.ad] = T; });
+      nesne(sonSonuc(r)).forEach(function (c) { var T = ters[c.tablo]; if (!T) return; var C = { ad: c.sutun, baslik: c.baslik, tur: c.tur, oku: c.okuma }; T.sutunlar.push(C); T.sutun[bk(c.baslik)] = C; });
+      if (!M.tablolar.length) throw new Error('Veritabanındaki kurulumun tablo listesi boş');
+      return M;
+    });
+  };
+  PG.gecmisSql = function (sm) {
+    return 'CREATE TABLE IF NOT EXISTS ' + sm + ".kurulum_gecmis (\n  gecmis_no bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  zaman timestamptz NOT NULL DEFAULT clock_timestamp(),\n  kullanici text NOT NULL DEFAULT session_user,\n" +
+      "  uygulama text DEFAULT current_setting('application_name', true),\n  olay text NOT NULL,\n  model_surumu integer NOT NULL,\n  aciklama text\n);\n" +
+      'COMMENT ON TABLE ' + sm + '.kurulum_gecmis IS ' + d('Kurulum geçmişi: kurulum, yeniden kurulum ve model yükseltmeleri.') + ';';
+  };
+  /** eski modeldeki kurulumu veriye dokunmadan bu sürümün modeline getiren SQL (tek işlem; işlemi çağıran açar). Mx: PG.model ya da PG.modelVt çıktısı
+   *  1 → 2: bölge görünümü bölge dosyasıyla aynı kurallara geçer, bölge bildirimi tablosu ve kurulum geçmişi eklenir. Tablolar ve veri değişmez. */
+  PG.yukseltSql = function (Mx) {
+    var sm = Mx.sema;
+    return "DO $f$\nDECLARE v integer;\nBEGIN\n  SELECT model_surumu INTO v FROM " + sm + ".kurulum;\n  IF v IS NULL THEN\n    RAISE EXCEPTION 'Bu veritabanında Donör Takip kurulumu yok' USING ERRCODE = 'DT006';\n  END IF;\n" +
+      '  IF v > ' + PG.SURUM + " THEN\n    RAISE EXCEPTION 'Veritabanı daha yeni bir modelde (%): programı güncelleyin', v USING ERRCODE = 'DT006';\n  END IF;\n" +
+      '  IF v = ' + PG.SURUM + " THEN\n    RAISE EXCEPTION 'Veritabanı zaten güncel (model %)', v USING ERRCODE = 'DT006';\n  END IF;\n  PERFORM set_config('dt.eski_model', v::text, true);\nEND\n$f$;\n" +
+      PG.gecmisSql(sm) + '\nINSERT INTO ' + sm + ".kurulum_gecmis (zaman, kullanici, uygulama, olay, model_surumu, aciklama) SELECT k.zaman, k.kuran, k.uygulama, 'KURULUM', k.model_surumu, k.kaynak_dosya FROM " + sm + '.kurulum k WHERE NOT EXISTS (SELECT 1 FROM ' + sm + '.kurulum_gecmis);\n' +
+      PG.yetki(Mx) +
+      'UPDATE ' + sm + '.kurulum SET model_surumu = ' + PG.SURUM + ', yetki = ' + sm + '.yetki_kur();\n' +
+      'INSERT INTO ' + sm + ".kurulum_gecmis (olay, model_surumu, aciklama) VALUES ('YÜKSELTME', " + PG.SURUM + ", 'model ' || current_setting('dt.eski_model') || ' → " + PG.SURUM + ": bölge görünümü, bölge bildirimi');\n";
+  };
+  /** yerinde yükseltme: bağlantı üzerinden tek işlemde. Veritabanının kendi denetimi yükseltmeden önce ve sonra çalışır: yükseltme veriye dokunmaz,
+   *  tutmayan kontrol sayısı artarsa işlem geri alınır. → PG.durum + { yukseltme: { eski, yeni, fark: yükseltmeden önce de tutmayan kontrol sayısı, ilk } } */
+  PG.yukselt = function (bag, o) {
+    o = o || {};
+    var sm = o.sema || PG.SEMA, basladi = false, once = 0, ilk = '', eski = null;
+    var farkSql = "SELECT count(*) FILTER (WHERE sonuc = 'FARK'), min(grup || ' › ' || ad) FILTER (WHERE sonuc = 'FARK') FROM " + sm + '.denetim()';
+    return PG.modelVt(bag, sm).then(function (Mx) {
+      return bag.sorgu('BEGIN').then(function () {
+        basladi = true;
+        return bag.sorgu('SET LOCAL standard_conforming_strings = on; SET LOCAL client_min_messages = warning; SET LOCAL search_path = pg_catalog; LOCK TABLE ' + sm + '.kurulum IN EXCLUSIVE MODE; SELECT model_surumu FROM ' + sm + '.kurulum;');
+      }).then(function (r) { eski = +sonSonuc(r).satirlar[0][0]; return bag.sorgu(farkSql); })
+        .then(function (r) { var st = sonSonuc(r).satirlar[0]; once = +st[0]; ilk = st[1] || ''; return bag.sorgu(PG.yukseltSql(Mx)); });
+    }).then(function () { return bag.sorgu(farkSql); })
+      .then(function (r) {
+        var st = sonSonuc(r).satirlar[0];
+        if (+st[0] > once) { var e = new Error('Yükseltmeden sonra veritabanının denetimi tutmadı (' + st[0] + ' kontrol; önce ' + once + '): ' + st[1] + '. Hiçbir şey değişmedi.'); e.kod = 'DENETIM'; throw e; }
+        return bag.sorgu('COMMIT');
+      }).then(function () { basladi = false; return PG.durum(bag, sm); })
+      .then(function (D) { D.yukseltme = { eski: eski, yeni: PG.SURUM, fark: once, ilk: ilk }; return D; })
+      .catch(function (e) { var geri = basladi ? Promise.resolve(bag.sorgu('ROLLBACK')).catch(function () { }) : Promise.resolve(); return geri.then(function () { throw e; }); });
+  };
+
+  /* ---------------- bölge: veritabanındaki dilim, bildirim, bölge kullanıcıları ---------------- */
+  /** Bölge kullanıcısının veritabanında gördüğü dilim (bölge dosyasındaki kayıtların aynısı): bölge paketinin girdisi.
+   *  Okuma tek anlık görüntüde (REPEATABLE READ, salt okunur) yapılır. Okunan her tablonun içerik özeti (her satır, her hücre) cihazda gelen
+   *  veriden, veritabanında aynı anlık görüntüden hesaplanır ve karşılaştırılır: yolda değişen ya da eksik gelen satır fark olarak çıkar.
+   *  bag: { sorgu, kopyaOku } · o: { ilerleme: fn(yazı), dosya, zaman }
+   *  → { kunye, es, mih, mali (KT tabloları), bagisci (kişi tablosu), denetim: [{ ad, tablo, n, md5, ok }], tamam, damga, damgaTablolar, kurulum } */
+  PG.bolgeDilim = function (bag, o) {
+    o = o || {};
+    var sm = o.sema || PG.SEMA, K = root.KT, VK = root.VK, ilerle = o.ilerleme || function () { }, acik = false, D = { denetim: [], tamam: 0 }, wb, dosya = S(o.dosya || 'PostgreSQL'), zaman = o.zaman || Date.now();
+    var kapat = function (sql) { if (!acik) return Promise.resolve(); acik = false; return Promise.resolve(bag.sorgu(sql)).catch(function () { }); };
+    return bag.sorgu('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY').then(function () { acik = true; return PG.kitap(bag, sm, { ozet: true }); }).then(function (w) {
+      wb = w; D.kurulum = wb.pg.kurulum;
+      return VK.ekOku(wb, 'DOSYA BİLGİSİ');
+    }).then(function (Bz) {
+      D.kunye = Bz ? VK.kunye(Bz.R) : null;
+      if (!D.kunye) throw new Error('Veritabanındaki künye okunamadı (DOSYA BİLGİSİ)');
+      if (VK.YAPI.indexOf(D.kunye.yapi) < 0) throw new Error('Veritabanındaki kaynağın yapı sürümü ' + D.kunye.yapi + '; bu sürüm ' + VK.YAPI.join(', ') + ' yapısını tanır. Programı güncelleyin');
+      ilerle('Bağışçı kartları okunuyor…');
+      return VK.kisiOku(wb, 'bagisci');
+    }).then(function (T) {
+      D.bagisci = T && T.n ? T : null;
+      var sira = Promise.resolve();
+      VK.KT_TUR.forEach(function (tur) {
+        sira = sira.then(function () { ilerle(VK.SEMA[tur].sayfa + ' okunuyor…'); return K.oku(wb, tur, { dosya: dosya, zaman: zaman, vk: VK.ktSecenek(tur, D.kunye.yapi) }); }).then(function (Tk) {
+          var yf = VK.yapiFarki(tur, Tk.H);
+          if (yf.eksik.length) throw new Error(VK.SEMA[tur].sayfa + ' tablosunda sütun eksik: ' + yf.eksik.slice(0, 6).join(', '));
+          D[tur] = Tk;
+        });
+      });
+      return sira;
+    }).then(function () { return VK.ekOku(wb, 'KURYE'); }).then(function (Ek) {
+      if (D.mih) D.mih.per = VK.personel(Ek ? { KURYE: Ek } : {});
+      ilerle('Veritabanıyla karşılaştırılıyor…');
+      // okunan her tablo: satır sayısı ve içerik özeti veritabanında aynı anlık görüntüden yeniden hesaplanır
+      var adlar = Object.keys(wb.pg.ozet), sira = Promise.resolve();
+      adlar.forEach(function (ad) {
+        sira = sira.then(function () { return bag.sorgu(wb.pg.ozetSql(ad)); }).then(function (r) {
+          var st = sonSonuc(r).satirlar[0], c = wb.pg.ozet[ad], ok = +st[0] === c.n && st[1] === c.md5;
+          D.denetim.push({ ad: c.sayfa, tablo: ad, n: c.n, vtN: +st[0], md5: c.md5, vtMd5: st[1], ok: ok });
+          if (ok) D.tamam++;
+        });
+      });
+      return sira;
+    }).then(function () {
+      return kapat('COMMIT');
+    }).then(function () {
+      var kotu = D.denetim.filter(function (z) { return !z.ok; });
+      if (kotu.length) { var e = new Error('Veritabanından gelen veri veritabanındakiyle tutmuyor: ' + kotu.map(function (z) { return z.ad + (z.n === z.vtN ? ' (' + z.n + ' satırın içeriği farklı)' : ' (gelen ' + z.n + ' satır, veritabanında ' + z.vtN + ')'); }).join('; ') + '. Hiçbir şey alınmadı; yeniden deneyin.'); e.kod = 'ICERIK'; throw e; }
+      // damga: bölgenin kayıt tabloları (künye dışında): merkezde her yazımda değişen künye, bölgenin kayıtları değişmedikçe “yeni veri var” dedirtmez
+      var damgali = D.denetim.filter(function (z) { return bk(z.ad) !== bk('DOSYA BİLGİSİ'); });
+      D.damgaTablolar = damgali.map(function (z) { return z.tablo; });
+      D.damga = PG.md5(damgali.map(function (z) { return z.tablo + ':' + z.n + ':' + z.md5; }).join('|'));
+      return D;
+    }).catch(function (e) { return kapat('ROLLBACK').then(function () { throw e; }); });
+  };
+  /** bölgenin veritabanındaki diliminin damgası (okumadan): okunan tabloların satır sayısı ve içerik özeti → { damga, tablolar: [{ tablo, n }] }
+   *  Cihazın son aldığı damgayla aynıysa merkezde bölge için yeni bir şey yoktur. tablolar: PG.bolgeDilim’in damgaTablolar listesi (ad ve sıra oradan) */
+  PG.bolgeDamga = function (bag, tablolar, o) {
+    var sm = (o && o.sema) || PG.SEMA, acik = false, L = [];
+    var kapat = function (sql) { if (!acik) return Promise.resolve(); acik = false; return Promise.resolve(bag.sorgu(sql)).catch(function () { }); };
+    return bag.sorgu('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY').then(function () { acik = true; return PG.kitap(bag, sm, { ozet: true }); }).then(function (wb) {
+      var sira = Promise.resolve();
+      tablolar.forEach(function (ad) {
+        sira = sira.then(function () { return bag.sorgu(wb.pg.ozetSql(ad)); }).then(function (r) { var st = sonSonuc(r).satirlar[0]; L.push({ tablo: ad, n: +st[0], md5: st[1] }); });
+      });
+      return sira;
+    }).then(function () { return kapat('COMMIT'); }).then(function () {
+      return { damga: PG.md5(L.map(function (z) { return z.tablo + ':' + z.n + ':' + z.md5; }).join('|')), tablolar: L.map(function (z) { return { tablo: z.tablo, n: z.n }; }) };
+    }).catch(function (e) { return kapat('ROLLBACK').then(function () { throw e; }); });
+  };
+
+  var bildirimSutun = 'bildirim_no, bolge_kodu, zaman, gonderen, uygulama, olusturma, eslesme, donor, harcama, personel, boyut, icerik_md5, icerik IS NOT NULL AS icerik_var, alindi, alan, islendi, isleyen, islenen';
+  var bildirimNesne = function (z) {
+    var n = function (v) { return v == null || v === '' ? null : +v; };
+    return { no: +z.bildirim_no, bolge: z.bolge_kodu, zaman: z.zaman, gonderen: z.gonderen, uygulama: z.uygulama, olusturma: z.olusturma, ozet: { eslesme: n(z.eslesme) || 0, donor: n(z.donor) || 0, harcama: n(z.harcama) || 0, personel: n(z.personel) || 0 },
+      boyut: n(z.boyut) || 0, md5: z.icerik_md5, icerikVar: z.icerik_var === 't', alindi: z.alindi || null, alan: z.alan || null, islendi: z.islendi || null, isleyen: z.isleyen || null, islenen: n(z.islenen) };
+  };
+  /** bildirimi veritabanına gönderir. z: { bolge: veritabanındaki bölge kodu, metin: BK.metin çıktısı, olusturma, ozet: { eslesme, donor, harcama, personel } }
+   *  İçeriğin özeti (MD5) burada hesaplanır; veritabanı aldığı içerikten yeniden hesaplar, tutmazsa bildirimi kabul etmez. → bildirim künyesi */
+  PG.bildirimGonder = function (bag, z, o) {
+    var sm = (o && o.sema) || PG.SEMA, oz = z.ozet || {}, tam = function (v) { return isNum(v) ? String(Math.round(v)) : 'NULL'; };
+    if (!z || !z.bolge || typeof z.metin !== 'string' || !z.metin) return Promise.reject(new Error('Bildirim boş'));
+    if (z.metin.indexOf('\u0000') >= 0) return Promise.reject(new Error('Bildirimde saklanamayan karakter var'));
+    return bag.sorgu('INSERT INTO ' + sm + '.bolge_bildirim (bolge_kodu, olusturma, eslesme, donor, harcama, personel, icerik_md5, icerik) VALUES (' +
+      [d(z.bolge), d(S(z.olusturma)), tam(oz.eslesme), tam(oz.donor), tam(oz.harcama), tam(oz.personel), d(PG.md5(z.metin)), d(z.metin)].join(', ') + ') RETURNING ' + bildirimSutun).then(function (r) { return bildirimNesne(nesne(sonSonuc(r))[0]); });
+  };
+  /** bildirim künyeleri (içerik olmadan), yeniden eskiye · s: { bolge: kod, son: true (her bölgenin en yenisi), limit } */
+  PG.bildirimListe = function (bag, s, o) {
+    var sm = (o && o.sema) || PG.SEMA; s = s || {};
+    var sql = s.son ? 'SELECT ' + bildirimSutun + ' FROM ' + sm + '.bolge_bildirim b WHERE b.bildirim_no = (SELECT max(x.bildirim_no) FROM ' + sm + '.bolge_bildirim x WHERE x.bolge_kodu = b.bolge_kodu)' + (s.bolge ? ' AND b.bolge_kodu = ' + d(s.bolge) : '') + ' ORDER BY b.bolge_kodu'
+      : 'SELECT ' + bildirimSutun + ' FROM ' + sm + '.bolge_bildirim' + (s.bolge ? ' WHERE bolge_kodu = ' + d(s.bolge) : '') + ' ORDER BY bildirim_no DESC LIMIT ' + (s.limit > 0 ? Math.round(s.limit) : 50);
+    return bag.sorgu(sql).then(function (r) { return nesne(sonSonuc(r)).map(bildirimNesne); });
+  };
+  /** bir bildirimin içeriği: cihazda özeti yeniden hesaplanır, künyedekiyle tutmazsa hata → { …künye, metin } */
+  PG.bildirimOku = function (bag, no, o) {
+    var sm = (o && o.sema) || PG.SEMA;
+    return bag.sorgu('SELECT ' + bildirimSutun + ', icerik FROM ' + sm + '.bolge_bildirim WHERE bildirim_no = ' + Math.round(+no)).then(function (r) {
+      var z = nesne(sonSonuc(r))[0];
+      if (!z) throw new Error('Bildirim veritabanında bulunamadı (no ' + no + ')');
+      var B = bildirimNesne(z);
+      if (z.icerik == null) throw new Error('Bu bildirimin içeriği saklanmıyor (bölgenin daha yeni ' + PG.BILDIRIM_SAKLA + ' bildirimi var)');
+      if (PG.md5(z.icerik) !== B.md5) { var e = new Error('Bildirim veritabanından gelirken değişmiş: içerik özeti tutmuyor. Yeniden deneyin.'); e.kod = 'ICERIK'; throw e; }
+      B.metin = z.icerik;
+      return B;
+    });
+  };
+  /** Koordinasyon: bildirimi “alındı” ya da “işlendi” diye işaretler (zamanı ve kullanıcıyı veritabanı yazar) · ne: 'alindi' | 'islendi' · n: işlenen kayıt sayısı */
+  PG.bildirimIsaret = function (bag, no, ne, n, o) {
+    var sm = (o && o.sema) || PG.SEMA, no0 = Math.round(+no);
+    var sql = ne === 'islendi' ? 'UPDATE ' + sm + '.bolge_bildirim SET islendi = clock_timestamp(), islenen = ' + (isNum(n) ? Math.round(n) : 'NULL') + ' WHERE bildirim_no = ' + no0
+      : 'UPDATE ' + sm + '.bolge_bildirim SET alindi = clock_timestamp() WHERE bildirim_no = ' + no0 + ' AND alindi IS NULL';
+    return bag.sorgu(sql + ' RETURNING ' + bildirimSutun).then(function (r) { var z = nesne(sonSonuc(r))[0]; return z ? bildirimNesne(z) : null; });
+  };
+
+  /** bölge kullanıcıları: [{ kullanici, bolge, var: giriş kullanıcısı var mı, rol: dt_bolge üyesi mi }] (yalnız kuran kullanıcı ve bütün tabloları okuyanlar görür) */
+  PG.bolgeKullanicilar = function (bag, o) {
+    var sm = (o && o.sema) || PG.SEMA;
+    return bag.sorgu("SELECT y.kullanici, y.bolge_kodu, r.oid IS NOT NULL AS var, coalesce(r.rolcanlogin, false) AS giris, CASE WHEN r.oid IS NULL OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dt_bolge') THEN false ELSE pg_has_role(r.oid, 'dt_bolge', 'MEMBER') END AS rol " +
+      'FROM ' + sm + '.yetki_bolge y LEFT JOIN pg_roles r ON r.rolname = y.kullanici ORDER BY y.bolge_kodu, y.kullanici').then(function (r) {
+      return nesne(sonSonuc(r)).map(function (z) { return { kullanici: z.kullanici, bolge: z.bolge_kodu, var: z.var === 't', giris: z.giris === 't', rol: z.rol === 't' }; });
+    });
+  };
+  /** var olan bir giriş kullanıcısını bölge kullanıcısı yapar: dt_bolge üyeliği + bölge eşlemesi (kuran kullanıcı ya da üstün kullanıcı çalıştırır) */
+  PG.bolgeKullaniciEkle = function (bag, kullanici, bolge, o) {
+    var sm = (o && o.sema) || PG.SEMA, ku = S(kullanici).trim(), kimlik = '"' + ku.replace(/"/g, '""') + '"';
+    if (!ku || !bolge) return Promise.reject(new Error('Kullanıcı adı ve bölge gerekli'));
+    return bag.sorgu('SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ' + d(ku) + ') AS var').then(function (r) {
+      if (nesne(sonSonuc(r))[0].var !== 't') { var e = new Error('“' + ku + '” adlı veritabanı kullanıcısı yok'); e.kod = 'KULLANICI_YOK'; throw e; }
+      return bag.sorgu('BEGIN; GRANT dt_bolge TO ' + kimlik + '; INSERT INTO ' + sm + '.yetki_bolge (kullanici, bolge_kodu) VALUES (' + d(ku) + ', ' + d(bolge) + ') ON CONFLICT DO NOTHING; COMMIT;')
+        .catch(function (e) { return Promise.resolve(bag.sorgu('ROLLBACK')).catch(function () { }).then(function () { throw e; }); });
+    });
+  };
+  /** bölge eşlemesini kaldırır (kullanıcının başka bölgesi kalmadıysa dt_bolge üyeliğini de) */
+  PG.bolgeKullaniciSil = function (bag, kullanici, bolge, o) {
+    var sm = (o && o.sema) || PG.SEMA, ku = S(kullanici).trim(), kimlik = '"' + ku.replace(/"/g, '""') + '"';
+    return bag.sorgu('DELETE FROM ' + sm + '.yetki_bolge WHERE kullanici = ' + d(ku) + ' AND bolge_kodu = ' + d(bolge) + '; SELECT (SELECT count(*) FROM ' + sm + '.yetki_bolge WHERE kullanici = ' + d(ku) + ') AS kalan, EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ' + d(ku) + ') AS var').then(function (r) {
+      var z = nesne(sonSonuc(r))[0];
+      return +z.kalan === 0 && z.var === 't' ? Promise.resolve(bag.sorgu('REVOKE dt_bolge FROM ' + kimlik)).catch(function () { /* üyelik başka yoldan verilmiş olabilir */ }) : null;
+    });
+  };
+  /** BT için: 18 bölgenin kullanıcılarını açan SQL (şifre yazılmaz; BT kendi kuralıyla verir) · bolgeler: [{ kod, ad }] */
+  PG.bolgeKullaniciSql = function (bolgeler, o) {
+    var sm = (o && o.sema) || PG.SEMA, L = ['-- Donör Takip · bölge kullanıcıları', '-- Her bölge kendi kullanıcısıyla bağlanır ve yalnız kendi bölgesinin kayıtlarını görür (bölge dosyasındaki kayıtların aynısı).',
+      '-- Kullanıcı adlarını kurumunuzun kuralına göre değiştirebilirsiniz. Şifreyi siz verirsiniz:  \\password dt_bolge_oan', '-- Çalıştırma: psql -h SUNUCU -U KURAN_KULLANICI -d VERITABANI -f bolge_kullanicilari.sql', 'BEGIN;'];
+    (bolgeler || []).forEach(function (b) {
+      var ku = 'dt_bolge_' + S(b.kod).toLowerCase().replace(/[^a-z0-9_]/g, '');
+      L.push('-- ' + S(b.ad).replace(/[\r\n]/g, ' '), "DO $f$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '" + ku + "') THEN CREATE ROLE " + ku + ' LOGIN; END IF; END $f$;', 'GRANT dt_bolge TO ' + ku + ';',
+        'INSERT INTO ' + sm + '.yetki_bolge (kullanici, bolge_kodu) VALUES (' + d(ku) + ', ' + d(b.kod) + ') ON CONFLICT DO NOTHING;');
+    });
+    L.push('COMMIT;', '-- Denetim: kim hangi bölgeyi görüyor', 'SELECT * FROM ' + sm + '.yetki_bolge ORDER BY bolge_kodu, kullanici;');
+    return L.join('\n') + '\n';
   };
 
   root.PG = PG;

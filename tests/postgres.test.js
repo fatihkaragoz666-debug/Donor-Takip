@@ -13,7 +13,7 @@ var crypto = require('crypto');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
 ['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach(function (f) { require(path.join(W, f + '.js')); });
-var DT = global.DT, X = global.XLSXIO, KT = global.KT, VK = global.VK, PG = global.PG;
+var DT = global.DT, X = global.XLSXIO, KT = global.KT, VK = global.VK, PG = global.PG, BK = global.BK;
 var pg = require(path.join(__dirname, '..', 'masaustu', 'pg.js')), Sunucu = require('./pg-sunucu.js');
 var VKOrnek = require('./vk-ornek.js'), BUGUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: BUGUN }), Md = O.b.model;
 var testler = [], gecen = 0;
@@ -125,7 +125,8 @@ test('kurulum (doğrudan bağlantı): tek işlemde şema, veri, kısıtlar, dene
   assert.ok(adimlar.length >= 26 && /Yükleniyor: BAĞIŞÇI \(1 \/ 24\)/.test(adimlar.join('|')));
   assert.deepStrictEqual([D.var, D.tablo, D.satir, D.kodlama, D.eski], [true, 24, M.satir, 'UTF8', 0]);
   assert.deepStrictEqual([D.kurulum.uygulama, D.kurulum.model_surumu, D.kurulum.kaynak_dosya, D.kurulum.kaynak_surumu, D.kurulum.yapi_surumu, D.kurulum.kapsam, D.kurulum.bolge_kodu, D.kurulum.tablo_sayisi, D.kurulum.satir_sayisi, D.kurulum.onceki_sema, D.kurulum.kuran],
-    ['1.0.110', '1', 'UYDURMA.xlsx', '2.0', '2', 'TÜRKİYE', 'TR', '24', String(M.satir), null, S.kullanici]);
+    ['1.0.110', String(PG.SURUM), 'UYDURMA.xlsx', '2.0', '2', 'TÜRKİYE', 'TR', '24', String(M.satir), null, S.kullanici]);
+  assert.strictEqual(PG.SURUM, 2); assert.deepStrictEqual(await satirlar(b1, 'SELECT olay, model_surumu, kullanici, aciklama FROM dt.kurulum_gecmis ORDER BY gecmis_no'), [['KURULUM', '2', S.kullanici, 'UYDURMA.xlsx']]);
   // denetim: 24 tablo × (satır sayısı + içerik özeti) + dt.denetim(); hepsi tutuyor
   assert.ok(D.denetim.length >= 48 + 50, D.denetim.length + ' kontrol'); assert.ok(D.denetim.every(function (z) { return z.sonuc === 'TAMAM'; }));
   assert.strictEqual(D.kurulum.denetim, D.denetim.length + ' kontrol tutuyor'); assert.ok(/^TAMAM: 7 rol/.test(D.kurulum.yetki));
@@ -140,7 +141,7 @@ test('kurulum (doğrudan bağlantı): tek işlemde şema, veri, kısıtlar, dene
   var e0 = Md.es[7], st = (await satirlar(b1, "SELECT bagisci_no, bagisci_adi_soyadi, hasta_kodu, to_char(talep_tarihi, 'YYYY-MM-DD'), talep_yili, devir_tarihi, dt_sira FROM dt.eslesme WHERE eslesme_no = " + e0.no))[0];
   assert.deepStrictEqual(st.slice(0, 5), [e0.d.no, e0.d.ad, e0.h.kod, DT.iso(e0.talep), String(DT.year(e0.talep))]); assert.strictEqual(st[6], String(TR.V.es.sat[7]));
   // yapı: birincil ve yabancı anahtarlar, satır sırası, yorumlar
-  var kisit = {}; (await satirlar(b1, "SELECT contype, count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'dt' AND c.contype IN ('p', 'f', 'u') AND c.conrelid::regclass::text NOT LIKE 'dt.kurulum%' AND c.conrelid::regclass::text NOT IN ('dt.iz', 'dt.yetki_bolge', 'dt.kaynak_sayfa', 'dt.kaynak_kontrol') GROUP BY 1")).forEach(function (z) { kisit[z[0]] = +z[1]; });
+  var kisit = {}; (await satirlar(b1, "SELECT contype, count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'dt' AND c.contype IN ('p', 'f', 'u') AND c.conrelid::regclass::text NOT LIKE 'dt.kurulum%' AND c.conrelid::regclass::text NOT IN ('dt.iz', 'dt.yetki_bolge', 'dt.kaynak_sayfa', 'dt.kaynak_kontrol', 'dt.bolge_bildirim') GROUP BY 1")).forEach(function (z) { kisit[z[0]] = +z[1]; });
   assert.deepStrictEqual(kisit, { p: 17, f: 23, u: 24 }, '17 birincil anahtar, 23 yabancı anahtar, her tabloda tekil satır sırası');
   assert.ok(/^BAĞIŞÇI NO · /.test((await satirlar(b1, "SELECT col_description('dt.eslesme'::regclass, (SELECT attnum FROM pg_attribute WHERE attrelid = 'dt.eslesme'::regclass AND attname = 'bagisci_no'))"))[0][0]));
   assert.strictEqual(await sayi(b1, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'dt' AND (column_name LIKE '%kimlik%' OR column_name LIKE 't_c%')"), 0, 'T.C. Kimlik No sütunu yok');
@@ -200,10 +201,12 @@ test('kurulum paketi (psql): aynı veritabanını kurar; var olan kurulumun üst
   var vt = await vtAc(), F = PG.paket(M, {}), dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'dtpaket-')), b = await bag(vt);
   assert.deepStrictEqual(F.slice(0, 3).map(function (f) { return f.name; }), ['kurulum.sql', 'OKU.md', 'sql/01_sema.sql']);
   assert.deepStrictEqual(F.map(function (f) { return f.name; }).filter(function (a) { return /02_veri/.test(a); }).length, 24);
-  assert.deepStrictEqual(F.slice(-5).map(function (f) { return f.name; }), ['sql/03_kisit.sql', 'sql/04_islev.sql', 'sql/05_iz.sql', 'sql/06_yetki.sql', 'sql/07_denetim.sql']);
+  assert.deepStrictEqual(F.slice(-7).map(function (f) { return f.name; }), ['sql/03_kisit.sql', 'sql/04_islev.sql', 'sql/05_iz.sql', 'sql/06_yetki.sql', 'sql/07_denetim.sql', 'yukselt.sql', 'bolge_kullanicilari.sql']);
+  assert.strictEqual(F.length, 34); assert.ok(!/yukselt|bolge_kullanicilari/.test(F[0].data), 'kurulum, yardımcı dosyaları çağırmaz');
   var hepsi = F.map(function (f) { return f.data; }).join('\n');
   O.b.tc.forEach(function (t) { assert.ok(hepsi.indexOf(String(t)) < 0, 'T.C. Kimlik No pakette yok'); }); assert.ok(O.b.tc.length > 100 && !/k[iİ]ml[iİ]k no/i.test(F.filter(function (f) { return /01_sema/.test(f.name); })[0].data));
   var oku = F[1].data; assert.ok(/psql -h SUNUCU -U KULLANICI -d donortakip -f kurulum.sql/.test(oku) && /`dt.eslesme` \| EŞLEŞME \| 540 \| 47 \| eslesme_no/.test(oku) && /dt_koordinasyon/.test(oku) && /-v yenile=1/.test(oku));
+  assert.ok(/## Yükseltme/.test(oku) && /psql -h SUNUCU -U KURAN_KULLANICI -d donortakip -f yukselt\.sql/.test(oku) && /## Bölge kullanıcıları/.test(oku) && /bölge dosyasında bulunan kayıtların aynısını/.test(oku) && /## Bölge bildirimi/.test(oku) && /b_eslesme\(ARRAY\['OAN'\]\)/.test(oku), 'OKU.md: yükseltme, bölge kullanıcıları, bildirim');
   fs.mkdirSync(path.join(dizin, 'sql')); F.forEach(function (f) { fs.writeFileSync(path.join(dizin, f.name), f.data, 'utf8'); });
   var r = S.psql(['-f', path.join(dizin, 'kurulum.sql')], vt);
   assert.strictEqual(r.kod, 0, r.hata.slice(0, 600)); assert.ok(/Kurulum tamamlandı/.test(r.cikti) && /TAMAM/.test(r.cikti) && !/FARK/.test(r.cikti));
@@ -219,9 +222,17 @@ test('kurulum paketi (psql): aynı veritabanını kurar; var olan kurulumun üst
   // yeniden kurulum: eski şema saklanır; iz kaydı ve bölge kullanıcıları yenisine taşınır
   await b.sorgu("INSERT INTO dt.yetki_bolge VALUES ('ayse', 'OAN'), ('mehmet', 'EGE'); UPDATE dt.eslesme SET notlar = 'UYDURMA not' WHERE dt_sira = 5");
   assert.strictEqual(await sayi(b, 'SELECT count(*) FROM dt.iz'), 1);
+  // iki bölge bildirimi (biri alınmış): yeniden kurulumda numarası, zamanı, göndereni ve durumu ile taşınır
+  var bm = function (n) { return JSON.stringify({ tur: 'donortakip-bolge-bildirimi', not: 'UYDURMA bildirim ' + n + ' ğüş' }); };
+  var g1 = await PG.bildirimGonder(b, { bolge: 'OAN', metin: bm(1), olusturma: '2026-12-20T08:00:00.000Z', ozet: { eslesme: 3, donor: 2, harcama: 1, personel: 4 } }), g2 = await PG.bildirimGonder(b, { bolge: 'EGE', metin: bm(2), olusturma: '2026-12-21T08:00:00.000Z', ozet: {} });
+  await PG.bildirimIsaret(b, g1.no, 'alindi'); var onceBil = await satirlar(b, 'SELECT bildirim_no, bolge_kodu, zaman, gonderen, olusturma, eslesme, boyut, icerik_md5, icerik, alindi, alan FROM dt.bolge_bildirim ORDER BY 1');
+  assert.deepStrictEqual([g1.no, g2.no, onceBil.length, onceBil[0][10], onceBil[1][9]], [1, 2, 2, S.kullanici, null]);
   var r3 = S.psql(['-v', 'yenile=1', '-f', path.join(dizin, 'kurulum.sql')], vt); assert.strictEqual(r3.kod, 0, r3.hata.slice(0, 600));
   var eski = (await satirlar(b, "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'dt\\_eski\\_%'")).map(function (z) { return z[0]; }); assert.strictEqual(eski.length, 1);
   assert.strictEqual((await satirlar(b, 'SELECT onceki_sema FROM dt.kurulum'))[0][0], eski[0]);
+  assert.deepStrictEqual(await satirlar(b, 'SELECT bildirim_no, bolge_kodu, zaman, gonderen, olusturma, eslesme, boyut, icerik_md5, icerik, alindi, alan FROM dt.bolge_bildirim ORDER BY 1'), onceBil, 'bildirimler olduğu gibi taşındı');
+  assert.strictEqual((await PG.bildirimGonder(b, { bolge: 'OAN', metin: bm(3), olusturma: '2026-12-22T08:00:00.000Z', ozet: {} })).no, 3, 'numara kaldığı yerden sürer');
+  var gcm = await satirlar(b, 'SELECT olay, model_surumu, aciklama FROM dt.kurulum_gecmis ORDER BY zaman, gecmis_no'); assert.deepStrictEqual(gcm.map(function (z) { return z[0] + ' ' + z[1]; }), ['KURULUM 2', 'YENİDEN KURULUM 2']); assert.ok(gcm[1][2].indexOf('önceki şema ' + eski[0]) >= 0);
   assert.deepStrictEqual(await satirlar(b, 'SELECT kullanici, bolge_kodu FROM dt.yetki_bolge ORDER BY 1'), [['ayse', 'OAN'], ['mehmet', 'EGE']]);
   var ilkNot = KT.al(TR.V.es, TR.V.es.sat.indexOf(5), TR.V.es.H.indexOf('NOTLAR'));
   assert.deepStrictEqual((await satirlar(b, "SELECT tablo, islem, eski ->> 'notlar', yeni ->> 'notlar' FROM dt.iz")), [['eslesme', 'DEĞİŞTİR', ilkNot, 'UYDURMA not']]);
@@ -244,7 +255,7 @@ test('bozuk yükleme kaydedilmez: değişen hücre, eksik satır, kopuk bağ, yi
   assert.ok(/geri alındı/.test(e.ipucu)); await yok();
   // eksik satır
   var eksik = { sorgu: function (q) { return b.sorgu(q); }, kopyaYaz: function (q, P) { var t = P.join(''); if (/dt\.gider /.test(q)) t = t.slice(0, t.lastIndexOf('\n', t.length - 2) + 1); return b.kopyaYaz(q, [t]); } };
-  await reddet(PG.kur(M, eksik, {}), function (x) { return /GİDER: 197 satır gönderildi, veritabanı 196 satır aldı/.test(x.message); }, 'eksik satır'); await yok();
+  await reddet(PG.kur(M, eksik, {}), function (x) { return x.message === 'GİDER: ' + Md.gd.length + ' satır gönderildi, veritabanı ' + (Md.gd.length - 1) + ' satır aldı'; }, 'eksik satır'); await yok();
   // kopuk bağ: kaynakta bir süreç olmayan eşleşmeye bağlı (uygulama bu dosyayı zaten yüklemez; model ilişkiyi kurmaz, veritabanı denetimi durdurur)
   var Kb = (await kaynakOku(VKOrnek(DT, X, { bugun: BUGUN, boz: 'bag' }).turkiye())), Mb = PG.model(Kb.K, {});
   assert.strictEqual(Kb.R.ok, false);
@@ -261,34 +272,63 @@ test('bozuk yükleme kaydedilmez: değişen hücre, eksik satır, kopuk bağ, yi
   var D = await PG.kur(M, b, {}); assert.ok(D.denetim.every(function (z) { return z.sonuc === 'TAMAM'; }));
 });
 
-test('roller ve satır güvenliği: birimler kendi tablosuna yazar, kimse silemez; bölge kullanıcısı yalnız kendi bölgesinin kayıtlarını görür', async function () {
+test('roller ve satır güvenliği: birimler kendi tablosuna yazar, kimse silemez; bölge kullanıcısı veritabanında bölge dosyasındaki kayıtların aynısını görür (18 bölge)', async function () {
   var b = b1, K = TR.K, kod = 'OAN', kod2 = 'EGE';
   await b.sorgu(['okur', 'koordinasyon', 'eslesme', 'mihmandarlik', 'mali', 'genel'].map(function (r) { return "CREATE ROLE t_" + r + " LOGIN PASSWORD 'Parola-1' IN ROLE dt_" + r; }).join('; ') +
     "; CREATE ROLE t_bolge1 LOGIN PASSWORD 'Parola-1' IN ROLE dt_bolge; CREATE ROLE t_bolge2 LOGIN PASSWORD 'Parola-1' IN ROLE dt_bolge; CREATE ROLE t_bolge0 LOGIN PASSWORD 'Parola-1' IN ROLE dt_bolge; CREATE ROLE t_yabanci LOGIN PASSWORD 'Parola-1'" +
     "; INSERT INTO dt.yetki_bolge VALUES ('t_bolge1', '" + kod + "'), ('t_bolge2', '" + kod + "'), ('t_bolge2', '" + kod2 + "')");
   var gir = function (k) { return bag(vt1, 't_' + k, 'Parola-1'); }, yetkisiz = function (p, ad) { return reddet(p, function (e) { return e.kod === '42501'; }, ad); };
-  // beklenen: belgelenen kuralla, kaynaktaki sütunlardan düz sayım
-  var beklenen = function (B) {
-    var ic = function (v) { return v != null && B.indexOf(v) >= 0; }, kume = function (L) { var s = {}; L.forEach(function (v) { if (v != null) s[v] = 1; }); return s; };
-    var eS = sutun(K, 'EŞLEŞME', 'SORUMLU BÖLGE KODU'), eB = sutun(K, 'EŞLEŞME', 'BAĞIŞÇI NO'), eH = sutun(K, 'EŞLEŞME', 'HASTA KODU'), eG = eS.map(ic);
-    var m1 = sutun(K, 'ÜRÜN TAŞIMA', 'TAKİP EDEN BÖLGE KODU'), m2 = sutun(K, 'ÜRÜN TAŞIMA', 'KURYE BÖLGE KODU'), m3 = sutun(K, 'ÜRÜN TAŞIMA', 'BAĞIŞÇI SORUMLU BÖLGE KODU'), mB = sutun(K, 'ÜRÜN TAŞIMA', 'BAĞIŞÇI NO'), mH = sutun(K, 'ÜRÜN TAŞIMA', 'HASTA KODU'),
-      mG = m1.map(function (v, i) { return ic(v) || ic(m2[i]) || ic(m3[i]); });
-    var gK = sutun(K, 'GİDER', 'BÖLGE KODU'), gB = sutun(K, 'GİDER', 'BAĞIŞÇI NO'), gG = gK.map(ic);
-    var don = kume(eB.filter(function (v, i) { return eG[i]; }).concat(mB.filter(function (v, i) { return mG[i]; })).concat(gB.filter(function (v, i) { return gG[i]; }))), has = kume(eH.filter(function (v, i) { return eG[i]; }).concat(mH.filter(function (v, i) { return mG[i]; })));
-    var bN = sutun(K, 'BAĞIŞÇI', 'BAĞIŞÇI NO'), bK = sutun(K, 'BAĞIŞÇI', 'BÖLGE KODU'), bG = bN.map(function (v, i) { return ic(bK[i]) || !!don[v]; }), gorDon = kume(bN.filter(function (v, i) { return bG[i]; }));
-    var say = function (L) { return L.filter(Boolean).length; };
-    return { eslesme: say(eG), urun_tasima: say(mG), gider: say(gG), bagisci: say(bG), hasta: say(sutun(K, 'HASTA', 'HASTA KODU').map(function (v) { return !!has[v]; })), surec_olaylari: say(sutun(K, 'SÜREÇ OLAYLARI', 'BAĞIŞÇI NO').map(function (v) { return !!gorDon[v]; })),
-      veri_uyarilari: say(sutun(K, 'VERİ UYARILARI', 'BÖLGE KODU').map(ic)), bolge_ozet: say(sutun(K, 'BÖLGE ÖZET', 'BÖLGE KODU').map(ic)) };
+  // beklenen: uydurma kaynağın bölge dosyalarındaki kayıtlar (tests/vk-ornek.js: gerçek kaynağın bölge dosyası kuralları). Bölge, veritabanında
+  // bölge dosyasındaki kayıtların aynısını görür: ne eksik ne fazla.
+  var TABLO = [['eslesme', 'eslesme_no', 'es'], ['urun_tasima', 'surec_no', 'mih'], ['gider', 'gider_no', 'mali'], ['bagisci', 'bagisci_no', 'bagisci'], ['hasta', 'hasta_kodu', 'hasta'], ['kurye', 'kurye', 'kurye']];
+  var UYARI_SQL = "SELECT tablo || '|' || kayit_no || '|' || uyari_turu FROM dt.veri_uyarilari";
+  var OLAY_SQL = "SELECT concat_ws('|', coalesce(bagisci_no, ''), olay_kodu::text, coalesce((olay_tarihi - DATE '1899-12-30')::text, ''), coalesce(sonuc, ''), coalesce(bolge_kodu, ''), coalesce(eslesme_no::text, ''), coalesce(surec_no::text, ''), coalesce(gider_no, ''), coalesce(to_char(tutar_tl, 'FM9999999990.00'), '')) FROM dt.surec_olaylari";
+  var liste = async function (c, sql) { return (await satirlar(c, sql)).map(function (z) { return z[0]; }).sort(); };
+  var bolgeKodlari = sutun(K, 'BÖLGE', 'BÖLGE KODU'), ozetKod = sutun(K, 'BÖLGE ÖZET', 'BÖLGE KODU');
+  var ozetBeklenen = function (L) { return ozetKod.filter(function (v) { return L.indexOf(v) >= 0 || bolgeKodlari.indexOf(v) < 0; }).length; };
+  var birlesim = function (L, alan) { var s = {}; L.forEach(function (i) { O.bilgi(i).anahtar[alan].forEach(function (k) { s[k] = 1; }); }); return Object.keys(s).sort(); };
+  var gorulen = async function (c) { var o = {}; for (var a of ['eslesme', 'urun_tasima', 'gider', 'bagisci', 'hasta', 'surec_olaylari', 'veri_uyarilari', 'bolge_ozet', 'kurye']) o[a] = await sayi(c, 'SELECT count(*) FROM dt.' + a); return o; };
+  var beklenenSay = function (L) {
+    var A = O.bilgi(L[0]).anahtar, o = {}; TABLO.forEach(function (t) { o[t[0]] = birlesim(L, t[2]).length; });
+    o.surec_olaylari = L.length === 1 ? A.olay.length : null; o.veri_uyarilari = L.length === 1 ? A.uyari.length : null; o.bolge_ozet = ozetBeklenen(L.map(function (i) { return O.b.kod[i]; }));
+    return o;
   };
-  var gorulen = async function (c) { var o = {}; for (var a of ['eslesme', 'urun_tasima', 'gider', 'bagisci', 'hasta', 'surec_olaylari', 'veri_uyarilari', 'bolge_ozet']) o[a] = await sayi(c, 'SELECT count(*) FROM dt.' + a); return o; };
-  var c1 = await gir('bolge1'), c2 = await gir('bolge2'), c0 = await gir('bolge0'), B1 = beklenen([kod]), B2 = beklenen([kod, kod2]);
-  assert.deepStrictEqual(await gorulen(c1), B1); assert.deepStrictEqual(await gorulen(c2), B2, 'iki bölgeli kullanıcı');
+  var i1 = O.b.kod.indexOf(kod), i2 = O.b.kod.indexOf(kod2);
+  var c1 = await gir('bolge1'), c2 = await gir('bolge2'), c0 = await gir('bolge0'), B1 = beklenenSay([i1]), G1 = await gorulen(c1), G2 = await gorulen(c2), B2 = beklenenSay([i1, i2]);
+  assert.deepStrictEqual(G1, B1, 'tek bölgeli kullanıcı');
+  ['eslesme', 'urun_tasima', 'gider', 'bagisci', 'hasta', 'kurye', 'bolge_ozet'].forEach(function (a) { assert.strictEqual(G2[a], B2[a], 'iki bölgeli kullanıcı: ' + a); });
   assert.ok(B1.eslesme > 5 && B1.urun_tasima > 0 && B1.gider > 0 && B1.bagisci >= B1.eslesme / 2 && B2.eslesme > B1.eslesme && B1.eslesme < Md.es.length / 4, JSON.stringify(B1));
-  assert.strictEqual(await sayi(c1, "SELECT count(*) FROM dt.eslesme WHERE sorumlu_bolge_kodu IS DISTINCT FROM '" + kod + "'"), 0);
-  assert.deepStrictEqual(await gorulen(c0), { eslesme: 0, urun_tasima: 0, gider: 0, bagisci: 0, hasta: 0, surec_olaylari: 0, veri_uyarilari: 0, bolge_ozet: 0 }, 'bölgesi tanımlanmamış kullanıcı kayıt görmez');
-  assert.deepStrictEqual([await sayi(c0, 'SELECT count(*) FROM dt.bolge'), await sayi(c1, 'SELECT count(*) FROM dt.kurye'), await sayi(c1, 'SELECT count(*) FROM dt.tarih WHERE yil = 2026')], [21, K.ek['KURYE'].R.length, 365], 'tanım tabloları ve takvim açık');
+  // 18 bölgenin her biri: her tabloda görülen anahtarlar bölge dosyasındakilerle aynı; olaylar ve uyarılar da (çoklu küme olarak)
+  var satirTop = 0, etiket = {};
+  for (var bi = 0; bi < 18; bi++) {
+    await b.sorgu("DELETE FROM dt.yetki_bolge WHERE kullanici = 't_bolge0'; INSERT INTO dt.yetki_bolge VALUES ('t_bolge0', " + PG.d(O.b.kod[bi]) + ')');
+    var A = O.bilgi(bi).anahtar, ad = O.b.ad[bi];
+    for (var t of TABLO) { var vtL = await liste(c0, 'SELECT ' + t[1] + '::text FROM dt.' + t[0]); assert.deepStrictEqual(vtL, A[t[2]].slice().sort(), ad + ' › ' + t[0]); satirTop += vtL.length; }
+    assert.deepStrictEqual(await liste(c0, UYARI_SQL), A.uyari.slice().sort(), ad + ' › veri uyarıları');
+    var ol = await liste(c0, OLAY_SQL); assert.deepStrictEqual(ol, A.olay.slice().sort(), ad + ' › süreç olayları'); satirTop += ol.length;
+    assert.strictEqual(await sayi(c0, 'SELECT count(*) FROM dt.bolge_ozet'), ozetBeklenen([O.b.kod[bi]]), ad + ' › bölge özeti (bölgenin satırları ve Türkiye toplamı)');
+    ['es', 'mih', 'mali'].forEach(function (x) { Object.keys(A.iliski[x]).forEach(function (e) { etiket[x + ' › ' + e] = (etiket[x + ' › ' + e] || 0) + A.iliski[x][e]; }); });
+  }
+  // bölge dosyasındaki her ilişki türü uydurma kaynakta var: kuralların hepsi sınanmış olur
+  assert.deepStrictEqual(Object.keys(etiket).sort(), ['es › BAĞIŞÇININ GÜNCEL BÖLGESİ', 'es › BAĞLI SÜREÇ', 'es › DEVREDEN', 'es › SORUMLU', 'mali › BAĞLI SÜREÇ (başka bölgenin gideri)', 'mali › BÖLGENİN GİDERİ',
+    'mih › BAĞIŞÇININ BÖLGESİ', 'mih › BAĞLI EŞLEŞME', 'mih › GİDERİNİ BÖLGENİN ÖDEDİĞİ SÜREÇ', 'mih › KURYE', 'mih › TAKİP EDEN'], JSON.stringify(etiket));
+  assert.ok(satirTop > 5000 && etiket['es › SORUMLU'] === Md.es.length && etiket['mih › TAKİP EDEN'] === Md.mih.length, satirTop + ' satır karşılaştırıldı');
+  // dosyanın kendisi: iki bölgenin .xlsx dosyasındaki EŞLEŞME NO’lar beklenen listeyle (ve böylece veritabanıyla) aynı
+  for (var bj of [i1, 3]) { var wbB = await X.openWorkbook(O.bolge(bj)), Tb = await PG.sayfaOku(wbB, 'EŞLEŞME'), cn = Tb.H.indexOf('EŞLEŞME NO'), dosyaNo = []; for (var q = 0; q < Tb.n; q++) dosyaNo.push(String(Tb.d[cn][Tb.k[cn][q]])); assert.deepStrictEqual(dosyaNo.sort(), O.bilgi(bj).anahtar.es.slice().sort(), 'bölge dosyası ' + bj); }
+  await b.sorgu("DELETE FROM dt.yetki_bolge WHERE kullanici = 't_bolge0'");
+  assert.deepStrictEqual(await gorulen(c0), { eslesme: 0, urun_tasima: 0, gider: 0, bagisci: 0, hasta: 0, surec_olaylari: 0, veri_uyarilari: 0, bolge_ozet: ozetBeklenen([]), kurye: 0 }, 'bölgesi tanımlanmamış kullanıcı kayıt görmez (yalnız Türkiye toplamı)');
+  assert.deepStrictEqual([await sayi(c0, 'SELECT count(*) FROM dt.bolge'), await sayi(c1, 'SELECT count(*) FROM dt.tarih WHERE yil = 2026')], [21, 365], 'tanım tabloları ve takvim açık');
+  assert.strictEqual(await sayi(c1, "SELECT count(*) FROM dt.eslesme WHERE sorumlu_bolge_kodu = '" + kod + "'"), O.bilgi(i1).anahtar.iliski.es.SORUMLU, 'sorumlu olduğu kayıtlar');
+  // bölge görünümü işlevleri: b_… yalnız bütün tabloları okuyanlara; bolgem_… yalnız bölge kullanıcısına ve yalnız kendi bölgesi için
+  var coB = await gir('okur');
+  assert.deepStrictEqual([await sayi(coB, "SELECT count(*) FROM dt.b_eslesme(ARRAY['" + kod + "'])"), await sayi(coB, "SELECT count(*) FROM dt.b_surec(ARRAY['" + kod + "'])"), await sayi(coB, "SELECT count(*) FROM dt.b_gider(ARRAY['" + kod + "'])"), await sayi(coB, "SELECT count(*) FROM dt.b_bagisci(ARRAY['" + kod + "'])"),
+    await sayi(coB, "SELECT count(*) FROM dt.b_hasta(ARRAY['" + kod + "'])"), await sayi(coB, "SELECT count(*) FROM dt.b_eslesme(ARRAY['" + kod + "', '" + kod2 + "'])")], [B1.eslesme, B1.urun_tasima, B1.gider, B1.bagisci, B1.hasta, B2.eslesme], 'Koordinasyon bir bölgenin ne göreceğini sorabilir');
+  await yetkisiz(c1.sorgu("SELECT count(*) FROM dt.b_eslesme(ARRAY['" + kod2 + "'])"), 'bölge başka bölgenin anahtarlarını soramaz'); await yetkisiz(c1.sorgu("SELECT count(*) FROM dt.b_bagisci(ARRAY['" + kod2 + "'])"), 'bölge başka bölgenin bağışçılarını soramaz');
+  assert.strictEqual(await sayi(c1, 'SELECT count(*) FROM dt.bolgem_eslesme()'), B1.eslesme, 'bölge kendi anahtarlarını sorar');
+  await yetkisiz(coB.sorgu('SELECT count(*) FROM dt.bolgem_eslesme()'), 'oturum işlevi bölge kullanıcısı içindir');
   await yetkisiz(c1.sorgu("UPDATE dt.eslesme SET notlar = 'x'"), 'bölge yazamaz'); await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.degisiklik_kaydi'), 'bölge değişiklik kaydını okuyamaz'); await yetkisiz(c1.sorgu('SELECT * FROM dt.yetki_bolge'), 'bölge yetki tablosunu okuyamaz');
-  await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.iz'), 'bölge iz kaydını okuyamaz'); await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.gelir'), 'bölge gelir tablosunu okuyamaz');
+  await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.iz'), 'bölge iz kaydını okuyamaz'); await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.gelir'), 'bölge gelir tablosunu okuyamaz'); await yetkisiz(c1.sorgu('SELECT count(*) FROM dt.aylik_gosterge'), 'bölge aylık göstergeyi okuyamaz');
+  await yetkisiz(c1.sorgu("INSERT INTO dt.yetki_bolge VALUES ('t_bolge1', '" + kod2 + "')"), 'bölge kendine bölge ekleyemez'); await yetkisiz(c1.sorgu("UPDATE dt.kurye SET bolge_kodu = '" + kod + "'"), 'bölge kurye tablosuna yazamaz');
   // rolü olmayan kullanıcı şemaya giremez
   var cy = await gir('yabanci'); await yetkisiz(cy.sorgu('SELECT count(*) FROM dt.bolge'), 'rolsüz'); await yetkisiz(cy.sorgu('SELECT * FROM dt.denetim()'), 'rolsüz işlev');
   // Genel Müdürlük: yalnız özet ve tanım tabloları
@@ -296,7 +336,7 @@ test('roller ve satır güvenliği: birimler kendi tablosuna yazar, kimse sileme
   assert.deepStrictEqual([await sayi(cg, 'SELECT count(*) FROM dt.bolge_ozet'), await sayi(cg, 'SELECT count(*) FROM dt.aylik_gosterge'), await sayi(cg, 'SELECT count(*) FROM dt.butce')], [K.ek['BÖLGE ÖZET'].R.length, K.ek['AYLIK GÖSTERGE'].R.length, K.ek['BÜTÇE'].R.length]);
   for (var a of ['eslesme', 'bagisci', 'hasta', 'gider', 'urun_tasima', 'surec_olaylari', 'kurye', 'veri_uyarilari', 'iz']) await yetkisiz(cg.sorgu('SELECT count(*) FROM dt.' + a), 'genel: ' + a);
   // okur: her şeyi okur, yazamaz
-  var co = await gir('okur'); assert.deepStrictEqual(await gorulen(co), { eslesme: Md.es.length, urun_tasima: Md.mih.length, gider: Md.gd.length, bagisci: Md.don.length, hasta: Md.has.length, surec_olaylari: K.olay.n, veri_uyarilari: K.ek['VERİ UYARILARI'].R.length, bolge_ozet: K.ek['BÖLGE ÖZET'].R.length });
+  var co = await gir('okur'); assert.deepStrictEqual(await gorulen(co), { eslesme: Md.es.length, urun_tasima: Md.mih.length, gider: Md.gd.length, bagisci: Md.don.length, hasta: Md.has.length, surec_olaylari: K.olay.n, veri_uyarilari: K.ek['VERİ UYARILARI'].R.length, bolge_ozet: K.ek['BÖLGE ÖZET'].R.length, kurye: K.ek['KURYE'].R.length });
   assert.ok((await satirlar(co, 'SELECT sonuc FROM dt.denetim()')).every(function (z) { return z[0] === 'TAMAM'; }), 'okur denetimi çalıştırır');
   await yetkisiz(co.sorgu("UPDATE dt.gider SET ek_not = 'x' WHERE dt_sira = 2"), 'okur yazamaz');
   // birimler: kendi tablosuna yazar (işlem geri alınır), başkasına yazamaz, kimse silemez
@@ -312,7 +352,7 @@ test('roller ve satır güvenliği: birimler kendi tablosuna yazar, kimse sileme
   await dene('koordinasyon', [E, Mh, G, Bg], [Bo]); await dene('eslesme', [E, Bg], [Mh, G, Bo]); await dene('mihmandarlik', [Mh, Bg], [E, G, Bo]); var cm = await dene('mali', [G], [E, Mh, Bg, Bo]);
   await yetkisiz(cm.sorgu('SELECT * FROM dt.yetki_bolge'), 'birim yetki tablosunu okuyamaz'); assert.strictEqual(await sayi(cm, 'SELECT count(*) FROM dt.iz'), 0);
   // yetki_kur yeniden çalıştırılabilir
-  assert.ok(/^TAMAM/.test((await satirlar(b, 'SELECT dt.yetki_kur()'))[0][0])); assert.deepStrictEqual(await gorulen(c1), B1);
+  var yk = (await satirlar(b, 'SELECT dt.yetki_kur()'))[0][0]; assert.ok(/^TAMAM: 7 rol, 11 tabloda satır güvenliği, bölge görünümü bölge dosyasıyla aynı$/.test(yk), yk); assert.deepStrictEqual(await gorulen(c1), B1);
 });
 
 test('iz kaydı: kim, ne zaman, hangi kayıt, eski ve yeni değer; değişmeyen yazım iz bırakmaz', async function () {
@@ -450,6 +490,265 @@ test('bölge dosyası ve değişik kaynaklar: bölgenin veritabanı kendi sayıl
   assert.deepStrictEqual([G3.R[0][cT], G3.R[1][cT], K3.R[1][cS], K3.R[2][cM], K3.R[0][cS]], ['bilinmiyor', tarih1, 2.5, '12345', Ky.R[0][cS]], 'yazı yazı, tarih tarih, kesir kesir döner; metin sütunundaki sayı metin olur');
 });
 
+/* ---- bölge paketlerini karşılaştırmak için: kimlikler (id) üretim sırasına bağlıdır; içerik karşılaştırılır ---- */
+var sadePaket = function (p) {
+  var dn = {}; p.donors.forEach(function (x) { dn[x.id] = [x.dno, x.hk, x.sk, x.top].join('|'); });
+  var k = function (L, fn) { return L.map(function (r) { var o = JSON.parse(JSON.stringify(r)); delete o.id; delete o.no; if (fn) fn(o); return JSON.stringify(o); }).sort(); };
+  return { es: k(p.eslesme.kayitlar), dn: k(p.donors), hr: k(p.harcama, function (o) { o.donorId = o.donorId ? dn[o.donorId] : null; }), liste: p.listeler, merkez: p.merkez, bas: p.eslesme.bas, ozet: p.ozet };
+};
+var izinYok = function (p, ad) { return reddet(p, function (e) { return e.kod === '42501'; }, ad); };
+/* ---- yolda bozulan veri: COPY çıktısını değiştiren bağlantı ---- */
+var bozan = function (c, hangi, nasil) { return { sorgu: function (q) { return c.sorgu(q); }, kopyaOku: function (q) { return c.kopyaOku(q).then(function (h) { var t = Buffer.from(h).toString('utf8'); return hangi.test(q) ? nasil(t) : t; }); } }; };
+
+test('bölge dilimi: bölge kullanıcısı veritabanından bölge dosyasındaki veriyi okur; kurulan bölge paketi dosyadan kurulanla aynı (18 bölge); yolda değişen veri alınmaz; damga merkezdeki değişikliği gösterir', async function () {
+  var vt = await vtAc(), b = await bag(vt); await PG.kur(M, b, {});
+  // 18 bölge kullanıcısı: var olan giriş kullanıcıları bölgelerine bağlanır (programdaki “Bölge kullanıcıları” kartının yaptığı)
+  await b.sorgu(O.b.kod.map(function (k, i) { return 'CREATE ROLE d_b' + i + " LOGIN PASSWORD 'Parola-1'"; }).join('; '));
+  for (var i = 0; i < 18; i++) { assert.strictEqual(VK.bolgeKod(i), O.b.kod[i]); await PG.bolgeKullaniciEkle(b, 'd_b' + i, O.b.kod[i]); }
+  var KL = await PG.bolgeKullanicilar(b); assert.ok(KL.length === 18 && KL.every(function (z) { return z.var && z.giris && z.rol; }), JSON.stringify(KL.slice(0, 2)));
+  var sayac = 0, uid = function () { return 'k' + (++sayac); }, opt = function (kisi) { sayac = 0; return { today: BUGUN, uid: uid, surum: 'test', zaman: '2026-12-22T10:00:00.000Z', kisi: kisi }; };
+  var top = { es: 0, dn: 0, hr: 0 }, D16 = null, c16 = null, OA = O.b.kod.indexOf('OAN');
+  for (i = 0; i < 18; i++) {
+    var c = await bag(vt, 'd_b' + i, 'Parola-1'), A = O.bilgi(i).anahtar, adimlar = [], ad = O.b.ad[i];
+    var D = await PG.bolgeDilim(c, { ilerleme: function (y) { adimlar.push(y); }, dosya: 'PostgreSQL · test', zaman: 5 });
+    assert.deepStrictEqual([D.es.n, D.mih.n, D.mali.n, D.bagisci.n], [A.es.length, A.mih.length, A.mali.length, A.bagisci.length], ad + ' dilim');
+    assert.ok(D.tamam === 6 && D.denetim.every(function (z) { return z.ok && z.n === z.vtN && z.md5 === z.vtMd5 && /^[0-9a-f]{32}$/.test(z.md5); }), JSON.stringify(D.denetim));
+    assert.deepStrictEqual(D.denetim.map(function (z) { return z.ad; }).sort(), ['BAĞIŞÇI', 'DOSYA BİLGİSİ', 'EŞLEŞME', 'GİDER', 'KURYE', 'ÜRÜN TAŞIMA'], 'okunan her tablo veritabanıyla karşılaştırılır');
+    assert.deepStrictEqual([D.kunye.kapsam, D.kurulum.model_surumu, c.durum, /^[0-9a-f]{32}$/.test(D.damga)], ['TÜRKİYE', '2', 'I', true]);
+    assert.ok(adimlar.length >= 5 && /EŞLEŞME okunuyor/.test(adimlar.join('|')) && /karşılaştırılıyor/.test(adimlar[adimlar.length - 1]), adimlar.join('|'));
+    // bölge dosyasından kurulan paketle aynı: eşleşmeler, donör süreçleri, harcamalar, listeler
+    var Vb = await VK.oku(await X.openWorkbook(O.bolge(i)), { dosya: 'bölge.xlsx', zaman: 1 });
+    var Pv = sadePaket(BK.kur({ es: D.es, mih: D.mih, mali: D.mali }, i, opt(D.bagisci))), Pd = sadePaket(BK.kur({ es: Vb.es, mih: Vb.mih, mali: Vb.mali }, i, opt(Vb.bagisci)));
+    assert.deepStrictEqual(Pv, Pd, ad + ': veritabanından kurulan paket bölge dosyasından kurulanla aynı');
+    top.es += Pv.es.length; top.dn += Pv.dn.length; top.hr += Pv.hr.length;
+    if (i === OA) { D16 = D; c16 = c; } else await c.kapat();
+  }
+  assert.ok(top.es > Md.es.length && top.dn >= Md.mih.length && top.hr > 100, JSON.stringify(top));
+  // yolda değişen tek hücre ya da eksik gelen satır: hiçbir şey alınmaz, bağlantı temiz kalır
+  var e1 = await reddet(PG.bolgeDilim(bozan(c16, /dt\.eslesme /, function (t) { var n = t.indexOf('Nakil'); assert.ok(n > 0); return t.slice(0, n) + 'nakil' + t.slice(n + 5); })), function (x) { return x.kod === 'ICERIK'; }, 'değişen hücre');
+  assert.ok(/^Veritabanından gelen veri veritabanındakiyle tutmuyor: EŞLEŞME \(\d+ satırın içeriği farklı\)\. Hiçbir şey alınmadı; yeniden deneyin\.$/.test(e1.message), e1.message); assert.strictEqual(c16.durum, 'I');
+  var e2 = await reddet(PG.bolgeDilim(bozan(c16, /dt\.gider /, function (t) { return t.slice(0, t.lastIndexOf('\n', t.length - 2) + 1); })), function (x) { return x.kod === 'ICERIK'; }, 'eksik satır');
+  assert.ok(new RegExp('GİDER \\(gelen ' + (D16.mali.n - 1) + ' satır, veritabanında ' + D16.mali.n + '\\)').test(e2.message), e2.message); assert.strictEqual(c16.durum, 'I');
+  // damga: okumadan, bölgenin dilimi değişti mi
+  var tablolar = D16.damgaTablolar, d0 = await PG.bolgeDamga(c16, tablolar);
+  assert.deepStrictEqual(tablolar.slice().sort(), ['bagisci', 'eslesme', 'gider', 'kurye', 'urun_tasima'], 'damga bölgenin kayıt tablolarından; künye girmez');
+  assert.deepStrictEqual([d0.damga, d0.tablolar], [D16.damga, D16.denetim.filter(function (z) { return z.tablo !== 'dosya_bilgisi'; }).map(function (z) { return { tablo: z.tablo, n: z.n }; })]);
+  await b.sorgu("UPDATE dt.dosya_bilgisi SET " + PG.tablo(M, 'DOSYA BİLGİSİ').sutunlar[1].ad + " = 'UYDURMA künye değişikliği' WHERE dt_sira = (SELECT max(dt_sira) FROM dt.dosya_bilgisi)");
+  assert.strictEqual((await PG.bolgeDamga(c16, tablolar)).damga, D16.damga, 'künyedeki değişiklik bölgenin damgasını değiştirmez');
+  var A16 = O.bilgi(OA).anahtar, disNo = Md.es.map(function (e) { return String(e.no); }).filter(function (n) { return A16.es.indexOf(n) < 0; })[0], icNo = A16.es[0];
+  await b.sorgu("UPDATE dt.eslesme SET notlar = 'UYDURMA merkez notu' WHERE eslesme_no = " + disNo);
+  assert.strictEqual((await PG.bolgeDamga(c16, tablolar)).damga, D16.damga, 'başka bölgenin kaydındaki değişiklik bölgenin damgasını değiştirmez');
+  await b.sorgu("UPDATE dt.eslesme SET notlar = 'UYDURMA merkez notu' WHERE eslesme_no = " + icNo);
+  var d2 = await PG.bolgeDamga(c16, tablolar); assert.notStrictEqual(d2.damga, D16.damga, 'bölgenin gördüğü kayıt değişince damga değişir');
+  var Dy = await PG.bolgeDilim(c16, {}), cN = Dy.es.H.indexOf('NOTLAR'), cE = Dy.es.H.indexOf('EŞLEŞME NO'), notlar = [];
+  for (i = 0; i < Dy.es.n; i++) if (String(KT.al(Dy.es, i, cE)) === icNo) notlar.push(KT.al(Dy.es, i, cN));
+  assert.deepStrictEqual([Dy.damga, notlar], [d2.damga, ['UYDURMA merkez notu']], 'yeni okuma merkezdeki değişikliği getirir');
+  // bütün tabloları okuyan kullanıcı Türkiye’nin tamamını okur (uygulama bu kullanıcıyla bölge verisi almaz)
+  var Dt = await PG.bolgeDilim(b, {}); assert.deepStrictEqual([Dt.es.n, Dt.mih.n, Dt.mali.n], [Md.es.length, Md.mih.length, Md.gd.length]);
+});
+
+test('bölge bildirimi: bölge yalnız kendi bölgesi için gönderir ve kendi bildirimlerini görür; içerik veritabanında doğrulanır; gönderilen değişmez ve silinmez; son 3 bildirimin içeriği saklanır; Koordinasyon alındı ve işlendi yazar', async function () {
+  var vt = await vtAc(), b = await bag(vt); await PG.kur(M, b, {});
+  await b.sorgu("INSERT INTO dt.yetki_bolge VALUES ('t_bolge1', 'OAN'), ('t_bolge2', 'OAN'), ('t_bolge2', 'EGE'), ('t_bolge0', 'EGE')");
+  var gir = function (k) { return bag(vt, 't_' + k, 'Parola-1'); };
+  var c1 = await gir('bolge1'), c2 = await gir('bolge2'), ce = await gir('bolge0'), ck = await gir('koordinasyon'), cm = await gir('mali'), co = await gir('okur'), cg = await gir('genel');
+  var OA = O.b.kod.indexOf('OAN'), VARS = global.DT_DEFAULT_LISTS, sayac = 0, uid = function () { return 'k' + (++sayac); };
+  // gerçek bir bildirim: veritabanındaki dilim → bölge paketi → bölge cihazının durumu → bildirim
+  var D = await PG.bolgeDilim(c1, {}), p = JSON.parse(BK.metin(BK.kur({ es: D.es, mih: D.mih, mali: D.mali }, OA, { today: BUGUN, uid: uid, surum: 'test', zaman: '2026-12-22T10:00:00.000Z', kisi: D.bagisci })));
+  assert.ok(BK.dogrula(p).ok);
+  var ilk = BK.uygula(DT.newState(VARS), null, p, { varsayilan: VARS, uid: uid }), bil = BK.bildirim(ilk.state, ilk.es, { surum: '1.0.113', zaman: '2026-12-22T12:00:00.000Z' }), metin = BK.metin(bil);
+  assert.ok(bil.ozet.eslesme > 5 && bil.ozet.donor > 0 && metin.length > 5000 && /[ğüşıöçİ]/.test(metin), JSON.stringify(bil.ozet));
+  var g = await PG.bildirimGonder(c1, { bolge: 'OAN', metin: metin, olusturma: bil.olusturma, ozet: bil.ozet });
+  assert.deepStrictEqual([g.no, g.bolge, g.gonderen, g.uygulama, g.olusturma, g.ozet, g.boyut, g.md5, g.icerikVar, g.alindi, g.alan, g.islendi, g.isleyen, g.islenen],
+    [1, 'OAN', 't_bolge1', 'Donor Takip', bil.olusturma, bil.ozet, Buffer.byteLength(metin, 'utf8'), crypto.createHash('md5').update(metin, 'utf8').digest('hex'), true, null, null, null, null, null]);
+  assert.strictEqual((await satirlar(b, "SELECT zaman > now() - interval '1 minute' FROM dt.bolge_bildirim"))[0][0], 't', 'zamanı veritabanı yazar');
+  // başka bölge adına gönderemez; göndereni, zamanı, alındı bilgisini yazamaz
+  await izinYok(PG.bildirimGonder(c1, { bolge: 'EGE', metin: metin, olusturma: 'x', ozet: {} }), 'başka bölge adına');
+  var bos = "'OAN', 'x', md5('{\"tur\":\"donortakip-bolge-bildirimi\"}'), '{\"tur\":\"donortakip-bolge-bildirimi\"}'";
+  for (var sut of [['gonderen', "'t_koordinasyon'"], ['zaman', "TIMESTAMPTZ '2001-01-01'"], ['alindi', 'now()'], ['alan', "'x'"], ['islendi', 'now()'], ['boyut', '1'], ['uygulama', "'x'"]])
+    await izinYok(c1.sorgu('INSERT INTO dt.bolge_bildirim (bolge_kodu, olusturma, icerik_md5, icerik, ' + sut[0] + ') VALUES (' + bos + ', ' + sut[1] + ')'), 'bölge ' + sut[0] + ' yazamaz');
+  await izinYok(c1.sorgu('INSERT INTO dt.bolge_bildirim (bolge_kodu, olusturma, icerik_md5, icerik) VALUES (' + bos.replace("'OAN'", "'XXX'") + ')'), 'tanımsız bölge');
+  // içerik: özeti tutmayan (yolda değişmiş) ya da bölge bildirimi olmayan içerik kabul edilmez
+  var e4 = await reddet(c1.sorgu("INSERT INTO dt.bolge_bildirim (bolge_kodu, olusturma, icerik_md5, icerik) VALUES ('OAN', 'x', " + PG.d(PG.md5(metin)) + ', ' + PG.d(metin + ' ') + ')'), function (x) { return x.kod === 'DT004' && /özetle tutmuyor/.test(x.message); }, 'değişen içerik');
+  assert.ok(/yeniden gönderin/.test(e4.ipucu));
+  for (var kotu of [JSON.stringify({ tur: BK.TUR, bolge: { kod: 'OABKM' } }), 'bildirim değil', '[1, 2]', '{"tur": null}', '"donortakip-bolge-bildirimi"'])
+    await reddet(PG.bildirimGonder(c1, { bolge: 'OAN', metin: kotu, olusturma: 'x', ozet: {} }), function (x) { return x.kod === 'DT004' && /bölge bildirimi değil/.test(x.message); }, kotu);
+  await reddet(PG.bildirimGonder(c1, { bolge: 'OAN', metin: '', olusturma: 'x' }), function (x) { return /Bildirim boş/.test(x.message); }, 'boş');
+  await reddet(PG.bildirimGonder(c1, { bolge: 'OAN', metin: '{"tur":"donortakip-bolge-bildirimi","a":"\u0000"}', olusturma: 'x' }), function (x) { return /saklanamayan karakter/.test(x.message); }, 'NUL');
+  assert.strictEqual(await sayi(b, 'SELECT count(*) FROM dt.bolge_bildirim'), 1, 'reddedilenlerden hiçbiri kaydedilmedi'); assert.strictEqual(c1.durum, 'I');
+  // görünürlük: bölge yalnız kendi bölgesinin bildirimlerini görür; Genel Müdürlük rolü bildirimleri okuyamaz
+  var m2 = JSON.stringify({ tur: BK.BILDIRIM, not: "UYDURMA 'tırnak' \\ters $f$ dolar \u00e7 satır\nsonu", n: 2 }), gE = await PG.bildirimGonder(ce, { bolge: 'EGE', metin: m2, olusturma: '2026-12-22T13:00:00.000Z', ozet: { eslesme: 1.4, donor: null } });
+  var n2 = gE.no;   // numara sıralıdır ama kesintisiz değildir: reddedilen denemeler numara tüketir
+  assert.deepStrictEqual([n2 > 1, gE.bolge, gE.gonderen, gE.ozet], [true, 'EGE', 't_bolge0', { eslesme: 1, donor: 0, harcama: 0, personel: 0 }]);
+  var nolar = async function (c, s) { return (await PG.bildirimListe(c, s)).map(function (z) { return z.no; }); };
+  assert.deepStrictEqual([await nolar(c1), await nolar(ce), await nolar(c2), await nolar(ck), await nolar(co), await nolar(c2, { bolge: 'EGE' })], [[1], [n2], [n2, 1], [n2, 1], [n2, 1], [n2]]);
+  await izinYok(cg.sorgu('SELECT count(*) FROM dt.bolge_bildirim'), 'Genel Müdürlük rolü');
+  await reddet(PG.bildirimOku(c1, gE.no), function (x) { return x.message === 'Bildirim veritabanında bulunamadı (no ' + n2 + ')'; }, 'başka bölgenin bildirimi');
+  assert.strictEqual((await PG.bildirimOku(ce, gE.no)).metin, m2, 'özel karakterler olduğu gibi saklanır');
+  // gönderilmiş bildirim değişmez, silinmez: bölge, Koordinasyon ve kuran kullanıcı için de
+  await izinYok(c1.sorgu("UPDATE dt.bolge_bildirim SET icerik = '{}'"), 'bölge değiştiremez'); await izinYok(c1.sorgu('DELETE FROM dt.bolge_bildirim'), 'bölge silemez'); await izinYok(c1.sorgu('UPDATE dt.bolge_bildirim SET alindi = now()'), 'bölge alındı yazamaz');
+  for (var q of ["UPDATE dt.bolge_bildirim SET icerik = '{}'", "UPDATE dt.bolge_bildirim SET alan = 'x'", "UPDATE dt.bolge_bildirim SET isleyen = 'x'", "UPDATE dt.bolge_bildirim SET bolge_kodu = 'EGE'", 'DELETE FROM dt.bolge_bildirim', 'TRUNCATE dt.bolge_bildirim',
+    'INSERT INTO dt.bolge_bildirim (bolge_kodu, olusturma, icerik_md5, icerik) VALUES (' + bos + ')']) await izinYok(ck.sorgu(q), 'Koordinasyon: ' + q);
+  for (var q2 of ["icerik = '{}'", "bolge_kodu = 'EGE'", "gonderen = 'x'", "zaman = now()", "icerik_md5 = 'x'", "olusturma = 'y'", 'boyut = 1'])
+    await reddet(b.sorgu('UPDATE dt.bolge_bildirim SET ' + q2 + ' WHERE bildirim_no = 1'), function (x) { return x.kod === 'DT005' && /değiştirilemez/.test(x.message); }, 'kuran kullanıcı: ' + q2);
+  // Koordinasyon okur (özet cihazda yeniden hesaplanır), doğrular, mutabakat yapar: bölgenin veritabanından kurduğu durum Türkiye tablolarıyla tutuyor
+  var B1 = await PG.bildirimOku(ck, 1), pb = JSON.parse(B1.metin), dg = BK.bildirimDogrula(pb);
+  assert.deepStrictEqual([B1.metin === metin, B1.no, B1.bolge, dg.ok, pb.bolge.kod, VK.bolgeKod(BK.bolgeBul(pb.bolge.kod).i)], [true, 1, 'OAN', true, DT.MERKEZLER[OA][2], 'OAN'], dg.hata);
+  var Mt = BK.mutabakat({ es: TR.V.es, mih: TR.V.mih, mali: TR.V.mali }, OA, pb, { today: BUGUN }); assert.strictEqual(Mt.fark, 0, 'mutabakat: fark yok');
+  var bozukOku = { sorgu: function (s) { return ck.sorgu(s).then(function (r) { var S0 = r.sonuclar[r.sonuclar.length - 1]; if (/, icerik FROM/.test(s)) S0.satirlar[0][S0.satirlar[0].length - 1] += ' '; return r; }); } };
+  await reddet(PG.bildirimOku(bozukOku, 1), function (x) { return x.kod === 'ICERIK' && /içerik özeti tutmuyor/.test(x.message); }, 'gelirken değişen bildirim');
+  // alındı ve işlendi: zamanı ve kullanıcıyı veritabanı yazar; ilk alan kalır
+  var a1 = await PG.bildirimIsaret(ck, 1, 'alindi'); assert.deepStrictEqual([a1.no, a1.alan, !!a1.alindi, a1.islendi, a1.icerikVar], [1, 't_koordinasyon', true, null, true]);
+  assert.strictEqual(await PG.bildirimIsaret(cm, 1, 'alindi'), null, 'ikinci kez alınmaz');
+  var i1 = await PG.bildirimIsaret(cm, 1, 'islendi', 7); assert.deepStrictEqual([i1.isleyen, i1.islenen, i1.alan, i1.alindi, !!i1.islendi], ['t_mali', 7, 't_koordinasyon', a1.alindi, true]);
+  await izinYok(co.sorgu('UPDATE dt.bolge_bildirim SET alindi = now()'), 'salt okur rol işaretleyemez');
+  await ck.sorgu("UPDATE dt.bolge_bildirim SET alindi = TIMESTAMPTZ '2001-01-01', islenen = 99 WHERE bildirim_no = " + n2);
+  assert.deepStrictEqual((await satirlar(b, "SELECT alindi > now() - interval '1 minute', alan, islendi, islenen FROM dt.bolge_bildirim WHERE bildirim_no = " + n2))[0], ['t', 't_koordinasyon', null, null], 'elle yazılan zaman ve işlendi olmadan yazılan sayı geçmez');
+  var L1 = await PG.bildirimListe(c1, { bolge: 'OAN' }); assert.deepStrictEqual([L1.length, L1[0].alan, L1[0].isleyen, L1[0].islenen], [1, 't_koordinasyon', 't_mali', 7], 'bölge bildiriminin alındığını ve işlendiğini görür');
+  // bölge başına son 3 bildirimin içeriği saklanır; öncekilerin künyesi kalır; başka bölgenin bildirimine dokunulmaz
+  var mN = function (n) { return JSON.stringify({ tur: BK.BILDIRIM, n: n }); };
+  var N = {}; for (var n = 3; n <= 6; n++) N[n] = (await PG.bildirimGonder(n % 2 ? c1 : c2, { bolge: 'OAN', metin: mN(n), olusturma: '2026-12-23T0' + n + ':00:00.000Z', ozet: { eslesme: n } })).no;
+  assert.ok(n2 < N[3] && N[3] < N[4] && N[4] < N[5] && N[5] < N[6], 'numaralar gönderim sırasında artar');
+  var Ls = await PG.bildirimListe(ck, { bolge: 'OAN' });
+  assert.deepStrictEqual(Ls.map(function (z) { return [z.no, z.icerikVar, z.gonderen, z.ozet.eslesme]; }), [[N[6], true, 't_bolge2', 6], [N[5], true, 't_bolge1', 5], [N[4], true, 't_bolge2', 4], [N[3], false, 't_bolge1', 3], [1, false, 't_bolge1', bil.ozet.eslesme]]);
+  assert.deepStrictEqual([Ls[4].md5, Ls[4].boyut, Ls[4].alan, Ls[4].isleyen, Ls[4].islenen, Ls[4].alindi], [g.md5, g.boyut, 't_koordinasyon', 't_mali', 7, a1.alindi], 'içeriği silinen bildirimin künyesi ve durumu yerinde');
+  await reddet(PG.bildirimOku(ck, 1), function (x) { return /içeriği saklanmıyor \(bölgenin daha yeni 3 bildirimi var\)/.test(x.message); }, 'eski bildirim');
+  assert.deepStrictEqual([(await PG.bildirimOku(ck, n2)).metin, (await PG.bildirimOku(c1, N[6])).metin, (await PG.bildirimOku(ck, N[4])).metin], [m2, mN(6), mN(4)]);
+  var son = await PG.bildirimListe(ck, { son: true }); assert.deepStrictEqual(son.map(function (z) { return [z.bolge, z.no]; }), [['EGE', n2], ['OAN', N[6]]], 'her bölgenin en yeni bildirimi');
+  assert.deepStrictEqual([(await PG.bildirimListe(ck, { son: true, bolge: 'OAN' })).map(function (z) { return z.no; }), (await nolar(ck, { limit: 2 })), await nolar(c1, { son: true })], [[N[6]], [N[6], N[5]], [N[6]]]);
+  // denetim ve yetki yeniden kurulunca bildirimler yerinde
+  assert.ok(/^TAMAM/.test((await satirlar(b, 'SELECT dt.yetki_kur()'))[0][0])); assert.strictEqual(await sayi(b, 'SELECT count(*) FROM dt.bolge_bildirim'), 6);
+  assert.ok((await satirlar(b, 'SELECT sonuc FROM dt.denetim()')).every(function (z) { return z[0] === 'TAMAM'; }));
+});
+
+test('bölge kullanıcıları ve oturum: paketteki dosya 18 bölgenin kullanıcısını açar (şifresiz); program var olan kullanıcıyı bölgeye bağlar ve kaldırır; oturum bilgisi kullanıcının ne olduğunu söyler', async function () {
+  var vt = await vtAc(), b = await bag(vt);
+  var O0 = await PG.oturum(b); assert.deepStrictEqual([O0.kullanici, O0.ustun, O0.tam, O0.bolge, O0.kurulu, O0.model, O0.bolgeler], [S.kullanici, true, true, false, false, null, []], 'boş veritabanı');
+  await PG.kur(M, b, {});
+  var Ok = await PG.oturum(b); assert.deepStrictEqual([Ok.ustun, Ok.sahip, Ok.tam, Ok.bolge, Ok.kurulu, Ok.model, Ok.bolgeler], [true, true, true, false, true, 2, []]);
+  // paketteki dosya: şifre yazmaz; yeniden çalıştırılabilir
+  var dosya = PG.paket(M).filter(function (f) { return f.name === 'bolge_kullanicilari.sql'; })[0].data, yol = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dtbk-')), 'bolge_kullanicilari.sql');
+  assert.ok(!/PASSWORD\s+'/i.test(dosya) && /\\password dt_bolge_oan/.test(dosya) && (dosya.match(/CREATE ROLE dt_bolge_[a-z]{3} LOGIN;/g) || []).length === 18, 'şifre yazılmaz, 18 kullanıcı');
+  assert.deepStrictEqual(PG.bolgeListe(M).map(function (z) { return z.kod; }), O.b.kod, 'bölgeler kaynağın BÖLGE sayfasından (KBM’ler ve Türkiye satırı değil)');
+  fs.writeFileSync(yol, dosya, 'utf8');
+  for (var tur = 0; tur < 2; tur++) { var r = S.psql(['-v', 'ON_ERROR_STOP=1', '-f', yol], vt); assert.strictEqual(r.kod, 0, r.hata.slice(0, 500)); }
+  fs.rmSync(path.dirname(yol), { recursive: true, force: true });
+  var KL = await PG.bolgeKullanicilar(b);
+  assert.deepStrictEqual(KL, O.b.kod.map(function (k) { return { kullanici: 'dt_bolge_' + k.toLowerCase(), bolge: k, var: true, giris: true, rol: true }; }));
+  assert.strictEqual(await sayi(b, "SELECT count(*) FROM pg_authid WHERE rolname LIKE 'dt\\_bolge\\_%' AND rolpassword IS NOT NULL"), 0, 'şifreyi BT verir');
+  // BT şifreyi verince bölge bağlanır: yalnız kendi bölgesi
+  await b.sorgu("ALTER ROLE dt_bolge_oan PASSWORD 'Parola-1'");
+  var cb = await bag(vt, 'dt_bolge_oan', 'Parola-1'), Ob = await PG.oturum(cb), OA = O.b.kod.indexOf('OAN');
+  assert.deepStrictEqual([Ob.kullanici, Ob.ustun, Ob.sahip, Ob.roller, Ob.tam, Ob.bolge, Ob.bolgeler, Ob.kurulu, Ob.model], ['dt_bolge_oan', false, false, ['dt_bolge'], false, true, ['OAN'], true, 2]);
+  assert.strictEqual(await sayi(cb, 'SELECT count(*) FROM dt.eslesme'), O.bilgi(OA).anahtar.es.length);
+  // programdan: var olmayan kullanıcı ya da bölge eklenmez (yarım iş kalmaz); var olan eklenir, kaldırılır
+  await b.sorgu("CREATE ROLE k_yeni LOGIN PASSWORD 'Parola-1'; CREATE ROLE \"k Özel\"\"ad\" LOGIN PASSWORD 'Parola-1'");
+  var e1 = await reddet(PG.bolgeKullaniciEkle(b, 'yok_boyle_biri', 'OAN'), function (x) { return x.kod === 'KULLANICI_YOK'; }, 'olmayan kullanıcı'); assert.strictEqual(e1.message, '“yok_boyle_biri” adlı veritabanı kullanıcısı yok');
+  await reddet(PG.bolgeKullaniciEkle(b, 'k_yeni', 'XXX'), function (x) { return x.kod === '23503'; }, 'olmayan bölge');
+  assert.deepStrictEqual([(await satirlar(b, "SELECT pg_has_role('k_yeni', 'dt_bolge', 'MEMBER')"))[0][0], b.durum], ['f', 'I'], 'tutmayan eklemede rol üyeliği de geri alınır');
+  await reddet(PG.bolgeKullaniciEkle(b, ' ', 'OAN'), function (x) { return /gerekli/.test(x.message); }, 'boş ad');
+  await PG.bolgeKullaniciEkle(b, 'k_yeni', 'EGE'); await PG.bolgeKullaniciEkle(b, ' k_yeni ', 'EGE'); await PG.bolgeKullaniciEkle(b, 'k_yeni', 'OAN'); await PG.bolgeKullaniciEkle(b, 'k Özel"ad', 'OAN');
+  var cy = await bag(vt, 'k_yeni', 'Parola-1'), Oy = await PG.oturum(cy);
+  assert.deepStrictEqual([Oy.bolge, Oy.tam, Oy.bolgeler.slice().sort(), (await PG.bolgeKullanicilar(b)).filter(function (z) { return /^k/.test(z.kullanici); }).map(function (z) { return z.kullanici + ':' + z.bolge; })], [true, false, ['EGE', 'OAN'], ['k_yeni:EGE', 'k Özel"ad:OAN', 'k_yeni:OAN']]);
+  await PG.bolgeKullaniciSil(b, 'k_yeni', 'EGE');
+  assert.deepStrictEqual([(await PG.oturum(cy)).bolgeler, (await satirlar(b, "SELECT pg_has_role('k_yeni', 'dt_bolge', 'MEMBER')"))[0][0]], [['OAN'], 't'], 'bir bölgesi kalan kullanıcı bölge kullanıcısı kalır');
+  await PG.bolgeKullaniciSil(b, 'k_yeni', 'OAN'); await PG.bolgeKullaniciSil(b, 'k Özel"ad', 'OAN'); await PG.bolgeKullaniciSil(b, 'yok_boyle_biri', 'OAN');
+  assert.deepStrictEqual((await satirlar(b, "SELECT pg_has_role('k_yeni', 'dt_bolge', 'MEMBER'), pg_has_role('k Özel\"ad', 'dt_bolge', 'MEMBER'), (SELECT count(*) FROM dt.yetki_bolge WHERE kullanici LIKE 'k%')"))[0], ['f', 'f', '0'], 'son bölgesi kalkan kullanıcının rolü de kalkar');
+  var Oy2 = await PG.oturum(cy), Dy2 = await PG.durum(cy); assert.deepStrictEqual([Oy2.bolge, Oy2.tam, Oy2.roller, Oy2.model, Oy2.kurulu, Oy2.bolgeler], [false, false, [], null, true, []], 'rolü kalkan kullanıcı şemayı okuyamaz');
+  assert.deepStrictEqual([Dy2.var, Dy2.yetkisiz, Dy2.kurulum, Dy2.kullanici, Dy2.veritabani, cy.durum], [true, true, undefined, 'k_yeni', vt, 'I'], 'kurulum var, kullanıcının yetkisi yok: hata değil, durum');
+  await izinYok(cy.sorgu('SELECT count(*) FROM dt.bolge'), 'yetkisiz kullanıcı');
+  var Dk = await PG.durum(b), Db = await PG.durum(cb); assert.deepStrictEqual([Dk.var, Dk.yetkisiz, Dk.kurulum.model_surumu, Db.var, Db.yetkisiz, Db.kurulum.model_surumu, Db.iz], [true, undefined, '2', true, undefined, '2', null], 'bölge kullanıcısı kurulumu okur, iz kaydını okuyamaz');
+  // bölge kullanıcılarını yalnız kuran kullanıcı yönetir: bölge listeyi göremez; Koordinasyon görür ama ekleyemez
+  await izinYok(PG.bolgeKullanicilar(cb), 'bölge listeyi göremez'); await izinYok(PG.bolgeKullaniciEkle(cb, 'k_yeni', 'OAN'), 'bölge kullanıcı ekleyemez');
+  var ck = await bag(vt, 't_koordinasyon', 'Parola-1'), Oc = await PG.oturum(ck);
+  assert.deepStrictEqual([Oc.tam, Oc.sahip, Oc.ustun, Oc.bolge, Oc.roller, (await PG.bolgeKullanicilar(ck)).length], [true, false, false, false, ['dt_koordinasyon'], 18]);
+  await izinYok(PG.bolgeKullaniciEkle(ck, 'k_yeni', 'OAN'), 'Koordinasyon kullanıcı ekleyemez'); assert.strictEqual(ck.durum, 'I');
+  assert.strictEqual((await satirlar(b, "SELECT pg_has_role('k_yeni', 'dt_bolge', 'MEMBER')"))[0][0], 'f');
+  await b.sorgu('DROP ROLE k_yeni; DROP ROLE "k Özel""ad"');
+});
+
+test('yükseltme: 1.0.110 ile kurulmuş veritabanı (model 1) veriye dokunmadan model 2 olur; sonuç yeni kurulumla aynıdır; yarıda kalan yükseltme geri alınır; psql dosyası aynı işi yapar', async function () {
+  // yayımlanmış 1.0.110 sürümünün model üreticisi (tests/eski): model 1 kurulumu, o sürümün yazdığı SQL ile yapılır
+  var yeniPG = global.PG; require('./eski/postgres-1.0.110.js'); var PG1 = global.PG; global.PG = yeniPG;
+  assert.ok(PG1 !== PG && PG1.SURUM === 1 && PG.SURUM === 2 && global.PG === PG);
+  var M1 = PG1.model(TR.K, { uygulama: '1.0.110' }), vt = await vtAc(), b = await bag(vt), D1 = await PG1.kur(M1, b, {});
+  assert.ok(D1.denetim.every(function (z) { return z.sonuc === 'TAMAM'; }));
+  var yok = "SELECT model_surumu, to_regclass('dt.bolge_bildirim') IS NULL, to_regclass('dt.kurulum_gecmis') IS NULL, (SELECT count(*) FROM pg_proc WHERE pronamespace = 'dt'::regnamespace AND proname LIKE 'b\\_%'), (SELECT relrowsecurity FROM pg_class WHERE oid = 'dt.kurye'::regclass) FROM dt.kurulum";
+  assert.deepStrictEqual((await satirlar(b, yok))[0], ['1', 't', 't', '0', 'f'], 'model 1');
+  // kullanılan bir veritabanı: bölge kullanıcıları, birimlerin yazdığı değişiklik (iz kaydıyla)
+  await b.sorgu("INSERT INTO dt.yetki_bolge VALUES ('t_bolge1', 'OAN'), ('t_bolge2', 'OAN'), ('t_bolge2', 'EGE')");
+  var ck = await bag(vt, 't_koordinasyon', 'Parola-1'), c1 = await bag(vt, 't_bolge1', 'Parola-1'), OA = O.b.kod.indexOf('OAN'), A = O.bilgi(OA).anahtar;
+  await ck.sorgu("UPDATE dt.eslesme SET notlar = 'UYDURMA yükseltme öncesi not' WHERE dt_sira = 7");
+  var tablolar = (await satirlar(b, 'SELECT tablo FROM dt.kurulum_tablo ORDER BY sira')).map(function (z) { return z[0]; }).concat(['iz', 'yetki_bolge', 'kurulum_tablo', 'kurulum_sutun', 'kurulum_iliski', 'kurulum_denetim', 'kaynak_sayfa', 'kaynak_kontrol']);
+  var icerik = async function (c) { var o = {}; for (var t of tablolar) o[t] = (await satirlar(c, 'SELECT count(*), md5(coalesce(string_agg(x::text, chr(10) ORDER BY x::text), \'\')) FROM dt.' + t + ' x'))[0].join(' '); return o; };
+  var kunyeSql = 'SELECT ' + (await satirlar(b, "SELECT string_agg(column_name, ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = 'dt' AND table_name = 'kurulum' AND column_name NOT IN ('model_surumu', 'yetki')"))[0][0] + ' FROM dt.kurulum';
+  var once = await icerik(b), onceKunye = (await satirlar(b, kunyeSql))[0], onceGorulen = await sayi(c1, 'SELECT count(*) FROM dt.eslesme');
+  assert.ok(tablolar.length === 32 && onceGorulen > 0 && onceGorulen < A.es.length, 'model 1’de bölge yalnız sorumlu olduğu kayıtları görürdü: ' + onceGorulen + ' / ' + A.es.length);
+  var O1 = await PG.oturum(c1); assert.deepStrictEqual([O1.model, O1.bolge, O1.bolgeler, O1.kurulu], [1, true, ['OAN'], true], 'bu sürüm model 1’i tanır');
+  await reddet(PG.bildirimListe(c1), function (x) { return x.kod === '42P01'; }, 'model 1’de bildirim tablosu yok');
+  // yarıda kalan yükseltme: hiçbir şey değişmez
+  var yarim = { sorgu: function (q) { return b.sorgu(/kurulum_gecmis/.test(q) && /yetki_kur\(\)/.test(q) ? q + '\nSELECT 1 / 0;' : q); } };
+  await reddet(PG.yukselt(yarim), function (x) { return x.kod === '22012'; }, 'yarıda kalan yükseltme');
+  assert.deepStrictEqual([(await satirlar(b, yok))[0], b.durum, await icerik(b)], [['1', 't', 't', '0', 'f'], 'I', once], 'geri alındı');
+  // yalnız kuran kullanıcı yükseltir
+  await izinYok(PG.yukselt(c1), 'bölge yükseltemez'); await izinYok(PG.yukselt(ck), 'Koordinasyon rolü yükseltemez'); assert.deepStrictEqual([c1.durum, ck.durum, (await satirlar(b, yok))[0][0]], ['I', 'I', '1']);
+  // yükseltme
+  var Dy = await PG.yukselt(b);
+  assert.deepStrictEqual([Dy.yukseltme, Dy.var, Dy.kurulum.model_surumu, Dy.kurulum.yetki, b.durum], [{ eski: 1, yeni: 2, fark: 0, ilk: '' }, true, '2', 'TAMAM: 7 rol, 11 tabloda satır güvenliği, bölge görünümü bölge dosyasıyla aynı', 'I']);
+  assert.deepStrictEqual((await satirlar(b, yok))[0], ['2', 'f', 'f', '6', 't']);
+  // veri yerinde: 24 tablonun, iz kaydının, bölge kullanıcılarının ve kurulum kayıtlarının her satırı aynı; künye aynı; denetim tutuyor
+  assert.deepStrictEqual(await icerik(b), once, 'yükseltme veriye dokunmaz'); assert.deepStrictEqual((await satirlar(b, kunyeSql))[0], onceKunye);
+  assert.ok((await satirlar(b, 'SELECT sonuc FROM dt.denetim()')).every(function (z) { return z[0] === 'TAMAM'; }));
+  assert.strictEqual((await satirlar(b, 'SELECT notlar FROM dt.eslesme WHERE dt_sira = 7'))[0][0], 'UYDURMA yükseltme öncesi not');
+  var gcm = await satirlar(b, 'SELECT olay, model_surumu, kullanici, uygulama, aciklama, zaman FROM dt.kurulum_gecmis ORDER BY gecmis_no');
+  assert.deepStrictEqual(gcm.map(function (z) { return z.slice(0, 5); }), [['KURULUM', '1', S.kullanici, D1.kurulum.uygulama, 'UYDURMA.xlsx'], ['YÜKSELTME', '2', S.kullanici, 'Donor Takip', 'model 1 → 2: bölge görünümü, bölge bildirimi']]);
+  assert.deepStrictEqual([gcm[0][5], D1.kurulum.uygulama], [D1.kurulum.zaman, '1.0.110'], 'ilk kurulumun zamanı ve sürümü geçmişe taşındı');
+  // yükseltilmiş veritabanında bölge: bölge dosyasındaki kayıtlar; dilim, bildirim çalışır (açık bağlantıda bile)
+  for (var t of [['eslesme', 'eslesme_no', 'es'], ['urun_tasima', 'surec_no', 'mih'], ['gider', 'gider_no', 'mali'], ['bagisci', 'bagisci_no', 'bagisci'], ['hasta', 'hasta_kodu', 'hasta'], ['kurye', 'kurye', 'kurye']])
+    assert.deepStrictEqual((await satirlar(c1, 'SELECT ' + t[1] + '::text FROM dt.' + t[0])).map(function (z) { return z[0]; }).sort(), A[t[2]].slice().sort(), 'yükseltmeden sonra ' + t[0]);
+  var Dl = await PG.bolgeDilim(c1, {}); assert.deepStrictEqual([Dl.es.n, Dl.tamam, Dl.kurulum.model_surumu], [A.es.length, 6, '2']);
+  var gb = await PG.bildirimGonder(c1, { bolge: 'OAN', metin: JSON.stringify({ tur: BK.BILDIRIM, n: 1 }), olusturma: 'x', ozet: {} }); assert.deepStrictEqual([gb.no, gb.gonderen], [1, 't_bolge1']);
+  assert.strictEqual((await PG.bildirimIsaret(ck, 1, 'alindi')).alan, 't_koordinasyon');
+  // ikinci kez: zaten güncel
+  var e2 = await reddet(PG.yukselt(b), function (x) { return x.kod === 'DT006'; }, 'ikinci yükseltme'); assert.ok(/zaten güncel \(model 2\)/.test(e2.message), e2.message); assert.strictEqual(b.durum, 'I');
+  // sonuç yeni kurulumla aynı: tablolar, sütunlar, kısıtlar, dizinler, politikalar, işlevler (gövdesi ve izinleri), tetikleyiciler, tablo ve sütun izinleri, açıklamalar
+  var yapi = async function (c) {
+    var S0 = {
+      tablo: "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, obj_description(c.oid) FROM pg_class c WHERE c.relnamespace = 'dt'::regnamespace AND c.relkind = 'r' ORDER BY 1",
+      sutun: "SELECT table_name, ordinal_position, column_name, data_type, is_nullable, column_default, is_identity FROM information_schema.columns WHERE table_schema = 'dt' ORDER BY 1, 2",
+      kisit: "SELECT conrelid::regclass::text, conname, contype, pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'dt'::regnamespace AND contype <> 'n' ORDER BY 1, 2",
+      dizin: "SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = 'dt' ORDER BY 1, 2",
+      politika: "SELECT tablename, policyname, permissive, cmd, roles::text, qual, with_check FROM pg_policies WHERE schemaname = 'dt' ORDER BY 1, 2",
+      islev: "SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), p.prosecdef, p.provolatile, p.proconfig::text, md5(p.prosrc), obj_description(p.oid), (SELECT string_agg(a.x, ',' ORDER BY a.x) FROM (SELECT (aclexplode(coalesce(p.proacl, acldefault('f', p.proowner)))).grantee::regrole::text || ':' || (aclexplode(coalesce(p.proacl, acldefault('f', p.proowner)))).privilege_type AS x) a WHERE a.x NOT LIKE " + PG.d(S.kullanici + ':%') + ") FROM pg_proc p WHERE p.pronamespace = 'dt'::regnamespace ORDER BY 1, 2",
+      tetik: "SELECT c.relname, t.tgname, t.tgtype, t.tgenabled, p.proname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid WHERE c.relnamespace = 'dt'::regnamespace AND NOT t.tgisinternal ORDER BY 1, 2",
+      izin: "SELECT table_name, grantee, privilege_type FROM information_schema.role_table_grants WHERE table_schema = 'dt' AND grantee LIKE 'dt\\_%' ORDER BY 1, 2, 3",
+      sutunIzin: "SELECT table_name, column_name, grantee, privilege_type FROM information_schema.column_privileges p WHERE table_schema = 'dt' AND grantee LIKE 'dt\\_%' AND NOT EXISTS (SELECT 1 FROM information_schema.role_table_grants g WHERE g.table_schema = 'dt' AND g.table_name = p.table_name AND g.grantee = p.grantee AND g.privilege_type = p.privilege_type) ORDER BY 1, 2, 3, 4",
+      sema: "SELECT nspacl::text ~ 'dt_bolge=U', nspacl::text ~ 'dt_genel=U', obj_description('dt'::regnamespace) FROM pg_namespace WHERE nspname = 'dt'",
+      gorunum: "SELECT viewname, md5(definition) FROM pg_views WHERE schemaname = 'dt' ORDER BY 1"
+    }, o = {};
+    for (var k of Object.keys(S0)) o[k] = await satirlar(c, S0[k]);
+    return o;
+  };
+  var vtY = await vtAc(), bY = await bag(vtY); await PG.kur(PG.model(TR.K, { uygulama: '1.0.110' }), bY, {});
+  var Yu = await yapi(b), Yy = await yapi(bY);
+  assert.ok(Yy.politika.length >= 22 && Yy.islev.length >= 20 && Yy.sutunIzin.length === 20 && Yy.tablo.filter(function (z) { return z[1] === 't'; }).length === 11, JSON.stringify([Yy.politika.length, Yy.islev.length, Yy.sutunIzin.length]));
+  Object.keys(Yy).forEach(function (k) { assert.deepStrictEqual(Yu[k], Yy[k], 'yükseltilmiş veritabanı yeni kurulumla aynı: ' + k); });
+  // psql ile: 1.0.110 paketinden kurulmuş veritabanı, bu sürümün paketindeki yukselt.sql ile yükselir
+  var vtP = await vtAc(), bP = await bag(vtP), dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'dtyuk-')); fs.mkdirSync(path.join(dizin, 'sql'));
+  PG1.paket(M1, {}).forEach(function (f) { fs.writeFileSync(path.join(dizin, f.name), f.data, 'utf8'); });
+  var r1 = S.psql(['-f', path.join(dizin, 'kurulum.sql')], vtP); assert.strictEqual(r1.kod, 0, r1.hata.slice(0, 500)); assert.deepStrictEqual((await satirlar(bP, yok))[0], ['1', 't', 't', '0', 'f']);
+  var onceP = await icerik(bP), yuk = PG.paket(M).filter(function (f) { return f.name === 'yukselt.sql'; })[0].data; fs.writeFileSync(path.join(dizin, 'yukselt.sql'), yuk, 'utf8');
+  var r2_ = S.psql(['-f', path.join(dizin, 'yukselt.sql')], vtP); assert.strictEqual(r2_.kod, 0, r2_.hata.slice(0, 800));
+  assert.ok(/Yükseltme tamamlandı/.test(r2_.cikti) && /YÜKSELTME/.test(r2_.cikti) && /model 1 → 2/.test(r2_.cikti) && /Denetim: \d+ kontrol, tutmayan 0/.test(r2_.cikti), r2_.cikti.slice(-600));
+  assert.deepStrictEqual(await icerik(bP), onceP, 'psql ile yükseltme veriye dokunmaz');
+  var Yp = await yapi(bP); Object.keys(Yy).forEach(function (k) { assert.deepStrictEqual(Yp[k], Yy[k], 'psql ile yükseltilmiş veritabanı yeni kurulumla aynı: ' + k); });
+  var r3 = S.psql(['-f', path.join(dizin, 'yukselt.sql')], vtP); assert.ok(r3.kod !== 0 && /zaten güncel \(model 2\)/.test(r3.hata), r3.hata.slice(0, 300));
+  assert.strictEqual(await sayi(bP, 'SELECT count(*) FROM dt.kurulum_gecmis'), 2, 'ikinci çalıştırma iz bırakmaz');
+  // kurulu olmayan veritabanında yükseltme dosyası durur
+  var vtB = await vtAc(), r4 = S.psql(['-f', path.join(dizin, 'yukselt.sql')], vtB); assert.ok(r4.kod !== 0, 'boş veritabanı'); fs.rmSync(dizin, { recursive: true, force: true });
+  await reddet(PG.yukselt(await bag(vtB)), function (x) { return x.kod === '3F000' || x.kod === '42P01'; }, 'kurulum yok');
+});
+
 (async function () {
   S = await Sunucu.baslat({ tls: false });
   if (!S) {
@@ -461,6 +760,8 @@ test('bölge dosyası ve değişik kaynaklar: bölgenin veritabanı kendi sayıl
   for (var t of testler) {
     var t0 = Date.now();
     try { await t[1](); gecen++; console.log('  ✓ ' + t[0] + ' (' + (Date.now() - t0) + ' ms)'); } catch (e) { console.log('  ✗ ' + t[0] + '\n    ' + ((e && e.stack) || e) + (e && e.ayrinti ? '\n    ayrıntı: ' + e.ayrinti : '') + (e && e.nerede ? '\n    nerede: ' + String(e.nerede).slice(0, 400) : '')); }
+    // testin açtığı bağlantılar kapanır (sunucunun bağlantı sınırı dar); testlerin paylaştığı ilk kurulumun bağlantısı açık kalır
+    for (var a of acik.splice(0)) { if (a === b1) { acik.push(a); continue; } try { await a.kapat(); } catch (e2) { /* kapalı */ } }
   }
   for (var c of acik) { try { await c.kapat(); } catch (e) { /* kapalı */ } }
   try { await kok.kapat(); } catch (e) { /* kapalı */ }
