@@ -207,6 +207,7 @@
   function tcHarita() {
     var M = {}, n = 0;
     ((esData && esData.kayitlar) || []).forEach(function (r) { var t = r.kb && r.kb.tc, k = t ? ES.unitAnahtar(r.unit) : ''; if (k && !M[k]) { M[k] = t; n++; } });
+    var Km = (esData && esData.kimlik) || {}; Object.keys(Km).forEach(function (k) { if (!M[k] && TK.oku(Km[k])) { M[k] = Km[k]; n++; } });   // eşleşme kaydı olmayan donörler (kaynaktan)
     var im = n ? JSON.stringify(M) : ''; if (im === tcImza) return false;
     tcImza = im; DT.TC_NO = n ? M : null; return true;
   }
@@ -1581,8 +1582,8 @@
       html += '<div class="sec-title">Görevler ve personel</div><div class="card">' + mine.map(function (t) { return taskCard(t, true); }).join('') + '</div>' +
         '<div class="note" style="margin:-4px 6px 8px">Personel düğmesine dokunarak göreve kişi atayın. Atama Takvim, Çalışma Programı ve takip listelerine yansır.</div>';
     }
-    var rows = [['Hasta kodu', d.hk, hkBag([d.hk])], ['Donör numarası', d.dno], ['Ad soyad', d.ad], ['Telefon', d.tel], ['İkameti', d.ikamet + (x.ankara === 1 ? ' (' + DT.ilAd() + ' içi)' : x.ankara === 0 ? ' (' + DT.ilAd() + ' dışı)' : '')],
-      ['Yöntemi', d.yontem], ['Hastane', d.hastane], ['Açıklama', d.aciklama]].concat(x.stopped ? [['Süreç durma tarihi', d.durTarih != null ? DT.fmt(d.durTarih) : 'kayıtlı değil']] : []).concat([['Nakil merkezi', S(d.bolge) + (x.sehir ? ' · ' + x.sehir : '')],
+    var rows = [['Hasta kodu', d.hk, hkBag([d.hk])], ['Donör numarası', d.dno]].concat(x.tc ? [['T.C. Kimlik No', x.tc]] : []).concat([['Ad soyad', d.ad], ['Telefon', d.tel], ['İkameti', d.ikamet + (x.ankara === 1 ? ' (' + DT.ilAd() + ' içi)' : x.ankara === 0 ? ' (' + DT.ilAd() + ' dışı)' : '')],
+      ['Yöntemi', d.yontem], ['Hastane', d.hastane], ['Açıklama', d.aciklama]]).concat(x.stopped ? [['Süreç durma tarihi', d.durTarih != null ? DT.fmt(d.durTarih) : 'kayıtlı değil']] : []).concat([['Nakil merkezi', S(d.bolge) + (x.sehir ? ' · ' + x.sehir : '')],
       ['İlgilenen personel', d.personel], ['Taşıyan personel', d.tasiyan], ['Diğer bölge personeli', DT.bolgePersYazi(d.bolgePers)], ['Ulaşım', d.ulasim], ['Konaklama', d.konaklama], ['IDM', d.idm ? '✓' : '']]);
     html += '<div class="sec-title">Bilgiler</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + (r[2] || (r[1] ? h(r[1]) : '<span class="muted">—</span>')) + '</div>'; }).join('') + '</div>' +
       trEkKart(BK_TR_DONOR, d.tr, d.trNot ? [['Türkiye tablosundaki not', d.trNot]] : null) +
@@ -1873,9 +1874,9 @@
       (esYuklu() ? ' Eşleşme olayları eşleşme tablosundan gelir.' : '') + '</div>';
   }
   // kartta kimlik satırları: T.C. no ve doğum tarihi eşleşme kayıtlarından (E: [{ r }]); kayıtlarda farklıysa hepsi
-  function kartKimlik(E) {
+  function kartKimlik(E, yedekTc) {
     var tek = function (L) { return L.filter(function (v, i) { return v && L.indexOf(v) === i; }).join(' · '); };
-    return [['T.C. Kimlik No', tek(E.map(function (e) { return (e.r.kb && e.r.kb.tc) || ''; }))],
+    return [['T.C. Kimlik No', tek(E.map(function (e) { return (e.r.kb && e.r.kb.tc) || ''; })) || yedekTc || ''],
       ['Doğum tarihi', tek(E.map(function (e) { var v = e.r.kb && e.r.kb.dogT != null ? e.r.kb.dogT : e.r.tr && e.r.tr.dogT; return typeof v === 'number' ? DT.fmt(v) : ''; }))]];
   }
   function scrKart(id) {
@@ -1893,7 +1894,7 @@
     var E = kisiEsler(X);
     html += kartGecmisHtml(X, E);
     var durYazi = DT.DURMA.filter(function (z) { return O.dur[z[0]]; }).map(function (z) { return z[1].toLocaleLowerCase('tr') + ' ' + O.dur[z[0]]; }).join(', ');
-    var rows = [['Ad soyad', d.ad]].concat(kartKimlik(E), [['Donör numarası', dno.join(' · ')], ['Telefon', tel.join(' · ')], ['İkameti', kartDegerler(X, 'ikamet').join(' · ')],
+    var rows = [['Ad soyad', d.ad]].concat(kartKimlik(E, X.map(function (y) { return y.tc; }).filter(Boolean)[0]), [['Donör numarası', dno.join(' · ')], ['Telefon', tel.join(' · ')], ['İkameti', kartDegerler(X, 'ikamet').join(' · ')],
       ['Hasta kodları', hk.join(' · '), hkBag(hk)], ['Hastaneler', kartDegerler(X, 'hastane').join(' · ')],
       ['Süreç', O.surec + (X.length > 1 ? ' (ilki ' + DT.fmt(X[0].d.sk != null ? X[0].d.sk : X[0].d.top) + ')' : '')],
       ['Toplama', O.toplama ? O.toplama + ' (' + [O.per ? 'periferik ' + O.per : '', O.kem ? 'kemik iliği ' + O.kem : ''].filter(Boolean).join(', ') + ')' : 'yok'],
@@ -2102,6 +2103,7 @@
       '<div class="formsec">Kimlik</div>' +
       '<div class="grid2">' + f('hk', 'Hasta kodu', d.hk, 'text', ' autocapitalize="characters"') + f('dno', 'Donör numarası', d.dno, 'text', ' autocapitalize="characters"') + '</div>' +
       '<div class="calc dnocalc" id="dnoCalc" hidden></div>' +
+      (id && byId[id] && byId[id].tc ? '<div class="field"><label>T.C. Kimlik No</label><div class="inp ro">' + h(byId[id].tc) + '</div><div class="hint">Eşleşme kaydından ya da veri kaynağından gelir; Eşleşme › kayıt › Kişi bilgileri’nde düzeltilir.</div></div>' : '') +
       f('ad', 'Ad soyad', d.ad, 'text', ' autocapitalize="characters"') +
       '<div class="grid2">' + f('tel', 'Telefon no', d.tel, 'tel') + f('ikamet', 'İkameti', d.ikamet, 'text', ' placeholder="İLÇE/İL" autocapitalize="characters"') + '</div>' +
       '<div class="formsec">Süreç</div>' +
@@ -4851,7 +4853,7 @@
       esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null; yoOnbellek = null;
       if (dkOnce && window.VD) dkOnce.eslesme = VD.anlikEs(esData);
       var p = route();
-      if (tcHarita()) { recompute(); if (/^(kart|kartlar|kartno|donorler)$/.test(p[0] || '')) { render(true); return; } }
+      if (tcHarita()) { recompute(); if (/^(kart|kartlar|kartno|donorler)$/.test(p[0] || '') || (p[0] === 'donor' && p[1] && !p[2] && p[1] !== 'yeni')) { render(true); return; } }
       if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'asamalar' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle') || p[0] === 'kart' || p[0] === 'kartno' || p[0] === 'hasta') render(true);
     };
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
@@ -6093,7 +6095,7 @@
           (res.rapor.hastaTc ? '\n' + num(res.rapor.hastaTc) + ' satırda Hasta Kodu 11 rakamlı (TC kimlik numarası gibi): alınmaz.' : '') +
           (kr.kayip.length ? '\nDikkat: süreci, tipi, görüşü, hasta kodu, kişi bilgileri ya da nakil planı girilmiş ' + num(kr.kayip.length) + ' kayıt bu dosyada yok (Unit No ve talep tarihi eşleşmiyor); alırsanız bu bilgileri silinir.' : ''), 'Al', !!eski, function () {
           anlikSonra('Eşleşme tablosu alma öncesi · ' + name, function () {
-            esData = { kayitlar: K, bas: res.bas, kaynak: name, tarih: Date.now() }; esDegisti();
+            esData = Object.assign({ kayitlar: K, bas: res.bas, kaynak: name, tarih: Date.now() }, esData && esData.kimlik ? { kimlik: esData.kimlik } : null); esDegisti();
             toast(num(K.length) + ' eşleşme kaydı alındı');
             if (route()[1] === 'eslesme') render(true); else go('/g/eslesme');
           });
@@ -7756,6 +7758,7 @@
   }
   function processBuffer(buf, fname, gmBakildi, vkBakildi) {
     var file = { name: fname || 'dosya' };
+    if (fileMode === 'vkTc') { fileMode = 'xlsx'; vkTcAl(buf, file.name); return; }   // Veri kaynağı sayfası: yalnız T.C. Kimlik No’lar
     // veri kaynağı çalışma kitabı (hangi düğmeden seçilirse seçilsin): kendi akışıyla alınır
     if (!vkBakildi && window.VK && new Uint8Array(buf, 0, Math.min(2, buf.byteLength))[0] === 0x50 && fileMode !== 'json' && fileMode !== 'duzeltme') {
       vkMi(buf).then(function (vk) { if (vk) vkAl(buf, file.name); else processBuffer(buf, fname, gmBakildi, true); });
@@ -9831,6 +9834,12 @@
       var AL = Object.keys(P.es.alanlar || {}).sort(function (a, b) { return P.es.alanlar[b] - P.es.alanlar[a]; }).map(function (a) { return (BK_ALAN[a] || a) + ' ' + num(P.es.alanlar[a]); });
       ek.push('Cihazdaki ' + num(P.es.doldur) + ' eşleşme kaydında boş duran ' + num(P.es.alan) + ' alan paketten dolacak' + (AL.length ? ' (' + h(AL.slice(0, 6).join(', ')) + (AL.length > 6 ? '…' : '') + ')' : '') + '. Dolu alanlar değişmez.');
     }
+    // T.C. Kimlik No her yüklemede tek satırda: geldi mi, kaç kayda yazılacak; gelmediyse nedeni
+    var tcD = vkk && vkk.tc, tcYaz = P.es.tcYeni + ((P.es.alanlar || {})['kb.tc'] || 0), tcS = P.es.tc || tcYaz || P.kimlik ?
+      '<div class="vkok tcsat"><b>T.C. Kimlik No: ' + num(P.es.tc) + ' / ' + num(P.es.paket) + ' eşleşme kaydında var.</b> ' + (tcYaz ? num(tcYaz) + ' kayda yazılacak' : 'Hepsi bu cihazda yazılı') + (P.kimlik ? '; eşleşme kaydı olmayan ' + num(P.kimlik) + ' donörün numarası da alınacak' : '') +
+        '. Eşleşme kaydının Kişi bilgileri’nde, Donör Kartı’nda, donör kaydında ve aramada kullanılır.</div>' :
+      '<div class="' + (vkk ? 'iared' : 'hint') + ' tcsat"' + (vkk ? ' role="alert"' : ' style="margin-top:10px"') + '><b>T.C. Kimlik No gelmedi.</b> <span>' + h(pgk ? 'Numara merkez veritabanında tutulmaz. Koordinasyon’un veri kaynağı dosyasını (Excel) bu cihazda bir kez Ayarlar › Excel aktarma’dan yükleyin.' :
+        vkk ? 'Veri kaynağının BAĞIŞÇI sayfası: ' + TK.durumYazi(tcD) + '.' : trk ? 'Bu tabloda T.C. Kimlik No sütunu yok ya da boş. Numara veri kaynağı dosyasındadır.' : 'Paket, numaraların okunmadığı bir cihazda hazırlanmış. Koordinasyon veri kaynağını yeniden yükleyip paketi yeniden hazırlasın.') + '</span></div>';
     if (P.es.tcFarkli) {
       ek.push(num(P.es.tcFarkli) + ' kayıtta yazılı T.C. Kimlik No paketteki numaradan farklı: cihazdaki kalır.');
     }
@@ -9854,7 +9863,7 @@
       '<h3>Kurulum paketi · ' + h(p.bolge.ad) + '</h3><div class="sub">' + h(dosya) + ' · ' + h(iaZaman(p.olusturma)) + (kaynak.length ? ' · Koordinasyon’un Türkiye tablolarından: ' + h(kaynak.join(', ')) : '') + '</div>') +
       '<div class="tscroll"><table class="t bkplan"><tr><th></th><th class="r">' + (pgk ? 'Veritabanında' : vkk ? 'Kaynakta' : 'Pakette') + '</th><th class="r">Eklenecek</th><th class="r">Cihazda var</th></tr>' +
       sat('Eşleşme kaydı', P.es) + sat('Donör süreci', P.donor) + sat('Harcama satırı', P.harcama) + '</table></div>' +
-      (bos ? '<div class="hint" style="margin-top:10px"><b>' + (pgk ? 'Bölgenizin veritabanındaki bütün kayıtları bu cihazda var.' : trk ? 'Bölgenizin dosyadaki bütün kayıtları bu cihazda var.' : 'Paketteki her şey bu cihazda var.') + '</b> Eklenecek kayıt yok.' + (pgk ? ' Cihazınız merkezle aynı.' : vkk ? ' Cihazınız kaynakla aynı.' : '') + '</div>' : ek.map(function (x) { return '<div class="small" style="margin-top:8px">' + x + '</div>'; }).join('')) +
+      tcS + (bos ? '<div class="hint" style="margin-top:10px"><b>' + (pgk ? 'Bölgenizin veritabanındaki bütün kayıtları bu cihazda var.' : trk ? 'Bölgenizin dosyadaki bütün kayıtları bu cihazda var.' : 'Paketteki her şey bu cihazda var.') + '</b> Eklenecek kayıt yok.' + (pgk ? ' Cihazınız merkezle aynı.' : vkk ? ' Cihazınız kaynakla aynı.' : '') + '</div>' : ek.map(function (x) { return '<div class="small" style="margin-top:8px">' + x + '</div>'; }).join('')) +
       '<div class="note">Cihazdaki hiçbir kayıt silinmez, dolu hiçbir alan değişmez. Yüklemeden önce geri dönüş noktası alınır (Ayarlar › Yedek ve geri yükleme). Bütünlük özeti doğrulandı: ' + v.butunluk.kume + ' veri kümesi.</div>' +
       (bos ? kapat : '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri" id="kpOk">Yükle</button></div>'));
     // eklenecek kayıt yoksa da alım kaydedilir: “merkezde yeni veri var mı” karşılaştırması son alınan hâle göre yapılır
@@ -9865,7 +9874,7 @@
       var R;
       try { R = BK.uygula(state, esData, p, { varsayilan: window.DT_DEFAULT_LISTS }); } catch (e) { console.error(e); hataKaydet('Kurulum paketi: ' + e.message); toast('Yüklenemedi: ' + e.message); return; }
       if (trk) { if (state.settings.kurulum) R.state.settings.kurulum = state.settings.kurulum; else delete R.state.settings.kurulum; }   // kurulum paketi değil: “son yüklenen paket” bilgisi değişmez
-      if (vkk) R.state.settings.kaynak = { dosya: dosya, surum: vkk.kunye.surum, uretim: vkk.kunye.uretim, kapsam: vkk.kunye.kapsam, zaman: new Date().toISOString(), kontrol: vkk.tamam };   // son yüklenen veri kaynağı
+      if (vkk) R.state.settings.kaynak = { dosya: dosya, surum: vkk.kunye.surum, uretim: vkk.kunye.uretim, kapsam: vkk.kunye.kapsam, zaman: new Date().toISOString(), kontrol: vkk.tamam, tc: P.es.tc, tcN: P.es.paket };   // son yüklenen veri kaynağı
       if (pgk) R.state.settings.kaynak = pgKaynak();   // son alım: merkez veritabanı
       // depolama sınırı: sığmayacak veri yarım yazılmasın diye baştan reddedilir (eşleşme kayıtları ayrı depodadır, sınıra girmez)
       if (JSON.stringify(R.state).length > LS_SINIR * 0.92) { red('Paket bu cihazın depolama sınırına sığmıyor', 'Donör süreçleri ve harcamalar cihazın veri sınırını aşıyor. Koordinasyon’a bildirin.'); return; }
@@ -9881,7 +9890,7 @@
         go('/', true); render();
         if (pgk) bolgeVtYenile();
         toast(pgk ? 'Veritabanından alındı: ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama' + (r.es.doldur ? ' · ' + num(r.es.doldur) + ' kayıtta boş alan doldu' : '') :
-          vkk ? 'Veri kaynağından alındı: ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama' + (r.es.doldur ? ' · ' + num(r.es.doldur) + ' kayıtta boş alan doldu' : '') :
+          vkk ? 'Veri kaynağından alındı: ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama' + (r.es.doldur ? ' · ' + num(r.es.doldur) + ' kayıtta boş alan doldu' : '') + (tcYaz ? ' · ' + num(tcYaz) + ' kayda T.C. Kimlik No yazıldı' : '') :
           trk ? 'Bölgenizin kayıtları alındı: ' + num(r.es.yeni) + ' yeni eşleşme' + (r.es.doldur ? ', ' + num(r.es.doldur) + ' kayıtta boş alan doldu' : '') : 'Kurulum paketi yüklendi: ' + num(r.es.yeni) + ' eşleşme, ' + num(r.donor.yeni) + ' donör süreci, ' + num(r.harcama.yeni) + ' harcama');
       });
     };
@@ -9910,7 +9919,7 @@
     if (k.pg) return '<div class="note" style="margin:6px 6px 12px">Son alım: <b>merkez veritabanı</b> (' + h(S(k.pg.veritabani)) + ') · kaynak sürümü ' + h(k.surum || '–') + (z ? ' · alındı ' + z[3] + '.' + z[2] + '.' + z[1] : '') +
       (k.kontrol ? ' · ' + num(k.kontrol) + ' tablonun içeriği tuttu' : '') + '. Yeni veri için Ayarlar › Merkez veritabanı: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
     return '<div class="note" style="margin:6px 6px 12px">Son yüklenen veri kaynağı: <b>' + h(k.dosya) + '</b> · ' + (k.kapsam === 'BÖLGE' ? 'bölge dosyası' : 'Türkiye dosyası') + ' · sürüm ' + h(k.surum || '–') + (g ? ' · üretim ' + g[3] + '.' + g[2] + '.' + g[1] : '') +
-      (z ? ' · yüklendi ' + z[3] + '.' + z[2] + '.' + z[1] : '') + (k.kontrol ? ' · ' + num(k.kontrol) + ' kontrol tuttu' : '') + '. Yeni kaynak gelince aynı yerden yükleyin: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
+      (z ? ' · yüklendi ' + z[3] + '.' + z[2] + '.' + z[1] : '') + (k.kontrol ? ' · ' + num(k.kontrol) + ' kontrol tuttu' : '') + (k.tcN ? ' · T.C. Kimlik No ' + num(k.tc) + ' / ' + num(k.tcN) + ' kayıtta' : k.tc == null ? ' · <b>T.C. Kimlik No bu yüklemede okunmamış: dosyayı bir kez yeniden yükleyin</b>' : '') + '. Yeni kaynak gelince aynı yerden yükleyin: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
   }
   function kurulumSatir() { return { act: 'kurulumYukle', ikon: I.up, ad: 'Kurulum paketini yükle', alt: 'Koordinasyon’un bölgeniz için hazırladığı paket (.json): eşleşme, donör süreçleri, harcamalar, personel. Yalnız eksikler eklenir' }; }
   /* ---- bölge cihazında: Koordinasyon’a bölge bildirimi (kullanıcı başlatır; cihazdaki veri değişmez) ---- */
@@ -10538,6 +10547,14 @@
     return { title: baslik, html: html, after: function () { if (ui.kbOdak === tur) { ui.kbOdak = ''; var g = $('[data-ui="ktAra"]'); if (g) g.focus(); } } };
   }
   /* ---- kayıt kartı: tablonun bütün sütunları, dosyadaki adları ve sırasıyla ---- */
+  // kaydın bağışçısının kimliği (tabloda sütunu olmasa da): T.C. no ve doğum tarihi, veri kaynağının BAĞIŞÇI kartından ya da öbür tablodan
+  function ktKimlikHtml(T, tur, i) {
+    if (tur === 'mali' || T.tcC >= 0) return '';   // numara bu tablonun kendi alanıysa formda durur
+    var no = S(KT.alan(T, i, tur === 'mih' ? 'barkod' : 'unit')); if (!TK.no(no)) return '';
+    var tc = trTc(no), B = T.vk ? vkKisiAl('bagisci') : null, kb = B ? VK.bagisci(B, no) : null, sr = function (a, b) { return '<div class="ktsr"><span>' + a + '</span><b>' + b + '</b></div>'; };
+    if (!tc && !(T.vk || trTcVar())) return '';
+    return '<div style="margin-top:8px">' + sr('T.C. Kimlik No', tc ? h(tc) : '<span class="muted">' + (T.vk && vkKisiHazir.bagisci !== 2 ? 'yükleniyor…' : 'kaynakta yok ya da hatalı') + '</span>') + (kb && kb.dogT != null ? sr('Doğum tarihi', DT.fmt(kb.dogT)) : '') + '</div>';
+  }
   function scrKtKayit(tur, arg, bolumNo) {
     var T = ktT[tur], tn = KT.TANIM[tur], yeni = arg === 'yeni', i = yeni ? -1 : parseInt(arg, 10), mih = tur === 'mih';
     var mutDolgu = yeni && bolumNo === 'mut' && ktOnDolgu && ktOnDolgu.tur === tur ? ktOnDolgu : null;
@@ -10565,6 +10582,7 @@
       var o = KT.ozet(T, i, today);
       ust = '<div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2>' + ktDurumPill(tur, o) + '</div><div class="small muted">' + h(o.alt) + '</div>' +
         (o.rozet.length ? '<div class="t3" style="margin-top:8px">' + o.rozet.map(function (z) { return '<span class="pillx ' + z[1] + '">' + h(z[0]) + '</span>'; }).join('') + '</div>' : '') +
+        ktKimlikHtml(T, tur, i) +
         '<div class="note">Excel satırı ' + KT.satir(T, i) + (KT.yeniMi(T, i) ? ' · uygulamada eklendi, Excel’e yazılmadı' : KT.degistiMi(T, i) ? ' · ' + Object.keys(T.deg[i]).length + ' alan değişti, Excel’e yazılmadı' : '') + '</div></div>';
     } else ust = '<div class="card pad"><h2>' + (mih ? 'Yeni iş emri' : 'Yeni kayıt') + '</h2><div class="small muted">' + h(S(tn.ad).replace(/ tablosu$/, '')) + ' tablosunun sonuna eklenir (Excel satırı ' + (T.sonSatir + 1 + (T.n - T.n0)) + '). ' + (T.vk ? 'Hesaplanan alanları uygulama, kaynağın kurallarıyla doldurur; kartı olmayan bağışçının ve hastanın kartı Excel’e yazarken eklenir.' : 'Formüllü sütunları Excel doldurur.') +
       (mutDolgu ? ' <b>' + h(mutDolgu.bolge) + ' bildirimindeki kayıttan dolduruldu;</b> kontrol edip ekleyin.' : Object.keys(VS).length ? ' Excel’de bu satırda hazır duran değerler forma getirildi.' : '') + '</div></div>';
@@ -10883,6 +10901,7 @@
   function trTcDizin() {
     if ((ktT.es && ktT.es.vk) || (ktT.mih && ktT.mih.vk)) vkKisiYukle('bagisci');   // veri kaynağında T.C. no BAĞIŞÇI kartındadır (okununca sayfa yenilenir)
     var E = ktT.es, M = ktT.mih, B = vkKisi.bagisci || null;
+    if (B && !B.tc && !vkTcBakildi) setTimeout(vkTcTamamla, 400);
     if (!trTcOn || trTcOn.E !== E || trTcOn.M !== M || trTcOn.B !== B || trTcOn.n !== (E ? E.n : 0)) {
       var alan = function (T, a) { return T ? { tc: T.tc, no: function (i) { return KT.alan(T, i, a); } } : null; }, cB = B && window.VK ? VK.C(B, 'BAĞIŞÇI NO') : -1;
       trTcOn = { E: E, M: M, B: B, n: E ? E.n : 0, z: TK.dizin([alan(E, 'unit'), B ? { tc: B.tc, no: function (i) { return VK.al(B, i, cB); } } : null, alan(M, 'barkod')]) };
@@ -11759,6 +11778,61 @@
       });
     });
   }
+  /* ---- T.C. Kimlik No’nun bu cihazdaki durumu (Veri kaynağı sayfası) ----
+   * Numara 1.0.116’dan beri okunur. Daha eski sürümle yüklenmiş kaynakta kart tablosu numarasızdır: özgün dosya bu cihazda saklıysa BAĞIŞÇI
+   * sayfası ondan yeniden okunur (kullanıcı dosyayı yeniden seçmez); saklı değilse ya da kaynak veritabanıysa yalnız numaralar dosyadan alınır. */
+  var vkTcBakildi = false, vkTcDurumu = '';
+  function vkTcEkle(B, Y) {   // Y: dosyadan yeni okunan BAĞIŞÇI tablosu; numaralar bağışçı no ile karta geçer · dönüş: eklenen
+    var cB = VK.C(B, 'BAĞIŞÇI NO'), cY = VK.C(Y, 'BAĞIŞÇI NO'), z = TK.dizin([{ tc: Y.tc, no: function (i) { return VK.al(Y, i, cY); } }]).tc;
+    var n = TK.tamamla(B, function (i) { return VK.al(B, i, cB); }, z);
+    if (n) { B.tcHata = Y.tcHata || 0; B.tcMaske = Y.tcMaske || 0; B.tcDolu = TK.durum(B).dolu; }
+    return n;
+  }
+  function vkTcCiz() { var p = route(); if (p[0] === 'gm' || (p[0] === 'kt' && p[2] !== 'kayit')) render(true); }   // açık kayıt formu yeniden çizilmez (yazılanlar silinmesin)
+  function vkTcYenile() { trTcOn = null; bkKisiOn = null; ktRev++; vkTcCiz(); }
+  function vkTcTamamla() {
+    var B = vkKisi.bagisci; if (vkTcBakildi || !koorMu() || !B || (B.tc && TK.durum(B).iyi)) return;
+    vkTcBakildi = true;
+    IDB.get('ktf:vk').then(function (g) {
+      if (!g || !g.buf) return;
+      vkTcDurumu = 'okunuyor'; vkTcCiz();
+      return vkBekle(60).then(function () { return XLSXIO.openWorkbook(g.buf); }).then(function (wb) { return VK.kisiOku(wb, 'bagisci'); }).then(function (Y) {
+        vkTcDurumu = ''; if (vkKisi.bagisci !== B || !Y) return;
+        var n = Y.tc ? vkTcEkle(B, Y) : 0;
+        if (!n) { B.tc = Y.tc ? Y.tc.map(function () { return ''; }) : B.tc; B.tcHata = Y.tcHata || 0; B.tcMaske = Y.tcMaske || 0; vkTcYenile(); return; }
+        return IDB.put('vk:bagisci', B).then(function () { dkOlay('T.C. Kimlik No okundu', S(g.ad) + ' · cihazdaki dosyadan · ' + num(n) + ' bağışçı'); toast('T.C. Kimlik No cihazdaki kaynak dosyadan okundu: ' + num(n) + ' bağışçı'); vkTcYenile(); });
+      });
+    }).catch(function (e) { vkTcDurumu = ''; console.error(e); vkTcCiz(); });
+  }
+  function vkTcHtml(V) {
+    if (!koorMu()) return '';
+    var B = vkKisiAl('bagisci'); if (vkKisiHazir.bagisci !== 2) return '<div class="ktsr"><span>T.C. Kimlik No</span><b>yükleniyor…</b></div>';
+    if (!B) return '';
+    var Dn = TK.durum(B); if (!Dn.iyi) setTimeout(vkTcTamamla, 80);
+    if (vkTcDurumu === 'okunuyor') return '<div class="ktsr"><span>T.C. Kimlik No</span><b>cihazdaki dosyadan okunuyor…</b></div>';
+    return vkTcSatir(Dn, !!V.pg || !Dn.sutun).replace('class="iared', 'class="pguyari') + (Dn.iyi ? '' : '<button class="btn block" style="margin-bottom:10px" data-act="vkTcSec">' + I.up + 'Yalnız T.C. Kimlik No’ları dosyadan al</button>');
+  }
+  // yalnız numaralar: seçilen veri kaynağının BAĞIŞÇI sayfası okunur; tablolar, değişiklikler ve veritabanı bağlantısı değişmez
+  function vkTcAl(buf, ad) {
+    if (!koorMu() || !window.VK) { busy(false); return; }
+    busy(true, 'T.C. Kimlik No okunuyor…', true);
+    IDB.get('vk:bagisci').then(function (T) { return vkKisi.bagisci || (VK.kisiDogrula(T) ? T : null); }).then(function (B) {
+      if (!B) { busy(false); toast('Önce veri kaynağını yükleyin'); return; }
+      return XLSXIO.openWorkbook(buf).then(function (wb) { return VK.kisiOku(wb, 'bagisci'); }).then(function (Y) {
+        busy(false);
+        if (!Y) { vkRed(ad, 'Dosyada BAĞIŞÇI sayfası yok', 'Veri kaynağı dosyasını (Excel) seçin.'); return; }
+        var D = TK.durum(Y), n = D.iyi ? vkTcEkle(B, Y) : 0;
+        if (!D.iyi) { vkRed(ad, 'T.C. Kimlik No alınamadı', 'BAĞIŞÇI sayfası: ' + TK.durumYazi(D) + '.'); return; }
+        vkKisi.bagisci = B; vkKisiHazir.bagisci = 2;
+        return IDB.put('vk:bagisci', B).then(function () { dkOlay('T.C. Kimlik No dosyadan alındı', ad + ' · ' + num(n) + ' bağışçı'); toast(n ? 'T.C. Kimlik No alındı: ' + num(n) + ' bağışçı' : 'Dosyadaki numaralar bu cihazda zaten var'); vkTcYenile(); });
+      });
+    }).catch(function (e) { console.error(e); vkRed(ad, 'Dosya okunamadı', (e && e.message) || String(e)); });
+  }
+  // veri kaynağından T.C. Kimlik No geldi mi: yükleme penceresi ve Veri kaynağı sayfası
+  function vkTcSatir(D, pg) {
+    return D.iyi ? '<div class="vkok tcsat"><b>T.C. Kimlik No: ' + h(TK.durumYazi(D)) + '.</b> Eşleşme kaydında, iş emrinde, Donör Kartı’nda, aramada ve bölge paketlerinde kullanılır.</div>' :
+      '<div class="iared tcsat"' + (pg ? '' : ' role="alert"') + '><b>T.C. Kimlik No ' + (pg ? 'bu cihazda yok' : 'gelmedi') + '</b><span>' + (pg ? 'Numara veritabanında tutulmaz. Veri kaynağı dosyasından (Excel) bir kez alınır; veritabanı bağlantısı ve kayıtlar değişmez.' : 'BAĞIŞÇI sayfası: ' + h(TK.durumYazi(D)) + '.') + '</span></div>';
+  }
   function vkOnay(V, R, kural, buf, bekleyen, genel, pg, o) {
     var Ku = V.kunye, kotu = R.L.filter(function (z) { return z.ok === false; });
     if (!R.ok) {
@@ -11774,14 +11848,14 @@
     var kf = kural.filter(function (z) { return z.fark; });
     openSheet('<h3>Veri kaynağı · ' + (Ku.kapsam === 'BÖLGE' ? h(Ku.bolgeAd) : 'Türkiye') + '</h3><div class="sub">' + h(V.dosya) + ' · ' + h(VK.kunyeYazi(Ku)) + '</div>' +
       '<div class="vkok"><b>' + R.tamam + ' kontrolün tamamı tutuyor.</b> Kayıt sayıları, tutarlar ve ilişkiler ' + (pg ? 'veritabanından' : 'dosyadan') + ' okunan kayıtlardan yeniden hesaplandı; kaynağın künyesi ve kaynak dosyalarla mutabakat tablosuyla aynı.</div>' +
-      vkSayfaTablo(vkSayfaSatir(V, R)) + vkDenetimHtml(R) +
+      (genel ? '' : vkTcSatir(TK.durum(V.bagisci), pg)) + vkSayfaTablo(vkSayfaSatir(V, R)) + vkDenetimHtml(R) +
       (genel ? '<div class="small" style="margin-top:8px">' + h(VK_ROL_NOT) + '</div>' : '') +
       (yapi.length ? '<div class="small" style="margin-top:8px"><b>Yapı:</b> ' + h(yapi.join(' · ')) + '</div>' : '') +
       (kf.length ? '<div class="small" style="margin-top:8px"><b>Hesaplanan sütunlar:</b> ' + h(kf.map(function (z) { return z.ad + ' (' + num(z.fark) + ' kayıtta uygulamanın kuralı farklı sonuç veriyor)'; }).join(' · ')) + '. Bu sütunlar dosyadaki değeriyle alınır; uygulamada değişen kayıtta kendi kuralıyla yazılır.</div>' : '') +
       (eski.length && !genel ? '<div class="small" style="margin-top:8px">Cihazdaki Türkiye tablolarının (' + h(eski.join(', ')) + ' kayıt) yerine bu kaynak geçer.</div>' : '') +
       (bekleyen.length ? '<div class="iared" role="alert" style="margin-top:10px"><b>Yazılmamış değişiklik var</b><span>' + h(bekleyen.join(' · ')) + '. Önce Koordinasyon › Dosya’dan değişiklikleri yazın (' + (vkOzet && vkOzet.pg ? '“Veritabanına yaz”' : '“Excel’e yaz”') + ') ya da geri alın; sonra kaynağı yükleyin.</span></div>' : '') +
       (pg ? '<div class="note">Kayıtlar veritabanından alınır ve bu cihazdaki kopya üzerinde çalışılır; masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir. T.C. Kimlik No veritabanında yoktur; dosyadan okunmuşsa bu cihazda kalır.</div>' :
-        '<div class="note">' + (V.bagisci && V.bagisci.tc ? '<b>' + num(V.bagisci.tcDolu - (V.bagisci.tcHata || 0)) + ' bağışçının T.C. Kimlik No’su da okundu</b>' + (V.bagisci.tcHata ? ' (' + num(V.bagisci.tcHata) + ' numara hatalı, alınmadı)' : '') + ': Donör Kartı, arama ve bölge kayıtlarında kullanılır; veritabanına ve Power BI’a gitmez. ' : '') + 'Dosyadaki hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
+        '<div class="note">' + (V.bagisci && V.bagisci.tc ? 'T.C. Kimlik No veritabanına ve Power BI’a gitmez. ' : '') + 'Dosyadaki hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
       '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button>' + (bekleyen.length ? '' : '<button class="btn pri" id="vkOk">Yükle</button>') + '</div>');
     var ok = $('#vkOk');
     if (ok) ok.onclick = function () { closeSheet(); vkKaydet(V, R, buf, genel, pg, o); };
@@ -11790,6 +11864,9 @@
     busy(true, 'Veri kaynağı kaydediliyor…', true);
     var isler = [], dosyaSaklandi = true;
     vkBekle(40).then(function () {
+      // kişi kartları bu oturumda açılmadıysa önce saklanandan okunur: yoksa numaraları yeni kartların altında kaybolurdu
+      return genel || !pg || vkKisi.bagisci ? null : IDB.get('vk:bagisci').then(function (T) { if (!vkKisi.bagisci && VK.kisiDogrula(T)) { vkKisi.bagisci = T; vkKisiHazir.bagisci = 2; } }, function () { /* saklanan kart yok */ });
+    }).then(function () {
       if (!genel) {
         if (pg && V.bagisci) { var tcEski = trTcDizin().tc, tcNo = VK.C(V.bagisci, 'BAĞIŞÇI NO'); TK.tasi(V.bagisci, function (i) { return VK.al(V.bagisci, i, tcNo); }, tcEski); }   // T.C. no veritabanında yoktur: dosyadan okunmuş olan cihazda kalır
         VK.KT_TUR.forEach(function (a) { if (!V[a]) return; ktT[a] = V[a]; ktHazir[a] = 2; isler.push(IDB.put('kt:' + a, KT.disa(V[a])), IDB.del('ktd:' + a), IDB.put('ktf:' + a, pg ? { ad: V.dosya, vk: 1, pg: 1 } : { ad: V.dosya, vk: 1 })); });
@@ -11809,11 +11886,13 @@
           render(true); if (o && o.sonra) o.sonra();
           return;
         }
-        toast('Veri kaynağı yüklendi: ' + say + (dosyaSaklandi ? '' : ' · özgün dosya saklanamadı (Excel’e yazmak için dosyayı yeniden alın)'));
+        toast('Veri kaynağı yüklendi: ' + say + (genel ? '' : ' · T.C. Kimlik No ' + (TK.durum(V.bagisci).iyi ? num(TK.durum(V.bagisci).iyi) + ' bağışçıda' : 'gelmedi')) + (dosyaSaklandi ? '' : ' · özgün dosya saklanamadı (Excel’e yazmak için dosyayı yeniden alın)'));
         if (location.hash === '#/gm/kaynak') render(true); else go('/gm/kaynak');
       }, function (e) { busy(false); console.error(e); hataKaydet('Veri kaynağı: ' + ((e && e.message) || e)); toast('Veri kaynağı kaydedilemedi: ' + ((e && e.message) || e)); });
   }
   /* ---- Birim Yöneticisi: bölge dosyası (ya da Türkiye dosyası) → bölgenin dilimi, kurulum paketi gibi ---- */
+  // cihazdaki kayıtların bağışçı numaraları: kaynakta bölgenin diliminde olmayan kaydın kişisi de numarasından tanınsın
+  function cihazNolar() { return ((esData && esData.kayitlar) || []).map(function (r) { return r.unit; }).concat(state.donors.map(function (d) { return d.dno; })).filter(Boolean); }
   function vkBolgeAl(buf, ad, wb) {
     return VK.ekOku(wb, 'DOSYA BİLGİSİ').then(function (B) {
       var Ku = B ? VK.kunye(B.R) : null;
@@ -11842,9 +11921,9 @@
           }
           busy(true, 'Bölgenizin kayıtları ayrılıyor…', true);
           return vkBekle(40).then(function () {
-            var p = JSON.parse(BK.metin(BK.kur({ es: V.es, mih: V.mih, mali: V.mali }, R.i, { today: today, surum: surumAd(), kisi: V.bagisci })));
+            var p = JSON.parse(BK.metin(BK.kur({ es: V.es, mih: V.mih, mali: V.mali }, R.i, { today: today, surum: surumAd(), kisi: V.bagisci, no: cihazNolar() })));
             busy(false);
-            kurulumPaketAl(p, ad, { turkiye: { kayit: V.es.n, bolge: Ku.kapsam === 'BÖLGE' ? 1 : 18 }, vk: { kunye: Ku, tamam: D.tamam, dosya: ad } });
+            kurulumPaketAl(p, ad, { turkiye: { kayit: V.es.n, bolge: Ku.kapsam === 'BÖLGE' ? 1 : 18 }, vk: { kunye: Ku, tamam: D.tamam, dosya: ad, tc: TK.durum(V.bagisci) } });
           });
         });
       });
@@ -11892,6 +11971,7 @@
     var V = vkOzet, Ku = V.kunye, D = V.denetim, sr = function (a, b) { return '<div class="ktsr"><span>' + a + '</span><b>' + h(b) + '</b></div>'; };
     var html = '<div class="card pad"><h2>Ana kaynak · ' + (Ku.kapsam === 'BÖLGE' ? h(Ku.bolgeAd) : 'Türkiye') + ' veri kaynağı</h2>' + sr('Dosya', V.dosya || '–') + sr('Sürüm', (Ku.surum || '–') + ' · yapı ' + Ku.yapi) +
       sr('Üretildi', Ku.uretimGun != null ? DT.fmt(Ku.uretimGun) : Ku.uretim || '–') + sr('Yüklendi', gmZaman(V.zaman)) +
+      vkTcHtml(V) +
       (Ku.uygulama ? sr('Uygulamada güncellendi', Ku.uygulama) : '') +
       (D ? '<div class="vkok"><b>' + D.tamam + ' kontrol tutuyor' + (D.sorun ? ', ' + D.sorun + ' tutmuyor' : '') + '.</b> Yüklenirken kayıt sayıları, tutarlar ve ilişkiler kaynakla karşılaştırıldı.</div>' : '') +
       '<div class="btns" style="margin-top:10px"><button class="btn pri" data-act="vkSec">' + I.up + 'Yeni veri kaynağı yükle</button><button class="btn" data-act="goto" data-h="/gm/kaynak/denetim">Denetimin tamamı</button></div>' +
@@ -12623,6 +12703,7 @@
     bolgeVtAl: function () { bolgeVtAl({}); }, bolgeVtPaket: function () { bolgeVtAl({ paket: true }); }, bolgeVtBildirimAc: function () { bolgeVtBildirimAc(); }, bolgeVtBildirimGonder: function () { bolgeVtBildirimGonder(); },
     bolgeVtDosya: function () { var X = bolgeVtDurum(); if (X.hata) { toast(X.hata); return; } pickFile('bildirimVt'); },
     vkGunAc: function (el) { ui.vkGun = el.dataset.v; render(true); },
+    vkTcSec: function () { pickFile('vkTc'); },
     vkSec: function () { pickFile(koorMu() || rol === 'genel' ? 'gm' : 'xlsx'); },
     vkUySuz: function (el) { var f = ui.vkUy || (ui.vkUy = { onem: '', tablo: '', ara: '', lim: 60 }); f[el.dataset.a] = el.dataset.v; f.lim = 60; render(true); },
     vkUyDaha: function () { if (ui.vkUy) ui.vkUy.lim += 200; render(true); },

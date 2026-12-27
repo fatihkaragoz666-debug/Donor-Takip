@@ -134,7 +134,7 @@ function denet(ad, kosul, ayrinti) {
     await dosyaSec(p, '[data-act=vkSec]', O.ad, TR);
     const onay = await pencere(p);
     denet('onay penceresi: kontrollerin tamamı tutuyor, dosya ve sürüm yazılı', new RegExp('\\b' + (Object.keys(BILGI.sayfa).length + BILGI.kontrol.length + 11 + 14 + 4 + 3 - 1) + ' kontrolün tamamı tutuyor').test(onay) && onay.indexOf(O.ad) >= 0 && /Türkiye dosyası · sürüm 2\.0 · 22\.12\.2026/.test(onay), onay.slice(0, 260));
-    denet('onay penceresi: beş tablo kaynaktaki ve uygulamadaki sayısıyla; T.C. Kimlik No notu', ['BAĞIŞÇI', 'HASTA', 'EŞLEŞME', 'ÜRÜN TAŞIMA', 'GİDER'].every((a) => onay.indexOf(a) >= 0) && onay.indexOf(String(Md.es.length)) >= 0 && onay.indexOf(String(Md.don.length)) >= 0 && onay.replace(/\./g, '').indexOf(B.tc.length + ' bağışçının TC Kimlik No’su da okundu') >= 0 && /veritabanına ve Power BI’a gitmez/.test(onay));
+    denet('onay penceresi: beş tablo kaynaktaki ve uygulamadaki sayısıyla; T.C. Kimlik No notu', ['BAĞIŞÇI', 'HASTA', 'EŞLEŞME', 'ÜRÜN TAŞIMA', 'GİDER'].every((a) => onay.indexOf(a) >= 0) && onay.indexOf(String(Md.es.length)) >= 0 && onay.indexOf(String(Md.don.length)) >= 0 && onay.replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ' + Md.don.length + ' bağışçı') >= 0 && /veritabanına ve Power BI’a gitmez/.test(onay));
     await ekran(p, 'vk-02-onay');
     const once = await durum(p);
     denet('onaylanmadan hiçbir şey kaydedilmez', once.vk === null && once.kt.join() === '0,0,0', once);
@@ -147,7 +147,25 @@ function denet(ad, kosul, ayrinti) {
     denet('saklanan veride her T.C. kimlik no yalnız bir yerde: bağışçı kartının yanında (' + B.tc.length + ' numara arandı)', sak.yazi.length > 500000 && B.tc.every((t) => sak.yazi.split(t).length === 2) && sak.yazi.indexOf(Md.don[3].no) >= 0, sak.yazi.length);
     const sayfa = await metin(p);
     denet('Veri kaynağı sayfası: künye, denetim, uygulamaya alınanlar, uyarılar, sayfalar', /Ana kaynak · Türkiye veri kaynağı/.test(sayfa) && /kontrol tutuyor/.test(sayfa) && /Uygulamaya alınanlar/.test(sayfa) && /Veri uyarıları/.test(sayfa) && /Kaynaktaki sayfalar/.test(sayfa) && /Kaynak dosyalar/.test(sayfa), sayfa.slice(0, 300));
+    denet('Veri kaynağı sayfası: T.C. Kimlik No kaç bağışçıda, kaçı boş', sayfa.replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ' + Md.don.length + ' bağışçı · ' + (Md.don.length - B.tc.length) + ' boş') >= 0 && !(await p.$('[data-act=vkTcSec]')), sayfa.slice(0, 500));
     await ekran(p, 'vk-03-sayfa', true);
+    // kaydı düzenleme sayfaları: tabloda sütunu olmasa da kaydın kendi bağışçısının numarası
+    for (const [t, alan] of [['es', 'unit'], ['mih', 'barkod']]) {
+      const ki = await p.evaluate((o) => { const T = DTApp.kt(o.t); for (let i = 0; i < T.n; i++) { const no = String(KT.alan(T, i, o.alan) || ''); if (o.nolar.some((n) => n.slice(0, 13) === no.slice(0, 13))) return [i, no]; } return null; }, { t, alan, nolar: Md.don.filter((d) => d.tc).map((d) => d.no) });
+      await git(p, '#/kt/' + t + '/kayit/' + ki[0]); await bekle(p, 300);
+      const km = await metin(p), kd = Md.don.find((d) => d.no.slice(0, 13) === ki[1].slice(0, 13));
+      denet('Koordinasyon ' + (t === 'es' ? 'eşleşme kaydı' : 'iş emri') + ' sayfasında bağışçının T.C. kimlik no’su (yalnız kendisininki)', !!kd && km.indexOf(kd.tc) >= 0 && B.tc.filter((x) => km.indexOf(x) >= 0).length === 1, km.slice(0, 300));
+    }
+    await git(p, '#/gm/kaynak'); await bekle(p, 300);
+    // 1.0.115 ve öncesiyle yüklenmiş kaynak: kart tablosu numarasız; numaralar cihazda saklı dosyadan kendiliğinden okunur
+    await p.evaluate(async () => {
+      const db = await new Promise((r) => { const x = indexedDB.open('donorTakip', 1); x.onsuccess = () => r(x.result); }), dp = (m) => db.transaction('dosya', m).objectStore('dosya');
+      const T = await new Promise((r) => { const x = dp('readonly').get('vk:bagisci'); x.onsuccess = () => r(x.result); }); ['tc', 'tcDolu', 'tcHata', 'tcMaske'].forEach((k) => { delete T[k]; });
+      await new Promise((r) => { const x = dp('readwrite').put(T, 'vk:bagisci'); x.onsuccess = () => r(); }); db.close();
+    });
+    await yenidenAc(p, '#/gm/kaynak'); await p.waitForFunction(() => /cihazdaki kaynak dosyadan okundu/.test((document.querySelector('#toast') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {}); await bekle(p, 400);
+    const iyi = await metin(p), sak2 = await p.evaluate(SAKLANAN);
+    denet('eski sürümle yüklenmiş kaynakta T.C. no’lar cihazdaki dosyadan kendiliğinden tamamlanır ve saklanır', iyi.replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ') >= 0 && B.tc.every((t) => sak2.yazi.split(t).length === 2), [iyi.slice(0, 400), await sonToast(p)]);
     await git(p, '#/gm/kaynak/denetim');
     const den = await metin(p);
     denet('eksiksizlik denetimi sayfası: bütün gruplar', ['Kayıt sayıları', 'Sayfalar', 'Kaynak dosyalarla mutabakat', 'Anahtarlar ve ilişkiler', 'Bölgeler', 'Yıllar'].every((g) => den.indexOf(g) >= 0), den.slice(0, 200));
@@ -309,6 +327,7 @@ function denet(ad, kosul, ayrinti) {
     await dosyaSec(q, '[data-act=import]', O.bolgeAd(BI), bolgeDosya);
     const ob = await pencere(q);
     denet('bölge dosyası seçildi: “Veri kaynağından · ' + DT.MERKEZLER[BI][1] + '”, eklenecekler gösterilir', /Veri kaynağından ·/.test(ob) && /ORTA ANADOLU bölge dosyası · sürüm 2\.0/.test(ob) && ob.indexOf(String(bz.kendi + bz.gelen)) >= 0 && !!(await q.$('#kpOk')), ob.slice(0, 400));
+    denet('bölge onay penceresi: T.C. Kimlik No’nun geldiği ve kaç kayda yazılacağı yazılı', /T\.C\. Kimlik No: \d+ \/ \d+ eşleşme kaydında var\.\s+\d+ kayda yazılacak/.test(ob), ob.slice(0, 700));
     await ekran(q, 'vk-11-bolge-onay');
     await q.click('#kpOk'); await q.waitForFunction(() => /Veri kaynağından alındı/.test((document.querySelector('#toast') || {}).textContent || ''), null, { timeout: 60000 }); await bekle(q, 900);
     const bd = await q.evaluate(() => ({ es: DTApp.es() ? DTApp.es().kayitlar.length : -1, donor: DTApp.state().donors.length, harcama: (DTApp.state().harcama || []).length, kaynak: DTApp.state().settings.kaynak || null, merkez: DTApp.state().settings.merkez.kod,
@@ -318,8 +337,14 @@ function denet(ad, kosul, ayrinti) {
     const sb = await q.evaluate(SAKLANAN);
     denet('bölge cihazında yalnız kendi bağışçılarının T.C. kimlik no’su; hasta adı yok', tcKendi(sb.yazi) && sb.yazi.indexOf('UYDURMA HASTA') < 0 && sb.yazi.indexOf('UYDURMA BAĞIŞÇI') >= 0, sb.yazi.length);
     await ekran(q, 'vk-12-bolge-ana');
+    const dn = await q.evaluate(() => { const E = DTApp.es(), M = {}; E.kayitlar.forEach((r) => { if (r.kb && r.kb.tc) M[TK.no(r.unit)] = r.kb.tc; }); Object.assign(M, E.kimlik || {}); const L = DTApp.state().donors, d = L.find((x) => M[TK.no(x.dno)]); return { id: d.id, tc: M[TK.no(d.dno)], var: L.filter((x) => M[TK.no(x.dno)]).length, n: L.length }; });
+    const dTcli = await q.evaluate((nolar) => DTApp.state().donors.filter((d) => nolar.indexOf(TK.no(d.dno)) >= 0).length, Md.don.filter((d) => d.tc).map((d) => d.no.replace(/\D/g, '').slice(0, 12)));
+    denet('numarası kaynakta olan her donör sürecinin T.C. no’su cihazda (eşleşme kaydı başka bölgede olan da)', dn.var === dTcli && dn.var > 0, [dn.var, dTcli, dn.n]);
+    await git(q, '#/donor/' + dn.id); await bekle(q, 300); const ds1 = await metin(q); await git(q, '#/donor/' + dn.id + '/duzenle'); await bekle(q, 300); const ds2 = await metin(q);
+    denet('donör kaydında ve düzenleme formunda T.C. Kimlik No', ds1.indexOf(dn.tc) >= 0 && ds2.indexOf(dn.tc) >= 0, ds1.slice(0, 200));
     // ikinci yükleme: aynı dosya hiçbir şey eklemez
     await git(q, '#/ayarlar/veri'); await bekle(q, 300);
+    denet('Excel aktarma sayfasında son kaynağın T.C. no sayısı', /T\.C\. Kimlik No \d+ \/ \d+ kayıtta/.test(await metin(q)), (await metin(q)).slice(-400));
     await dosyaSec(q, '[data-act=import]', O.bolgeAd(BI), bolgeDosya);
     const ob2 = await pencere(q);
     denet('aynı dosya ikinci kez: eklenecek kayıt yok', /eklenecek|değişiklik yok|Hepsi cihazda/i.test(ob2) && !(await q.$('#kpOk')), ob2.slice(0, 400));
@@ -343,6 +368,19 @@ function denet(ad, kosul, ayrinti) {
     const op = await pencere(q);
     denet('Personel rolünde veri kaynağı yüklenmez', /Birim Yöneticisi ya da Koordinasyon yükler/.test(op), op.slice(0, 200));
     await Bc.ctx.close();
+
+    /* ============ E2. T.C. Kimlik No okunamayan kaynak ============ */
+    console.log('E2. Numaraları gizlenmiş kaynak: neden gelmediği yazılır, sonradan yalnız numaralar alınır');
+    const O2 = VKOrnek(DT, X, { bugun: GUN }); O2.b.model.don.forEach((d) => { if (d.tc) d.tc = d.tc.slice(0, 3) + '******' + d.tc.slice(-2); }); const GIZLI = Buffer.from(O2.turkiye());
+    const Gc = await baglam(false), g = Gc.p; await rolKur(g, 'koordinasyon'); await git(g, '#/gm/kaynak');
+    await dosyaSec(g, '[data-act=vkSec]', O.ad, GIZLI); const g1 = await metin(g, '#sheet .tcsat'); await yukle(g); const g2 = await metin(g, '.tcsat');
+    denet('numara gelmediyse yükleme penceresinde ve sayfada nedeni yazılı', [g1, g2].every((x) => /T\.C\. Kimlik No gelmedi/.test(x) && /gizlenmiş/.test(x)), [g1, g2]);
+    const [gf] = await Promise.all([g.waitForEvent('filechooser'), g.click('[data-act=vkTcSec]')]); await gf.setFiles({ name: O.ad, mimeType: XLSX_TIP, buffer: TR });
+    await g.waitForFunction(() => /T\.C\. Kimlik No alındı/.test((document.querySelector('#toast') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {}); await bekle(g, 400);
+    denet('“Yalnız T.C. Kimlik No’ları dosyadan al”: numaralar gelir, tablolar aynı kalır', (await metin(g, '.tcsat')).replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ') >= 0 && (await durum(g)).kt.join() === [Md.es.length, Md.mih.length, Md.gd.length].join(), await sonToast(g));
+    await rolKur(g, 'koordinator', KOD); await git(g, '#/ayarlar/veri'); await dosyaSec(g, '[data-act=import]', O.ad, GIZLI); const g3 = await metin(g, '#sheet .tcsat');
+    denet('bölge cihazında da neden gelmediği yazılı; kayıtlar yine alınabilir', /T\.C\. Kimlik No gelmedi/.test(g3) && /gizlenmiş/.test(g3) && !!(await g.$('#kpOk')), g3);
+    await Gc.ctx.close();
 
     /* ============ F. Bilgisayar ============ */
     console.log('F. Bilgisayar: menü ve arama');

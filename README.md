@@ -1095,6 +1095,11 @@ BAĞIŞÇI sayfası) okunur ve satırın yanında `T.tc`’de durur; sütunun ke
 - **Kişiyi tanır**: T.C. no’su aynı olan kayıtlar, bağışçı numaraları farklı olsa da aynı kişidir (`ES.kisiAnahtari`, `DT.TC_NO`).
 - **Görünür ve aranır**: Donör Kartı (bölge ve Koordinasyon), izin belgesi, kayıt ve kart listelerinin araması.
 - **Gitmez**: PostgreSQL, Power BI, Türkiye istatistikleri, bölge bildirimi, paylaşılan metinler. Değişiklik Kaydı’nda son 4 hane.
+- **Geldi mi (1.0.117)**: yükleme penceresinde, Veri kaynağı sayfasında ve bölgede Excel aktarma sayfasında kaç kayıtta olduğu yazılır; gelmediyse
+  nedeni (`TK.durum`, `TK.durumYazi`): sütun yok, boş, gizlenmiş (yıldızlı), hatalı.
+- **Kendiliğinden tamamlanır**: kaynak 1.0.115 ve öncesiyle yüklenmişse numaralar cihazda saklı özgün dosyadan okunur (`vkTcTamamla`); saklı değilse
+  “Yalnız T.C. Kimlik No’ları dosyadan al” (`vkTcAl`). Veritabanından yeniden alınca cihazdaki numaralar kalır.
+- **Bölgede kişi numarasıyla**: kaynakta eşi olmayan eski kayıtlar da dolar; eşleşme kaydı başka bölgede olan donörün numarası `esData.kimlik`’te durur.
 
 ### Mükerrer donör ve çok eşleşmeli hasta (1.0.85)
 

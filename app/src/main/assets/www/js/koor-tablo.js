@@ -101,7 +101,7 @@
   function slashsiz(s) { return bk(s).replace(/\s*\/\s*/g, '/'); }
   // gizli sütunlar: tablonun sütunu olarak okunmaz, Excel’e yazılmaz, veritabanına ve istatistiğe girmez (Excel dosyasında olduğu gibi kalır).
   // Bağışçının T.C. Kimlik No’su bunlardan ayrı, satırın yanında T.tc’de durur (js/tckn.js); kartta ve aramada kullanılır.
-  var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /pasaport/];
+  var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /(^|\s)t\.?\s*c\.?\s*(k\.?\s*n|no\b|numara)/, /pasaport/];
   function gizliMi(h) { var f = bk(h); return GIZLI.some(function (r) { return r.test(f); }); }
 
   /* ---------------- okuma ---------------- */

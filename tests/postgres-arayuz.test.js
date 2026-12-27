@@ -242,7 +242,11 @@ function denet(ad, kosul, ayrinti) {
 
     /* ============ E. Yeniden kurulum, bağlantının kesilmesi ============ */
     console.log('E. Yeniden kurulum · bağlantı kesilince');
+    // program yeniden açılıp hiçbir kart açılmadan veritabanından alınırsa da dosyadan okunmuş T.C. no’lar cihazda kalır
+    await yenidenAc(a, '#/ayarlar'); await baglan(a, 'dt_kurucu', 'Kurucu-Şifre-1');
     await git(a, '#/gm/kaynak/pg'); await a.click('[data-act=pgAl]'); await pencereBekle(a, 'kontrolün tamamı tutuyor'); await a.click('#vkOk'); await toastBekle(a, 'Veritabanından alındı'); await bekle(a, 500);
+    const tcS = await a.evaluate(async () => { const db = await new Promise((r) => { const x = indexedDB.open('donorTakip', 1); x.onsuccess = () => r(x.result); }), T = await new Promise((r) => { const x = db.transaction('dosya').objectStore('dosya').get('vk:bagisci'); x.onsuccess = () => r(x.result); }); db.close(); return T.tc ? T.tc.filter(Boolean).length : 0; });
+    denet('veritabanından yeniden alınca dosyadan okunmuş T.C. Kimlik No’lar kaybolmaz', tcS === B.tc.length, [tcS, B.tc.length]);
     await a.click('[data-act=pgKur]'); await pencereBekle(a, 'Bu veritabanında kurulum var');
     const vr = await pencere(a);
     denet('var olan kurulum sorulur: kim, ne zaman, kaç değişiklik; eski şemanın saklanacağı yazılı', /dt_kurucu kurdu/.test(vr) && /kurulumdan beri \d+ değişiklik/.test(vr) && /eski şema “dt_eski_…” adıyla veritabanında saklanır/.test(vr), vr.slice(0, 400));

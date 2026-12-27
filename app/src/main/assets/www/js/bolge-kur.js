@@ -284,18 +284,31 @@
     var alan = function (T, a) { return T ? { tc: T.tc, no: function (i) { return K.alan(T, i, a); } } : null; };
     return TK.dizin([alan(tab.es, 'unit'), kisi && kisi.tc && root.VK ? { tc: kisi.tc, no: (function (c) { return function (i) { return root.VK.al(kisi, i, c); }; })(root.VK.C(kisi, 'BAĞIŞÇI NO')) } : null, alan(tab.mih, 'barkod')]).tc;
   };
-  /** bölge paketi (bütünlük özeti BK.metin’de eklenir) · tab: { es, mih, mali } (olmayan null) · o: { today, uid, surum, zaman } */
+  /** eşleşme kaydında T.C. no’su yazılı olmayan bağışçıların kimliği: [[bağışçı no (12 rakam), T.C. no, doğum tarihi | null]]
+   *  numaralar: bölgenin donör süreçleri ve (cihazda alınırken) cihazdaki kayıtların numaraları. Yalnız sorulan numaralar verilir. */
+  function kimlikListe(numaralar, kayitlar, tcMap, kisi) {
+    var TK = root.TK, var_ = {}, out = []; if (!TK || !tcMap || !tcMap.size) return out;
+    kayitlar.forEach(function (r) { if (r.kb && r.kb.tc) var_[TK.no(r.unit)] = 1; });
+    numaralar.forEach(function (x) {
+      var no = TK.no(x), tc = no && !var_[no] ? tcMap.get(no) : ''; if (!tc) return;
+      var k = kisi && root.VK ? root.VK.bagisci(kisi, x) : null;
+      var_[no] = 1; out.push([no, tc, k && k.dogT != null ? k.dogT : null]);
+    });
+    return out;
+  }
+  /** bölge paketi (bütünlük özeti BK.metin’de eklenir) · tab: { es, mih, mali } (olmayan null) · o: { today, uid, surum, zaman, kisi: BAĞIŞÇI tablosu, no: [cihazdaki bağışçı numaraları] } */
   BK.kur = function (tab, b, o) {
     o = o || {};
     var R = BK.bolge(b); if (!R) throw new Error('Bölge bulunamadı');
-    var merkez = DT.merkezVarsayilan(R.kod), es = null, dn = null, hr = null, kaynak = {};
+    var merkez = DT.merkezVarsayilan(R.kod), es = null, dn = null, hr = null, kaynak = {}, tcM = o.tcMap || BK.tcMap(tab, o.kisi);
     var bilgi = function (T) { var z = T ? { dosya: S(T.dosya), zaman: T.zaman || null, kayit: T.n } : null; if (z && T.vk) z.vk = T.vk; return z; };
-    if (tab.es) { merkez.kbm = BK.kbmListe(tab.es, b, merkez.kbm); es = BK.esKayitlar(tab.es, b, { kbm: merkez.kbm, uid: o.uid, kisi: o.kisi, tcMap: o.tcMap || BK.tcMap(tab, o.kisi) }); kaynak.es = bilgi(tab.es); }
+    if (tab.es) { merkez.kbm = BK.kbmListe(tab.es, b, merkez.kbm); es = BK.esKayitlar(tab.es, b, { kbm: merkez.kbm, uid: o.uid, kisi: o.kisi, tcMap: tcM }); kaynak.es = bilgi(tab.es); }
     if (tab.mih) { dn = BK.donorler(tab.mih, b, { today: o.today, uid: o.uid }); kaynak.mih = bilgi(tab.mih); }
     if (tab.mali) { hr = BK.harcamalar(tab.mali, b, dn ? dn.donors : [], { uid: o.uid }); kaynak.mali = bilgi(tab.mali); }
     var L = { personel: dn ? dn.personel.kendi : [], bolgePersonel: dn ? dn.personel.diger : [],
       hastane: dn ? dn.hastane.map(function (x) { return x[0]; }) : [], nakil: dn ? dn.nakil : [] };
-    return { tur: BK.TUR, surum: BK.SURUM, bolge: { kod: R.kod, gvm: R.gvm, ad: R.ad }, olusturma: o.zaman || new Date().toISOString(), uygulama: S(o.surum), kaynak: kaynak,
+    var kimlik = kimlikListe((dn ? dn.donors.map(function (d) { return d.dno; }) : []).concat(o.no || []), es ? es.kayitlar : [], tcM, o.kisi);
+    return { tur: BK.TUR, surum: BK.SURUM, bolge: { kod: R.kod, gvm: R.gvm, ad: R.ad }, olusturma: o.zaman || new Date().toISOString(), uygulama: S(o.surum), kaynak: kaynak, kimlik: kimlik.length ? kimlik : undefined,
       merkez: merkez, listeler: L, eslesme: { kayitlar: es ? es.kayitlar : [], bas: es ? es.bas : 2015 }, donors: dn ? dn.donors : [], harcama: hr ? hr.harcama : [],
       ozet: { eslesme: es ? es.kayitlar.length : 0, esSay: es ? es.say : null, donor: dn ? dn.donors.length : 0, donorSay: dn ? dn.say : null, harcama: hr ? hr.harcama.length : 0, harcamaSay: hr ? hr.say : null,
         personel: L.personel.length, hastane: L.hastane.length } };
@@ -386,6 +399,26 @@
   // kişi bilgileri: yalnız boş olan T.C. no ve doğum tarihi dolar; bölgede yazılı olan değişmez
   var KB_DOLDUR = ['tc', 'dogT'];
   function kbDolacak(o, r) { return r.kb ? KB_DOLDUR.filter(function (f) { return r.kb[f] != null && r.kb[f] !== '' && (!o.kb || o.kb[f] == null || o.kb[f] === ''); }) : []; }
+  // paketteki kişiler: bağışçı no → { tc, dogT } (eşleşme kayıtlarından, sonra kimlik listesinden)
+  function kimlikDizin(p) {
+    var M = new Map(), TK = root.TK; if (!TK) return M;
+    p.eslesme.kayitlar.forEach(function (r) { var no = r.kb && r.kb.tc ? TK.no(r.unit) : ''; if (no && !M.has(no)) M.set(no, { tc: r.kb.tc, dogT: r.kb.dogT }); });
+    (Array.isArray(p.kimlik) ? p.kimlik : []).forEach(function (z) { if (Array.isArray(z) && TK.no(z[0]) && TK.oku(z[1]) && !M.has(TK.no(z[0]))) M.set(TK.no(z[0]), { tc: TK.oku(z[1]), dogT: isNum(z[2]) ? z[2] : null }); });
+    return M;
+  }
+  // cihazdaki kayda (paketteki eşi olmasa da) kişisinin numarasından dolacak alanlar; kayıtta başka bir T.C. no yazılıysa hiçbiri dolmaz
+  function kimlikDolacak(M, o, r) {
+    var k = M.size ? M.get(root.TK.no(o.unit)) : null; if (!k || (o.kb && o.kb.tc && o.kb.tc !== k.tc)) return [];
+    var es = r ? kbDolacak(o, r) : [];
+    return kbDolacak(o, { kb: k }).filter(function (f) { return es.indexOf(f) < 0; }).map(function (f) { return [f, k[f]]; });
+  }
+  // eşleşme kaydı olmayan donörlerin T.C. no’su (es.kimlik: { numara: T.C. no }): eşleşme verisinin yanında durur, bölge bildirimine girmez
+  function kimlikYeni(M, donors, kayitlar, eski) {
+    var TK = root.TK, var_ = {}, out = []; if (!M.size) return out;
+    kayitlar.forEach(function (r) { if ((r.kb && r.kb.tc) || M.has(TK.no(r.unit))) var_[TK.no(r.unit)] = 1; });
+    donors.forEach(function (d) { var no = TK.no(d.dno), k = no && !var_[no] && !(eski && eski[no]) ? M.get(no) : null; if (k) { var_[no] = 1; out.push([no, k.tc]); } });
+    return out;
+  }
   var esCeliski = function (o, r) { return ES_CELISKI.some(function (f) { return !esBos(o, f) && !esBos(r, f) && bk(o[f]) !== bk(r[f]); }); };
   /** cihazdaki kayıtlarla paketteki kayıtları bire bir eşler → { cift: [[cihazdaki, paketteki, yakın mı]], yeniler: [paketteki…] }
    *  1. aynı kayıt = aynı Unit No (yoksa ad soyad) + aynı talep tarihi (ES.ekAnahtar); aynı anahtarlı birden çok kayıt sırayla eşlenir
@@ -418,13 +451,23 @@
     // eşleşme (esEsle): devir bölgenin kendi bilgisidir (ES_DOLDUR’da yok); cihazda “Devir Yok” yazılı kayıt paketle devre çevrilmez
     var EE = esEsle((es && es.kayitlar) || [], p.eslesme.kayitlar);
     var E = { paket: p.eslesme.kayitlar.length, yeni: EE.yeniler.length, var: EE.cift.length, doldur: 0, alan: 0, yakin: 0, celiski: 0, alanlar: {} };
+    var KM = kimlikDizin(p), esli = new Set();
     EE.cift.forEach(function (c) {
-      var A = esDolacak(c[0], c[1]).concat(kbDolacak(c[0], c[1]).map(function (f) { return 'kb.' + f; }));
+      esli.add(c[0]);
+      var A = esDolacak(c[0], c[1]).concat(kbDolacak(c[0], c[1]).map(function (f) { return 'kb.' + f; }), kimlikDolacak(KM, c[0], c[1]).map(function (z) { return 'kb.' + z[0]; }));
       if (c[0].kb && c[0].kb.tc && c[1].kb && c[1].kb.tc && c[0].kb.tc !== c[1].kb.tc) E.tcFarkli = (E.tcFarkli || 0) + 1;
       if (A.length) { E.doldur++; E.alan += A.length; A.forEach(function (f) { E.alanlar[f] = (E.alanlar[f] || 0) + 1; }); }
       if (c[2]) E.yakin++;
       if (esCeliski(c[0], c[1])) E.celiski++;
     });
+    // paketteki eşi olmayan kayıtlar da kişisinin numarasından dolar
+    ((es && es.kayitlar) || []).forEach(function (o) {
+      if (esli.has(o)) return;
+      var A = kimlikDolacak(KM, o, null); if (!A.length) return;
+      E.doldur++; E.alan += A.length; A.forEach(function (z) { E.alanlar['kb.' + z[0]] = (E.alanlar['kb.' + z[0]] || 0) + 1; });
+    });
+    E.tc = p.eslesme.kayitlar.filter(function (r) { return r.kb && r.kb.tc; }).length;
+    E.tcYeni = EE.yeniler.filter(function (r) { return r.kb && r.kb.tc; }).length;
     P.es = E;
     var DE = donorEsle(state.donors || [], p.donors);
     P.donor = { paket: p.donors.length, yeni: DE.yeniler.length, var: DE.cift.length, doldur: 0, alan: 0, alanlar: {}, durdu: 0 };
@@ -432,6 +475,7 @@
       var A = donorDolacak(c[0], c[1]);
       if (A.length) { P.donor.doldur++; P.donor.alan += A.length; A.forEach(function (f) { P.donor.alanlar[f] = (P.donor.alanlar[f] || 0) + 1; if (f === 'aciklama') P.donor.durdu++; }); }
     });
+    P.kimlik = kimlikYeni(KM, (state.donors || []).concat(DE.yeniler), ((es && es.kayitlar) || []).concat(EE.yeniler), es && es.kimlik).length;
     // harcama: aynı bağışçı adı + tarih + tutar + tür cihazda varsa eklenmez (aynısından iki tane varsa ikisi de sayılır)
     var dAd = {}; (state.donors || []).forEach(function (d) { dAd[d.id] = d.ad; });
     var pAd = {}; p.donors.forEach(function (d) { pAd[d.id] = d.ad; });
@@ -445,7 +489,7 @@
     P.digerPersonel = (p.listeler.bolgePersonel || []).reduce(function (a, g) { return a + (g.ad || []).filter(function (n) { return !dv[bk(n)]; }).length; }, 0);
     P.hastane = (p.listeler.hastane || []).filter(function (ad) { return !varMi(Ls.hastane, ad); }).length;
     P.kbm = ((p.merkez && p.merkez.kbm) || []).filter(function (x) { return !((m && m.kbm) || []).some(function (y) { return kbmKok(y) === kbmKok(x); }); }).length;
-    P.degisiklik = E.yeni + E.doldur + P.donor.yeni + P.donor.doldur + H.yeni + P.personel + P.digerPersonel + P.hastane + (P.merkez === 'yok' ? 1 : P.kbm);
+    P.degisiklik = E.yeni + E.doldur + P.kimlik + P.donor.yeni + P.donor.doldur + H.yeni + P.personel + P.digerPersonel + P.hastane + (P.merkez === 'yok' ? 1 : P.kbm);
     return P;
   };
   /** yeni bölgede Orta Anadolu’ya özgü hazır listeler (Ankara hastaneleri, sabit program yazısı) temizlenir; liste değiştirilmişse dokunulmaz */
@@ -471,13 +515,14 @@
     var idVar = {};
     e.kayitlar.forEach(function (r) { idVar[r.id] = 1; });
     if (!e.kayitlar.length && p.eslesme.bas) e.bas = p.eslesme.bas;
-    var EE = esEsle(e.kayitlar, p.eslesme.kayitlar);
+    var EE = esEsle(e.kayitlar, p.eslesme.kayitlar), KM = kimlikDizin(p);
     EE.cift.forEach(function (c) {
       var oo = c[0], r = c[1];
       esDolacak(oo, r).forEach(function (f) { oo[f] = r[f]; });
       kbDolacak(oo, r).forEach(function (f) { oo.kb = oo.kb || {}; oo.kb[f] = r.kb[f]; });
       if (!oo.tr && r.tr) oo.tr = kopya(r.tr);
     });
+    e.kayitlar.forEach(function (oo) { kimlikDolacak(KM, oo, null).forEach(function (z) { oo.kb = oo.kb || {}; oo.kb[z[0]] = z[1]; }); });   // kişisinin numarasından
     EE.yeniler.forEach(function (r0) { var r = kopya(r0); while (idVar[r.id]) r.id = uid(); idVar[r.id] = 1; e.kayitlar.push(r); });
     e.kaynak = e.kaynak || ('Kurulum paketi · ' + p.bolge.ad); e.tarih = Date.now();
     // donör süreçleri: cihazda olmayanlar eklenir; var olan süreçte yalnız boş alanlar dolar (donorDolacak), dolu alan değişmez
@@ -491,6 +536,7 @@
       if (!oo.tr && r.tr) oo.tr = kopya(r.tr);
     });
     DE.yeniler.forEach(function (d0) { var d = kopya(d0); while (kim[d.id]) d.id = uid(); kim[d.id] = 1; harita[d0.id] = d.id; s.donors.push(d); });
+    var KY = kimlikYeni(KM, s.donors, e.kayitlar, e.kimlik); if (KY.length) { e.kimlik = e.kimlik || {}; KY.forEach(function (z) { e.kimlik[z[0]] = z[1]; }); }
     // harcama
     s.harcama = s.harcama || [];
     var dAd = {}; s.donors.forEach(function (d) { dAd[d.id] = d.ad; });

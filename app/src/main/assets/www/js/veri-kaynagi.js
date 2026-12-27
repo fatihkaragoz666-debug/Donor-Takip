@@ -147,7 +147,7 @@
 
   /* ---------------- okuma ---------------- */
   // gizli sütun: kimlik numarası tablo sütunu olarak okunmaz (KT’deki kuralla aynı); bağışçının T.C. no’su T.tc’dedir
-  var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /pasaport/];
+  var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /(^|\s)t\.?\s*c\.?\s*(k\.?\s*n|no\b|numara)/, /pasaport/];
   VK.gizliMi = function (h) { var f = bk(h); return GIZLI.some(function (r) { return r.test(f); }); };
   /** küçük sayfa olduğu gibi: { H: [başlık], R: [[değer]] } · başlık 1. satırdadır; yoksa null */
   VK.ekOku = function (wb, ad, o) {
