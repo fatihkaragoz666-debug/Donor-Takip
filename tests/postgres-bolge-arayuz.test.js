@@ -5,7 +5,7 @@
  * Veritabanı önce yayımlanmış 1.0.110 sürümünün modeliyle (model 1; tests/eski) kurulur: sahadaki kurulumun yükseltilmesi de sınanır.
  *
  *  A. Koordinasyon bilgisayarı: eski modeldeki veritabanı uyarılır (bölge bilgisayarı da bekler); birim rolü güncelleyemez, kuran kullanıcı “Veritabanını güncelle” ile
- *     model 2’ye getirir (kayıtlara dokunulmaz). Bölge kullanıcıları: var olan kullanıcı bölgeye bağlanır, olmayan reddedilir, yetki kaldırılır;
+ *     bu sürümün modeline (3) getirir (kayıtlara dokunulmaz). Bölge kullanıcıları: var olan kullanıcı bölgeye bağlanır, olmayan reddedilir, yetki kaldırılır;
  *     BT için SQL dosyası. Kaynak veritabanından alınır.
  *  B. Bölge bilgisayarı (yeni cihaz): rolü olmayan ve bütün kayıtları gören kullanıcıyla bölge işlemi yapılmaz. Bölge kullanıcısı bağlanır:
  *     veritabanında gördüğü kayıtlar, “Bölge verisini veritabanından al” (önizleme, onay; cihaz bölgesine kurulur), telefon için paket,
@@ -13,6 +13,9 @@
  *  C. Koordinasyon: Veri akışı’nda veritabanındaki bildirimler; alma (özetler doğrulanır), mutabakat, bölgedeki bilginin Türkiye tablosuna
  *     işlenmesi ve “Veritabanına yaz”. Bildirim veritabanında alındı ve işlendi olur.
  *  D. Bölge: bildiriminin alındığını ve işlendiğini görür; merkezde bölgesi için yeni veri olduğunu görür; yeniden alınca cihaz güncel olur.
+ *  E. T.C. Kimlik No: yükseltilmiş veritabanında numara yoktur, bölge bunu görür. Koordinasyon numaraları dosyadan alır ve veritabanına yükler
+ *     (önce plan, sonra yazım); bölge “yeni veri var” uyarısını görür, verisini alınca kendi bağışçılarının numarası eşleşme kaydına gelir
+ *     (bölge dosyasından kurulan paketteki numaraların aynısı). Telefon paketi numaraları taşır; bölgenin bildirimi taşımaz.
  *     Başka bölgenin kullanıcısı bu cihazda reddedilir. Telefonda sayfa bağlantının bilgisayarda olduğunu söyler.
  *
  * Çalıştırma: node tests/postgres-bolge-arayuz.test.js   (playwright ve PostgreSQL gerekir) · DT_EKRAN=<klasör> verilirse ekran görüntüleri yazılır.
@@ -39,7 +42,7 @@ require('./eski/postgres-1.0.110.js'); const PG1 = global.PG; global.PG = PG;
 const pg = require(path.join(KOK, 'masaustu', 'pg.js')), Sunucu = require('./pg-sunucu.js');
 const VKOrnek = require('./vk-ornek.js'), GUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: GUN }), B = O.b, Md = B.model;
 const OA = B.kod.indexOf('OAN'), EG = B.kod.indexOf('EGE'), KOD = DT.MERKEZLER[OA][2], AD = BK.bolge(OA).ad, VARS = global.DT_DEFAULT_LISTS;
-const SURUM_PC = '1.0.81', SURUM_TEL = '1.0.113';   // köprü taklidinin bildirdiği program ve uygulama sürümleri
+const SURUM_PC = '1.0.86', SURUM_TEL = '1.0.118';   // köprü taklidinin bildirdiği program ve uygulama sürümleri
 const VT = 'dt_bolgeler', SIFRE = { kurucu: 'Kurucu-Şifre-1', oan: 'Bölge-Şifre-1', ege: 'Bölge-Şifre-2', ayse: 'Ayşe-Şifre-2', rolsuz: 'Rolsüz-Şifre-3' };
 
 function sunucu() {
@@ -160,7 +163,7 @@ function denet(ad, kosul, ayrinti) {
     await rolKur(a, 'koor-es');
     await baglan(a, '#/gm/kaynak/pg', 'ayse', SIFRE.ayse);
     let sf = await metin(a);
-    denet('eski modeldeki veritabanı uyarılır; birim rolündeki kullanıcı güncelleyemez (kuran kullanıcı yapar)', /Veritabanı eski modelde \(1\)/.test(sf) && /model 2 gerekir/.test(sf) && /Güncellemeyi veritabanını kuran kullanıcı \(dt_kurucu\) yapar/.test(sf) && !(await a.$('[data-act=pgYukselt]')) && !/Bölge kullanıcıları/.test(sf), sf.slice(0, 500));
+    denet('eski modeldeki veritabanı uyarılır; birim rolündeki kullanıcı güncelleyemez (kuran kullanıcı yapar)', /Veritabanı eski modelde \(1\)/.test(sf) && /model 3 gerekir/.test(sf) && /Güncellemeyi veritabanını kuran kullanıcı \(dt_kurucu\) yapar/.test(sf) && !(await a.$('[data-act=pgYukselt]')) && !/Bölge kullanıcıları/.test(sf), sf.slice(0, 500));
     // eski modelde bölge kullanıcısı (1.0.110’da da tanımlanabiliyordu): bölge bilgisayarı güncellemeyi bekler
     await vt.sorgu("GRANT dt_bolge TO bolge_ege; INSERT INTO dt.yetki_bolge VALUES ('bolge_ege', 'EGE')");
     await rolKur(a, 'koordinator');
@@ -171,21 +174,21 @@ function denet(ad, kosul, ayrinti) {
     await rolKur(a, 'koordinasyon');
     await baglan(a, '#/gm/kaynak/pg', 'dt_kurucu', SIFRE.kurucu);
     sf = await metin(a);
-    denet('kuran kullanıcıda “Veritabanını güncelle (model 1 → 2)” düğmesi; bölge bölümleri henüz yok', /Veritabanı eski modelde \(1\)/.test(sf) && /Veritabanını güncelle \(model 1 → 2\)/.test(sf) && /kuran kullanıcı/.test(sf) && !/Bölge kullanıcıları/.test(sf) && !/Bölgeler veritabanında/.test(sf), sf.slice(0, 600));
+    denet('kuran kullanıcıda “Veritabanını güncelle (model 1 → 3)” düğmesi; bölge bölümleri henüz yok', /Veritabanı eski modelde \(1\)/.test(sf) && /Veritabanını güncelle \(model 1 → 3\)/.test(sf) && /T\.C\. Kimlik No’yu alması için model 3 gerekir/.test(sf) && /kuran kullanıcı/.test(sf) && !/Bölge kullanıcıları/.test(sf) && !/Bölgeler veritabanında/.test(sf), sf.slice(0, 600));
     await ekran(a, 'bolge-01-eski-model', true);
     await a.click('[data-act=pgYukselt]'); await pencereBekle(a, 'Veritabanını güncelle');
     const yo = await pencere(a);
-    denet('güncelleme önce ne yapacağını söyler: kayıtlara dokunulmaz, tek işlem', /modeli 1 → 2 olur/.test(yo) && /Kayıtlara dokunulmaz/.test(yo) && /Tek işlemdir/.test(yo), yo);
+    denet('güncelleme önce ne yapacağını söyler: kayıtlara dokunulmaz, tek işlem; T.C. Kimlik No tablosu boş eklenir', /modeli 1 → 3 olur/.test(yo) && /Kayıtlara dokunulmaz/.test(yo) && /Tek işlemdir/.test(yo) && /T\.C\. Kimlik No için ayrı ve kısıtlı bir tablo eklenir \(boş\)/.test(yo), yo);
     await a.click('#cfOk'); await pencereBekle(a, 'Veritabanı güncellendi', 60000);
     const ys = await pencere(a);
     await ekran(a, 'bolge-02-guncellendi');
     const sonraVeri = (await satirlar(vt, "SELECT (SELECT count(*) FROM dt.eslesme), (SELECT md5(string_agg(e::text, '|' ORDER BY dt_sira)) FROM dt.eslesme e), (SELECT md5(string_agg(g::text, '|' ORDER BY dt_sira)) FROM dt.gider g), model_surumu, zaman FROM dt.kurulum"))[0];
-    denet('güncellendi: model 1 → 2, kayıtlar aynı (içerik özeti), kurulum zamanı aynı; geçmişe yazıldı', /Model 1 → 2\./.test(ys) && /Kayıtlara dokunulmadı/.test(ys) && /11 tabloda satır güvenliği/.test(ys) && sonraVeri[3] === '2' && onceVeri[3] === '1' &&
-      sonraVeri.slice(0, 3).join() === onceVeri.slice(0, 3).join() && sonraVeri[4] === onceVeri[4] && (await satirlar(vt, 'SELECT olay, model_surumu, kullanici FROM dt.kurulum_gecmis ORDER BY gecmis_no')).join('|') === 'KURULUM,1,dt_kurucu|YÜKSELTME,2,dt_kurucu', [ys.slice(0, 200), sonraVeri]);
+    denet('güncellendi: model 1 → 3, kayıtlar aynı (içerik özeti), kurulum zamanı aynı; geçmişe yazıldı; sıradaki adımlar yazılı', /Model 1 → 3\./.test(ys) && /Kayıtlara dokunulmadı/.test(ys) && /12 tabloda satır güvenliği/.test(ys) && /T\.C\. Kimlik No’ları yükleyin/.test(ys) && sonraVeri[3] === '3' && onceVeri[3] === '1' &&
+      sonraVeri.slice(0, 3).join() === onceVeri.slice(0, 3).join() && sonraVeri[4] === onceVeri[4] && (await satirlar(vt, 'SELECT olay, model_surumu, kullanici FROM dt.kurulum_gecmis ORDER BY gecmis_no')).join('|') === 'KURULUM,1,dt_kurucu|YÜKSELTME,3,dt_kurucu', [ys.slice(0, 200), sonraVeri]);
     await pencereKapat(a);
     await a.waitForFunction(() => !!document.querySelector('#pgBkKul'), null, { timeout: 20000 });
     sf = await metin(a);
-    denet('güncellemeden sonra sayfa: model 2, “Bölgeler veritabanında”, “Bölge kullanıcıları” (0 / 18)', /Model\s+sürüm 2/.test(sf) && !/eski modelde/.test(sf) && /Bölgeler veritabanında/.test(sf) && /Bölge kullanıcıları/.test(sf) && /0 \/ 18 bölgenin kullanıcısı tanımlı/.test(sf), sf.slice(0, 900));
+    denet('güncellemeden sonra sayfa: model 3, “Bölgeler veritabanında”, “Bölge kullanıcıları” (0 / 18)', /Model\s+sürüm 3/.test(sf) && !/eski modelde/.test(sf) && /Bölgeler veritabanında/.test(sf) && /Bölge kullanıcıları/.test(sf) && /0 \/ 18 bölgenin kullanıcısı tanımlı/.test(sf), sf.slice(0, 900));
     // bölge kullanıcıları
     await a.fill('#pgBkKul', 'yok_kullanici'); await a.selectOption('#pgBkBol', 'OAN'); await a.click('[data-act=pgKullaniciEkle]'); await pencereBekle(a, 'Kullanıcı veritabanında yok');
     const yk = await pencere(a);
@@ -218,7 +221,7 @@ function denet(ad, kosul, ayrinti) {
     denet('yeni bilgisayarda ilk ekranda “Merkez veritabanına bağlan” yolu', /Bölgenizi seçin/.test(ilk) && /Merkez veritabanına bağlan/.test(ilk) && !!(await b.$('[data-act=goto][data-h="/ayarlar/veritabani"]')), ilk.slice(0, 300));
     await b.click('[data-act=goto][data-h="/ayarlar/veritabani"]'); await bekle(b, 400);
     let bs = await metin(b);
-    denet('Merkez veritabanı sayfası: akış, bölgenin doğrudan yazmadığı, T.C. Kimlik No olmadığı; bağlantı formu', /Merkez veritabanı/.test(bs) && /bölge dosyanızda ne varsa o/.test(bs) && /Türkiye verisine bölge doğrudan yazmaz/.test(bs) && /T\.C\. Kimlik No veritabanında yoktur/.test(bs) && !!(await b.$('#pgSunucu')) && /BT, bölgeniz için bir veritabanı kullanıcısı verir/.test(bs), bs.slice(0, 500));
+    denet('Merkez veritabanı sayfası: akış, bölgenin doğrudan yazmadığı, T.C. Kimlik No’yu yalnız kendi bağışçıları için göreceği; bağlantı formu', /Merkez veritabanı/.test(bs) && /bölge dosyanızda ne varsa o/.test(bs) && /Türkiye verisine bölge doğrudan yazmaz/.test(bs) && /T\.C\. Kimlik No’yu veritabanı size yalnız kendi bağışçılarınız için gösterir; bildiriminizle gitmez/.test(bs) && !!(await b.$('#pgSunucu')) && /BT, bölgeniz için bir veritabanı kullanıcısı verir/.test(bs), bs.slice(0, 500));
     await ekran(b, 'bolge-04-bolge-sayfasi', true);
     await baglan(b, '#/ayarlar/veritabani', 'bolge_oan', 'yanlış');
     bs = await metin(b);
@@ -234,24 +237,26 @@ function denet(ad, kosul, ayrinti) {
     denet('bölge kullanıcısı bağlanır: bölgesi tanınır, veritabanında gördüğü kayıtlar bölge dosyasındakiler (' + An.es.length + ' eşleşme, ' + An.mih.length + ' süreç, ' + An.mali.length + ' gider, ' + An.bagisci.length + ' bağışçı kartı)',
       bs.indexOf(AD) >= 0 && /Veritabanındaki bölge kodu\s+OAN/.test(bs) && JSON.stringify(bd.say) === JSON.stringify({ es: An.es.length, mih: An.mih.length, mali: An.mali.length, bagisci: An.bagisci.length }) && /henüz alınmadı/.test(bs) &&
       bs.indexOf('veri alınınca ' + AD + ' olarak ayarlanır') >= 0 && An.es.length < Md.es.length / 4, [bd.say, bs.slice(0, 700)]);
+    denet('veritabanına numara yüklenmemişken bölge sayfası bunu söyler', /T\.C\. Kimlik No\s+veritabanında yok: Koordinasyon yükleyince gelir/.test(bs), bs.slice(0, 700));
     denet('veri alınmadan bildirim gönderilemez (düğme kapalı)', await b.$eval('[data-act=bolgeVtBildirimAc]', (e) => e.disabled) && /Önce bölge verisini alın/.test(bs));
     await ekran(b, 'bolge-05-baglandi', true);
     await b.click('[data-act=bolgeVtAl]'); await pencereBekle(b, 'Veritabanından · ');
     const on = await pencere(b);
     denet('alma önizlemesi: içerik veritabanıyla karşılaştırılmış; ' + bb.eslesme + ' eşleşme, ' + bb.donor + ' donör süreci, ' + bb.harcama + ' harcama eklenecek; cihazın merkezi ayarlanacak',
-      on.indexOf('Veritabanından · ' + AD) === 0 && /6 tablonun içeriği veritabanıyla tutuyor/.test(on) && /Veritabanı size yalnız bölgenizin kayıtlarını gösterir/.test(on) && new RegExp('Eşleşme kaydı\\s+' + bb.eslesme + '\\s+' + bb.eslesme + '\\s+0').test(on) &&
+      on.indexOf('Veritabanından · ' + AD) === 0 && /7 tablonun içeriği veritabanıyla tutuyor/.test(on) && /Veritabanı size yalnız bölgenizin kayıtlarını gösterir/.test(on) && new RegExp('Eşleşme kaydı\\s+' + bb.eslesme + '\\s+' + bb.eslesme + '\\s+0').test(on) &&
       new RegExp('Donör süreci\\s+' + bb.donor + '\\s+' + bb.donor + '\\s+0').test(on) && new RegExp('Harcama satırı\\s+' + bb.harcama + '\\s+' + bb.harcama + '\\s+0').test(on) && on.indexOf('Bu cihazın merkezi ' + AD + ' olarak ayarlanacak') >= 0 && /Cihazdaki hiçbir kayıt silinmez/.test(on), on.slice(0, 900));
+    denet('alma önizlemesi: T.C. Kimlik No’nun neden gelmediği yazılı (veritabanına henüz yüklenmemiş)', /T\.C\. Kimlik No gelmedi/.test(on) && /Merkez veritabanına T\.C\. Kimlik No henüz yüklenmemiş/.test(on) && /“yeni veri var” uyarısı çıkar/.test(on), on.slice(0, 900));
     await ekran(b, 'bolge-06-onizleme');
     await b.click('#kpOk'); await toastBekle(b, 'Veritabanından alındı'); await esBekle(b, bb.eslesme); await bekle(b, 600);
     const alT = await sonToast(b); bd = await bolgeDurum(b);
     denet('alındı: cihaz ' + KOD + ' olarak kuruldu; kayıt sayıları bölge dosyasından kurulan paketle aynı; son alım veritabanı', alT === 'Veritabanından alındı: ' + bb.eslesme + ' eşleşme, ' + bb.donor + ' donör süreci, ' + bb.harcama + ' harcama' &&
-      bd.es === bb.eslesme && bd.donor === bb.donor && bd.harcama === bb.harcama && bd.personel === bb.personel && bd.merkez === KOD && bd.kaynak && bd.kaynak.pg && bd.kaynak.pg.veritabani === VT && bd.kaynak.pg.kullanici === 'bolge_oan' && bd.kaynak.kapsam === 'BÖLGE' && bd.kaynak.kontrol === 6, [alT, bd]);
+      bd.es === bb.eslesme && bd.donor === bb.donor && bd.harcama === bb.harcama && bd.personel === bb.personel && bd.merkez === KOD && bd.kaynak && bd.kaynak.pg && bd.kaynak.pg.veritabani === VT && bd.kaynak.pg.kullanici === 'bolge_oan' && bd.kaynak.kapsam === 'BÖLGE' && bd.kaynak.kontrol === 7 && bd.kaynak.tc === 0, [alT, bd]);
     // içerik: veritabanından kurulan kayıtlar, bölge dosyasından kurulan paketteki kayıtlarla aynı
     const cihaz = await b.evaluate(() => ({ es: DTApp.es().kayitlar.map((r) => [r.unit, r.hasta, r.talep, r.durum, r.nDurum, r.devir].join('|')).sort(), dn: DTApp.state().donors.map((d) => [d.dno, d.hk, d.sk, d.top].join('|')).sort(), hr: (DTApp.state().harcama || []).map((x) => [x.tarih, x.tutar, x.kalem].join('|')).sort() }));
     denet('cihazdaki kayıtlar bölge dosyasından kurulan paketle aynı (eşleşme, donör süreci, harcama)', JSON.stringify(cihaz.es) === JSON.stringify(pDosya.eslesme.kayitlar.map((r) => [r.unit, r.hasta, r.talep, r.durum, r.nDurum, r.devir].join('|')).sort()) &&
       JSON.stringify(cihaz.dn) === JSON.stringify(pDosya.donors.map((d) => [d.dno, d.hk, d.sk, d.top].join('|')).sort()) && JSON.stringify(cihaz.hr) === JSON.stringify(pDosya.harcama.map((x) => [x.tarih, x.tutar, x.kalem].join('|')).sort()), [cihaz.es.length, cihaz.dn.length, cihaz.hr.length]);
     const dk1 = await b.evaluate(async () => (await DTApp.degisiklik()).filter((x) => x.is === 'olay').map((x) => x.kay + ' · ' + ((x.f[0] || [])[2] || '')));
-    denet('Değişiklik Kaydı: veritabanından alındığı, içerik denetimi ve eklenen kayıt sayıları', dk1.some((x) => /^Veritabanından bölge kayıtları alındı/.test(x) && /6 tablonun içeriği veritabanıyla tutuyor/.test(x) && new RegExp(bb.eslesme + ' eşleşme, ' + bb.donor + ' donör süreci, ' + bb.harcama + ' harcama eklendi').test(x)), dk1.slice(0, 3));
+    denet('Değişiklik Kaydı: veritabanından alındığı, içerik denetimi ve eklenen kayıt sayıları', dk1.some((x) => /^Veritabanından bölge kayıtları alındı/.test(x) && /7 tablonun içeriği veritabanıyla tutuyor/.test(x) && new RegExp(bb.eslesme + ' eşleşme, ' + bb.donor + ' donör süreci, ' + bb.harcama + ' harcama eklendi').test(x)), dk1.slice(0, 3));
     await git(b, '#/ayarlar/veritabani'); await bolgeHazir(b); await b.waitForFunction(() => DTApp.pg().bolge.guncel === true, null, { timeout: 20000 }); await bekle(b, 300);
     bs = await metin(b);
     denet('sayfa: “Cihazınız güncel”; son alım veritabanından', /Cihazınız güncel/.test(bs) && new RegExp('Son alım\\s+.*' + VT).test(bs) && !(await b.$eval('[data-act=bolgeVtBildirimAc]', (e) => e.disabled)), bs.slice(0, 900));
@@ -356,6 +361,69 @@ function denet(ad, kosul, ayrinti) {
     await pencereKapat(b); await b.waitForFunction(() => DTApp.pg().bolge && DTApp.pg().bolge.guncel === true, null, { timeout: 20000 }); await bekle(b, 300);
     bd = await bolgeDurum(b);
     denet('alımdan sonra cihaz yeniden güncel; bölgenin eklediği kayıt silinmedi', bd.guncel === true && /Cihazınız güncel/.test(await metin(b)) && bd.es === bb.eslesme + 1 && (await b.evaluate(() => DTApp.es().kayitlar.some((r) => r.id === 'BOLGEYENI'))), bd);
+
+    /* ============ E. T.C. Kimlik No: Koordinasyon yükler, bölge kendi bağışçılarınınkini alır ============ */
+    console.log('E. T.C. Kimlik No · merkez veritabanından bölgeye');
+    const tcBek = {}; pDosya.eslesme.kayitlar.forEach((r) => { if (r.kb && r.kb.tc) tcBek[r.unit] = r.kb.tc; });
+    const nTc = Object.keys(tcBek).length, nKayit = pDosya.eslesme.kayitlar.filter((r) => r.kb && r.kb.tc).length, nGor = An.bagisci.filter((no) => Md.don.some((d) => d.no === no && d.tc)).length, tcler = B.tc;
+    const cihazTc = (p) => p.evaluate(() => { const o = {}; DTApp.es().kayitlar.forEach((r) => { if (r.kb && r.kb.tc) o[r.unit] = r.kb.tc; }); return o; });
+    denet('numara yüklenmeden: bölgenin cihazında hiçbir eşleşme kaydında T.C. Kimlik No yok (beklenen ' + nTc + ')', nTc > 5 && Object.keys(await cihazTc(b)).length === 0 && (await sayi(vt, 'SELECT count(*) FROM dt.bagisci_kimlik')) === 0, nTc);
+    // Koordinasyon: bu bilgisayarın kaynağı veritabanı, dosya hiç yüklenmedi → numara yok; kart ne yapılacağını söyler
+    await git(a, '#/gm/kaynak/pg'); await a.waitForFunction(() => /Bu bilgisayarda/.test((document.querySelector('#pgKimlikKart') || {}).innerText || ''), null, { timeout: 30000 });
+    let kk = await metin(a, '#pgKimlikKart');
+    denet('Koordinasyon kartı: veritabanında numara yok; bu bilgisayarda da yok, nereden alınacağı yazılı; yükleme düğmesi yok', /Veritabanında\s+numara yok/.test(kk) && /Bu bilgisayarda\s+numara yok/.test(kk) && /Yalnız T\.C\. Kimlik No’ları dosyadan al/.test(kk) && !(await a.$('[data-act=pgKimlikYukle]')), kk.slice(0, 600));
+    // numaralar veri kaynağı dosyasından alınır (kayıtlar ve veritabanı bağlantısı değişmez)
+    await git(a, '#/gm/kaynak'); await a.waitForFunction(() => !!document.querySelector('[data-act=vkTcSec]'), null, { timeout: 20000 });
+    { const [fc] = await Promise.all([a.waitForEvent('filechooser'), a.click('[data-act=vkTcSec]')]); await fc.setFiles({ name: O.ad, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(O.turkiye()) }); }
+    await toastBekle(a, 'T\\.C\\. Kimlik No alındı: ' + tcler.length + ' bağışçı'); await bekle(a, 400);
+    await git(a, '#/gm/kaynak/pg'); await a.waitForFunction(() => !!document.querySelector('[data-act=pgKimlikYukle]'), null, { timeout: 30000 });
+    kk = await metin(a, '#pgKimlikKart');
+    denet('dosyadan alınınca kart: bu bilgisayarda ' + tcler.length + ' numara; bölgelerin alamadığı uyarısı ve yükleme düğmesi', new RegExp('Bu bilgisayarda\\s+' + tcler.length + ' / ' + Md.don.length + ' bağışçının numarası').test(kk) && /Bölgeler veritabanından T\.C\. Kimlik No alamıyor/.test(kk), kk.slice(0, 600));
+    await ekran(a, 'bolge-14-kimlik-kart', true);
+    await a.click('[data-act=pgKimlikYukle]'); await pencereBekle(a, 'T.C. Kimlik No’ları veritabanına yükle');
+    const kp = await pencere(a);
+    denet('yükleme planı: ' + tcler.length + ' numara eklenecek; numaranın kendisi ekranda yok', new RegExp('Eklenecek\\s+' + tcler.length).test(kp) && /Veritabanında şimdi\s+0/.test(kp) && /Yüklemeden sonra bölgeler “yeni veri var” uyarısını görür/.test(kp) && !/\d{11}/.test(kp), kp.slice(0, 500));
+    await ekran(a, 'bolge-15-kimlik-plan');
+    await a.click('#pgKimlikOk'); await pencereBekle(a, 'T.C. Kimlik No yüklendi');
+    const ky = await pencere(a), vk1 = (await satirlar(vt, "SELECT count(*), count(DISTINCT yazan), min(yazan), (SELECT string_agg(aciklama, '|' ORDER BY gecmis_no) FROM dt.kurulum_gecmis WHERE olay = 'T.C. KİMLİK NO') FROM dt.bagisci_kimlik"))[0];
+    denet('yüklendi: veritabanında ' + tcler.length + ' numara (yazan kuran kullanıcı); geri okunarak doğrulandı; geçmişte yalnız sayı', new RegExp(tcler.length + ' numara yazıldı').test(ky) && /geri okundu/.test(ky) && vk1.join('~') === [tcler.length, 1, 'dt_kurucu', tcler.length + ' numara eklendi'].join('~'), [ky.slice(0, 200), vk1]);
+    await pencereKapat(a);
+    // bölge: “yeni veri var”; veritabanı yalnız kendi bağışçılarının numarasını gösterir
+    await baglan(b, '#/ayarlar/veritabani', 'bolge_oan', SIFRE.oan); await bolgeHazir(b); await b.waitForFunction(() => DTApp.pg().bolge.guncel === false, null, { timeout: 20000 }); await bekle(b, 300);
+    bs = await metin(b);
+    denet('bölge sayfası: “yeni veri var”; veritabanında bölgenin ' + nGor + ' bağışçısının numarası (Türkiye’deki ' + tcler.length + ' numaranın tamamı değil)', /Merkezde bölgeniz için yeni veri var/.test(bs) && new RegExp('T\\.C\\. Kimlik No\\s+bölgenizin ' + nGor + ' bağışçısının numarası veritabanında').test(bs) && nGor < tcler.length / 4 &&
+      (await b.evaluate(async () => { const r = await window.DTPg.cagir('sorgu', { sql: 'SELECT count(*) FROM dt.bagisci_kimlik' }); return r.ok ? +r.sonuc.sonuclar[0].satirlar[0][0] : -1; })) === nGor, bs.slice(0, 900));
+    await ekran(b, 'bolge-16-yeni-veri', true);
+    await b.click('[data-act=bolgeVtAl]'); await pencereBekle(b, 'Veritabanından · ');
+    const on4 = await pencere(b);
+    denet('alma önizlemesi: T.C. Kimlik No ' + nKayit + ' eşleşme kaydına yazılacak; başka kayıt eklenmez', new RegExp('T\\.C\\. Kimlik No: ' + nKayit + ' / ' + bb.eslesme + ' eşleşme kaydında var\\.').test(on4) && new RegExp(nKayit + ' kayda yazılacak').test(on4) && new RegExp('Eşleşme kaydı\\s+' + bb.eslesme + '\\s+0\\s+' + bb.eslesme).test(on4) &&
+      /7 tablonun içeriği veritabanıyla tutuyor/.test(on4) && /dolu hiçbir alan değişmez/.test(on4), on4.slice(0, 900));
+    await ekran(b, 'bolge-17-kimlik-onizleme');
+    await b.click('#kpOk'); await toastBekle(b, 'Veritabanından alındı'); await bekle(b, 800);
+    const ct = await cihazTc(b); bd = await bolgeDurum(b);
+    denet('alındı: bölgenin ' + nKayit + ' eşleşme kaydında (' + nTc + ' bağışçı) numara; her biri bölge dosyasından kurulan paketteki numarayla aynı; bölgenin eklediği kayıt ve girdiği sonuçlar yerinde', JSON.stringify(Object.keys(ct).sort().map((k) => k + ':' + ct[k])) === JSON.stringify(Object.keys(tcBek).sort().map((k) => k + ':' + tcBek[k])) &&
+      bd.es === bb.eslesme + 1 && bd.kaynak.tc === nKayit && (await b.evaluate(() => DTApp.es().kayitlar.filter((r) => r.kb && r.kb.tc).length)) === nKayit && (await b.evaluate(() => { const K = DTApp.es().kayitlar; return K.some((r) => r.id === 'BOLGEYENI' && !(r.kb && r.kb.tc)) && K.filter((r) => r.durum === 'Nakil' || r.durum === 'Serbest').length >= 3; })), [Object.keys(ct).length, nTc, bd.kaynak]);
+    // ekranda: eşleşme kaydının Kişi bilgileri’nde numara; T.C. no ile arama kaydı bulur
+    const ornekUnit = Object.keys(tcBek)[0], ornekId = await b.evaluate((u) => DTApp.es().kayitlar.filter((r) => r.unit === u)[0].id, ornekUnit);
+    await git(b, '#/es/kayit/' + ornekId); await b.waitForFunction(() => !!document.querySelector('[name=kb_tc]'), null, { timeout: 15000 });
+    denet('eşleşme kaydında Kişi bilgileri › T.C. kimlik no dolu', (await b.$eval('[name=kb_tc]', (e) => e.value)) === tcBek[ornekUnit]);
+    await ekran(b, 'bolge-18-kayit', true);
+    await git(b, '#/ayarlar/veritabani'); await bolgeHazir(b); await b.waitForFunction(() => DTApp.pg().bolge.guncel === true, null, { timeout: 20000 });
+    denet('alımdan sonra cihaz güncel', /Cihazınız güncel/.test(await metin(b)));
+    // telefon paketi numaraları taşır; bölgenin bildirimi taşımaz
+    const dOnce = await b.evaluate(() => window.__dosya.length);
+    await b.click('[data-act=bolgeVtPaket]'); await b.waitForFunction((n) => window.__dosya.length > n, dOnce, { timeout: 30000 }); await bekle(b, 300);
+    const tp2 = JSON.parse((await sonDosya(b)).metin), tp2Tc = {}; tp2.eslesme.kayitlar.forEach((r) => { if (r.kb && r.kb.tc) tp2Tc[r.unit] = r.kb.tc; });
+    denet('telefon paketi: ' + nTc + ' eşleşme kaydında numara (bölge dosyasından kurulan paketle aynı); bütünlük özeti tutuyor', BK.dogrula(tp2).ok && JSON.stringify(Object.keys(tp2Tc).sort().map((k) => k + ':' + tp2Tc[k])) === JSON.stringify(Object.keys(tcBek).sort().map((k) => k + ':' + tcBek[k])) &&
+      JSON.stringify((tp2.kimlik || []).map((z) => z.join(':')).sort()) === JSON.stringify((pDosya.kimlik || []).map((z) => z.join(':')).sort()), [Object.keys(tp2Tc).length, (tp2.kimlik || []).length, (pDosya.kimlik || []).length]);
+    await b.click('[data-act=bolgeVtBildirimAc]'); await pencereBekle(b, 'Bildirimi veritabanına gönder'); await b.click('#sheet [data-act=bolgeVtBildirimGonder]'); await toastBekle(b, 'Bildirim gönderildi · no \\d+'); await bolgeHazir(b); await bekle(b, 400);
+    const sonBil = (await satirlar(vt, 'SELECT icerik FROM dt.bolge_bildirim ORDER BY bildirim_no DESC LIMIT 1'))[0][0];
+    denet('numaralar cihazdayken gönderilen bildirim: T.C. Kimlik No içermez (' + nTc + ' numara arandı)', Object.keys(tcBek).every((u) => sonBil.indexOf(tcBek[u]) < 0) && !/"tc"/.test(sonBil) && JSON.parse(sonBil).eslesme.kayitlar.length === bb.eslesme + 1);
+    // başka bölgenin kullanıcısı kendi bağışçılarını görür: Orta Anadolu’nunkileri değil (veritabanı sınırı)
+    const egeGor = await (async () => { const c = await ac('bolge_ege', SIFRE.ege), L = (await satirlar(c, 'SELECT bagisci_no FROM dt.bagisci_kimlik')).map((z) => z[0]).sort(); await c.kapat(); return L; })();
+    const egeBek = O.bilgi(EG).anahtar.bagisci.filter((no) => Md.don.some((d) => d.no === no && d.tc)).sort();
+    denet('Ege kullanıcısı veritabanında yalnız Ege’nin bağışçılarının numarasını görür (' + egeBek.length + '); yükleyemez, silemez', JSON.stringify(egeGor) === JSON.stringify(egeBek) && egeBek.length > 0 && egeBek.length < tcler.length / 4 &&
+      (await b.evaluate(async () => { const c = (sql) => window.DTPg.cagir('sorgu', { sql }); const r1 = await c('DELETE FROM dt.bagisci_kimlik'), r2 = await c("UPDATE dt.bagisci_kimlik SET tc_kimlik_no = '10000000146'"); return (r1.ok ? 'sildi' : r1.hata.kod) + ',' + (r2.ok ? 'yazdı' : r2.hata.kod); })) === '42501,42501', [egeGor.length, egeBek.length]);
     await baglan(b, '#/ayarlar/veritabani', 'bolge_ege', SIFRE.ege);
     bs = await metin(b);
     denet('başka bölgenin kullanıcısı bu cihazda bölge işlemi yapamaz', /Bu bağlantıyla bölge işlemi yapılamıyor/.test(bs) && bs.indexOf('Bu kullanıcı ' + BK.bolge(EG).ad + ' için; bu cihaz ' + AD) >= 0 && !(await b.$('[data-act=bolgeVtAl]')), bs.slice(0, 700));

@@ -134,7 +134,7 @@ function denet(ad, kosul, ayrinti) {
     await dosyaSec(p, '[data-act=vkSec]', O.ad, TR);
     const onay = await pencere(p);
     denet('onay penceresi: kontrollerin tamamı tutuyor, dosya ve sürüm yazılı', new RegExp('\\b' + (Object.keys(BILGI.sayfa).length + BILGI.kontrol.length + 11 + 14 + 4 + 3 - 1) + ' kontrolün tamamı tutuyor').test(onay) && onay.indexOf(O.ad) >= 0 && /Türkiye dosyası · sürüm 2\.0 · 22\.12\.2026/.test(onay), onay.slice(0, 260));
-    denet('onay penceresi: beş tablo kaynaktaki ve uygulamadaki sayısıyla; T.C. Kimlik No notu', ['BAĞIŞÇI', 'HASTA', 'EŞLEŞME', 'ÜRÜN TAŞIMA', 'GİDER'].every((a) => onay.indexOf(a) >= 0) && onay.indexOf(String(Md.es.length)) >= 0 && onay.indexOf(String(Md.don.length)) >= 0 && onay.replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ' + Md.don.length + ' bağışçı') >= 0 && /veritabanına ve Power BI’a gitmez/.test(onay));
+    denet('onay penceresi: beş tablo kaynaktaki ve uygulamadaki sayısıyla; T.C. Kimlik No notu', ['BAĞIŞÇI', 'HASTA', 'EŞLEŞME', 'ÜRÜN TAŞIMA', 'GİDER'].every((a) => onay.indexOf(a) >= 0) && onay.indexOf(String(Md.es.length)) >= 0 && onay.indexOf(String(Md.don.length)) >= 0 && onay.replace(/\./g, '').indexOf('TC Kimlik No: ' + B.tc.length + ' / ' + Md.don.length + ' bağışçı') >= 0 && /Power BI dosyasına girmez; merkez veritabanına yalnız PostgreSQL sayfasındaki seçenekle, ayrı ve kısıtlı tabloya yüklenir/.test(onay));
     await ekran(p, 'vk-02-onay');
     const once = await durum(p);
     denet('onaylanmadan hiçbir şey kaydedilmez', once.vk === null && once.kt.join() === '0,0,0', once);

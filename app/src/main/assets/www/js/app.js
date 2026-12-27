@@ -3809,17 +3809,19 @@
       'Doğrudan bağlantı (bilgisayar programı): sunucu, veritabanı ve kullanıcı yazılır; şifre saklanmaz, her oturumda sorulur. “Veritabanını kur ve kaynağı yükle” kaynağı tek işlemde yükler; her tablonun içerik özeti ve künyedeki sayılar veritabanında yeniden hesaplanır, biri tutmazsa hiçbir şey kaydedilmez. ' +
       'Var olan kurulumun üstüne yazılmaz; yeniden kurulursa eski şema silinmez, saklanır. “Kaynağı veritabanından al” ile başka bilgisayarlar aynı kaynağı alır (dosyadaki denetimin aynısından geçer). ' +
       'Kaynağı veritabanı olan bilgisayarda Koordinasyon › Dosya’daki düğme “Veritabanına yaz” olur: değişen hücreler ve yeni kayıtlar tek işlemde yazılır, her değişiklik iz kaydına düşer. Siz kaynağı aldıktan sonra başka bir bilgisayar aynı kaydı değiştirdiyse hiçbir şey yazılmaz ve çakışan kayıtlar gösterilir. ' +
-      'T.C. Kimlik No veritabanına alınmaz. Telefon veritabanına bağlanmaz: uygulamanın internet izni yoktur. ' +
+      'T.C. Kimlik No kaynağın tablolarına girmez; veritabanında ayrı ve kısıtlı bir tabloda durur. Sayfadaki “T.C. Kimlik No veritabanına yüklensin” seçeneği açıkken kurulumda ve kurulum paketinde yüklenir; kurulu veritabanına “T.C. Kimlik No” kartından yüklenir: önce ne değişeceği gösterilir, yazılan geri okunarak doğrulanır, istenince kaldırılır. ' +
+      'Numarayı Koordinasyon, Eşleşme ve Mihmandarlık rolleri okur; bölge kullanıcısı yalnız kendi bağışçılarınınkini görür; rapor, Mali İşler ve Genel rolleri okuyamaz; Power BI dosyasına ve bölge bildirimine girmez. Telefon veritabanına bağlanmaz: uygulamanın internet izni yoktur. ' +
       'Önceki sürümle kurulmuş veritabanı silinmez: “Veritabanını güncelle” modelini yerinde yükseltir, kayıtlara dokunmaz. “Bölge kullanıcıları”nda hangi veritabanı kullanıcısının hangi bölgeyi gördüğü yazılır; giriş kullanıcısını ve şifresini BT açar (hazır SQL dosyası aynı karttadır).'],
     ['Merkez veritabanı · bölgeler', 'Bölge bilgisayarı merkez veritabanına kendi kullanıcısıyla bağlanır (Ayarlar › Merkez veritabanı). Veritabanı bölgeye yalnız kendi kayıtlarını gösterir: bölge dosyasında ne varsa o (yürüttüğü ve devrettiği eşleşmeler, takip ettiği ve kuryeliğini yaptığı süreçler, giderleri, bu kayıtların bağışçı ve hasta kartları). ' +
       '“Bölge verisini veritabanından al”: gelen her tablo veritabanındaki içerik özetiyle karşılaştırılır, sonra kurulum paketindeki gibi önce ne ekleneceği gösterilir; onaylanırsa yalnız eksik kayıtlar eklenir, bölgenin girdikleri değişmez. Sayfa, son alımdan beri merkezde bölge için yeni veri olup olmadığını da söyler. ' +
       '“Bildirimi veritabanına gönder”: bölgenin güncel kayıtları dosya göndermeden Koordinasyon’a ulaşır; bölge, Koordinasyon’un bildirimi aldığını ve bilginin Türkiye tablosuna işlendiğini (merkezdeki tabloya girince) aynı sayfada görür. Gönderilen bildirim değiştirilemez; başka bölge göremez. Yeni bilgisayarda ilk ekrandaki “Merkez veritabanına bağlan” ile başlanır: bölge ve veri veritabanından gelir. ' +
       'Koordinasyon: Veri akışı › “Veritabanındaki bildirimler”den yeni bildirimleri alır; mutabakat aynıdır. Türkiye verisine bölge doğrudan yazmaz: bölgenin bilgisi mutabakatla işlenir ve Koordinasyon “Veritabanına yaz” deyince veritabanına girer. ' +
-      'Telefon çevrimdışıdır: bölge bilgisayarı telefon için kurulum paketini veritabanından üretir (“Telefon için paketi kaydet”), telefonun bildirim dosyasını veritabanına iletir.'],
+      'T.C. Kimlik No: Koordinasyon numaraları veritabanına yükleyince bölge sayfasında “yeni veri var” uyarısı çıkar; veri yeniden alınınca bölgenin kendi bağışçılarının numarası eşleşme kaydına, Donör Kartı’na ve aramaya gelir. ' +
+      'Telefon çevrimdışıdır: bölge bilgisayarı telefon için kurulum paketini veritabanından üretir (“Telefon için paketi kaydet”; numaralar pakettedir), telefonun bildirim dosyasını veritabanına iletir.'],
     ['Veri kaynağı · ana kaynak', 'Bütün birimler ve 18 bölge tek dosyadan beslenir: Kök Hücre Veri Kaynağı (Türkiye dosyası). İçinde eşleşme, mihmandarlık / ürün taşıma ve gider kayıtları, bağışçı ve hasta kartları, bölge ve merkez tanımları, bütçe ve gelir, veri uyarıları vardır. ' +
       'Koordinasyon: Ana Sayfa › Veri Kaynağı › “Veri kaynağını yükle”. Dosya kaydedilmeden önce denetlenir: kayıt sayıları, tutarlar, anahtarlar ve ilişkiler dosyadan okunan kayıtlardan yeniden hesaplanır; dosyanın künyesi (DOSYA BİLGİSİ) ve kaynak dosyalarla mutabakat tablosu (KONTROL) ile karşılaştırılır. ' +
       'Kontrollerden biri tutmazsa dosya yüklenmez, cihazdaki veri değişmez. Yüklenince Koordinasyon masaları, Donör ve Hasta Kartı (kimlik bilgileri, süreç günlüğü), Türkiye istatistikleri, bölge kurulum paketleri ve mutabakat bu kaynaktan çalışır; Koordinasyon’un birimleri yalnız kendi tablosunu alır. ' +
-      'BAĞIŞÇI sayfasındaki T.C. Kimlik No da okunur: Donör Kartı’nda görünür, aramada ve aynı kişiyi tanımada kullanılır, bölgenin eşleşme kaydına yazılır; veritabanına, Power BI’a ve istatistiklere gitmez. Hiçbir sütun dışarıda bırakılmaz. Hesaplanan sütunlar kayıt kartında salt okunurdur; kayıt değişince kaynağın kurallarıyla yeniden hesaplanır. ' +
+      'BAĞIŞÇI sayfasındaki T.C. Kimlik No da okunur: Donör Kartı’nda görünür, aramada ve aynı kişiyi tanımada kullanılır, bölgenin eşleşme kaydına yazılır; Power BI’a ve istatistiklere gitmez, merkez veritabanında ayrı ve kısıtlı tabloda durur (PostgreSQL sayfası). Hiçbir sütun dışarıda bırakılmaz. Hesaplanan sütunlar kayıt kartında salt okunurdur; kayıt değişince kaynağın kurallarıyla yeniden hesaplanır. ' +
       '“Excel’e yaz” değişen hücreleri ve yeni kayıtları kaynağın kendi sayfasına işler, kartı olmayan yeni bağışçının ve hastanın kartını ekler, künyeyi günceller; dosya yeniden yüklenebilir. Kaynağın özet sayfaları (BÖLGE ÖZET, AYLIK GÖSTERGE, SÜREÇ OLAYLARI) üretildiği günkü hâliyle kalır. ' +
       'Bölge: Birim Yöneticisi, Ayarlar › Excel aktarma › “Excel’den içe aktar” ile kendi bölge dosyasını (ya da Türkiye dosyasını) seçer; yalnız bölgenin kayıtları alınır, yalnız eksikler eklenir, girilmiş hiçbir bilgi değişmez. Başka bölgenin dosyası yüklenmez.'],
     ['Türkiye’de tek sistem · veri akışı', 'Donör Takip 18 bölgenin ortak uygulamasıdır; bölgelerin verisi Koordinasyon’un Türkiye tablolarından gelir. Yeni cihaz “Bölgenizi seçin” ile açılır. ' +
@@ -3876,7 +3878,7 @@
       'T.C. kimlik no’nun rakamları denetlenir: hatalıysa kaydedilmez. Kayıtlı bir numara yazılınca kişinin bilgileri boş alanlara dolar. Aynı T.C. no’yu taşıyan kayıtlar, bağışçı numaraları farklı olsa da aynı kişi sayılır (Mükerrer ve Çoklu, Donör Kartı). ' +
       'T.C. no ve doğum tarihi Türkiye dosyasından ya da bölge kurulum paketinden kendiliğinden gelir; yazdığınız numara değişmez. T.C. no Donör Kartı’nda ve izin belgesinde görünür, listelerde T.C. no ile aranır. Bağışçının önceki eşleşmesinde bu bilgiler varsa “Bilgileri getir” ile dolar. Hepsi isteğe bağlıdır. ' +
       '“Konfirmasyon numunesi” bölümünde numuneyi alan personel ve ikinci numune alımının nedeni (eksik numune, lipemik, test tekrarı, 2. numune talebi) ile tarihi seçilir; ikinci numune, konfirmasyon numunesinin tarihini ve süreleri değiştirmez. ' +
-      'Kişi bilgileri yalnız bu cihazda ve aldığınız yedekte durur: Koordinasyon bildirimine, merkez veritabanına, Power BI’a ve raporlara yazılmaz. Excel’e aktarırken yalnız “Kişi bilgilerini de ekle”yi işaretlerseniz ayrı sayfa olarak yazılır. Değişiklik Kaydı’nda T.C. kimlik no’nun yalnız son 4 hanesi görünür.'],
+      'Bu bölümde yazdığınız kişi bilgileri yalnız bu cihazda ve aldığınız yedekte durur: Koordinasyon bildirimine, Power BI’a ve raporlara yazılmaz; merkez veritabanına da bu cihazdan gitmez (oradaki T.C. kimlik no’ları Koordinasyon veri kaynağından yükler). Excel’e aktarırken yalnız “Kişi bilgilerini de ekle”yi işaretlerseniz ayrı sayfa olarak yazılır. Değişiklik Kaydı’nda T.C. kimlik no’nun yalnız son 4 hanesi görünür.'],
     ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı, Numune Alındı ya da DTL Teslim Edildi. ' +
       'Adım seçilince tarihi bugünle dolar, değiştirebilirsiniz. Numune alındı tarihi, konfirmasyon numunesinin tarihidir: ikisi aynı alandır. Numune Alındı ya da DTL Teslim Edildi seçilince ' +
       'konfirmasyon numunesi durumu “Alındı” olur; numune durumunu “Alındı” yapınca süreç Numune Alındı’ya geçer (kaydetmeden önce formda görürsünüz, geri alırsanız eski hâline döner). ' +
@@ -9808,7 +9810,7 @@
     // o.vk: paket, bölgenin seçtiği veri kaynağı dosyasından (bölge dosyası ya da Türkiye dosyası) bu cihazda üretildi (vkBolgeAl)
     // o.pg: paket, bölgenin merkez veritabanındaki diliminden bu cihazda üretildi (bolgeVtAl); içerik özetleri veritabanıyla karşılaştırıldı
     var trk = o && o.turkiye, vkk = o && o.vk, pgk = o && o.pg, NE = pgk ? 'Veritabanından alma' : vkk ? 'Veri kaynağından alma' : trk ? 'Türkiye tablosundan alma' : 'Kurulum paketi';
-    var pgKaynak = function () { return { dosya: dosya, surum: pgk.kunye.surum, uretim: pgk.kunye.uretim, kapsam: 'BÖLGE', zaman: new Date().toISOString(), kontrol: pgk.tamam,
+    var pgKaynak = function () { return { dosya: dosya, surum: pgk.kunye.surum, uretim: pgk.kunye.uretim, kapsam: 'BÖLGE', zaman: new Date().toISOString(), kontrol: pgk.tamam, tc: P.es.tc, tcN: P.es.paket,
       pg: { veritabani: pgk.veritabani, sunucu: pgk.sunucu, kullanici: pgk.kullanici, damga: pgk.damga, tablolar: pgk.tablolar, satir: pgk.satir } }; };
     var kapat = '<div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>';
     var red = function (baslik, metin, ayrinti) {
@@ -9838,7 +9840,7 @@
     var tcD = vkk && vkk.tc, tcYaz = P.es.tcYeni + ((P.es.alanlar || {})['kb.tc'] || 0), tcS = P.es.tc || tcYaz || P.kimlik ?
       '<div class="vkok tcsat"><b>T.C. Kimlik No: ' + num(P.es.tc) + ' / ' + num(P.es.paket) + ' eşleşme kaydında var.</b> ' + (tcYaz ? num(tcYaz) + ' kayda yazılacak' : 'Hepsi bu cihazda yazılı') + (P.kimlik ? '; eşleşme kaydı olmayan ' + num(P.kimlik) + ' donörün numarası da alınacak' : '') +
         '. Eşleşme kaydının Kişi bilgileri’nde, Donör Kartı’nda, donör kaydında ve aramada kullanılır.</div>' :
-      '<div class="' + (vkk ? 'iared' : 'hint') + ' tcsat"' + (vkk ? ' role="alert"' : ' style="margin-top:10px"') + '><b>T.C. Kimlik No gelmedi.</b> <span>' + h(pgk ? 'Numara merkez veritabanında tutulmaz. Koordinasyon’un veri kaynağı dosyasını (Excel) bu cihazda bir kez Ayarlar › Excel aktarma’dan yükleyin.' :
+      '<div class="' + (vkk ? 'iared' : 'hint') + ' tcsat"' + (vkk ? ' role="alert"' : ' style="margin-top:10px"') + '><b>T.C. Kimlik No gelmedi.</b> <span>' + h(pgk ? PGKM.gelmediYazi(pgk.kimlik) :
         vkk ? 'Veri kaynağının BAĞIŞÇI sayfası: ' + TK.durumYazi(tcD) + '.' : trk ? 'Bu tabloda T.C. Kimlik No sütunu yok ya da boş. Numara veri kaynağı dosyasındadır.' : 'Paket, numaraların okunmadığı bir cihazda hazırlanmış. Koordinasyon veri kaynağını yeniden yükleyip paketi yeniden hazırlasın.') + '</span></div>';
     if (P.es.tcFarkli) {
       ek.push(num(P.es.tcFarkli) + ' kayıtta yazılı T.C. Kimlik No paketteki numaradan farklı: cihazdaki kalır.');
@@ -9917,7 +9919,7 @@
     var k = state.settings && state.settings.kaynak; if (!k || !k.dosya) return '';
     var g = /^(\d{4})-(\d{2})-(\d{2})/.exec(S(k.uretim)), z = /^(\d{4})-(\d{2})-(\d{2})/.exec(S(k.zaman));
     if (k.pg) return '<div class="note" style="margin:6px 6px 12px">Son alım: <b>merkez veritabanı</b> (' + h(S(k.pg.veritabani)) + ') · kaynak sürümü ' + h(k.surum || '–') + (z ? ' · alındı ' + z[3] + '.' + z[2] + '.' + z[1] : '') +
-      (k.kontrol ? ' · ' + num(k.kontrol) + ' tablonun içeriği tuttu' : '') + '. Yeni veri için Ayarlar › Merkez veritabanı: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
+      (k.kontrol ? ' · ' + num(k.kontrol) + ' tablonun içeriği tuttu' : '') + (k.tcN ? ' · T.C. Kimlik No ' + num(k.tc) + ' / ' + num(k.tcN) + ' kayıtta' : '') + '. Yeni veri için Ayarlar › Merkez veritabanı: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
     return '<div class="note" style="margin:6px 6px 12px">Son yüklenen veri kaynağı: <b>' + h(k.dosya) + '</b> · ' + (k.kapsam === 'BÖLGE' ? 'bölge dosyası' : 'Türkiye dosyası') + ' · sürüm ' + h(k.surum || '–') + (g ? ' · üretim ' + g[3] + '.' + g[2] + '.' + g[1] : '') +
       (z ? ' · yüklendi ' + z[3] + '.' + z[2] + '.' + z[1] : '') + (k.kontrol ? ' · ' + num(k.kontrol) + ' kontrol tuttu' : '') + (k.tcN ? ' · T.C. Kimlik No ' + num(k.tc) + ' / ' + num(k.tcN) + ' kayıtta' : k.tc == null ? ' · <b>T.C. Kimlik No bu yüklemede okunmamış: dosyayı bir kez yeniden yükleyin</b>' : '') + '. Yeni kaynak gelince aynı yerden yükleyin: yalnız eksik kayıtlar eklenir, girdikleriniz değişmez.</div>';
   }
@@ -11759,6 +11761,7 @@
     var genel = !koorMu(), al = { es: genel || ktAcik('es'), mih: genel || ktAcik('mih'), mali: genel || ktAcik('mali') };
     al.bagisci = !genel; al.hasta = !genel && (al.es || al.mih);
     return VK.oku(wb, { dosya: ad, zaman: Date.now(), al: al, ilerleme: function (y) { busy(true, y, true); } }).then(function (V) {
+      if (pg && o && o.kimlik && V.bagisci) PG.kimlikDoldur(V.bagisci, o.kimlik.harita);   // veritabanındaki T.C. Kimlik No’lar kartlara
       if (V.kunye.kapsam === 'BÖLGE') {
         vkRed(ad, 'Bu dosya ' + (V.kunye.bolgeAd || V.kunye.bolgeKod) + ' bölge dosyası', 'Koordinasyon’da Türkiye dosyası yüklenir (bütün bölgelerin kayıtları). Bölge dosyası bölgenin cihazında, Birim Yöneticisi rolünde yüklenir.');
         return;
@@ -11831,7 +11834,7 @@
   // veri kaynağından T.C. Kimlik No geldi mi: yükleme penceresi ve Veri kaynağı sayfası
   function vkTcSatir(D, pg) {
     return D.iyi ? '<div class="vkok tcsat"><b>T.C. Kimlik No: ' + h(TK.durumYazi(D)) + '.</b> Eşleşme kaydında, iş emrinde, Donör Kartı’nda, aramada ve bölge paketlerinde kullanılır.</div>' :
-      '<div class="iared tcsat"' + (pg ? '' : ' role="alert"') + '><b>T.C. Kimlik No ' + (pg ? 'bu cihazda yok' : 'gelmedi') + '</b><span>' + (pg ? 'Numara veritabanında tutulmaz. Veri kaynağı dosyasından (Excel) bir kez alınır; veritabanı bağlantısı ve kayıtlar değişmez.' : 'BAĞIŞÇI sayfası: ' + h(TK.durumYazi(D)) + '.') + '</span></div>';
+      '<div class="iared tcsat"' + (pg ? '' : ' role="alert"') + '><b>T.C. Kimlik No ' + (pg ? 'bu cihazda yok' : 'gelmedi') + '</b><span>' + (pg ? 'Veritabanında numara yok ya da bu kullanıcının rolü okuyamıyor. Koordinasyon numaraları PostgreSQL sayfasından veritabanına yükler; bu cihaza veri kaynağı dosyasından (Excel) da alınabilir: bağlantı ve kayıtlar değişmez.' : 'BAĞIŞÇI sayfası: ' + h(TK.durumYazi(D)) + '.') + '</span></div>';
   }
   function vkOnay(V, R, kural, buf, bekleyen, genel, pg, o) {
     var Ku = V.kunye, kotu = R.L.filter(function (z) { return z.ok === false; });
@@ -11854,8 +11857,8 @@
       (kf.length ? '<div class="small" style="margin-top:8px"><b>Hesaplanan sütunlar:</b> ' + h(kf.map(function (z) { return z.ad + ' (' + num(z.fark) + ' kayıtta uygulamanın kuralı farklı sonuç veriyor)'; }).join(' · ')) + '. Bu sütunlar dosyadaki değeriyle alınır; uygulamada değişen kayıtta kendi kuralıyla yazılır.</div>' : '') +
       (eski.length && !genel ? '<div class="small" style="margin-top:8px">Cihazdaki Türkiye tablolarının (' + h(eski.join(', ')) + ' kayıt) yerine bu kaynak geçer.</div>' : '') +
       (bekleyen.length ? '<div class="iared" role="alert" style="margin-top:10px"><b>Yazılmamış değişiklik var</b><span>' + h(bekleyen.join(' · ')) + '. Önce Koordinasyon › Dosya’dan değişiklikleri yazın (' + (vkOzet && vkOzet.pg ? '“Veritabanına yaz”' : '“Excel’e yaz”') + ') ya da geri alın; sonra kaynağı yükleyin.</span></div>' : '') +
-      (pg ? '<div class="note">Kayıtlar veritabanından alınır ve bu cihazdaki kopya üzerinde çalışılır; masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir. T.C. Kimlik No veritabanında yoktur; dosyadan okunmuşsa bu cihazda kalır.</div>' :
-        '<div class="note">' + (V.bagisci && V.bagisci.tc ? 'T.C. Kimlik No veritabanına ve Power BI’a gitmez. ' : '') + 'Dosyadaki hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
+      (pg ? '<div class="note">Kayıtlar veritabanından alınır ve bu cihazdaki kopya üzerinde çalışılır; masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir. T.C. Kimlik No veritabanındaki kısıtlı tablodan okunur; veritabanında olmayan numara, dosyadan okunmuşsa bu cihazda kalır.</div>' :
+        '<div class="note">' + (V.bagisci && V.bagisci.tc ? 'T.C. Kimlik No Power BI dosyasına girmez; merkez veritabanına yalnız PostgreSQL sayfasındaki seçenekle, ayrı ve kısıtlı tabloya yüklenir. ' : '') + 'Dosyadaki hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
       '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button>' + (bekleyen.length ? '' : '<button class="btn pri" id="vkOk">Yükle</button>') + '</div>');
     var ok = $('#vkOk');
     if (ok) ok.onclick = function () { closeSheet(); vkKaydet(V, R, buf, genel, pg, o); };
@@ -11868,7 +11871,7 @@
       return genel || !pg || vkKisi.bagisci ? null : IDB.get('vk:bagisci').then(function (T) { if (!vkKisi.bagisci && VK.kisiDogrula(T)) { vkKisi.bagisci = T; vkKisiHazir.bagisci = 2; } }, function () { /* saklanan kart yok */ });
     }).then(function () {
       if (!genel) {
-        if (pg && V.bagisci) { var tcEski = trTcDizin().tc, tcNo = VK.C(V.bagisci, 'BAĞIŞÇI NO'); TK.tasi(V.bagisci, function (i) { return VK.al(V.bagisci, i, tcNo); }, tcEski); }   // T.C. no veritabanında yoktur: dosyadan okunmuş olan cihazda kalır
+        if (pg && V.bagisci) { var tcEski = trTcDizin().tc, tcNo = VK.C(V.bagisci, 'BAĞIŞÇI NO'); TK.tamamla(V.bagisci, function (i) { return VK.al(V.bagisci, i, tcNo); }, tcEski); }   // veritabanında numarası olmayan kartın cihazdaki (dosyadan okunmuş) numarası kalır
         VK.KT_TUR.forEach(function (a) { if (!V[a]) return; ktT[a] = V[a]; ktHazir[a] = 2; isler.push(IDB.put('kt:' + a, KT.disa(V[a])), IDB.del('ktd:' + a), IDB.put('ktf:' + a, pg ? { ad: V.dosya, vk: 1, pg: 1 } : { ad: V.dosya, vk: 1 })); });
         VK.KISI_TUR.forEach(function (a) { if (!V[a]) return; vkKisi[a] = V[a]; vkKisiHazir[a] = 2; isler.push(IDB.put('vk:' + a, V[a])); });
         vkOzet = VK.ozet(V, R); if (pg) vkOzet.pg = pg; vkHazir = 2; isler.push(IDB.put('vk', vkOzet));
@@ -12075,7 +12078,8 @@
   function pgUi() { return ui.pg || (ui.pg = { bagli: false, bilgi: null, durum: null, hata: '', paket: null }); }
   function pgTamRol() { return koorMu() && ktAcik('es') && ktAcik('mih') && ktAcik('mali'); }
   var PG_KOD = { '28P01': 'Kullanıcı adı ya da şifre yanlış', '28000': 'Bu kullanıcının bu veritabanına girmesine sunucu izin vermiyor', '3D000': 'Veritabanı bulunamadı', '42501': 'Bu kullanıcının bu işlem için yetkisi yok', '57P03': 'Sunucu şu an bağlantı kabul etmiyor',
-    '53300': 'Sunucudaki bağlantı sınırı dolu', '23503': 'Kaydın bağlı olduğu kart ya da kayıt veritabanında yok', '23505': 'Aynı numarayla kayıt veritabanında var' };
+    '53300': 'Sunucudaki bağlantı sınırı dolu', '23503': 'Kaydın bağlı olduğu kart ya da kayıt veritabanında yok', '23505': 'Aynı numarayla kayıt veritabanında var',
+    '40P01': 'Veritabanı o anda başka bir işlemle çakıştı; hiçbir şey değişmedi. Biraz sonra yeniden deneyin', '40001': 'Aynı anda başka bir bilgisayar da yazdı; hiçbir şey değişmedi. Yeniden deneyin' };
   function pgHataYazi(e) { var m = (e && e.message) || String(e), k = e && e.kod; return (PG_KOD[k] ? PG_KOD[k] + ' (' + m + ')' : m) + (e && e.ipucu ? ' ' + e.ipucu : ''); }
   function pgCagir(islem, veri) {
     return window.DTPg.cagir(islem, veri).then(function (r) {
@@ -12134,14 +12138,14 @@
       var M = PG.model(K, { uygulama: pgSurum(), zaman: Date.now() });
       if (M.hatalar.length) { busy(false); pgModelHata(M); return null; }
       // dosyalar tek tek üretilir ve sıkıştırılır (büyük kaynakta bellek)
-      var F = PG.paketDosyalari(M), Z = XLSXIO.zipSirali(), zincir = Promise.resolve();
+      var F = PG.paketDosyalari(M, { kimlik: PGKM.secili() }), Z = XLSXIO.zipSirali(), zincir = Promise.resolve();
       F.forEach(function (f, n) { zincir = zincir.then(function () { busy(true, 'PostgreSQL paketi hazırlanıyor: ' + (n + 1) + ' / ' + F.length + '…', true); return vkBekle(0); }).then(function () { return Z.ekle(f.name, f.uret()); }); });
       return zincir.then(function () { return Z.bitir(); }).then(function (bytes) {
         var Ku = M.kunye || {}, ad = 'DonorTakip_PostgreSQL_' + (Ku.kapsam === 'BÖLGE' ? S(Ku.bolgeKod) : 'Turkiye') + '_' + DT.iso(today) + '.zip';
         busy(false);
         saveFile(bytes, ad, 'application/zip');
-        pgUi().paket = { ad: ad, tablo: M.tablolar.length, satir: M.satir, dosya: F.length, boy: bytes.length, kisit: M.iliskiler.filter(function (R) { return R.kisit; }).length, notlar: M.notlar.slice(), olay: M.olayKaynak };
-        dkOlay('PostgreSQL paketi oluşturuldu', ad + ' · ' + M.tablolar.length + ' tablo, ' + num(M.satir) + ' satır');
+        pgUi().paket = { ad: ad, tablo: M.tablolar.length, satir: M.satir, dosya: F.length, boy: bytes.length, kisit: M.iliskiler.filter(function (R) { return R.kisit; }).length, notlar: M.notlar.slice(), olay: M.olayKaynak, kimlik: PGKM.paketYazi(M) };
+        dkOlay('PostgreSQL paketi oluşturuldu', ad + ' · ' + M.tablolar.length + ' tablo, ' + num(M.satir) + ' satır' + PGKM.paketYazi(M));
         toast('PostgreSQL paketi hazır: ' + M.tablolar.length + ' tablo, ' + num(M.satir) + ' satır');
         render(true);
       });
@@ -12160,7 +12164,7 @@
       u.bagli = true; u.bilgi = b;
       return PG.durum(pgBag());
     }).then(function (D) {
-      u.durum = D; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null;
+      u.durum = D; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null; u.kimlik = null;
       return PG.oturum(pgBag()).then(function (O) { u.oturum = O; }, function (e) { console.error(e); }).then(function () { return D; });
     }).then(function (D) {
       busy(false);
@@ -12169,7 +12173,7 @@
       if (koorMu()) pgIslenenGonder(); else bolgeVtYenile();
     }).catch(function (e) { busy(false); u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.hata = pgHataYazi(e); render(true); });   // olağan hata (şifre, adres): ekranda gösterilir
   }
-  function pgKes() { var u = pgUi(); pgCagir('kapat', {}).catch(function () { }).then(function () { u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null; pgSifre = ''; render(true); }); }
+  function pgKes() { var u = pgUi(); pgCagir('kapat', {}).catch(function () { }).then(function () { u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null; u.kimlik = null; pgSifre = ''; render(true); }); }
   function pgDurumYenile() { var u = pgUi(); return PG.durum(pgBag()).then(function (D) { u.durum = D; return D; }); }
   function pgKur(yenile) {
     var u = pgUi(); if (!u.bagli) { toast('Önce veritabanına bağlanın'); return; }
@@ -12185,14 +12189,14 @@
           var k = D0.kurulum || {};
           openSheet('<h3>Bu veritabanında kurulum var</h3><div class="sub">' + h(D0.veritabani) + ' · ' + h(pgZaman(k.zaman)) + ' günü ' + h(k.kuran) + ' kurdu · ' + h(k.kaynak_dosya || '') + ' · ' + num(+k.satir_sayisi || 0) + ' satır' +
             (D0.iz && D0.iz.n ? ' · kurulumdan beri ' + num(D0.iz.n) + ' değişiklik' : '') + '</div>' +
-            '<div class="iared" role="alert"><b>Yeniden kurulursa bu cihazdaki kaynak veritabanının yerine geçer</b><span>Var olan veri silinmez: eski şema “dt_eski_…” adıyla veritabanında saklanır; iz kaydı ve bölge kullanıcıları yeni kuruluma taşınır. ' +
+            '<div class="iared" role="alert"><b>Yeniden kurulursa bu cihazdaki kaynak veritabanının yerine geçer</b><span>Var olan veri silinmez: eski şema “dt_eski_…” adıyla veritabanında saklanır; iz kaydı, bölge kullanıcıları ve bölge bildirimleri yeni kuruluma taşınır.' + h(PGKM.yenidenNot()) + ' ' +
             (D0.iz && D0.iz.n ? 'Kurulumdan sonra veritabanına yazılan ' + num(D0.iz.n) + ' değişiklik bu cihazdaki kaynakta yoksa yeni kurulumda da olmaz: önce “Kaynağı veritabanından al” ile güncel hâli alın.' : '') + '</span></div>' +
             '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn danger" id="pgYenile">Yeniden kur</button></div>');
           var by = $('#pgYenile'); if (by) by.onclick = function () { closeSheet(); pgKur(true); };
           return null;
         }
-        return PG.kur(M, pgBag(), { yenile: !!yenile, ilerleme: function (y) { busy(true, y, true); } }).then(function (D) {
-          u.durum = D; u.vtBil = null; u.bkl = null;
+        return PG.kur(M, pgBag(), { yenile: !!yenile, kimlik: PGKM.secili(), ilerleme: function (y) { busy(true, y, true); } }).then(function (D) {
+          u.durum = D; u.vtBil = null; u.bkl = null; u.kimlik = null;
           return PG.oturum(pgBag()).then(function (O2) { u.oturum = O2; }, function () { /* kurulum yapıldı; yetki bilgisi sonra okunur */ }).then(function () { return D; });
         }).then(function (D) {
           dkOlay('PostgreSQL veritabanı kuruldu', D.veritabani + ' · ' + D.tablo + ' tablo, ' + num(D.satir) + ' satır · ' + S(D.kurulum && D.kurulum.denetim) + (D.kurulum && D.kurulum.onceki_sema ? ' · eski şema: ' + D.kurulum.onceki_sema : ''));
@@ -12207,6 +12211,7 @@
     openSheet('<h3>Veritabanı kuruldu</h3><div class="sub">' + h(D.veritabani) + ' · PostgreSQL ' + h(S(D.surum).split(' ')[0]) + ' · ' + (Math.round(D.sure / 100) / 10).toLocaleString('tr-TR') + ' sn</div>' +
       '<div class="vkok"><b>' + h(S(k.denetim)) + '.</b> ' + D.tablo + ' tablo, ' + num(D.satir) + ' satır yüklendi. Her tablonun içerik özeti (her satır, her hücre) ve künyedeki sayılar veritabanında yeniden hesaplandı.</div>' +
       (yetkiTamam ? '<div class="small">Roller ve satır güvenliği kuruldu. Kullanıcılara rol vermek BT’nin işidir (ör. GRANT dt_koordinasyon TO kullanıcı).</div>' : '<div class="iared" role="alert"><b>Roller kurulamadı</b><span>' + h(S(k.yetki)) + '</span></div>') +
+      PGKM.kurulduSatir(D) +
       (k.onceki_sema ? '<div class="small" style="margin-top:6px">Önceki kurulum “' + h(k.onceki_sema) + '” adıyla saklandı.</div>' : '') +
       (M.notlar.length ? '<div class="small" style="margin-top:6px"><b>Notlar:</b> ' + h(M.notlar.join(' · ')) + '</div>' : '') +
       '<div class="note">Bu bilgisayarın kaynağı artık veritabanıdır: kayıtlar veritabanından alındı; masalardaki değişiklikler “Veritabanına yaz” ile gönderilir.</div>' +
@@ -12218,7 +12223,8 @@
     var u = pgUi(); if (!u.bagli) { toast('Önce veritabanına bağlanın'); return Promise.resolve(); }
     if (u.oturum && !u.oturum.tam) { toast('Bu kullanıcı bütün kayıtları görmüyor: Koordinasyon kullanıcısıyla bağlanın'); return Promise.resolve(); }
     busy(true, 'Veritabanından alınıyor…', true);
-    return PG.kitap(pgBag()).then(function (wb) {
+    // T.C. Kimlik No: kısıtlı tablodan (rolü okuyabiliyorsa); kartlara vkKoorAl’da yazılır. Veritabanında olmayan numara cihazdakiyle tamamlanır (vkKaydet)
+    return PGKM.oku().then(function (Z) { o.kimlik = Z; return PG.kitap(pgBag()); }).then(function (wb) {
       var a = pgAyar(), pg = { sunucu: a.sunucu, port: a.port, veritabani: (u.bilgi && u.bilgi.veritabani) || a.veritabani, kullanici: (u.bilgi && u.bilgi.kullanici) || a.kullanici, kurulum: wb.pg.kurulum ? S(wb.pg.kurulum.zaman) : '' };
       return vkKoorAl(null, 'PostgreSQL · ' + pg.veritabani + ' · ' + pg.sunucu, wb, pg, o);
     }).catch(function (e) { busy(false); pgHataGoster('Veritabanından alınamadı', e); });
@@ -12351,12 +12357,13 @@
   function bolgeVtYenile() {
     var u = pgUi(), X = bolgeVtDurum();
     if (X.hata) { u.bolge = null; return Promise.resolve(); }
-    var bag = pgBag(), B = { vk: X.vk, say: null, bildirim: [], guncel: null, zaman: Date.now(), hata: '' }, k = state.settings && state.settings.kaynak;
+    var bag = pgBag(), B = { vk: X.vk, say: null, bildirim: [], guncel: null, kimlik: null, zaman: Date.now(), hata: '' }, k = state.settings && state.settings.kaynak;
     var T = ['EŞLEŞME', 'ÜRÜN TAŞIMA', 'GİDER', 'BAĞIŞÇI'].map(pgTabloAd);
     u.bolgeOkunuyor = true;
     return (T.every(Boolean) ? bag.sorgu('SELECT ' + T.map(function (t) { return '(SELECT count(*) FROM dt.' + t + ')'; }).join(', ')).then(function (r) {
       var st = r.sonuclar[r.sonuclar.length - 1].satirlar[0]; B.say = { es: +st[0], mih: +st[1], mali: +st[2], bagisci: +st[3] };
-    }) : Promise.resolve()).then(function () { return PG.bildirimListe(bag, { bolge: X.vk, limit: 5 }); }).then(function (L) {
+    }) : Promise.resolve()).then(function () { return PG.kimlikDurum(bag).then(function (Kd) { B.kimlik = Kd; }, function (e) { console.error(e); }); })
+      .then(function () { return PG.bildirimListe(bag, { bolge: X.vk, limit: 5 }); }).then(function (L) {
       B.bildirim = L;
       return k && k.pg && k.pg.damga && k.pg.tablolar && k.pg.veritabani === (u.durum && u.durum.veritabani) ? PG.bolgeDamga(bag, k.pg.tablolar).then(function (z) { B.guncel = z.damga === k.pg.damga; }) : null;
     }).catch(function (e) { console.error(e); B.hata = pgHataYazi(e); }).then(function () {
@@ -12377,17 +12384,17 @@
       busy(true, 'Bölgenizin kayıtları ayrılıyor…', true);
       return vkBekle(40).then(function () {
         if (!Dl.es || !Dl.es.n) { busy(false); openSheet('<h3>Veritabanında bölgenizin kaydı yok</h3><div class="sub">' + h(X.R.ad) + ' için veritabanında eşleşme kaydı görünmüyor. Koordinasyon’a bildirin.</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
-        var p = JSON.parse(BK.metin(BK.kur({ es: Dl.es, mih: Dl.mih, mali: Dl.mali }, X.R.i, { today: today, surum: surumAd(), kisi: Dl.bagisci })));
+        var p = JSON.parse(BK.metin(BK.kur({ es: Dl.es, mih: Dl.mih, mali: Dl.mali }, X.R.i, { today: today, surum: surumAd(), kisi: Dl.bagisci, no: o.paket ? [] : cihazNolar() })));
         var satir = Dl.denetim.reduce(function (t, z) { return t + z.n; }, 0);
         busy(false);
         if (o.paket) {
           var metin = BK.metin(p), dosya = BK.dosyaAdi(p.bolge.kod, today);
           saveFile(new TextEncoder().encode(metin), dosya, 'application/json');
-          dkOlay('Telefonlar için kurulum paketi kaydedildi', dosya + ' · ' + ad + ' · ' + bkOzetYazi(p) + ' · ' + Dl.tamam + ' tablonun içeriği veritabanıyla tutuyor');
+          dkOlay('Telefonlar için kurulum paketi kaydedildi', dosya + ' · ' + ad + ' · ' + bkOzetYazi(p) + ' · ' + Dl.tamam + ' tablonun içeriği veritabanıyla tutuyor · T.C. Kimlik No ' + (Dl.kimlik && Dl.kimlik.n ? num(Dl.kimlik.n) + ' bağışçıda' : 'yok'));
           toast('Paket kaydedildi: ' + dosya);
           return;
         }
-        kurulumPaketAl(p, ad, { turkiye: { kayit: Dl.es.n, bolge: 1 }, pg: { kunye: Dl.kunye, tamam: Dl.tamam, tablo: Dl.denetim.length, satir: satir, damga: Dl.damga, tablolar: Dl.damgaTablolar,
+        kurulumPaketAl(p, ad, { turkiye: { kayit: Dl.es.n, bolge: 1 }, pg: { kunye: Dl.kunye, tamam: Dl.tamam, tablo: Dl.denetim.length, satir: satir, damga: Dl.damga, tablolar: Dl.damgaTablolar, kimlik: Dl.kimlik,
           veritabani: (u.durum && u.durum.veritabani) || pgAyar().veritabani, sunucu: pgAyar().sunucu, kullanici: (u.oturum && u.oturum.kullanici) || '' } });
       });
     }).catch(function (e) { busy(false); pgHataGoster('Veritabanından alınamadı', e); });
@@ -12446,7 +12453,7 @@
     var html = '<div class="card pad"><h2>Merkez veritabanı</h2><div class="sub">Bölgeniz merkez veritabanına kendi kullanıcısıyla bağlanır. Veritabanı size yalnız bölgenizin kayıtlarını gösterir: bölge dosyanızda ne varsa o. ' +
       'Verinizi dosya beklemeden alırsınız; bildiriminiz dosya göndermeden Koordinasyon’a ulaşır.</div>' +
       '<div class="akis" aria-hidden="true"><span>Merkez veritabanı</span><i>→</i><span>Bölge verisi</span><i>→</i><span>Bölgede iş</span><i>→</i><span>Bildirim</span><i>→</i><span>Koordinasyon</span></div>' +
-      '<div class="note">Türkiye verisine bölge doğrudan yazmaz: bölgenin işi bildirimle gider, Koordinasyon mutabakatla işler. T.C. Kimlik No veritabanında yoktur.</div></div>';
+      '<div class="note">Türkiye verisine bölge doğrudan yazmaz: bölgenin işi bildirimle gider, Koordinasyon mutabakatla işler. T.C. Kimlik No’yu veritabanı size yalnız kendi bağışçılarınız için gösterir; bildiriminizle gitmez.</div></div>';
     if (!masa) return html + '<div class="card pad"><h2>Bağlantı bilgisayar programındadır</h2><div class="sub">Telefon uygulamasının internet izni yoktur: veri telefondan dışarı çıkmaz. Bölgenin bilgisayarı veritabanına bağlanır; telefon bilgisayarın hazırladığı kurulum paketiyle beslenir, ' +
       'telefonun bildirim dosyasını da bilgisayar veritabanına iletir.</div></div>' + ayListe('Telefonda', '#1D4E89', [kurulumSatir(), bildirimSatir()]);
     html += pgBaglantiKart('BT, bölgeniz için bir veritabanı kullanıcısı verir.');
@@ -12455,6 +12462,7 @@
     if (X.hata) return html + '<div class="card pad"><h2>Bölge işlemleri</h2><div class="pguyari" role="alert"><b>Bu bağlantıyla bölge işlemi yapılamıyor</b><span>' + h(X.hata) + '</span></div></div>';
     html += '<div class="card pad"><h2>' + h(X.R.ad) + '</h2>' + pgSr('Veritabanındaki bölge kodu', X.vk) +
       (B && B.say ? pgSr('Veritabanında gördüğünüz', num(B.say.es) + ' eşleşme · ' + num(B.say.mih) + ' süreç · ' + num(B.say.mali) + ' gider · ' + num(B.say.bagisci) + ' bağışçı kartı') : pgSr('Veritabanında gördüğünüz', u.bolgeOkunuyor ? 'okunuyor…' : '–')) +
+      PGKM.bolgeSatir(B && B.kimlik, u.bolgeOkunuyor) +
       pgSr('Son alım', k && k.pg ? iaZaman(k.zaman) + ' · ' + S(k.pg.veritabani) : k && k.dosya ? 'dosyadan · ' + iaZaman(k.zaman) : 'henüz alınmadı') +
       '<div class="small muted" style="margin-top:6px">Gördüğünüz satırlar bölge dosyanızdakilerle aynıdır: bölgenizin kayıtları ve onlara bağlı başka bölge kayıtları (devirler, bağlı süreçler). Cihaza bölgenizin kendi kayıtları alınır.</div>' +
       (B && B.guncel === true ? '<div class="vkok" style="margin-top:8px"><b>Cihazınız güncel.</b> Son alımınızdan beri merkezde bölgeniz için değişen kayıt yok.</div>' :
@@ -12625,21 +12633,29 @@
   function pgYukselt() {
     var u = pgUi(), eski = pgModel();
     if (!u.bagli || !eski || eski >= PG.SURUM) { toast('Veritabanı güncel'); return; }
-    confirmSheet('Veritabanını güncelle', 'Veritabanının modeli ' + eski + ' → ' + PG.SURUM + ' olur: bölgeler kendi kullanıcılarıyla bağlanabilir, bildirimlerini veritabanına gönderebilir. Kayıtlara dokunulmaz, hiçbir şey yeniden yüklenmez. Tek işlemdir; bir denetim tutmazsa geri alınır.', 'Güncelle', false, function () {
+    confirmSheet('Veritabanını güncelle', 'Veritabanının modeli ' + eski + ' → ' + PG.SURUM + ' olur: ' + PGKM.yukseltYazi(eski) + ' Kayıtlara dokunulmaz, hiçbir şey yeniden yüklenmez. Tek işlemdir; bir denetim tutmazsa geri alınır.', 'Güncelle', false, function () {
       busy(true, 'Veritabanı güncelleniyor…', true);
       PG.yukselt(pgBag()).then(function (D) {
-        u.durum = D; u.vtBil = null; u.bkl = null;
+        u.durum = D; u.vtBil = null; u.bkl = null; u.kimlik = null;
         return PG.oturum(pgBag()).then(function (O) { u.oturum = O; }, function () { /* durum yine de güncel */ }).then(function () {
           busy(false);
           dkOlay('Veritabanının modeli güncellendi', D.veritabani + ' · model ' + D.yukseltme.eski + ' → ' + D.yukseltme.yeni + ' · ' + S(D.kurulum.yetki) + (D.yukseltme.fark ? ' · güncellemeden önce de tutmayan ' + D.yukseltme.fark + ' kontrol var' : ''));
           openSheet('<h3>Veritabanı güncellendi</h3><div class="vkok"><b>Model ' + D.yukseltme.eski + ' → ' + D.yukseltme.yeni + '.</b> Kayıtlara dokunulmadı. ' + h(S(D.kurulum.yetki)) + '</div>' +
             (D.yukseltme.fark ? '<div class="pguyari" role="alert" style="margin-top:8px"><b>Veritabanının denetiminde ' + D.yukseltme.fark + ' kontrol tutmuyor</b><span>Güncellemeden önce de böyleydi (ilki: ' + h(D.yukseltme.ilk) + '). “Denetimi şimdi çalıştır” ile bakın.</span></div>' : '') +
-            '<div class="sub" style="margin-top:8px">Sıradaki adım: bölge kullanıcılarını tanımlayın (aşağıdaki “Bölge kullanıcıları”).</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>');
+            '<div class="sub" style="margin-top:8px">Sıradaki adım: ' + (D.yukseltme.eski < 2 ? 'bölge kullanıcılarını tanımlayın (aşağıdaki “Bölge kullanıcıları”) ve ' : '') + 'T.C. Kimlik No’ları yükleyin (aşağıdaki “T.C. Kimlik No” kartı).</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>');
           render(true);
         });
       }).catch(function (e) { busy(false); pgHataGoster('Veritabanı güncellenemedi', e); });
     });
   }
+  /* ---- T.C. Kimlik No merkez veritabanında: seçenek, kart, açıklamalar (js/pg-kimlik.js) ---- */
+  var PGKM = window.PgKimlik && window.PG ? window.PgKimlik({
+    h: h, num: num, I: I, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, olay: dkOlay, el: $, sr: pgSr, zaman: pgZaman, hataYazi: pgHataYazi, hata: pgHataGoster, pg: pgUi, bag: pgBag, model: pgModel,
+    ayar: function () { return state.settings; }, kaydet: save, render: function () { render(true); }, busy: function (on, yazi) { busy(on, yazi, true); }, sayfada: function (yol) { return route().join('/') === yol; },
+    bagisci: function () { return koorMu() ? vkKisiAl('bagisci') : null; }, bagisciHazir: function () { return vkKisiHazir.bagisci === 2; }, rev: function () { return ktRev; },
+    hazir: function () { var u = pgUi(); return !!(pgMasaustu() && koorMu() && u.bagli && u.durum && u.durum.var && !u.durum.yetkisiz && pgModel() <= PG.SURUM); },
+    vtAd: function () { var u = pgUi(), a = pgAyar(); return ((u.durum && u.durum.veritabani) || a.veritabani) + ' · ' + a.sunucu; }
+  }) : null;
   function pgHtml() {
     if (!window.PG) return '<div class="card pad">' + emptyBox('PostgreSQL bu sürümde yok') + '</div>';
     if (!koorMu()) return '<div class="card pad">' + emptyBox('PostgreSQL Koordinasyon’dadır', 'Veritabanı Türkiye kaynağından kurulur; bu sayfa Koordinasyon rollerinde açılır.') + '</div>';
@@ -12647,12 +12663,12 @@
     var html = '<div class="card pad"><h2>PostgreSQL · ana kaynağın veritabanı</h2><div class="sub">Ana kaynak bir PostgreSQL veritabanına kurulur: kaynağın 24 tablosu, birincil ve yabancı anahtarlar, birim rolleri ve bölge kullanıcıları için satır güvenliği, iz kaydı. ' +
       'Yüklenen her hücre veritabanında yeniden denetlenir; biri tutmazsa hiçbir şey kaydedilmez.</div>' +
       (pgK ? '<div class="vkok"><b>Bu cihazın kaynağı veritabanı.</b> ' + h(pgK.veritabani + ' · ' + pgK.sunucu) + ' · ' + h(gmZaman(vkOzet.zaman)) + ' günü alındı. Masalardaki değişiklikler veritabanına yazılır.</div>' : '') +
-      '<div class="note">T.C. Kimlik No veritabanına alınmaz. Veritabanı sunucusunu Bilgi Teknolojileri kurar; uygulama sunucu kurmaz.</div></div>';
+      PGKM.secenekHtml() + '</div>';
     // kurulum paketi
     html += '<div class="card pad"><h2>Kurulum paketi</h2><div class="sub">Bilgi Teknolojileri’ne verilecek .zip: şema, veri, anahtarlar, roller, iz kaydı ve denetim; tek komutla (psql) kurulur. İçindeki OKU.md kurulumu anlatır.</div>' +
       (!tam ? '<div class="small muted" style="margin-top:8px">Paket Koordinasyon rolünde oluşturulur (kaynağın bütün tabloları gerekir).</div>' : !vkOzet ? '<div class="small muted" style="margin-top:8px">Önce veri kaynağını yükleyin.</div>' :
         '<button class="btn pri block" style="margin-top:10px" data-act="pgPaket">' + I.down + 'PostgreSQL paketini oluştur (.zip)</button>') +
-      (u.paket ? '<div class="vkok" style="margin-top:10px"><b>' + h(u.paket.ad) + '</b> kaydedildi: ' + u.paket.tablo + ' tablo, ' + num(u.paket.satir) + ' satır, ' + u.paket.kisit + ' yabancı anahtar · ' + (Math.round(u.paket.boy / 104857.6) / 10).toLocaleString('tr-TR') + ' MB' +
+      (u.paket ? '<div class="vkok" style="margin-top:10px"><b>' + h(u.paket.ad) + '</b> kaydedildi: ' + u.paket.tablo + ' tablo, ' + num(u.paket.satir) + ' satır, ' + u.paket.kisit + ' yabancı anahtar · ' + (Math.round(u.paket.boy / 104857.6) / 10).toLocaleString('tr-TR') + ' MB' + h(u.paket.kimlik || '') +
         (u.paket.notlar.length ? '<div class="small" style="margin-top:4px">' + h(u.paket.notlar.join(' · ')) + '</div>' : '') + '</div>' : '') +
       (!masa ? '<div class="note">Büyük kaynakta paket birkaç on MB olur; telefonda hazırlanması bir dakikayı bulabilir.</div>' : '') + '</div>';
     if (!masa) return html + '<div class="card pad"><h2>Doğrudan bağlantı</h2><div class="sub">Veritabanına bağlanmak, kurmak, kaynağı veritabanından almak ve değişiklikleri veritabanına yazmak bilgisayar programındadır.</div>' +
@@ -12668,13 +12684,13 @@
         (D && D.kodlama !== 'UTF8' ? '<div class="pguyari" role="alert"><b>Veritabanının kodlaması ' + h(D.kodlama) + '</b><span>Kurulum için veritabanı UTF8 olmalı: CREATE DATABASE … ENCODING \'UTF8\' TEMPLATE template0</span></div>' : '') +
         (!tam ? '<div class="small muted" style="margin-top:8px">Veritabanını Koordinasyon rolü kurar.</div>' : !vkOzet ? '<div class="small muted" style="margin-top:8px">Kurmak için önce Türkiye veri kaynağını bu bilgisayara yükleyin.</div>' :
           '<button class="btn pri block" style="margin-top:10px" data-act="pgKur">' + I.up + 'Veritabanını kur ve kaynağı yükle</button>' +
-          '<div class="note">Bu bilgisayardaki ana kaynak (' + h(vkOzet.dosya || '') + ') tek işlemde yüklenir ve veritabanında denetlenir. Büyük kaynakta yarım dakika kadar sürer.</div>') + '</div>';
+          '<div class="note">Bu bilgisayardaki ana kaynak (' + h(vkOzet.dosya || '') + ') tek işlemde yüklenir ve veritabanında denetlenir. Büyük kaynakta yarım dakika kadar sürer. ' + h(PGKM.kurNot()) + '</div>') + '</div>';
       return html;
     }
     if (D.yetkisiz) return html + '<div class="pguyari" role="alert"><b>Bu kullanıcıya yetki verilmemiş</b><span>Veritabanında Donör Takip kurulumu var, ama “' + h(S(D.kullanici)) + '” kullanıcısının rolü yok: kayıtları okuyamaz. ' +
       'Bilgi Teknolojileri kullanıcıya birim rolünü verir (Koordinasyon için dt_koordinasyon). Roller kurulum paketindeki OKU.md’de yazılıdır.</span></div></div>';
     var fark = (D.denetim || []).filter(function (z) { return z.sonuc === 'FARK'; }).length, mdl = pgModel();
-    if (mdl < PG.SURUM) html += '<div class="pguyari" role="alert" style="margin-bottom:10px"><b>Veritabanı eski modelde (' + mdl + ')</b><span>Bölgelerin kendi kullanıcılarıyla bağlanması ve bildirimlerini veritabanına göndermesi için model ' + PG.SURUM + ' gerekir. Güncelleme kayıtlara dokunmaz.</span></div>' +
+    if (mdl < PG.SURUM) html += '<div class="pguyari" role="alert" style="margin-bottom:10px"><b>Veritabanı eski modelde (' + mdl + ')</b><span>' + h(PGKM.modelUyari(mdl)) + ' Güncelleme kayıtlara dokunmaz.</span></div>' +
       (O && (O.sahip || O.ustun) ? '<button class="btn pri block" style="margin-bottom:12px" data-act="pgYukselt">' + I.up + 'Veritabanını güncelle (model ' + mdl + ' → ' + PG.SURUM + ')</button>' :
         '<div class="small muted" style="margin-bottom:12px">Güncellemeyi veritabanını kuran kullanıcı (' + h(S(k.kuran)) + ') yapar.</div>');
     else if (mdl > PG.SURUM) html += '<div class="pguyari" role="alert" style="margin-bottom:10px"><b>Veritabanı daha yeni bir modelde (' + mdl + ')</b><span>Bu program model ' + PG.SURUM + ' ile çalışır: programı güncelleyin. Güncellenene kadar veritabanına yazmayın.</span></div>';
@@ -12688,6 +12704,7 @@
       '<button class="btn pri block" style="margin-top:12px" data-act="pgAl">' + I.down + 'Kaynağı veritabanından al</button>' +
       '<div class="btns" style="margin-top:8px"><button class="btn" data-act="pgDenetle">Denetimi şimdi çalıştır</button>' + (tam && vkOzet ? '<button class="btn" data-act="pgKur">Yeniden kur…</button>' : '') + '</div>' +
       '<div class="note">Veritabanından alınan kaynak, dosyadan alınanla aynı okuyucudan ve aynı denetimden geçer. Aldıktan sonra masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir.</div></div>';
+    html += PGKM.kartHtml();
     if (pgBolgeHazir()) html += '<div class="card pad"><h2>Bölgeler veritabanında</h2><div class="sub">18 bölge kendi kullanıcısıyla bağlanır: verisini veritabanından alır, bildirimini veritabanına gönderir. Bölge, veritabanında bölge dosyasındaki kayıtların aynısını görür; ana tablolara yazamaz.</div>' +
       '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/gm/kurulum">' + I.link + 'Veri akışı: bölgelerin bildirimleri</button></div>' + pgKullaniciKart();
     if (u.canli) html += '<div class="card pad"><h2>Denetim · ' + h(gmZaman(u.canli.zaman)) + '</h2>' + vkDenetimHtml(pgDenetimListe(u.canli.L), false, ['Beklenen', 'Veritabanında']) + '</div>';
@@ -12698,6 +12715,7 @@
   }
   var VK_ACT = {
     pgPaket: function () { pgPaket(); }, pgBaglan: function () { pgBaglan(); }, pgKes: function () { pgKes(); }, pgKur: function () { pgKur(false); }, pgAl: function () { pgAl({}); }, pgDenetle: function () { pgDenetle(); },
+    pgKimlikYukle: function () { PGKM.yukle(); }, pgKimlikKaldir: function () { PGKM.kaldir(); }, pgKimlikYenile: function () { pgUi().kimlik = null; render(true); },
     pgYukselt: function () { pgYukselt(); }, pgKullaniciEkle: function () { pgKullaniciEkle(); }, pgKullaniciSil: function (el) { pgKullaniciSil(el); }, pgKullaniciSql: function () { pgKullaniciSql(); },
     pgBildirimleriAl: function () { pgBildirimleriAl(); }, pgBildirimYenile: function () { pgUi().vtBil = null; render(true); },
     bolgeVtAl: function () { bolgeVtAl({}); }, bolgeVtPaket: function () { bolgeVtAl({ paket: true }); }, bolgeVtBildirimAc: function () { bolgeVtBildirimAc(); }, bolgeVtBildirimGonder: function () { bolgeVtBildirimGonder(); },
@@ -13685,6 +13703,7 @@
       if (pbMasaustu() && (pbDurum() || {}).oto) pbYaz(false);
       return;
     }
+    if (el.dataset && el.dataset.actChange === 'pgKimlik') { PGKM.sec(el.checked); return; }
     if (el.dataset && el.dataset.actChange === 'tgOto') {
       if (tgMasaustu()) { NB.tgAyarla(JSON.stringify({ oto: el.checked })); if (el.checked) tgYaz(true); else clearTimeout(tgZaman); }
       return;

@@ -116,7 +116,7 @@
     ['/kt/arsiv', 'Koordinasyon · Donör Kayıt ve Arşiv', 'Donör ve hasta kartları, donör kayıtları, arşiv'], ['/kt/arsiv/donorler', 'Koordinasyon · Donör kartları', 'Her bağışçı bir kez: eşleşmeleri, süreçleri, giderleri tek kartta'],
     ['/kt/arsiv/hastalar', 'Koordinasyon · Hasta kartları', 'Hasta kodundan: bağışçıları, eşleşmeleri, süreçleri'],
     ['/gm/kaynak', 'Türkiye · Veri kaynağı', 'Ana kaynak dosyası, eksiksizlik denetimi, veri uyarıları, kaynaktaki sayfalar'],
-    ['/gm/kaynak/pg', 'Türkiye · PostgreSQL', 'Veritabanı: kurulum paketi, bağlantı, kur ve yükle, veritabanından al, denetim, veritabanını güncelle, bölge kullanıcıları'],
+    ['/gm/kaynak/pg', 'Türkiye · PostgreSQL', 'Veritabanı: kurulum paketi, bağlantı, kur ve yükle, veritabanından al, denetim, veritabanını güncelle, bölge kullanıcıları, T.C. Kimlik No yükle'],
     ['/gm/kurulum', 'Türkiye · Veri akışı', 'Bölge kurulum paketleri, bölge bildirimi, veritabanındaki bildirimler, mutabakat, bölgeye giriş'],
     ['/gm', 'Türkiye Geneli', 'Genel Müdürlük Excel dosyalarından: yönetici özeti'], ['/gm/bolgeler', 'Türkiye · Bölgeler', '18 bölgenin haritası, bölge karnesi ve sıralama'],
     ['/gm/profil', 'Türkiye · Donör Profili', 'Cinsiyet, yaş, öğrenim, kan bağışı, il; numune, nakil ve vazgeçme oranları'], ['/gm/profil/kirilim', 'Türkiye · Donör Profili › Kırılımlar', 'Gruplara göre oranlar'],
@@ -141,7 +141,7 @@
   DUZ.push({ yol: '/ayarlar/merkez', ad: 'Merkez', yer: 'Ayarlar', alt: 'Bölge kan merkezi, merkez ili, bağlı KBM’ler' });
   // Ayarlar’ın bölüm sayfaları (1.0.100): aramada adlarıyla bulunur
   [['/ayarlar/veri', 'Excel aktarma', 'Excel’den al: donör kayıt, eşleşme, harcama, yemek kartı, mesai; Excel’e ver'],
-    ['/ayarlar/veritabani', 'Merkez veritabanı', 'Bölge: veritabanına bağlan, bölge verisini al, bildirimi gönder, telefon için paket'],
+    ['/ayarlar/veritabani', 'Merkez veritabanı', 'Bölge: veritabanına bağlan, bölge verisini al (T.C. Kimlik No ile), bildirimi gönder, telefon için paket'],
     ['/ayarlar/yedek', 'Yedek ve geri yükleme', 'Yedek al, yedekten yükle, önceki veriye dön, verileri sil'],
     ['/ayarlar/tablo', 'WhatsApp tablosu', 'Güncel Excel tablosu, günlük hatırlatma, Excel şablonu'],
     ['/ayarlar/powerbi', 'Power BI', 'Veri dosyası, OneDrive / SharePoint klasörü'],

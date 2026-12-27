@@ -73,6 +73,23 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+## T.C. Kimlik No merkez veritabanında: bölgeler görür (veritabanı modeli 3)
+
+Bölge veriyi merkez veritabanından alınca eşleşme kayıtlarına T.C. Kimlik No da gelir (dosyayla kurulan bölgede zaten geliyordu). Numara
+kaynağın 24 tablosuna sütun olmaz: ayrı ve kısıtlı tabloda durur (`dt.bagisci_kimlik`), veritabanı numarayı kendi kuralıyla denetler.
+Ayrıntı: [docs/tc-kimlik-veritabani.md](docs/tc-kimlik-veritabani.md).
+
+- **Kim görür:** Koordinasyon, Eşleşme ve Mihmandarlık hepsini; bölge yalnız kendi bağışçılarınınkini (satır güvenliği: bölge dosyasındaki
+  BAĞIŞÇI kartları). Rapor kullanıcısı, Mali İşler ve Genel Müdürlük göremez. Yalnız Koordinasyon yazar ve kaldırır.
+- **Koordinasyon:** PostgreSQL sayfasında kurulum seçeneği (“T.C. Kimlik No veritabanına yüklensin”) ve “T.C. Kimlik No” kartı: önce plan (yeni,
+  değişen, aynı), sonra yükleme; “Veritabanından kaldır”. Model 2 veritabanı “Veritabanını güncelle” ile model 3 olur (veriye dokunmaz).
+- **Bölge:** “Bölge verisini veritabanından al” numaraları da okur; boş T.C. no alanları dolar, telefon paketi taşır. Numaralar yüklenince
+  bölgede “yeni veri var” çıkar. Bölge bilgisayarındaki program da güncel olmalıdır (eski program “programı güncelleyin” der).
+- **Gizlilik:** numara SQL metnine, ekrana, olay ve hata iletilerine yazılmaz (yalnız sayı). Geçici tabloya `COPY` ile gider, yazılan geri
+  okunup özetle karşılaştırılır. Power BI, bölge bildirimi ve iz kaydı numara içermez; `dt.kurulum_gecmis` kaç numaranın yazıldığını tutar.
+- **Yükseltme:** tablolar izinlerden önce kilitlenir (sunucunun otomatik bakımıyla kilitlenme olmaz); okuyan bir bağlantıyla kilitlenirse
+  işlem geri alınır ve kendiliğinden yeniden denenir.
+
 ## PostgreSQL: bölgeler merkez veritabanında (1.0.113)
 
 1.0.110 ana kaynağı PostgreSQL’e kurdu; bağlanan yalnız Koordinasyon’du, bölgeler dosyayla beslendi. Bu sürümde **18 bölge merkez
@@ -191,7 +208,7 @@ sınanır: tür tutmuyorsa sütun veriyi bozmayacak türe genişler (tam sayı �
 | Adlar | başlıktan türetilir (küçük harf, Türkçe harfler düz, ayraçlar alt çizgi: `1. KURYE` → `kurye_1`); özgün başlık ve açıklama sütunun yorumunda ve `dt.kurulum_sutun` tablosundadır |
 | Satır kimliği | her tabloda `dt_sira` (kaynaktaki satır sırası) |
 | Anahtarlar | 17 birincil anahtar (sözlükteki `BİRİNCİL` beyanı; bileşik olanlar dahil), 23 yabancı anahtar. Kayıtlardan üretilen özet tablolarına (KBM, merkezler, kurye, harcama kalemi) bağlantı denetlenir ama kısıt kurulmaz: yeni kayıt yeni bir ad getirebilir |
-| T.C. Kimlik No | modelde yoktur: sütun hiçbir tabloya, pakete ve veritabanına girmez |
+| T.C. Kimlik No | kaynağın tablolarında sütun değildir; model 3’ten beri ayrı ve kısıtlı tabloda durur (`dt.bagisci_kimlik`, en üstteki bölüm) |
 | Süreç olayları | kaynak dosyadaki sayfadan alınır (`PG.sayfaOku`; üretim günündeki hâl). Özgün dosya cihazda yoksa uygulamanın kurallarıyla üretilir ve not edilir |
 
 **Yükleme her hücreyi denetler.** Veri `COPY` ile yüklenir. Her satırın ve her tablonun içerik özeti (MD5; uygulamada hesaplanır,
@@ -223,9 +240,9 @@ yeniden alınır. Özet tabloları (BAĞIŞÇI ve HASTA özet sütunları, SÜRE
 | `dt_koordinasyon` | okur; eşleşme, ürün taşıma, gider ve kişi kartlarına yazar |
 | `dt_eslesme`, `dt_mihmandarlik`, `dt_mali` | okur; yalnız kendi kayıt tablosuna (ve gerekiyorsa kişi kartlarına) yazar |
 | `dt_genel` | yalnız özet ve tanım tablolarını okur (kişi verisi yok) |
-| `dt_bolge` | yalnız `dt.yetki_bolge`’de yazılı bölgelerinin kayıtlarını okur. 1.0.113’ten (model 2) beri bölge dosyasındaki kayıtların aynısı (yukarıdaki bölüm); bildirimini `dt.bolge_bildirim`’e gönderir |
+| `dt_bolge` | yalnız `dt.yetki_bolge`’de yazılı bölgelerinin kayıtlarını okur. 1.0.113’ten (model 2) beri bölge dosyasındaki kayıtların aynısı (yukarıdaki bölüm); bildirimini `dt.bolge_bildirim`’e gönderir. Model 3’te kendi bağışçılarının T.C. Kimlik No’sunu da okur |
 
-Kayıt silme yetkisi hiçbir role verilmez. Kuran kullanıcının rol oluşturma yetkisi yoksa tablolar yalnız sahibine açık kalır.
+Kayıt silme yetkisi hiçbir role verilmez (tek ayrık: Koordinasyon T.C. Kimlik No tablosundan numara kaldırabilir). Kuran kullanıcının rol oluşturma yetkisi yoksa tablolar yalnız sahibine açık kalır.
 
 **İz kaydı** (`dt.iz`). Kurulumdan sonra tablolardaki her ekleme ve değişiklik tetikleyiciyle yazılır: zaman, kullanıcı, uygulama,
 tablo, kayıt, eski ve yeni değer (yalnız değişen sütunlar). Hiçbir rol iz kaydını değiştiremez.
@@ -1094,11 +1111,11 @@ BAĞIŞÇI sayfası) okunur ve satırın yanında `T.tc`’de durur; sütunun ke
 - **Bilgi doldurur**: formda kayıtlı bir numara yazılınca kişinin bilgileri boş alanlara gelir (`KB.kisiBul`).
 - **Kişiyi tanır**: T.C. no’su aynı olan kayıtlar, bağışçı numaraları farklı olsa da aynı kişidir (`ES.kisiAnahtari`, `DT.TC_NO`).
 - **Görünür ve aranır**: Donör Kartı (bölge ve Koordinasyon), izin belgesi, kayıt ve kart listelerinin araması.
-- **Gitmez**: PostgreSQL, Power BI, Türkiye istatistikleri, bölge bildirimi, paylaşılan metinler. Değişiklik Kaydı’nda son 4 hane.
+- **Gitmez**: Power BI, Türkiye istatistikleri, bölge bildirimi, paylaşılan metinler. PostgreSQL’de yalnız kısıtlı tabloya, seçenekle gider (model 3). Değişiklik Kaydı’nda son 4 hane.
 - **Geldi mi (1.0.117)**: yükleme penceresinde, Veri kaynağı sayfasında ve bölgede Excel aktarma sayfasında kaç kayıtta olduğu yazılır; gelmediyse
   nedeni (`TK.durum`, `TK.durumYazi`): sütun yok, boş, gizlenmiş (yıldızlı), hatalı.
 - **Kendiliğinden tamamlanır**: kaynak 1.0.115 ve öncesiyle yüklenmişse numaralar cihazda saklı özgün dosyadan okunur (`vkTcTamamla`); saklı değilse
-  “Yalnız T.C. Kimlik No’ları dosyadan al” (`vkTcAl`). Veritabanından yeniden alınca cihazdaki numaralar kalır.
+  “Yalnız T.C. Kimlik No’ları dosyadan al” (`vkTcAl`). Veritabanından alınca numaralar veritabanından gelir (model 3); orada olmayanlar için cihazdakiler kalır.
 - **Bölgede kişi numarasıyla**: kaynakta eşi olmayan eski kayıtlar da dolar; eşleşme kaydı başka bölgede olan donörün numarası `esData.kimlik`’te durur.
 
 ### Mükerrer donör ve çok eşleşmeli hasta (1.0.85)
@@ -1467,12 +1484,15 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/postgres.test.js` — PostgreSQL modeli (`js/postgres.js`), gerçek sunucuda: sözlükten model, kurulum ve içerik özeti,
   `dt.denetim()`, veritabanından geri okuma, psql paketi ve yeniden kurulum, bozuk yüklemenin geri alınması, roller ve satır güvenliği,
   iz kaydı, veritabanına yazma ve çakışma, bölge dosyası (1.0.110); 18 bölgenin veritabanındaki görünümünün bölge dosyalarıyla aynı
-  olması, bölge dilimi, bölge bildirimi, bölge kullanıcıları, model 1 → 2 yükseltmesi (1.0.113).
+  olması, bölge dilimi, bölge bildirimi, bölge kullanıcıları, model yükseltmesi (1.0.113); T.C. Kimlik No’nun kısıtlı tablosu, model 1 → 3 ve
+  2 → 3 yükseltmesi, bakımla yarış ve kilitlenmede yeniden deneme (model 3). 17 test.
 - `node tests/postgres-arayuz.test.js` — gerçek tarayıcıda ve gerçek sunucuda uçtan uca PostgreSQL: telefonda paket (psql ile kurulur),
-  bilgisayarda bağlantı, kurulum, veritabanına yazma, ikinci bilgisayar ve çakışma, yeniden kurulum (1.0.110).
+  bilgisayarda bağlantı, kurulum, veritabanına yazma, ikinci bilgisayar ve çakışma, yeniden kurulum (1.0.110); T.C. Kimlik No seçeneği,
+  kartı, planı, yüklemesi ve kaldırması (model 3). 52 denetim.
 - `node tests/postgres-bolge-arayuz.test.js` — gerçek tarayıcıda ve gerçek sunucuda uçtan uca bölgeler: eski modeldeki veritabanının
   güncellenmesi, bölge kullanıcıları, bölge bilgisayarının bağlanması ve verisini veritabanından alması, telefon paketi, bildirimin
-  veritabanına gönderilmesi, Koordinasyon’da alma ve mutabakat, veritabanına yazma, bölgenin durumu görmesi (1.0.113).
+  veritabanına gönderilmesi, Koordinasyon’da alma ve mutabakat, veritabanına yazma, bölgenin durumu görmesi (1.0.113); bölgenin
+  T.C. Kimlik No’ları veritabanından alması, kayıt formu ve telefon paketi (model 3). 67 denetim.
 - `node tests/veri-guvenligi.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri güvenliği: Excel’e aktar → içe aktar, geri
   dönüş noktaları, güvenli açılış, kaydedilemeyen değişiklik, yapı onarımı, hata kaydı, yedek hatırlatması, otomatik yedek (1.0.104).
 
@@ -1788,7 +1808,8 @@ Bölge ana sayfası günün sayıları, uyarılar ve yapılacak işlerle açıl�
     kuralları, süreç olayları, kişi kartları, Excel’e yazarken künye ve kart
   - `js/postgres.js` — PostgreSQL modeli: sözlükten şema, COPY verisi ve içerik özeti, kısıtlar, `dt.denetim()`, roller ve satır güvenliği,
     iz kaydı, kurulum paketi, doğrudan kurulum, veritabanından okuma (sanal çalışma kitabı), veritabanına yazma; bölge görünümü,
-    bölge dilimi, bölge bildirimi, bölge kullanıcıları, model yükseltme (1.0.113)
+    bölge dilimi, bölge bildirimi, bölge kullanıcıları, model yükseltme (1.0.113); T.C. Kimlik No’nun kısıtlı tablosu (model 3)
+  - `js/pg-kimlik.js` — PostgreSQL sayfasında T.C. Kimlik No: kurulum seçeneği, kart, plan, yükleme, kaldırma; bölgedeki bilgi satırı
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

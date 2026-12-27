@@ -23,7 +23,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Görev, aşı, uyarı, takip hesapları (Excel formülleri) | `logic.js` |
 | Eşleşme | `eslesme.js` |
 | Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
-| T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna, veritabanına, Power BI’a yazılmaz) | `tckn.js` |
+| T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna ve Power BI’a yazılmaz; veritabanında yalnız kısıtlı tabloda) | `tckn.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
 | Personel mesai | `mesai.js` |
@@ -39,6 +39,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | 18 bölge kurulumu, paket, bildirim, mutabakat | `bolge-kur.js` |
 | Ana kaynak (Türkiye veri kaynağı dosyası) | `veri-kaynagi.js` |
 | PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
+| T.C. Kimlik No veritabanında (`dt.bagisci_kimlik`): ekranı; ayrıntı `docs/tc-kimlik-veritabani.md` | `pg-kimlik.js` |
 
 Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Windows kabuğu `masaustu/main.js`.
 Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir uygulamadır (Antalya Transfer).
@@ -67,6 +68,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Depo herkese açık. Gerçek Excel, ekran görüntüsü, ad, telefon, TC ya da hasta kodu **depoya girmez**; testler yalnız uydurma veri kullanır.
 - Telefon uygulamasının internet izni yoktur ve eklenmez.
+- T.C. Kimlik No’nun kendisi SQL metnine, olay ve hata iletisine, günlüğe ve test çıktısına yazılmaz (yalnız sayı); Power BI’a ve bölge bildirimine girmez.
 - Kullanıcının verisi silinmez: önce geri dönüş noktası, sonra onay.
 - Hesap değiştiyse sonucu bağımsız bir yolla (Python) doğrula. Sınanamayanı açıkça söyle.
 
