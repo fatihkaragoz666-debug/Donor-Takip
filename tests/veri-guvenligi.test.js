@@ -179,7 +179,7 @@ async function T9(tarayici, port) {
   }
 }
 
-const TC10 = '10000000146';   // herkesin bildiği örnek numara (kurala uyar, kimseye ait değildir)
+const TC10 = '10000000146';   // herkesçe bilinen örnek numara (Atatürk’e verilen)
 async function T10(tarayici, port, gecici) {
   for (const masaustu of [false, true]) {
     const X = await sayfa(tarayici, port, masaustu), p = X.p, yer = masaustu ? 'bilgisayar: ' : 'telefon: ';
@@ -214,7 +214,16 @@ async function T10(tarayici, port, gecici) {
     await git(p, '/es/kayit/yeni'); await p.fill('[name=unit]', 'T001300000011'); await p.fill('[name=ad]', 'ÖRNEK BAĞIŞÇI'); await p.fill('[name=talep]', '2026-12-20'); await p.click('#kbGetir'); await p.waitForTimeout(150);
     ok(await p.inputValue('#kb_tc') === TC10 && await p.inputValue('#kb_ilce') === 'Çankaya' && await p.inputValue('#kb_yDer') === 'Kardeşi' && !(await p.isVisible('#kbTcUy')), yer + 'bağışçının önceki eşleşmesindeki bilgiler getirildi');
     await p.fill('[name=unit]', 'T001300000099'); await p.dispatchEvent('[name=unit]', 'change'); await p.waitForTimeout(200);
-    ok(/başka bir bağışçıda kayıtlı/.test(await p.evaluate(() => document.querySelector('#kbTcUy').hidden ? '' : document.querySelector('#kbTcUy').innerText)), yer + 'aynı T.C. başka bağışçıda kayıtlıysa uyarır');
+    ok(/başka bir bağışçı numarasıyla da kayıtlı/.test(await p.evaluate(() => document.querySelector('#kbTcUy').hidden ? '' : document.querySelector('#kbTcUy').innerText)), yer + 'aynı T.C. başka bağışçı numarasıyla kayıtlıysa bildirir; o eşleşmeler birlikte görünür');
+    ok(/1 eşleşmesi daha var/.test(await p.evaluate(() => document.querySelector('#esUnitUy').innerText)), yer + 'numarası farklı olsa da aynı T.C. no’lu eşleşme “bu bağışçının” sayılır');
+    // yalnız T.C. no yazınca: kayıtlı kişinin bilgileri boş alanlara dolar, yazılmış alan değişmez
+    await git(p, '/es/kayitlar'); await git(p, '/es/kayit/yeni'); await p.fill('#kb_yAd', 'ELLE YAZILAN'); await p.fill('#kb_tc', TC10); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => ['[name=unit]', '[name=ad]', '#kb_dogT', '#kb_tel', '#kb_il', '#kb_ilce', '#kb_boy', '#kb_kilo', '#kb_yDer', '#kb_yAd'].map((a) => document.querySelector(a).value).join('|')) === 'T001300000011|ÖRNEK BAĞIŞÇI|1994-05-12|0532 000 00 01|Ankara|Çankaya|175|72,5|Kardeşi|ELLE YAZILAN' &&
+      /bu numarayla kayıtlı/.test(await p.evaluate(() => document.querySelector('#kbTcOk').innerText)), yer + 'T.C. no yazınca kayıtlı bilgiler boş alanlara doldu; elle yazılan kaldı', await p.evaluate(() => document.querySelector('#kbTcOk').innerText));
+    // Donör Kartı: T.C. no ve doğum tarihi görünür; kart listesinde T.C. no ile bulunur
+    await p.evaluate(() => { const s = DTApp.state(); s.donors.push(Object.assign(DT.emptyDonor(), { id: 'TCD', hk: 'KK98123P', dno: 'T001300000011', ad: 'ÖRNEK BAĞIŞÇI', sk: DT.today() - 3 })); DTApp.commit(); });
+    await git(p, '/kart/TCD'); ok(/T\.C\. Kimlik No 10000000146/.test(await metin(p)) && /Doğum tarihi 12\.05\.1994/.test(await metin(p)), yer + 'Donör Kartı’nda T.C. no ve doğum tarihi');
+    await git(p, '/kartlar'); await p.fill('[data-ui=kartAra]', TC10); await p.waitForTimeout(400); ok(/^1 donör/.test(await p.evaluate(() => document.querySelector('#klist').innerText.trim())), yer + 'Donör Kartları’nda T.C. no ile bulunur');
     // arama T.C. no ile bulur; Değişiklik Kaydı’nda yalnız son 4 hane
     await git(p, '/es/kayitlar'); await p.fill('[data-ui=esAra]', TC10); await p.waitForTimeout(600);
     ok(/ÖRNEK BAĞIŞÇI/.test(await p.evaluate(() => document.querySelector('#eslist').innerText)) && /İkinci numune: lipemik/i.test(await metin(p)), yer + 'T.C. no ile bulunur; listede ikinci numune rozeti');

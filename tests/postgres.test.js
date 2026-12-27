@@ -12,7 +12,7 @@ var os = require('os');
 var crypto = require('crypto');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, KT = global.KT, VK = global.VK, PG = global.PG, BK = global.BK;
 var pg = require(path.join(__dirname, '..', 'masaustu', 'pg.js')), Sunucu = require('./pg-sunucu.js');
 var VKOrnek = require('./vk-ornek.js'), BUGUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: BUGUN }), Md = O.b.model;
@@ -490,11 +490,13 @@ test('bölge dosyası ve değişik kaynaklar: bölgenin veritabanı kendi sayıl
   assert.deepStrictEqual([G3.R[0][cT], G3.R[1][cT], K3.R[1][cS], K3.R[2][cM], K3.R[0][cS]], ['bilinmiyor', tarih1, 2.5, '12345', Ky.R[0][cS]], 'yazı yazı, tarih tarih, kesir kesir döner; metin sütunundaki sayı metin olur');
 });
 
-/* ---- bölge paketlerini karşılaştırmak için: kimlikler (id) üretim sırasına bağlıdır; içerik karşılaştırılır ---- */
+/* ---- bölge paketlerini karşılaştırmak için: kimlikler (id) üretim sırasına bağlıdır; içerik karşılaştırılır.
+ *      Tek fark T.C. Kimlik No’dur: dosyadan kurulan pakette vardır, veritabanından kurulanda yoktur (veritabanına yazılmaz) ---- */
 var sadePaket = function (p) {
   var dn = {}; p.donors.forEach(function (x) { dn[x.id] = [x.dno, x.hk, x.sk, x.top].join('|'); });
   var k = function (L, fn) { return L.map(function (r) { var o = JSON.parse(JSON.stringify(r)); delete o.id; delete o.no; if (fn) fn(o); return JSON.stringify(o); }).sort(); };
-  return { es: k(p.eslesme.kayitlar), dn: k(p.donors), hr: k(p.harcama, function (o) { o.donorId = o.donorId ? dn[o.donorId] : null; }), liste: p.listeler, merkez: p.merkez, bas: p.eslesme.bas, ozet: p.ozet };
+  var oz = JSON.parse(JSON.stringify(p.ozet)); if (oz.esSay) delete oz.esSay.tc;
+  return { es: k(p.eslesme.kayitlar, function (o) { if (o.kb) { delete o.kb.tc; if (!Object.keys(o.kb).length) delete o.kb; } }), dn: k(p.donors), hr: k(p.harcama, function (o) { o.donorId = o.donorId ? dn[o.donorId] : null; }), liste: p.listeler, merkez: p.merkez, bas: p.eslesme.bas, ozet: oz };
 };
 var izinYok = function (p, ad) { return reddet(p, function (e) { return e.kod === '42501'; }, ad); };
 /* ---- yolda bozulan veri: COPY çıktısını değiştiren bağlantı ---- */

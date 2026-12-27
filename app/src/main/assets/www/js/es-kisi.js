@@ -2,6 +2,9 @@
  * Bağışçı: T.C. Kimlik No, doğum tarihi, cep telefonu, il / ilçe / adres, boy, kilo. İlişkili kişi: ad soyad, yakınlık derecesi, cep telefonu, adres.
  * Kayıtta r.kb nesnesinde durur (düz alanlar: KB.ALANLAR); hiçbiri girilmemişse r.kb yoktur.
  *
+ * T.C. no Türkiye dosyalarından kendiliğinden gelebilir (js/tckn.js, kurulum paketi) ve kişiyi tanır: numara yazılınca kayıtlı bilgiler forma
+ * dolar (KB.kisiBul), aynı T.C. no’lu kayıtlar aynı bağışçı sayılır (ES.kisiAnahtari).
+ *
  * Kişisel veri kuralı: r.kb cihazda ve kullanıcının kendi yedeğinde durur. Bölge bildirimine, merkez veritabanına (BK.bildirim siler), Power BI’a,
  * Türkiye paketine ve raporlara yazılmaz. Değişiklik Kaydı’na T.C. Kimlik No yalnız son 4 hanesiyle geçer (KB.duz). Excel’e yalnız
  * kullanıcı aktarırken “Kişi Bilgileri”ni işaretlerse ayrı sayfa olarak yazılır. Yalnız doğum yılı yaş hesabına girer (Donör Profili, Power BI). */
@@ -22,17 +25,8 @@
   KB.dolu = function (k) { return !!k && KB.ALANLAR.some(function (a) { return SAYI[a[0]] ? isNum(k[a[0]]) : tek(k[a[0]]) !== ''; }); };
 
   /* ---------------- değerler ---------------- */
-  // T.C. Kimlik No: 11 rakam, ilki 0 değil; 10. ve 11. rakam öncekilerden hesaplanır. Dönüş: sorun metni ('' = geçerli ya da boş)
-  KB.tcSorun = function (v) {
-    var t = S(v).replace(/\s+/g, '');
-    if (!t) return '';
-    if (/\D/.test(t)) return 'T.C. Kimlik No yalnız rakamdan oluşur';
-    if (t.length !== 11) return 'T.C. Kimlik No 11 rakam olmalı (' + t.length + ' yazıldı)';
-    var d = t.split('').map(Number), tek_ = d[0] + d[2] + d[4] + d[6] + d[8], cift = d[1] + d[3] + d[5] + d[7];
-    var on = ((tek_ * 7 - cift) % 10 + 10) % 10, onbir = (tek_ + cift + on) % 10;
-    return d[0] === 0 || d[9] !== on || d[10] !== onbir ? 'T.C. Kimlik No hatalı: rakamları kontrol edin' : '';
-  };
-  KB.tcMaske = function (v) { var t = S(v).replace(/\s+/g, ''); return t ? '•••••••' + t.slice(-4) : ''; };
+  // T.C. Kimlik No denetimi ve maskesi js/tckn.js’tedir (TK)
+  KB.tcSorun = root.TK.sorun; KB.tcMaske = root.TK.maske;
   // cep telefonu 05xx xxx xx xx biçiminde yazılır; yurt dışı numarası (+ ile) ve cep olmayan numara yazıldığı gibi kalır
   KB.telYaz = function (v) {
     var t = tek(v), r = t.replace(/\D/g, ''), m = r.replace(/^(00)?90(?=5\d{9}$)/, '').replace(/^0(?=5\d{9}$)/, '');
@@ -90,12 +84,14 @@
   var virgul = function (n) { return n == null ? '' : S(n).replace('.', ','); };
   /** r: eşleşme kaydı · o: { kapali: Koordinasyon görünümü (bilgiler bölgede kalır) } */
   KB.formHtml = function (r, o) {
-    if (o && o.kapali) return '<div class="formsec">Kişi bilgileri</div><div class="note" style="margin:0 0 12px">T.C. kimlik no, telefon, adres ve ilişkili kişi bilgileri bölgenin kendi cihazında kalır; bildirimle gelmez.</div>';
-    var k = r.kb || {}, trD = !isNum(k.dogT) && r.tr && isNum(r.tr.dogT) ? r.tr.dogT : null, dog = isNum(k.dogT) ? k.dogT : trD;
+    var k = r.kb || {};
+    if (o && o.kapali) return '<div class="formsec">Kişi bilgileri</div>' + (k.tc || isNum(k.dogT) ? '<dl class="kv" style="margin:0 0 8px">' + (k.tc ? '<dt>T.C. Kimlik No</dt><dd>' + h(k.tc) + '</dd>' : '') + (isNum(k.dogT) ? '<dt>Doğum tarihi</dt><dd>' + DT.fmt(k.dogT) + '</dd>' : '') + '</dl>' : '') +
+      '<div class="note" style="margin:0 0 12px">Bölgenin girdiği telefon, adres ve ilişkili kişi bilgileri bölgenin kendi cihazında kalır; bildirimle gelmez.</div>';
+    var trD = !isNum(k.dogT) && r.tr && isNum(r.tr.dogT) ? r.tr.dogT : null, dog = isNum(k.dogT) ? k.dogT : trD;
     return '<div class="formsec">Kişi bilgileri</div><div class="esbag" id="kbOnce" hidden></div>' +
       '<div class="grid2">' + kutu('tc', 'T.C. Kimlik No', k.tc, ' inputmode="numeric" maxlength="14" placeholder="11 rakam"', true) +
       '<div class="field"><label for="kb_dogT">Doğum tarihi</label><input class="inp" type="date" id="kb_dogT" name="kb_dogT" value="' + (dog != null ? DT.iso(dog) : '') + '"><div class="hint" id="kb_dogTI" aria-live="polite"></div></div></div>' +
-      '<div class="esbag uyari" id="kbTcUy" hidden></div>' +
+      '<div class="esbag" id="kbTcOk" role="status" hidden></div><div class="esbag uyari" id="kbTcUy" hidden></div>' +
       kutu('tel', 'Cep telefonu', k.tel, ' type="tel" inputmode="tel" placeholder="05xx xxx xx xx"') +
       '<div class="grid2">' + ilSec('il', 'İl', k.il) + ilceSec('ilce', 'İlçe', k.il, k.ilce) + '</div>' + adresAlan('adres', k.adres) +
       '<div class="grid2">' + kutu('boy', 'Boy (cm)', virgul(k.boy), ' inputmode="decimal" placeholder="ör. 175"') + kutu('kilo', 'Kilo (kg)', virgul(k.kilo), ' inputmode="decimal" placeholder="ör. 72,5"') + '</div>' +
@@ -107,7 +103,7 @@
       kutu('yTel', 'Cep telefonu', k.yTel, ' type="tel" inputmode="tel" placeholder="05xx xxx xx xx"') + '</div>' +
       '<button type="button" class="chip" id="kbAdresAl" style="margin:0 0 12px">Bağışçının adresiyle aynı</button>' +
       '<div class="grid2">' + ilSec('yIl', 'İl', k.yIl) + ilceSec('yIlce', 'İlçe', k.yIl, k.yIlce) + '</div>' + adresAlan('yAdres', k.yAdres) +
-      '<div class="hint" style="margin:-4px 2px 4px">Kişi bilgileri bu cihazda ve aldığınız yedekte durur; Koordinasyon’a, veritabanına ve Power BI’a gönderilmez.</div>';
+      '<div class="hint" style="margin:-4px 2px 4px">Kişi bilgileri bu cihazda ve aldığınız yedekte durur; bölge bildirimiyle, veritabanına ve Power BI’a gönderilmez.</div>';
   };
   /** formdaki değerler → kb nesnesi (boşlar yazılmaz); form kapalıysa null */
   KB.oku = function (f) {
@@ -124,21 +120,59 @@
     KB.ALANLAR.forEach(function (a) {
       var v = k[a[0]], el = f['kb_' + a[0]];
       if (a[0] === 'ilce' || a[0] === 'yIlce') { var il = k[a[0] === 'ilce' ? 'il' : 'yIl'] || ''; el.innerHTML = KB.ilceSecenek(il, v); el.disabled = !il; return; }
-      el.value = a[0] === 'dogT' ? (isNum(v) ? DT.iso(v) : '') : SAYI[a[0]] ? virgul(v) : S(v);
+      el.value = a[0] === 'dogT' ? (isNum(v) ? DT.iso(v) : '') : SAYI[a[0]] ? (isNum(v) ? virgul(v) : '') : S(v);
       if (a[0] === 'yDer' && v && el.value !== v) { el.add(new Option(v, v, true, true)); }
     });
   };
-  /** form davranışı · o: { bugun, id: kayıt, kayitlar: () => eşleşme kayıtları, donorAnahtar: (r) => bağışçı anahtarı } */
+  /** T.C. no’nun kayıtlı kişisi: aynı numaralı eşleşme kayıtlarından (yeni talep önce) her alanın dolu olan ilk değeri; yoksa null
+   *  → { ad, unit, cins, kbm, gvm, kb: { … }, kayit: kaç kayıt } */
+  KB.KISI_ALAN = ['unit', 'ad', 'cins', 'kbm', 'gvm'];
+  KB.kisiBul = function (kayitlar, tc, haric) {
+    var L = !tc ? [] : (kayitlar || []).filter(function (r) { return r.id !== haric && r.kb && r.kb.tc === tc; }).sort(function (a, b) { return (b.talep || 0) - (a.talep || 0); });
+    if (!L.length) return null;
+    var P = { kb: {}, kayit: L.length };
+    L.forEach(function (r) {
+      KB.KISI_ALAN.forEach(function (a) { if (!P[a] && tek(r[a]) && tek(r[a]) !== 'Seçiniz') P[a] = tek(r[a]); });
+      KB.ALANLAR.forEach(function (a) { var v = r.kb[a[0]]; if (P.kb[a[0]] == null && v != null && v !== '') P.kb[a[0]] = v; });
+    });
+    return P;
+  };
+  /** form davranışı · o: { bugun, id: kayıt, kayitlar: () => eşleşme kayıtları, donorAnahtar: (r) => bağışçı anahtarı, tel: (unit) => Donör Takip’teki telefon, degisti: T.C. no ya da bağışçı değişince } */
   KB.bagla = function (f, o) {
     if (!f.kb_tc) return { guncelle: function () {} };
     var $ = function (id) { return f.querySelector('#' + id); };
     var ipucu = function (id, metin, sorun) { var e = $(id); e.textContent = metin; e.style.color = sorun ? 'var(--red)' : ''; };
     var tcBak = function (bitti) {
-      var t = f.kb_tc.value.replace(/\s+/g, ''), s = KB.tcSorun(t), uy = $('kbTcUy');
+      var t = f.kb_tc.value.replace(/\s+/g, ''), s = KB.tcSorun(t), uy = $('kbTcUy'), m = '';
       if (!t) ipucu('kb_tcI', ''); else if (!s) ipucu('kb_tcI', 'Geçerli'); else if (t.length < 11 && !bitti && !/\D/.test(t)) ipucu('kb_tcI', t.length + ' / 11 rakam'); else ipucu('kb_tcI', s, true);
-      var bu = o.donorAnahtar({ unit: f.unit.value, ad: f.ad.value }), baska = !s && t ? o.kayitlar().filter(function (q) { return q.id !== o.id && q.kb && q.kb.tc === t && o.donorAnahtar(q) !== bu; })[0] : null;
-      uy.hidden = !baska;
-      uy.innerHTML = baska ? '<div class="esbu">Bu T.C. Kimlik No başka bir bağışçıda kayıtlı: <b>' + h(tek(baska.ad) || '(adsız)') + '</b> · ' + h(tek(baska.unit) || 'Unit No yok') + '. Numarayı kontrol edin.</div>' : '';
+      if (!s && t) {
+        var bu = o.donorAnahtar({ unit: f.unit.value }), K = o.kayitlar().filter(function (q) { return q.id !== o.id && q.kb && q.kb.tc; });
+        var baska = bu ? K.filter(function (q) { var d = o.donorAnahtar(q); return q.kb.tc === t && d && d !== bu; })[0] : null, farkli = bu ? K.filter(function (q) { return q.kb.tc !== t && o.donorAnahtar(q) === bu; })[0] : null;
+        if (baska) m = 'Bu T.C. Kimlik No başka bir bağışçı numarasıyla da kayıtlı: <b>' + h(tek(baska.ad) || '(adsız)') + '</b> · ' + h(tek(baska.unit)) + '. Aynı kişiyse eşleşmeleri birlikte sayılır; değilse numarayı kontrol edin.';
+        else if (farkli) m = 'Bu bağışçı öbür eşleşmesinde başka bir T.C. Kimlik No ile kayıtlı (son 4 hane ' + h(farkli.kb.tc.slice(-4)) + '). Numarayı kontrol edin.';
+      }
+      uy.hidden = !m; uy.innerHTML = m ? '<div class="esbu">' + m + '</div>' : '';
+    };
+    // numara yazılınca kayıtlı kişinin bilgileri boş alanlara dolar (yazılmış olan değişmez)
+    var sonTc = f.kb_tc.value.replace(/\s+/g, ''), tcDoldur = function () {
+      var t = f.kb_tc.value.replace(/\s+/g, ''); if (t === sonTc) return; sonTc = t;
+      var P = !t || KB.tcSorun(t) ? null : KB.kisiBul(o.kayitlar(), t, o.id), n = 0, e = $('kbTcOk');
+      if (P) {
+        var simdi = KB.oku(f) || {}, yeni = {};
+        KB.KISI_ALAN.forEach(function (a) {
+          var el = f[a]; if (!P[a] || tek(el.value)) return;
+          el.value = P[a]; if (el.value !== P[a] && el.tagName === 'SELECT') { el.add(new Option(P[a], P[a], true, true)); } n++;
+        });
+        KB.ALANLAR.forEach(function (a) { var v = simdi[a[0]]; if ((v == null || v === '') && P.kb[a[0]] != null) { yeni[a[0]] = P.kb[a[0]]; n++; } });
+        // ilçe ve ilişkili kişinin adresi yalnız aynı kişinin ili de geliyorsa ya da aynıysa taşınır
+        [['il', 'ilce'], ['yIl', 'yIlce']].forEach(function (z) { if (yeni[z[1]] != null && (yeni[z[0]] || simdi[z[0]]) !== P.kb[z[0]]) { delete yeni[z[1]]; n--; } });
+        var tel = !simdi.tel && !yeni.tel && o.tel ? o.tel(f.unit.value) : ''; if (tel) { yeni.tel = KB.telYaz(tel); n++; }
+        yaz(f, Object.assign(simdi, yeni));
+      }
+      e.hidden = !P;
+      e.innerHTML = P ? '<div class="l3"><b>' + h(P.ad || P.unit || 'Kayıtlı kişi') + '</b> bu numarayla kayıtlı (' + P.kayit + ' eşleşme). ' + (n ? 'Boş alanlar kayıtlı bilgileriyle dolduruldu; kaydetmeden önce kontrol edin.' : 'Alanlar zaten dolu, değiştirilmedi.') + '</div>' : '';
+      if (P) hepsi();
+      if (o.degisti) o.degisti();
     };
     var yasBak = function () { var y = KB.yas(DT.fromIso(f.kb_dogT.value), o.bugun); ipucu('kb_dogTI', y == null ? '' : y + ' yaşında' + (y < 18 ? ': tarihi kontrol edin' : ''), y != null && y < 18); };
     var vkiBak = function () { var v = KB.vki(KB.boyOku(f.kb_boy.value), KB.kiloOku(f.kb_kilo.value)), e = $('kbVki'); e.hidden = v == null; e.textContent = v == null ? '' : 'Vücut kitle indeksi: ' + virgul(v); };
@@ -151,7 +185,7 @@
       e.hidden = !goster;
     };
     var hepsi = function () { tcBak(true); yasBak(); vkiBak(); onceBak(); };
-    f.kb_tc.addEventListener('input', function () { tcBak(false); }); f.kb_tc.addEventListener('change', function () { tcBak(true); onceBak(); });
+    f.kb_tc.addEventListener('input', function () { tcBak(false); if (f.kb_tc.value.replace(/\s+/g, '').length >= 11) tcDoldur(); }); f.kb_tc.addEventListener('change', function () { tcBak(true); tcDoldur(); onceBak(); });
     f.kb_dogT.addEventListener('change', yasBak);
     f.kb_boy.addEventListener('input', vkiBak); f.kb_kilo.addEventListener('input', vkiBak);
     [['boy', KB.boyOku], ['kilo', KB.kiloOku]].forEach(function (z) { f['kb_' + z[0]].addEventListener('change', function () { var n = z[1](this.value); if (isNum(n)) this.value = virgul(n); }); });   // 1,75 → 175
@@ -162,7 +196,7 @@
     $('kbAdresAl').addEventListener('click', function () {
       f.kb_yIl.value = f.kb_il.value; f.kb_yIlce.innerHTML = KB.ilceSecenek(f.kb_il.value, f.kb_ilce.value); f.kb_yIlce.disabled = !f.kb_il.value; f.kb_yAdres.value = f.kb_adres.value;
     });
-    $('kbOnce').addEventListener('click', function (ev) { if (ev.target.closest('#kbGetir') && onceki) { yaz(f, onceki.kb); hepsi(); } });
+    $('kbOnce').addEventListener('click', function (ev) { if (ev.target.closest('#kbGetir') && onceki) { yaz(f, onceki.kb); sonTc = f.kb_tc.value; hepsi(); if (o.degisti) o.degisti(); } });
     f.unit.addEventListener('change', function () { tcBak(true); onceBak(); });
     hepsi();
     return { guncelle: hepsi };
@@ -173,7 +207,7 @@
   KB.ozet = function (k, bugun) {
     if (!KB.dolu(k)) return [];
     var y = KB.yas(k.dogT, bugun), v = KB.vki(k.boy, k.kilo);
-    return [['T.C. Kimlik No', KB.tcMaske(k.tc)], ['Doğum tarihi', isNum(k.dogT) ? DT.fmt(k.dogT) + (y != null ? ' (' + y + ' yaş)' : '') : ''], ['Cep telefonu', tek(k.tel)], ['Adres', KB.adresYazi(k)],
+    return [['T.C. Kimlik No', tek(k.tc)], ['Doğum tarihi', isNum(k.dogT) ? DT.fmt(k.dogT) + (y != null ? ' (' + y + ' yaş)' : '') : ''], ['Cep telefonu', tek(k.tel)], ['Adres', KB.adresYazi(k)],
       ['Boy / kilo', [k.boy != null ? virgul(k.boy) + ' cm' : '', k.kilo != null ? virgul(k.kilo) + ' kg' : '', v != null ? 'VKİ ' + virgul(v) : ''].filter(Boolean).join(' · ')],
       ['İlişkili kişi', [tek(k.yAd), tek(k.yDer), tek(k.yTel)].filter(Boolean).join(' · ')], ['İlişkili kişinin adresi', KB.adresYazi(k, true)]];
   };

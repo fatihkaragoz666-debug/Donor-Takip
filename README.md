@@ -248,8 +248,8 @@ BÜTÇE, TIBBİ SARF, HARCAMA KALEMİ, TOPLAMA MERKEZİ, NAKİL MERKEZİ, KURYE,
 İLİŞKİLER), künye (DOSYA BİLGİSİ) ve dosyanın kendi mutabakatı (KONTROL) vardır. İki kapsamı olur: **Türkiye dosyası** (bütün kayıtlar)
 ve **bölge dosyası** (bir bölgenin kayıtları ve o bölgeyle ilişkili bilgi satırları). Modül: `js/veri-kaynagi.js` (`VK`).
 
-**Eksiksizlik.** Dosyadaki her sayfa ve her sütun alınır; tek istisna **T.C. Kimlik No**’dur: sütun hiç okunmaz, hiçbir tabloya ve
-saklanan veriye girmez (kişi kimliği bağışçı numarasıdır). TARİH (takvim), ANA SAYFA ve KONTROL veri taşımaz. SÜREÇ OLAYLARI saklanmaz:
+**Eksiksizlik.** Dosyadaki her sayfa ve her sütun alınır. **T.C. Kimlik No** tablo sütununa girmez, bağışçı satırının yanında durur (`T.tc`;
+“T.C. Kimlik No ile kişi” bölümü). TARİH (takvim), ANA SAYFA ve KONTROL veri taşımaz. SÜREÇ OLAYLARI saklanmaz:
 aynı 17 olay üç kayıt tablosundan aynı kurallarla üretilir (`VK.olayGez`, kartlardaki “Süreç günlüğü”).
 
 **Yüklemeden önce denetim** (`VK.denetle`; biri tutmazsa dosya kaydedilmez, cihazdaki veri değişmez). Sayılar ve tutarlar uygulamanın
@@ -428,8 +428,8 @@ listeleri Türkiye tablosundaki GVM → bağlı merkez eşlemesinden çıkarılm
 **Kurulum paketi:**
 
 - İçerik: bölge, merkez ayarı, listeler, eşleşme kayıtları, donör süreçleri, harcamalar, özet ve kaynak tabloların adı / zamanı.
-  Yalnız o bölgenin (ve o bölgeye devredilenlerin) kayıtları; **T.C. Kimlik No yoktur** (tabloya hiç okunmaz). Paket ad soyad, hasta
-  kodu ve not içerir: yalnız kendi bölgesine gönderilir. Bölgelerin gönderdiği isimsiz **merkez paketi** (`DT_Merkez_<KOD>.json`) bundan ayrıdır.
+  Yalnız o bölgenin (ve o bölgeye devredilenlerin) kayıtları; Türkiye dosyalarında varsa bağışçının T.C. Kimlik No’su ve doğum tarihi (`r.kb`). Paket ad soyad, hasta
+  kodu, not ve T.C. Kimlik No içerir: yalnız kendi bölgesine gönderilir. Bölgelerin gönderdiği isimsiz **merkez paketi** (`DT_Merkez_<KOD>.json`) bundan ayrıdır.
 - **Hasta kodu yalnız kod biçimindeyse gider** (`BK.hastaKod`): “Hasta Kodu” sütununa kod yerine ad soyad yazılmış eski kayıtlar
   (rakam içermeyen yazı) ve T.C. Kimlik No’ya benzeyen değerler pakete alınmaz; kayıt bölgeye hasta kodu boş gider. Bağışçı–hasta
   gizliliğinin gereğidir; sayısı Veri akışı sayfasında yazar.
@@ -521,7 +521,7 @@ Bölgedeki Donör Kartı ve Hasta Kartı gibi: bir bağışçının ya da hastan
   (yukarıda “Bölge kurulumu”); aşağıdaki eski yollar aynı sayfaları açar.
 - **Donör Kartları** (`/kt/es/donorler`): her bağışçı bir kez (Unit No’dan). Süzgeçler: bekleyen var, birden çok eşleşme, nakil, devam
   etmeyen; arama ad soyad, Unit No ve hasta kodunda. **Donör Kartı** (`/kt/es/bagisci/<kayıt>`): kimlik ve Bilgi İşlem bilgileri (doğum
-  tarihi ve yeri, nüfus ili, öğrenim, meslek, toplam donasyon, son kan bağışı; T.C. Kimlik No hariç), hasta kodları (Hasta Kartı bağlantısı),
+  tarihi ve yeri, nüfus ili, öğrenim, meslek, toplam donasyon, son kan bağışı, T.C. Kimlik No), hasta kodları (Hasta Kartı bağlantısı),
   bütün eşleşmeler (süreç izleği, hasta, bölge ve devir, KBM, sonuç, red ve süresi, neden, not, Excel satırı; “Düzenle” ve “Hasta kartı”),
   izin yazıları, durum metni.
 - **Hasta Kartları** (`/kt/es/hastalar`): her hasta bir kez (hasta kodundan; büyük/küçük harf, boşluk ve tire fark etmez). **Hasta Kartı**
@@ -545,7 +545,7 @@ Aynı alanın iki dosyadaki adları sırayla denenir:
 | Numune bekleniyor | Bekliyor | Beklemede |
 
 - Tablo, başlık satırındaki ilk uzun boşlukta biter: sağdaki açılır liste kaynakları ve sayaçlar kayıt sütunu sayılmaz.
-- **T.C. Kimlik No (Bilgi İşlem) dosyadan alınmaz**; Excel dosyasında olduğu gibi kalır. Ad soyad ve Bilgi İşlem sütunları yalnız bu
+- **T.C. Kimlik No (Bilgi İşlem)** okunur, kartta ve aramada kullanılır; uygulama o sütuna yazmaz. Ad soyad ve Bilgi İşlem sütunları yalnız bu
   cihazdaki kayıt kartında görünür; Türkiye istatistiklerine ve paylaşılan özete girmez.
 - Kayıt kartı dosyanın kendi bölümleriyle açılır: Bağışçı, Devir, Hasta ve talep, Konfirmasyon numunesi, Durum, Türkiye ek bilgileri,
   Bilgi İşlem bağışçı kayıtları, Excel’in hesapladıkları.
@@ -1085,6 +1085,17 @@ numune konfirmasyon numunesinin tarihini ve süreleri değiştirmez.
 
 Testleri: `tests/es-kisi.test.js`, `tests/veri-guvenligi.test.js` 10. bölüm.
 
+### T.C. Kimlik No ile kişi (1.0.116)
+
+`js/tckn.js` (TK). Bağışçının T.C. no’su Türkiye dosyalarının kimlik no sütunundan (2026 eşleşme tablosu, Mihmandarlık çalışma kitabı, veri kaynağının
+BAĞIŞÇI sayfası) okunur ve satırın yanında `T.tc`’de durur; sütunun kendisi gizli kalır. Kurala uymayan numara alınmaz.
+
+- **Kayda gelir**: kurulum paketi, Türkiye tablosu ya da veri kaynağı alınınca bölgenin eşleşme kaydında boş olan T.C. no ve doğum tarihi dolar.
+- **Bilgi doldurur**: formda kayıtlı bir numara yazılınca kişinin bilgileri boş alanlara gelir (`KB.kisiBul`).
+- **Kişiyi tanır**: T.C. no’su aynı olan kayıtlar, bağışçı numaraları farklı olsa da aynı kişidir (`ES.kisiAnahtari`, `DT.TC_NO`).
+- **Görünür ve aranır**: Donör Kartı (bölge ve Koordinasyon), izin belgesi, kayıt ve kart listelerinin araması.
+- **Gitmez**: PostgreSQL, Power BI, Türkiye istatistikleri, bölge bildirimi, paylaşılan metinler. Değişiklik Kaydı’nda son 4 hane.
+
 ### Mükerrer donör ve çok eşleşmeli hasta (1.0.85)
 
 Aynı bağışçıya yeniden eşleşme gelebilir (mükerrer); bir hastaya da birden çok eşleşme gelebilir. Hesap `ES.mukerrer` (eslesme.js):
@@ -1441,7 +1452,7 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   hasta kodu kuralı, Koordinasyon kartları (1.0.107).
 - `node tests/bolge-kurulum.test.js` — gerçek tarayıcıda (Chromium) uçtan uca bölge kurulumu: paket, önizleme (kalıcı veriye dokunmaz),
   bölge cihazında yükleme, Türkiye tablosu koruması, 18 paketin klasöre yazılması, Koordinasyon Donör Kayıt ve Arşiv (1.0.107).
-- `node tests/veri-kaynagi.test.js` — veri kaynağı (ana kaynak): tanıma, eksiksiz okuma, T.C. Kimlik No’nun alınmaması, kaynakla denetim
+- `node tests/veri-kaynagi.test.js` — veri kaynağı (ana kaynak): tanıma, eksiksiz okuma, T.C. Kimlik No’nun yalnız kişinin yanında durması, kaynakla denetim
   ve bozuk dosyanın yakalanması, hesaplanan sütun kuralları, süreç olayları, kişi kartları, Türkiye istatistikleri, 18 bölge dosyası ve
   bölge paketleri, Excel’e yazma ve yeniden yükleme (1.0.109).
 - `node tests/veri-kaynagi-arayuz.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri kaynağı: yükleme ve onay, kaynaktan beslenen

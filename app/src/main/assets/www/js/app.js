@@ -193,6 +193,7 @@
     DT.merkezAyarla(state.settings && state.settings.merkez);   // merkez ili, bağlı KBM'ler, kod
     tgKendi = null; tgOnbellek = {};
     today = DT.today();
+    tcHarita();
     D = DT.derive(state, today);
     pool = DT.buildPool(state, D);
     byId = {}; D.forEach(function (x) { byId[x.d.id] = x; });
@@ -200,6 +201,14 @@
     hrows = HR.derive(state, D);
     yrows = YK.derive(state, D);
     esCache = {}; dnOnbellek = null; yoOnbellek = null;
+  }
+  // bağışçı no → T.C. no (eşleşme kayıtlarından): Donör Kartı ve arama bununla çalışır · dönüş: değişti mi
+  var tcImza = '';
+  function tcHarita() {
+    var M = {}, n = 0;
+    ((esData && esData.kayitlar) || []).forEach(function (r) { var t = r.kb && r.kb.tc, k = t ? ES.unitAnahtar(r.unit) : ''; if (k && !M[k]) { M[k] = t; n++; } });
+    var im = n ? JSON.stringify(M) : ''; if (im === tcImza) return false;
+    tcImza = im; DT.TC_NO = n ? M : null; return true;
   }
   function commit(keepScroll) { save(); recompute(); render(keepScroll !== false); }
 
@@ -1503,7 +1512,7 @@
     if (q) {
       var terms = q.split(/\s+/);
       arr = arr.filter(function (x) {
-        var d = x.d, hay = fold([d.hk, d.dno, d.ad, d.tel, d.ikamet, d.hastane, d.bolge, d.aciklama, d.personel, d.yontem].join(' '));
+        var d = x.d, hay = fold([d.hk, d.dno, d.ad, d.tel, d.ikamet, d.hastane, d.bolge, d.aciklama, d.personel, d.yontem, x.tc].join(' '));
         var hayDigits = S(d.tel).replace(/\D/g, '');
         return terms.every(function (t) { return hay.indexOf(t) >= 0 || (/^\d{3,}$/.test(t) && hayDigits.indexOf(t) >= 0); });
       });
@@ -1780,6 +1789,9 @@
     X.forEach(function (y) {
       (dz[ES.unitAnahtar(y.d.dno)] || []).forEach(function (r) { if (!gor[r.id]) { gor[r.id] = 1; out.push({ r: r, sure: bag[r.id] || 0, id: y.d.id }); } });
     });
+    // aynı T.C. no ile başka bağışçı numarasıyla kayıtlı eşleşmeler
+    var tc = {}, tv = false; out.forEach(function (z) { var t = z.r.kb && z.r.kb.tc; if (t) { tc[t] = 1; tv = true; } });
+    if (tv) esData.kayitlar.forEach(function (r) { if (r.kb && tc[r.kb.tc] && !gor[r.id]) { gor[r.id] = 1; out.push({ r: r, sure: bag[r.id] || 0, id: X[X.length - 1].d.id }); } });
     return out.sort(function (p, q) { return (typeof q.r.talep === 'number' ? q.r.talep : -1) - (typeof p.r.talep === 'number' ? p.r.talep : -1); });
   }
   function esOlumsuz(d) { return /inaktivasyon|iptal|vazge|\bred\b|\bex\b/.test(DT.fold(d)); }
@@ -1860,6 +1872,12 @@
       'açıklama) kaydedildiği anda bu geçmişe yazılır ve silinmez. Uygulamadan önce Excel’de girilmiş kayıtlarda tarihli adımlar ve şimdiki durum görünür.' +
       (esYuklu() ? ' Eşleşme olayları eşleşme tablosundan gelir.' : '') + '</div>';
   }
+  // kartta kimlik satırları: T.C. no ve doğum tarihi eşleşme kayıtlarından (E: [{ r }]); kayıtlarda farklıysa hepsi
+  function kartKimlik(E) {
+    var tek = function (L) { return L.filter(function (v, i) { return v && L.indexOf(v) === i; }).join(' · '); };
+    return [['T.C. Kimlik No', tek(E.map(function (e) { return (e.r.kb && e.r.kb.tc) || ''; }))],
+      ['Doğum tarihi', tek(E.map(function (e) { var v = e.r.kb && e.r.kb.dogT != null ? e.r.kb.dogT : e.r.tr && e.r.tr.dogT; return typeof v === 'number' ? DT.fmt(v) : ''; }))]];
+  }
   function scrKart(id) {
     var x = byId[id];
     if (!x) return { title: 'Donör Kartı', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Silinmiş olabilir.') + '</div>' };
@@ -1875,17 +1893,17 @@
     var E = kisiEsler(X);
     html += kartGecmisHtml(X, E);
     var durYazi = DT.DURMA.filter(function (z) { return O.dur[z[0]]; }).map(function (z) { return z[1].toLocaleLowerCase('tr') + ' ' + O.dur[z[0]]; }).join(', ');
-    var rows = [['Ad soyad', d.ad], ['Donör numarası', dno.join(' · ')], ['Telefon', tel.join(' · ')], ['İkameti', kartDegerler(X, 'ikamet').join(' · ')],
+    var rows = [['Ad soyad', d.ad]].concat(kartKimlik(E), [['Donör numarası', dno.join(' · ')], ['Telefon', tel.join(' · ')], ['İkameti', kartDegerler(X, 'ikamet').join(' · ')],
       ['Hasta kodları', hk.join(' · '), hkBag(hk)], ['Hastaneler', kartDegerler(X, 'hastane').join(' · ')],
       ['Süreç', O.surec + (X.length > 1 ? ' (ilki ' + DT.fmt(X[0].d.sk != null ? X[0].d.sk : X[0].d.top) + ')' : '')],
       ['Toplama', O.toplama ? O.toplama + ' (' + [O.per ? 'periferik ' + O.per : '', O.kem ? 'kemik iliği ' + O.kem : ''].filter(Boolean).join(', ') + ')' : 'yok'],
       ['DLİ', O.dli ? O.dli + ' süreç' : ''], ['Süreci duran', O.durdu ? O.durdu + ' (' + durYazi + ')' : ''],
-      ['Harcama toplamı', O.hr && !personelMi() ? tl(O.hr, true) : ''], ['Yemek kartı toplamı', O.ykN && !personelMi() ? tl(O.yk, true) + ' · ' + O.ykN + ' yükleme' : '']]
+      ['Harcama toplamı', O.hr && !personelMi() ? tl(O.hr, true) : ''], ['Yemek kartı toplamı', O.ykN && !personelMi() ? tl(O.yk, true) + ' · ' + O.ykN + ' yükleme' : '']])
       .filter(function (r) { return S(r[1]).trim(); });
     html += '<div class="sec-title">Donör bilgileri</div><div class="card dl">' + rows.map(function (r) { return '<div>' + h(r[0]) + '</div><div>' + (r[2] || h(r[1])) + '</div>'; }).join('') + '</div>';
     html += kartEslesmeHtml(E, X.length > 1);
     html += '<div class="sec-title">Süreçler<span class="cnt">' + X.length + '</span></div><div class="card kartsl">' + X.map(function (y, i) { return kartSurec(y, i + 1, y === son); }).join('') + '</div>';
-    html += '<div class="note" style="margin:4px 6px 12px">Bir donörün süreçleri: aynı donör numaralı kayıtlar (yeniden sürece giriş, DLİ, başka hastaya bağış). ' +
+    html += '<div class="note" style="margin:4px 6px 12px">Bir donörün süreçleri: aynı donör numaralı ya da aynı T.C. kimlik no’lu kayıtlar (yeniden sürece giriş, DLİ, başka hastaya bağış). ' +
       'Kimlik bilgileri en son süreçten; süreçlerde farklı yazılmışsa hepsi gösterilir. Süreç bilgilerini değiştirmek için süreç kaydını açın.</div></div>';
     return { title: 'Donör Kartı', back: true, html: html, tab: 'donorler' };
   }
@@ -1894,14 +1912,17 @@
     var y = D.filter(function (q) { return q.noK === k; })[0];
     if (y) return scrKart(y.d.id);
     if (!esData) return { title: 'Donör Kartı', back: true, html: '<div class="page">' + emptyBox('Eşleşme kayıtları yükleniyor…') + '</div>' };
-    var E = (esDizin()[k] || []).map(function (r) { return { r: r, sure: 0, id: '' }; })
+    var kn = esDizin()[k] || [], kt = kn.map(function (r) { return r.kb && r.kb.tc; }).filter(Boolean);
+    if (kt.length) kn = kn.concat(esData.kayitlar.filter(function (r) { return r.kb && kt.indexOf(r.kb.tc) >= 0 && kn.indexOf(r) < 0; }));   // aynı kişinin öbür numarayla kayıtlı eşleşmeleri
+    var E = kn.map(function (r) { return { r: r, sure: 0, id: '' }; })
       .sort(function (p, q) { return (typeof q.r.talep === 'number' ? q.r.talep : -1) - (typeof p.r.talep === 'number' ? p.r.talep : -1); });
     if (!E.length) return { title: 'Donör Kartı', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Bu numarayla eşleşme kaydı yok.') + '</div>' };
     var r0 = E[0].r, ad = esV(r0.ad), unit = esV(r0.unit);
     if (ui.kgId !== 'no:' + k) { ui.kgId = 'no:' + k; ui.kgF = 'hepsi'; ui.kgTum = false; }
     var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(ad || unit) + '><div class="n">' + h(ad || unit || '(adsız)') + '</div><div class="c">' + h(unit ? 'Unit no ' + unit : '') + '</div></div>' +
       '<div class="kartcip"><span class="pillx p-pri">' + E.length + ' eşleşme</span><span class="pillx p-grey">Donör Takip’te süreci yok</span></div></div>';
-    html += kartGecmisHtml([], E) + kartEslesmeHtml(E, false);
+    var kim = [['Ad soyad', ad]].concat(kartKimlik(E), [['Unit No', unit], ['Cinsiyet', esV(r0.cins)]]).filter(function (z) { return S(z[1]).trim(); });
+    html += kartGecmisHtml([], E) + '<div class="sec-title">Donör bilgileri</div><div class="card dl">' + kim.map(function (z) { return '<div>' + h(z[0]) + '</div><div>' + h(z[1]) + '</div>'; }).join('') + '</div>' + kartEslesmeHtml(E, false);
     html += '<div class="note" style="margin:4px 6px 12px">Bu bağışçı yalnız eşleşme tablosunda var. Donör Takip’e kaydı (donör numarası aynı) girilince süreçleri bu karta eklenir.</div></div>';
     return { title: 'Donör Kartı', back: true, html: html, tab: 'donorler' };
   }
@@ -1922,7 +1943,7 @@
     if (q) {
       var terms = q.split(/\s+/);
       L = L.filter(function (p) {
-        var hay = fold(p.X.map(function (y) { var d = y.d; return [d.hk, d.dno, d.ad, d.tel, d.ikamet, d.hastane, d.aciklama].join(' '); }).join(' ')), dg = p.X.map(function (y) { return S(y.d.tel).replace(/\D/g, ''); }).join(' ');
+        var hay = fold(p.X.map(function (y) { var d = y.d; return [d.hk, d.dno, d.ad, d.tel, d.ikamet, d.hastane, d.aciklama, y.tc].join(' '); }).join(' ')), dg = p.X.map(function (y) { return S(y.d.tel).replace(/\D/g, ''); }).join(' ');
         return terms.every(function (t) { return hay.indexOf(t) >= 0 || (/^\d{3,}$/.test(t) && dg.indexOf(t) >= 0); });
       });
     }
@@ -1947,7 +1968,7 @@
     var html = '<div class="page flush">' + groupSeg('arsiv', '/kartlar') + '<div class="chips kartf">' + KFILTRE.filter(function (z) { return z[0] === 'hepsi' || say[z[0]]; }).map(function (z) {
       return '<button class="chip' + (f === z[0] ? ' on' : '') + '" data-act="kartF" data-v="' + z[0] + '">' + h(z[1]) + ' (' + say[z[0]] + ')</button>';
     }).join('') + '</div>' +
-      '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Ad, donör no, hasta kodu, telefon…" value="' + h(ui.kartAra || '') + '" data-ui="kartAra"></div></div>' +
+      '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Ad, donör no, T.C. no, hasta kodu, telefon…" value="' + h(ui.kartAra || '') + '" data-ui="kartAra"></div></div>' +
       '<div id="klist">' + kartListeHtml() + '</div>' +
       '<div class="note" style="margin:8px 6px 12px">Her donör bir kez: donör numarası kişiye özel olduğundan aynı donör numaralı kayıtlar tek kartta, süreçleriyle. ' +
       'Aynı ad soyadlı ama başka numaralı kayıtlar ayrı kişidir (“Aynı ad, başka no” süzgeci).</div></div>';
@@ -3760,7 +3781,7 @@
       'telefondan Türkiye Geneli › Veri ve Power BI › Merkez paketini paylaş ile gönderilir. Pakette ad soyad, telefon, açıklama, not, görüş, donör no, hasta kodu, unit no ve kilo yoktur; personel takma adla yazılır. ' +
       'Genel Müdürlük ortak klasörü seçer: Türkiye Geneli ekranlarında özet, merkez karşılaştırması, eşleşme, mali ve mesai; birleşik Power BI dosyası (DonorTakip_Turkiye_PowerBI.xlsx) aynı klasöre yazılır.'],
     ['Türkiye geneli · Genel Müdürlük Excel dosyaları', 'Türkiye Geneli, Genel Müdürlüğün üç Excel dosyasından kurulur: Eşleşme tablosu (ANA TABLO), Mihmandarlık – Ürün Taşıma (URUN_TASIMA) ve Mali İşler Takip (GİDER). Türkiye Geneli › Veri › Excel dosyası al ile üçü birlikte ya da tek tek seçilir; hangi dosya olduğu sayfa ve sütun adlarından anlaşılır, yenisi eskisinin yerine geçer. Bağışçı adı soyadı, hasta kodu ve notlar alınmaz; kurye ve gider bağışçısı adları sıra numarasına çevrilir. Sayfalar: Yönetici özeti (göstergeler, önceki dönemle fark, süreç hunisi, bütçe), Bölgeler (ölçüte göre sıralama, bölge karnesi, bölge ayrıntısı), Eşleşme, Mihmandarlık, Mali işler (aylık birim maliyetler), Uyarılar (bekleyen numuneler, tarihi geçmiş süreçler) ve Veri (Excel’in kendi toplamlarıyla mutabakat). Okunan veri tek dosya (DT_Turkiye_Verisi.json) olarak başka cihaza aktarılır; Yönetici raporu PDF olarak alınır.'],
-    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › rol kartı) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Kimlik numarası sütunu dosyadan alınmaz; Excel dosyasında olduğu gibi kalır. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
+    ['Koordinasyon Birimi ve 18 bölgenin haritası', 'Koordinasyon rolleri (Ayarlar › rol kartı) Birim Yöneticisi gibi çalışır: ana sayfa ve bölümler aynıdır, kayıt aynı biçimde girilir; Personel Mesai yoktur. Koordinasyon’un kayıtları bölgenin kayıtlarından ayrı bir veri alanındadır: Koordinasyon rolüne geçince uygulama o alanla (ilk seferde boş) açılır, bölge rolüne dönünce bölgenin kayıtları olduğu gibi durur; yedek de o an açık olan alanın yedeğidir. Dört rol vardır: Koordinasyon Birimi (üç birim birlikte) ve birim rolleri Koordinasyon · Eşleşme, Koordinasyon · Mihmandarlık, Koordinasyon · Mali İşler; birim rolü yalnız kendi bölümünü, Dashboard’da kendi istatistiklerini ve raporlarını, 18 bölgenin haritasını ve Ayarlar’ı görür. Eşleşmede “bağlı birimler” 18 bölge kan merkezidir (Ayarlar › Merkez’den düzenlenir). Koordinasyon rollerinde bölümler birimlerin kendi Türkiye tablolarıdır (Eşleşme: ANA TABLO sayfalı dosya; Mihmandarlık: URUN_TASIMA; Mali İşler: GİDER). Bölümü açıp Excel dosyasını alın: 18 bölgenin kayıtları listelenir; arar, bölgeye, yıla ve duruma göre süzer, kaydı açıp tablonun bütün sütunlarını düzenler, + ile yeni kayıt eklersiniz. Takip sekmesi bekleyen işleri (numune ve DTL teslimi bekleyenler, planlı ve tarihi geçmiş toplamalar) sıralar; İstatistik sekmesi Türkiye istatistiklerini açar ve her değişiklikte kendiliğinden yenilenir. Değişiklikler Dosya sekmesinden “Excel’e yaz” ile aldığınız dosyaya geri yazılır: öbür sayfalar, formüller ve biçimler korunur, formüllü sütunları Excel hesaplar. Tablo, ad soyad ve hasta kodu yalnız bu cihazda durur; istatistiklere girmez. Koordinasyon Mihmandarlık kendi çalışma kitabını da (kayıtların ANA SAYFA’da olduğu Ürün Taşıma Takip Dosyası) alır; her satır bir iş emridir. Donör Kayıt süreci süren iş emirlerini, Arşiv tamamlanan ve kapananları listeler; + ile yeni iş emri açılır. Kayda dokununca donör kartı gelir: talep, sağlık kontrolü, değerlendirme, G-CSF, toplama, taşıma ve teslim adımları; red, erteleme, iptal ve vazgeçme ilgili adımın Düzenle düğmesinden işlenir. Takip sekmesi haftanın toplama, ürün taşıma ve sağlık kontrollerini gün gün gösterir (taşıma planı girilmemiş toplamalar işaretlenir); Ay görünümü takvimdir, güne dokununca o hafta açılır; Bekleyen görünümü tarihi geçmiş ve ertelenmiş toplamaları, sağlık kontrolü bekleyenleri sıralar. Planlama sekmesi haftalık planlayıcıdır (bölgedeki Haftalık Plan ve Excel’deki haftalık planlayıcı görünümü): her gün bir sayfa; kök hücre toplama, kemik iliği toplama, sağlık kontrolü ve ürün taşıma satırları. Ürün taşıma satırındaki düğmeye dokunup taşıma tarihi, 1. kurye, 2. kurye ve vasıta seçilir; altta hafta özeti (işlem ve personel başına görev) vardır. Personel listesinde bütün bölgelerin personeli bölgesine göre gelir (çalışma kitabının LİSTE sayfasından); her kişinin o haftaki görev sayısı ve aynı gün başka görevi olup olmadığı gösterilir. Personel görünümü bütün bölgelerin personelini ve haftalık görevlerini listeler. Dosyadaki bağışçı kimlik no’su Donör Kartı’nda ve aramada kullanılır; uygulama o sütuna yazmaz. Bölgelerin donör kayıt, planlama ve mesai sayfaları Koordinasyon rollerinde yoktur. Ana sayfanın başındaki 18 BÖLGE düğmesi Türkiye haritasını açar (Türkiye Geneli › Bölgeler): 18 bölge kan merkezi üç boyutlu görünümde, merkez şehirlerinde iğneleriyle durur. Bölgeye ya da iğnesine dokununca bölge açılır: illeri, uyarı durumu, eşleşme, mihmandarlık ve gider sayıları (Genel Müdürlük Excel dosyalarından) ve bölgenin kendi uygulamasından gelen paket varsa günlük işleyişi. Harita bölge renkleriyle ya da seçilen ölçüte göre (talep, bekleyen numune, toplanan ürün, gider…) renklendirilir; iğnenin rengi ve işareti bölgenin açık uyarılarını gösterir (! kritik, • dikkat, ✓ yok). Bölge – il eşlemesi Türk Kızılay bölge kan merkezleri haritasına göredir.'],
     ['Koordinasyon · birim ana sayfası', 'Ana sayfa günün işiyle açılır: üstte dört sayı (dokununca listesi açılır), altında bölümler, sonra öncelikli işler, en altta Türkiye bölümleri (18 Bölge, Veri Kaynağı, Veri Akışı). Birim rolü yalnız kendi biriminin işini görür; Koordinasyon Birimi üç birimi birlikte. ' +
       'Eşleşme’de öncelik: numunesi 30 günü, DTL teslimi 14 günü geçenler ve gönderilecek izin yazıları. Mihmandarlık’ta: bugünün ve yarının işleri, tarihi geçenler, tarih bekleyenler, personeli atanmamış taşımalar; “Yarının programı” günün ya da haftanın metnini hazırlar. Mali İşler’de: son ayın gideri, bütçe durumu, gideri gelmeyen bölgeler, düzeltilecek satırlar. ' +
       'Çalışma masasındaki bölge tablosu 18 bölgenin durumunu yan yana gösterir; yıl ve ay seçilir, bölgeye dokununca o bölge için hatırlatma metni hazırlanır (bağışçı adı ve hasta kodu yazılmaz). ' +
@@ -3796,7 +3817,7 @@
     ['Veri kaynağı · ana kaynak', 'Bütün birimler ve 18 bölge tek dosyadan beslenir: Kök Hücre Veri Kaynağı (Türkiye dosyası). İçinde eşleşme, mihmandarlık / ürün taşıma ve gider kayıtları, bağışçı ve hasta kartları, bölge ve merkez tanımları, bütçe ve gelir, veri uyarıları vardır. ' +
       'Koordinasyon: Ana Sayfa › Veri Kaynağı › “Veri kaynağını yükle”. Dosya kaydedilmeden önce denetlenir: kayıt sayıları, tutarlar, anahtarlar ve ilişkiler dosyadan okunan kayıtlardan yeniden hesaplanır; dosyanın künyesi (DOSYA BİLGİSİ) ve kaynak dosyalarla mutabakat tablosu (KONTROL) ile karşılaştırılır. ' +
       'Kontrollerden biri tutmazsa dosya yüklenmez, cihazdaki veri değişmez. Yüklenince Koordinasyon masaları, Donör ve Hasta Kartı (kimlik bilgileri, süreç günlüğü), Türkiye istatistikleri, bölge kurulum paketleri ve mutabakat bu kaynaktan çalışır; Koordinasyon’un birimleri yalnız kendi tablosunu alır. ' +
-      'T.C. Kimlik No bu dosyadan alınmaz (kişi kimliği bağışçı numarasıdır); başka hiçbir sütun dışarıda bırakılmaz. Hesaplanan sütunlar kayıt kartında salt okunurdur; kayıt değişince kaynağın kurallarıyla yeniden hesaplanır. ' +
+      'BAĞIŞÇI sayfasındaki T.C. Kimlik No da okunur: Donör Kartı’nda görünür, aramada ve aynı kişiyi tanımada kullanılır, bölgenin eşleşme kaydına yazılır; veritabanına, Power BI’a ve istatistiklere gitmez. Hiçbir sütun dışarıda bırakılmaz. Hesaplanan sütunlar kayıt kartında salt okunurdur; kayıt değişince kaynağın kurallarıyla yeniden hesaplanır. ' +
       '“Excel’e yaz” değişen hücreleri ve yeni kayıtları kaynağın kendi sayfasına işler, kartı olmayan yeni bağışçının ve hastanın kartını ekler, künyeyi günceller; dosya yeniden yüklenebilir. Kaynağın özet sayfaları (BÖLGE ÖZET, AYLIK GÖSTERGE, SÜREÇ OLAYLARI) üretildiği günkü hâliyle kalır. ' +
       'Bölge: Birim Yöneticisi, Ayarlar › Excel aktarma › “Excel’den içe aktar” ile kendi bölge dosyasını (ya da Türkiye dosyasını) seçer; yalnız bölgenin kayıtları alınır, yalnız eksikler eklenir, girilmiş hiçbir bilgi değişmez. Başka bölgenin dosyası yüklenmez.'],
     ['Türkiye’de tek sistem · veri akışı', 'Donör Takip 18 bölgenin ortak uygulamasıdır; bölgelerin verisi Koordinasyon’un Türkiye tablolarından gelir. Yeni cihaz “Bölgenizi seçin” ile açılır. ' +
@@ -3848,9 +3869,10 @@
       'REFAKATÇİ: ad soyad ve aynı alanlar; “Donörün tarihlerini al” izin tarihlerini refakatçiye kopyalar. Yeni belgede muayene izni planın muayene gününden, yer, makam, adres, telefon ve refakatçi ' +
       'bu bağışçının önceki belgesinden dolar; bitişi boş bırakılan izin tek gün sayılır. İzin belgesi olan satırda “İZİN” etiketi görünür. ' +
       '“Kaydet ve PDF izin belgesi hazırla”: izin alınacak yere hitaben resmî yazı; donör için bir sayfa, refakatçinin adı varsa ikinci sayfa; imza ve kaşe için yer bırakır, imzalayan Ayarlar › Raporlar’daki onaylayan (yoksa hazırlayan). ' +
-      'Açılan pencereden açın, telefona kaydedin, Outlook ya da WhatsApp ile gönderin. T.C. kimlik numarası yazılmaz. Satır kopyalanınca izin belgesi kopyalanmaz.'],
+      'Açılan pencereden açın, telefona kaydedin, Outlook ya da WhatsApp ile gönderin. Bağışçının T.C. kimlik no’su eşleşme kaydında varsa adının yanında yazılır; göndereceğiniz yere dikkat edin. Satır kopyalanınca izin belgesi kopyalanmaz.'],
     ['Eşleşme: kişi bilgileri, ilişkili kişi ve ikinci numune', 'Eşleşme kaydında “Kişi bilgileri” bölümüne bağışçının T.C. kimlik no, doğum tarihi, cep telefonu, il, ilçe, adres, boy ve kilosu; “İlişkili kişi” bölümüne ad soyad, yakınlık derecesi, cep telefonu ve adres yazılır. İl seçilince ilçeler o ile göre açılır. ' +
-      'T.C. kimlik no’nun rakamları denetlenir: hatalıysa kaydedilmez; aynı numara başka bir bağışçıda kayıtlıysa uyarılır. Bağışçının önceki eşleşmesinde bu bilgiler varsa “Bilgileri getir” ile dolar. Hepsi isteğe bağlıdır. ' +
+      'T.C. kimlik no’nun rakamları denetlenir: hatalıysa kaydedilmez. Kayıtlı bir numara yazılınca kişinin bilgileri boş alanlara dolar. Aynı T.C. no’yu taşıyan kayıtlar, bağışçı numaraları farklı olsa da aynı kişi sayılır (Mükerrer ve Çoklu, Donör Kartı). ' +
+      'T.C. no ve doğum tarihi Türkiye dosyasından ya da bölge kurulum paketinden kendiliğinden gelir; yazdığınız numara değişmez. T.C. no Donör Kartı’nda ve izin belgesinde görünür, listelerde T.C. no ile aranır. Bağışçının önceki eşleşmesinde bu bilgiler varsa “Bilgileri getir” ile dolar. Hepsi isteğe bağlıdır. ' +
       '“Konfirmasyon numunesi” bölümünde numuneyi alan personel ve ikinci numune alımının nedeni (eksik numune, lipemik, test tekrarı, 2. numune talebi) ile tarihi seçilir; ikinci numune, konfirmasyon numunesinin tarihini ve süreleri değiştirmez. ' +
       'Kişi bilgileri yalnız bu cihazda ve aldığınız yedekte durur: Koordinasyon bildirimine, merkez veritabanına, Power BI’a ve raporlara yazılmaz. Excel’e aktarırken yalnız “Kişi bilgilerini de ekle”yi işaretlerseniz ayrı sayfa olarak yazılır. Değişiklik Kaydı’nda T.C. kimlik no’nun yalnız son 4 hanesi görünür.'],
     ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı, Numune Alındı ya da DTL Teslim Edildi. ' +
@@ -4829,6 +4851,7 @@
       esData = d && d.kayitlar ? d : { kayitlar: [], bas: 2015 }; esCache = {}; dnOnbellek = null; yoOnbellek = null;
       if (dkOnce && window.VD) dkOnce.eslesme = VD.anlikEs(esData);
       var p = route();
+      if (tcHarita()) { recompute(); if (/^(kart|kartlar|kartno|donorler)$/.test(p[0] || '')) { render(true); return; } }
       if (!p.length || p[0] === 'es' || (p[0] === 'g' && p[1] === 'eslesme') || (p[0] === 'takip' && p[1] === 'surec') || (p[0] === 'dash' && (p[1] === 'durma' || p[1] === 'asamalar' || p[1] === 'raporlar')) || (p[0] === 'donor' && p[1] !== 'yeni' && p[2] !== 'duzenle') || p[0] === 'kart' || p[0] === 'kartno' || p[0] === 'hasta') render(true);
     };
     IDB.get('eslesme').then(bitti, function () { bitti(null); });
@@ -4836,6 +4859,7 @@
   function esDegisti() {
     dkEsKaydet(); dnOnbellek = null; yoOnbellek = null; pbPlanla();
     esCache = {};
+    if (tcHarita()) recompute();
     clearTimeout(esSaveTimer);
     esSaveTimer = setTimeout(function () { IDB.put('eslesme', esData).catch(function () { toast('Eşleşme kayıtları saklanamadı'); }); }, 250);
   }
@@ -4973,7 +4997,7 @@
     if (!esData.kayitlar.length) return { title: 'Eşleşme Kayıtları', html: html + '<div class="page">' + esBos() + '</div></div>' };
     var ys = {}; esData.kayitlar.forEach(function (r) { if (r.talep != null) ys[DT.year(r.talep)] = 1; });
     html += '<div class="seg sub">' + ES_FILTRE.map(function (f) { return '<button class="' + ((ui.esF || '') === f[0] ? 'on' : '') + '" data-act="esF" data-v="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Unit no, ad soyad, hasta kodu, not…" value="' + h(ui.esAra || '') + '" data-ui="esAra"></div></div>' +
+      '<div class="toolbar"><div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Unit no, ad soyad, T.C. no, hasta kodu…" value="' + h(ui.esAra || '') + '" data-ui="esAra"></div></div>' +
       '<div class="toolbar"><select class="inp" data-ui="esYil"><option value="">Tüm yıllar</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option' + (String(ui.esYil) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>' +
       '<select class="inp" data-ui="esKbm"><option value="">Tüm KBM’ler</option>' + ES.KBM.map(function (k) { return '<option' + (ui.esKbm === k ? ' selected' : '') + '>' + h(k) + '</option>'; }).join('') + '</select></div>' +
       '<div class="toolbar">' + esEkSecim('esSurec', 'Tüm süreçler', ES.SUREC, 'Süreci girilmemiş') + esEkSecim('esTip', 'Tüm tipler', ES.TIP, 'Tipi girilmemiş') + '</div>' +
@@ -5113,7 +5137,9 @@
         };
         var bagListe = function (L, hastaIcin) { return '<div class="esbl">' + L.slice(0, 4).map(function (q) { return bagSatir(q, hastaIcin); }).join('') + '</div>' + (L.length > 4 ? '<div class="l3">ve ' + (L.length - 4) + ' kayıt daha: Mükerrer ve Çoklu sayfasında.</div>' : ''); };
         var bagGuncelle = function () {
-          var o = { id: r.id, unit: f.unit.value, talep: DT.fromIso(f.talep.value), hasta: f.hasta.value }, B = ES.benzer(esData, o);
+          var o = { id: r.id, unit: f.unit.value, talep: DT.fromIso(f.talep.value), hasta: f.hasta.value }, ft = f.kb_tc ? TK.oku(f.kb_tc.value) : r.kb && r.kb.tc;
+          if (ft) o.kb = { tc: ft };   // T.C. no aynıysa bağışçı numarası farklı da olsa aynı kişidir
+          var B = ES.benzer(esData, o);
           var uy = $('#esUnitUy'), hy = $('#esHastaUy'), a = '', b = '';
           if (!uy || !hy) return;   // gecikmeli güncelleme gelene kadar sayfadan çıkılmış
           if (B.donor.length) {
@@ -5150,7 +5176,8 @@
         });
         $('#esHastaUy').addEventListener('click', function (ev) { var b = ev.target.closest('[data-kod]'); if (b) { f.hasta.value = b.dataset.kod; bagGuncelle(); } });
         bagGuncelle();
-        KB.bagla(f, { bugun: today, id: r.id, kayitlar: function () { return esData.kayitlar; }, donorAnahtar: ES.donorAnahtar });
+        KB.bagla(f, { bugun: today, id: r.id, kayitlar: function () { return esData.kayitlar; }, donorAnahtar: ES.donorAnahtar, degisti: bagGuncelle,
+          tel: function (u) { var k = ES.unitAnahtar(u), x = k ? D.filter(function (y) { return y.noK === k && S(y.d.tel).trim(); }).pop() : null; return x ? x.d.tel : ''; } });
         var num2Goster = function () { $('#esNum2T').hidden = !f.num2.value; };
         Array.prototype.forEach.call(f.querySelectorAll('input[name="num2"]'), function (el) { el.addEventListener('change', num2Goster); });
         num2Goster();
@@ -5454,7 +5481,7 @@
       '<div class="btns"><button type="button" class="btn" data-act="back">Vazgeç</button><button class="btn pri">Kaydet</button></div>' +
       '<button type="button" class="btn block izpdf" id="izPdf">' + I.doc + 'Kaydet ve PDF izin belgesi hazırla</button>' +
       (var_ ? '<button type="button" class="btn danger block" id="izSil" style="margin-top:8px">İzin belgesini sil</button>' : '') + '</form>' +
-      '<div class="hint" style="margin:10px 4px">PDF, izin alınacak yere hitaben yazılır: donör için bir sayfa, refakatçinin adı varsa ikinci sayfa. T.C. kimlik numarası yazılmaz. ' +
+      '<div class="hint" style="margin:10px 4px">PDF, izin alınacak yere hitaben yazılır: donör için bir sayfa, refakatçinin adı varsa ikinci sayfa. ' + (r.kb && r.kb.tc ? 'Bağışçının T.C. kimlik no’su adının yanında yazılır. ' : 'Eşleşme kaydına T.C. kimlik no girilirse adının yanında yazılır. ') +
       'İmzalayan Ayarlar › Raporlar’daki onaylayan (yoksa hazırlayan) kişidir.</div></div>';
     return {
       title: 'Donör İzin Belgesi', back: true, html: html, after: function () {
@@ -9580,7 +9607,7 @@
    * her bölgenin kurulum paketini üretir (Türkiye Geneli › Bölge kurulumu): bölgenin eşleşme kayıtları, donör süreçleri, harcamaları, personeli.
    * Bölge paketi yükleyince uygulaması hazırdır: önce etkisi gösterilir, onaylanınca geri dönüş noktası alınır ve yalnız eksikler eklenir;
    * cihazdaki kayıt silinmez, dolu alan değişmez. “Uygulamasını aç”: Koordinasyon bölgenin uygulamasını aynı veriyle bu cihazda açar
-   * (önizleme profili: dosyanın başındaki ONIZ). Kurulum paketi ad soyad, hasta kodu ve not içerir (T.C. Kimlik No içermez): yalnız o bölgeye
+   * (önizleme profili: dosyanın başındaki ONIZ). Kurulum paketi ad soyad, hasta kodu, not ve T.C. Kimlik No içerir: yalnız o bölgeye
    * gönderilir. Bölgelerin Genel Müdürlüğe gönderdiği isimsiz “merkez paketi” (js/turkiye.js, DT_Merkez_KOD.json) bundan ayrıdır.
    *
    * VERİ AKIŞI (1.0.108): Türkiye verisi tek kaynaktır; dört akış aynı sayfadan yürür (Türkiye Geneli › Veri akışı).
@@ -9681,7 +9708,7 @@
           '<span><b>Bölgeden</b> ' + (b ? 'bildirim ' + h(iaZaman(b.zaman)) + ' · ' + h(bildirimOzetYazi(b.ozet)) : 'bildirim alınmadı') + '</span>' +
           (b && var_.length ? '<span><b>Mutabakat</b> ' + h(mutFarkYazi(s.kod)) + '</span>' : '') + '</div>' + (bkDolu(s) || b ? bkDugmeler(s) : '') + '</div>';
       }).join('') + '</div>' +
-      '<div class="card pad"><h2>Kişisel veri</h2><div class="small" style="line-height:1.5">Kurulum paketi ve bölge bildirimi o bölgenin <b>bağışçı ad soyadlarını, hasta kodlarını ve notlarını</b> içerir; başka bölgenin kaydını içermez. T.C. Kimlik No ile eşleşme kaydındaki telefon, adres ve ilişkili kişi bilgileri dosyalara yazılmaz. ' +
+      '<div class="card pad"><h2>Kişisel veri</h2><div class="small" style="line-height:1.5">Kurulum paketi ve bölge bildirimi o bölgenin <b>bağışçı ad soyadlarını, hasta kodlarını ve notlarını</b> içerir; başka bölgenin kaydını içermez. Türkiye dosyalarında varsa kurulum paketine bağışçıların <b>T.C. Kimlik No’su ve doğum tarihi</b> de yazılır; bölge bildirimine T.C. no, telefon, adres ve ilişkili kişi bilgileri yazılmaz. ' +
       'Paketi yalnız kendi bölgesine, bildirimi yalnız Koordinasyon’a, kurumun kullandığı kanaldan gönderin. Dosyalar kayıt sayısı ve SHA-256 özeti taşır: yolda değişirse yüklenmez.</div>' +
       (hkAd ? '<div class="small" style="line-height:1.5;margin-top:10px"><b>Hasta kodu yerine yazı:</b> eşleşme tablosunda ' + num(hkAd) + ' kayıtta “Hasta Kodu” sütununda kod yerine yazı (ad soyad gibi) var. Bağışçı–hasta gizliliği için bu değerler bölge paketlerine <b>alınmaz</b>; o kayıtlar bölgeye hasta kodu boş gider. Tabloda koda çevrilirse sonraki pakette gelir.</div>' : '') + '</div>';
     setTimeout(mutSiradaki, 60);
@@ -9804,6 +9831,9 @@
       var AL = Object.keys(P.es.alanlar || {}).sort(function (a, b) { return P.es.alanlar[b] - P.es.alanlar[a]; }).map(function (a) { return (BK_ALAN[a] || a) + ' ' + num(P.es.alanlar[a]); });
       ek.push('Cihazdaki ' + num(P.es.doldur) + ' eşleşme kaydında boş duran ' + num(P.es.alan) + ' alan paketten dolacak' + (AL.length ? ' (' + h(AL.slice(0, 6).join(', ')) + (AL.length > 6 ? '…' : '') + ')' : '') + '. Dolu alanlar değişmez.');
     }
+    if (P.es.tcFarkli) {
+      ek.push(num(P.es.tcFarkli) + ' kayıtta yazılı T.C. Kimlik No paketteki numaradan farklı: cihazdaki kalır.');
+    }
     if (P.donor.doldur) {
       var DL = Object.keys(P.donor.alanlar || {}).filter(function (a) { return a !== 'aciklama'; }).sort(function (a, b) { return P.donor.alanlar[b] - P.donor.alanlar[a]; }).map(function (a) { return (BK_DALAN[a] || a) + ' ' + num(P.donor.alanlar[a]); });
       ek.push('Cihazdaki ' + num(P.donor.doldur) + ' donör sürecinde boş duran ' + num(P.donor.alan) + ' alan paketten dolacak' + (DL.length ? ' (' + h(DL.join(', ')) + ')' : '') + '. Dolu alanlar ve G-CSF başlangıcı değişmez.' +
@@ -9872,7 +9902,7 @@
   }
   var BK_DALAN = { sk: 'sağlık kontrolü tarihi', top: 'toplama tarihi', yontem: 'yöntem', hastane: 'toplama merkezi', bolge: 'nakil merkezi', hk: 'hasta kodu', ikamet: 'ikamet' };
   var BK_ALAN = { ad: 'ad soyad', cins: 'cinsiyet', gvm: 'GVM', kbm: 'bağlı merkez', alim: 'alım yeri', oran: 'eşleşme oranı', yas: 'hasta yaş', tur: 'hasta türü', devirT: 'devir tarihi', numune: 'numune tarihi',
-    nDurum: 'numune durumu', durum: 'sonuç', neden: 'neden', not: 'not', surec: 'süreç adımı', dtlT: 'DTL teslim tarihi', hasta: 'hasta kodu' };
+    nDurum: 'numune durumu', durum: 'sonuç', neden: 'neden', not: 'not', surec: 'süreç adımı', dtlT: 'DTL teslim tarihi', hasta: 'hasta kodu', 'kb.tc': 'T.C. Kimlik No', 'kb.dogT': 'doğum tarihi' };
   // bölge cihazında son yüklenen veri kaynağı (Excel’den içe aktar ile seçilen bölge dosyası ya da Türkiye dosyası)
   function kaynakNotu() {
     var k = state.settings && state.settings.kaynak; if (!k || !k.dosya) return '';
@@ -10210,7 +10240,8 @@
   }
   function ktTurAyarla(tur) { if (ui.ktTur !== tur) { ui.ktTur = tur; ui.ktAra = ''; ui.ktBolge = ''; ui.ktYil = ''; ui.ktAy = ''; ui.ktKat = ''; ui.ktDeg = false; ui.ktLim = 60; ui.ktAc = {}; ui.ktSub = ''; } }
   // Mihmandarlık: Donör Kayıt = süreci süren iş emirleri, Arşiv = tamamlanan ve kapananlar
-  function ktSuz() { return { ara: ui.ktAra || '', bolge: ui.ktBolge == null ? '' : ui.ktBolge, yil: ui.ktYil || '', ay: ui.ktAy || '', kat: ui.ktKat || '', degisen: !!ui.ktDeg, arsiv: ui.ktTur === 'mih' && !ui.ktDeg ? ui.ktSub === 'arsiv' : null }; }
+  function ktAraCevir() { var T = ktT[ui.ktTur], q = ui.ktAra || ''; return T && !T.tc && T.tur !== 'mali' && TK.oku(q) ? (function (L) { return L ? L[0] : q; })(trTcDizin().no.get(TK.oku(q))) : q; }
+  function ktSuz() { return { ara: ktAraCevir(), bolge: ui.ktBolge == null ? '' : ui.ktBolge, yil: ui.ktYil || '', ay: ui.ktAy || '', kat: ui.ktKat || '', degisen: !!ui.ktDeg, arsiv: ui.ktTur === 'mih' && !ui.ktDeg ? ui.ktSub === 'arsiv' : null }; }
   // Eşleşme kayıtlarında “son durum” (Excel’in hesapladığı ara durum: numune bekleniyor, teslim bekleniyor, sonuç girilmemiş…) gösterilmez (1.0.98):
   // durum rozeti yalnız Durum Nedenleri yazılmışsa görünür; numune ve DTL teslimi kendi rozetlerinde durur. Süzgeçler ve istatistikler değişmez.
   function ktDurumPill(tur, o) { return tur === 'es' && o.durum[2] === 'acik' ? '' : '<span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span>'; }
@@ -10332,7 +10363,7 @@
     var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
     var grup = function (baslik, L) { return !L.length ? '' : '<div class="card pad ktgr"><div class="kth"><h2>' + baslik + '</h2><span class="pillx p-grey">' + L.length + '</span></div></div><div class="card list">' + L.slice(0, 20).map(function (j) { return ktItem(T, tur, j); }).join('') + '</div>'; };
     var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
-      sr('Hasta kodu', a('hasta')) + sr('Hasta türü', a('htur')) + sr('Bağışçının adres ili', a('il')) + sr('Toplama merkezi', [a('tm'), a('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [a('nm'), a('nmIl')].filter(Boolean).join(' · ')) + sr('Not', a('not')) +
+      sr('T.C. Kimlik No', trTc(a('barkod'))) + sr('Hasta kodu', a('hasta')) + sr('Hasta türü', a('htur')) + sr('Bağışçının adres ili', a('il')) + sr('Toplama merkezi', [a('tm'), a('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [a('nm'), a('nmIl')].filter(Boolean).join(' · ')) + sr('Not', a('not')) +
       '<button class="btn pri block" style="margin-top:12px" data-act="goto" data-h="/kt/' + tur + '/kayit/' + i + '">İş emrini düzenle (bütün alanlar)</button>' +
       '<div class="note">Excel satırı ' + KT.satir(T, i) + (KT.yeniMi(T, i) ? ' · uygulamada eklendi, Excel’e yazılmadı' : KT.degistiMi(T, i) ? ' · ' + Object.keys(T.deg[i]).length + ' alan değişti, Excel’e yazılmadı' : '') + '</div></div>' +
       '<div class="card pad"><div class="formsec">Süreç</div>' + A.map(function (d) {
@@ -10516,7 +10547,8 @@
     var secenek = function (L, v) { var var_ = false, o = L.map(function (x) { var on = v != null && x === v; if (on) var_ = true; return '<option' + (on ? ' selected' : '') + '>' + h(x) + '</option>'; }).join(''); return '<option value="">— boş —</option>' + o + (v != null && !var_ ? '<option selected>' + h(v) + '</option>' : ''); };
     var alanHtml = function (a) {
       var v = yeni ? (VS[a.c] == null ? null : VS[a.c]) : KT.al(T, i, a.c), ad = 'c' + a.c, lab = '<label for="kt_' + ad + '">' + h(a.ad) + '</label>', cls = 'field' + (a.uzun ? ' genis' : '');
-      if (a.gizli) return '<div class="' + cls + '"><label>' + h(a.ad) + '</label><div class="ktro"><span class="muted">Uygulamaya alınmaz; Excel dosyasında durur</span></div></div>';
+      if (a.tc) { var tcv = yeni ? '' : KT.tcAl(T, i); return '<div class="' + cls + '"><label>' + h(a.ad) + '</label><div class="ktro">' + (tcv ? h(tcv) : '<span class="muted">' + (yeni ? 'Excel dosyasında yazılır' : 'Dosyada yok ya da hatalı') + '</span>') + '</div></div>'; }
+      if (a.gizli) return '<div class="' + cls + '"><label>' + h(a.ad) + '</label><div class="ktro"><span class="muted">' + (TK.baslik(a.ad) ? 'Dosyayı yeniden yükleyince görünür' : 'Uygulamaya alınmaz; Excel dosyasında durur') + '</span></div></div>';
       if (a.ustune && (v == null || typeof v === 'number')) return '<div class="' + cls + '">' + lab + '<input class="inp" type="date" id="kt_' + ad + '" name="' + ad + '" value="' + (v != null ? DT.iso(Math.floor(v)) : '') + '">' +
         '<div class="hint">Dosyada formülle hesaplanır. Buraya başka bir tarih yazarsanız o kayıtta formülün yerine geçer.</div></div>';
       if (a.hesap) return '<div class="' + cls + '"><label>' + h(a.ad) + '</label><div class="ktro">' + (v != null ? h(KT.goster(T, a.c, v)) : '<span class="muted">' + (T.vk ? 'kaynakta hesaplanır' : 'Excel hesaplar') + '</span>') + '</div></div>';
@@ -10733,7 +10765,7 @@
    * Numunesi alınmayan kayıt bekleyenlerde görünmez ve süreç izleğinde DTL teslim adımı taşımaz.
    * İlk üçü Türkiye eşleşme tablosundan (ktT.es) okunur; tabloya yazmaz (kayıt düzenleme kayıt kartındadır: /kt/es/kayit/…).
    * İzin yazıları bu cihazda ayrı durur (IndexedDB · 'keizin', Koordinasyon profilinde); Excel’e aktarılır, Excel’den alınır.
-   * Türkiye istatistiklerine, Power BI çıktısına ve merkez paketine girmez. TC Kimlik numarası okunmaz.
+   * Türkiye istatistiklerine, Power BI çıktısına ve merkez paketine girmez. İzin yazısına T.C. Kimlik No yazılmaz.
    * Donör Kartları ve Hasta Kartları (1.0.106): bölgedeki kartlar gibi; bir bağışçının ya da hastanın her şeyi tek sayfada. Ad soyad (2026 tablosunda
    * var) kartlarda ve listelerde görünür ve aranır; kopyalanan / paylaşılan durum metnine ve bölgeye gönderilen metinlere girmez. */
   var KE_IS = {
@@ -10846,6 +10878,30 @@
       (o.hastada ? '<button class="btn sm" data-act="goto" data-h="/kt/arsiv/donor/' + r.i + '">' + IK.idcard + 'Donör kartı</button>'
         : r.hasta && keHastaYol(r.hasta) ? '<button class="btn sm" data-act="goto" data-h="' + h(keHastaYol(r.hasta)) + '">' + IK.hasta + 'Hasta kartı</button>' : '') + '</div></section>';
   }
+  /* T.C. Kimlik No (js/tckn.js): bu cihazda okunmuş Türkiye tablolarından (eşleşme, BAĞIŞÇI kartları, Mihmandarlık). Tablo değişince yeniden kurulur. */
+  var trTcOn = null;
+  function trTcDizin() {
+    if ((ktT.es && ktT.es.vk) || (ktT.mih && ktT.mih.vk)) vkKisiYukle('bagisci');   // veri kaynağında T.C. no BAĞIŞÇI kartındadır (okununca sayfa yenilenir)
+    var E = ktT.es, M = ktT.mih, B = vkKisi.bagisci || null;
+    if (!trTcOn || trTcOn.E !== E || trTcOn.M !== M || trTcOn.B !== B || trTcOn.n !== (E ? E.n : 0)) {
+      var alan = function (T, a) { return T ? { tc: T.tc, no: function (i) { return KT.alan(T, i, a); } } : null; }, cB = B && window.VK ? VK.C(B, 'BAĞIŞÇI NO') : -1;
+      trTcOn = { E: E, M: M, B: B, n: E ? E.n : 0, z: TK.dizin([alan(E, 'unit'), B ? { tc: B.tc, no: function (i) { return VK.al(B, i, cB); } } : null, alan(M, 'barkod')]) };
+    }
+    return trTcOn.z;
+  }
+  function trTcVar() { return trTcDizin().tc.size > 0; }
+  function trTc(unit) { return trTcDizin().tc.get(TK.no(unit)) || ''; }
+  // aramaya T.C. no yazıldıysa kişinin bağışçı numarasıyla aranır (numara kayıtlı değilse olduğu gibi kalır)
+  function trAra(q) { var t = TK.oku(q), L = t ? trTcDizin().no.get(t) : null; return L ? L[0] : q; }
+  // karttaki kimlik satırları: T.C. no; aynı T.C. no başka bağışçı numarasıyla da kayıtlıysa o kartların bağlantısı
+  function trTcSatir(unit) {
+    var t = trTc(unit); if (!t) return [];
+    var no = TK.no(unit), oteki = (trTcDizin().no.get(t) || []).filter(function (x) { return x !== no; }), T = ktT.es;
+    var L = [['T.C. Kimlik No', t]];
+    if (oteki.length) L.push(['Aynı T.C. no ile öbür numara', oteki.join(' · '), oteki.map(function (x) { var i = T ? keNoKaydi(T, x) : -1; return i >= 0 && erisim('/kt/arsiv/donor/' + i) ? '<a class="hklnk" data-act="goto" data-h="/kt/arsiv/donor/' + i + '">T' + h(x) + '</a>' : 'T' + h(x); }).join(' · ')]);
+    return L;
+  }
+  function keNoKaydi(T, no) { for (var i = T.n - 1, c = KT.C(T, 'unit'); i >= 0; i--) if (TK.no(KT.al(T, i, c)) === no) return i; return -1; }
   function keBagisciHtml(i) {
     var T = ktT.es, Bg = KE.bagisci(T, i, today), r0 = Bg.kayit[0], IZ = keIzHazir === 2 ? KE.izinBagisci(keIz, Bg.unit) : [], cok = Bg.kayit.length > 1;
     var ad = Bg.ad || Bg.unit || '(unit no yok)', ilk = Bg.kayit[Bg.kayit.length - 1];
@@ -10858,6 +10914,8 @@
     var KB = T.vk ? vkKisiAl('bagisci') : null, kb = KB ? VK.bagisci(KB, Bg.unit) : null;
     if (kb) [['Doğum tarihi', kb.dogT != null ? DT.fmt(kb.dogT) : ''], ['Doğum yeri', kb.dogYer], ['Öğrenim durumu', kb.ogr], ['Meslek', kb.meslek], ['Bağlı merkezin ili', kb.kbmIl], ['Güncel bölge', kb.bolge],
       ['Toplam kan bağışı', kb.donasyon != null ? num(kb.donasyon) : ''], ['Son kan bağışı', kb.sonKan != null ? DT.fmt(kb.sonKan) : ''], ['Bilgi İşlem kaydı', kb.bilgiIslem ? 'Var' : 'Yok (yalnız eşleşme tablosunda)']].forEach(function (z) { if (S(z[1]).trim()) B.push(z); });
+    var tcS = trTcSatir(Bg.unit), noS = B.map(function (z) { return /unit no|numaras/i.test(z[0]) ? 1 : 0; }).indexOf(1);
+    if (tcS.length) B.splice.apply(B, [noS >= 0 ? noS + 1 : 0, 0].concat(tcS));
     if (Bg.hastalar.length) B.push(['Hasta kodları', Bg.hastalar.join(' · '), Bg.hastalar.map(keHastaBag).join(' · ')]);
     B.push(['Eşleşme', Bg.kayit.length + (cok ? ' (ilki ' + (ilk.talep != null ? DT.fmt(ilk.talep) : 'tarihsiz') + ')' : '')]);
     o += '<div class="sec-title">Donör bilgileri</div>' + keDl(B) + (T.vk && vkKisiHazir.bagisci !== 2 ? '<div class="note" style="margin:2px 6px 8px">Kimlik bilgileri yükleniyor…</div>' : '');
@@ -10908,7 +10966,7 @@
       '<div class="t2">' + h(t2.filter(Boolean).join(' · ')) + '</div><div class="t2 muted">' + h(r.talep != null ? 'Son talep ' + DT.fmt(r.talep) : 'Talep tarihi yok') + '</div></a>';
   }
   function keKrtListeHtml(tur) {
-    var T = ktT.es, f = ui['keKrtF_' + tur] || 'hepsi', R = KE.kartListe(T, today, tur, { f: f, ara: ui['keKrtAra_' + tur] }), lim = ui['keKrtLim_' + tur] || 60;
+    var T = ktT.es, f = ui['keKrtF_' + tur] || 'hepsi', R = KE.kartListe(T, today, tur, { f: f, ara: trAra(ui['keKrtAra_' + tur]) }), lim = ui['keKrtLim_' + tur] || 60;
     var chips = '<div class="chips kechips">' + KE.KART_F[tur].filter(function (z) { return z[0] === 'hepsi' || R.say[z[0]] || f === z[0]; }).map(function (z) {
       return '<button class="chip' + (f === z[0] ? ' on' : '') + '" data-act="keKrtF" data-t="' + tur + '" data-v="' + z[0] + '" aria-pressed="' + (f === z[0]) + '">' + h(z[1]) + '<span class="c">' + num(R.say[z[0]] || 0) + '</span></button>';
     }).join('') + '</div>';
@@ -10923,7 +10981,7 @@
     var say = tur === 'hasta' ? KE.hastaSay(T, today) : KE.bagisciSay(T, today);
     var html = bas(num(say) + (tur === 'hasta' ? ' hasta · hasta kodundan' : ' bağışçı · Unit No’dan') + ' · ' + num(T.n) + ' eşleşme kaydı') + '<div class="kepad">' +
       '<div class="search kearama">' + I.search + '<input class="inp" id="kekq" type="search" autocomplete="off" spellcheck="false" placeholder="' +
-      h(tur === 'hasta' ? 'Hasta kodu' + (adVar ? ', bağışçı adı' : '') + ' ya da Unit No' : (adVar ? 'Ad soyad, ' : '') + 'Unit No ya da hasta kodu') + '" value="' + h(ui['keKrtAra_' + tur] || '') + '" aria-label="' + h(s.ad) + ' içinde ara"></div>' +
+      h(tur === 'hasta' ? 'Hasta kodu' + (adVar ? ', bağışçı adı' : '') + ' ya da Unit No' : (adVar ? 'Ad soyad, ' : '') + 'Unit No' + (trTcVar() ? ', T.C. no' : '') + ' ya da hasta kodu') + '" value="' + h(ui['keKrtAra_' + tur] || '') + '" aria-label="' + h(s.ad) + ' içinde ara"></div>' +
       '<div id="kekl">' + keKrtListeHtml(tur) + '</div>' +
       '<div class="note" style="margin:8px 6px 12px">' + (tur === 'hasta' ? 'Her hasta bir kez: hasta kodu aynı olan eşleşmeler tek kartta, bağışçılarıyla.' : 'Her bağışçı bir kez: Unit No’su aynı olan eşleşmeler tek kartta, bilgileriyle.') +
       ' Karta dokununca bütün bilgiler tek sayfada açılır.</div></div></div>';
@@ -10939,7 +10997,7 @@
       return '<div class="card pad keipucu"><b>' + (KT.C(T, 'ad') >= 0 ? 'Ad soyadı ya da Unit No’nun son hanelerini yazın.' : 'Unit No’nun son hanelerini yazmanız yeterli.') + '</b><div class="small muted">Hasta koduyla da arayabilirsiniz. Bağışçının bütün eşleşmeleri, süreci ve izin yazıları Donör Kartı’nda tek sayfada açılır.</div>' +
         (son.length ? '<div class="lbl" style="margin-top:12px">Son bakılanlar</div><div class="chips">' + son.map(function (x) { return '<button class="chip" data-act="goto" data-h="/kt/arsiv/donor/' + KE.unitKaydi(T, x.unit, today) + '">' + h(x.ad || x.unit) + '</button>'; }).join('') + '</div>' : '') + '</div>';
     }
-    var R = KE.ara(T, q, today, 40);
+    var R = KE.ara(T, trAra(q), today, 40);
     if (R.yetersiz) return '<div class="card">' + emptyBox('En az 3 karakter yazın', 'Unit No’nun son hanelerini ya da hasta kodunu yazın.') + '</div>';
     if (!R.toplam) return '<div class="card">' + emptyBox('Bağışçı bulunamadı', 'Unit No’yu ya da hasta kodunu denetleyin. Kayıt yeniyse tablo eski olabilir: Dosya’dan güncel tabloyu alın.') + '</div>';
     if (R.toplam === 1) { keSonEkle(KE.bagisci(T, R.L[0].i, today)); return keBagisciHtml(R.L[0].i); }
@@ -10953,7 +11011,7 @@
     var s = KE_IS.sorgu, T = ktT.es;
     var html = '<div class="page kt ke">' + gBaslik(s.renk, s.ikon, upperTR(s.ad), T ? num(KE.bagisciSay(T, today)) + ' bağışçı · ' + num(T.n) + ' eşleşme kaydı' : 'Türkiye eşleşme tablosu bekleniyor') + keSeg('sorgu');
     if (!T) return { title: s.ad, html: html + '<div class="kepad">' + ktBosHtml('es') + '</div></div>', after: function () { keTon(s.renk); } };
-    html += '<div class="kepad kesorgu"><div class="search kearama">' + I.search + '<input class="inp" id="keq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="' + (KT.C(T, 'ad') >= 0 ? 'Ad soyad, Unit No ya da hasta kodu' : 'Unit No ya da hasta kodu') + '" value="' + h(ui.keQ || '') + '" aria-label="Bağışçı ara: ad soyad, Unit No ya da hasta kodu"></div>' +
+    html += '<div class="kepad kesorgu"><div class="search kearama">' + I.search + '<input class="inp" id="keq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="' + ((KT.C(T, 'ad') >= 0 ? 'Ad soyad, ' : '') + 'Unit No' + (trTcVar() ? ', T.C. no' : '') + ' ya da hasta kodu') + '" value="' + h(ui.keQ || '') + '" aria-label="Bağışçı ara: ad soyad, Unit No ya da hasta kodu"></div>' +
       '<div id="kesonuc">' + keSonucHtml() + '</div></div></div>';
     return { title: s.ad, html: html, after: function () {
       keTon(s.renk);
@@ -11028,7 +11086,7 @@
       (R.turler.length ? '<div class="tiles ketiles">' + R.turler.slice(0, 4).map(function (t) {
         return '<button class="tile' + (ui.keDvTur === t[2] ? ' on' : '') + '" data-act="keDvTur" data-v="' + h(t[2]) + '" aria-pressed="' + (ui.keDvTur === t[2]) + '"><div class="n">' + num(t[1]) + '</div><div class="l">' + h(t[0]) + '</div></button>';
       }).join('') + '</div>' : '') +
-      '<div class="search kearama">' + I.search + '<input class="inp" id="kedq" type="search" autocomplete="off" spellcheck="false" placeholder="' + (KT.C(T, 'ad') >= 0 ? 'Ad soyad, Unit No ya da hasta kodu' : 'Unit No ya da hasta kodu') + '" value="' + h(ui.keDvAra || '') + '" aria-label="Devam etmeyenlerde ara"></div>' +
+      '<div class="search kearama">' + I.search + '<input class="inp" id="kedq" type="search" autocomplete="off" spellcheck="false" placeholder="' + ((KT.C(T, 'ad') >= 0 ? 'Ad soyad, ' : '') + 'Unit No' + (trTcVar() ? ', T.C. no' : '') + ' ya da hasta kodu') + '" value="' + h(ui.keDvAra || '') + '" aria-label="Devam etmeyenlerde ara"></div>' +
       '<div class="toolbar uc">' + keBolgeSec('keDvBolge', R.bolgeler, ui.keDvBolge) + '<select class="inp" data-ui="keDvYil" aria-label="Yıl"><option value="">Bütün yıllar</option>' + R.yillar.map(function (y) { return '<option' + (String(ui.keDvYil) === String(y) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>' + aySecim('keDvAy') + '</div>' +
       '<div class="chips kechips">' + [['', 'Hepsi', R.taban], ['kalici', 'Kalıcı red', R.kalici], ['gecici', 'Geçici red', R.gecici]].map(function (c) {
         return '<button class="chip' + ((ui.keDvRed || '') === c[0] ? ' on' : '') + '" data-act="keDvRed" data-v="' + c[0] + '" aria-pressed="' + ((ui.keDvRed || '') === c[0]) + '">' + c[1] + '<span class="c">' + num(c[2]) + '</span></button>';
@@ -11603,7 +11661,7 @@
    *                          Bölge paketleri, mutabakat ve “Bölgeye gir” bu tablolardan yürür (Veri akışı).
    *   Birim Yöneticisi     : bölge dosyası (ya da Türkiye dosyası) → bölgenin dilimi kurulum paketi gibi alınır: yalnız eksikler eklenir.
    *   Genel Müdürlük       : yalnız Türkiye istatistikleri (kayıt tabloları ve kişi kartları saklanmaz).
-   * Yüklemeden önce dosya kaynakla denetlenir (VK.denetle): biri tutmazsa kaydedilmez. T.C. Kimlik No uygulamaya hiç okunmaz.
+   * Yüklemeden önce dosya kaynakla denetlenir (VK.denetle): biri tutmazsa kaydedilmez. Bağışçının T.C. Kimlik No’su: js/tckn.js.
    * Saklama (IndexedDB, profil ön eki almaz): vk özet (künye, küçük sayfalar, denetim) · vk:bagisci, vk:hasta kişi kartları · ktf:vk özgün dosya
    * (üç tablo aynı dosyayı kullanır; ktf:<tür> = { vk: 1 } işaretidir) · kayıt tabloları her zamanki kt:<tür> anahtarlarında. */
   var vkOzet = null, vkHazir = 0, vkKisi = {}, vkKisiHazir = {};
@@ -11722,8 +11780,8 @@
       (kf.length ? '<div class="small" style="margin-top:8px"><b>Hesaplanan sütunlar:</b> ' + h(kf.map(function (z) { return z.ad + ' (' + num(z.fark) + ' kayıtta uygulamanın kuralı farklı sonuç veriyor)'; }).join(' · ')) + '. Bu sütunlar dosyadaki değeriyle alınır; uygulamada değişen kayıtta kendi kuralıyla yazılır.</div>' : '') +
       (eski.length && !genel ? '<div class="small" style="margin-top:8px">Cihazdaki Türkiye tablolarının (' + h(eski.join(', ')) + ' kayıt) yerine bu kaynak geçer.</div>' : '') +
       (bekleyen.length ? '<div class="iared" role="alert" style="margin-top:10px"><b>Yazılmamış değişiklik var</b><span>' + h(bekleyen.join(' · ')) + '. Önce Koordinasyon › Dosya’dan değişiklikleri yazın (' + (vkOzet && vkOzet.pg ? '“Veritabanına yaz”' : '“Excel’e yaz”') + ') ya da geri alın; sonra kaynağı yükleyin.</span></div>' : '') +
-      (pg ? '<div class="note">Kayıtlar veritabanından alınır ve bu cihazdaki kopya üzerinde çalışılır; masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir. T.C. Kimlik No veritabanında yoktur.</div>' :
-        '<div class="note">T.C. Kimlik No bu dosyadan alınmaz (kişi kimliği bağışçı numarasıdır); dosyadaki başka hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
+      (pg ? '<div class="note">Kayıtlar veritabanından alınır ve bu cihazdaki kopya üzerinde çalışılır; masalardaki değişiklikler Koordinasyon › Dosya’dan “Veritabanına yaz” ile gönderilir. T.C. Kimlik No veritabanında yoktur; dosyadan okunmuşsa bu cihazda kalır.</div>' :
+        '<div class="note">' + (V.bagisci && V.bagisci.tc ? '<b>' + num(V.bagisci.tcDolu - (V.bagisci.tcHata || 0)) + ' bağışçının T.C. Kimlik No’su da okundu</b>' + (V.bagisci.tcHata ? ' (' + num(V.bagisci.tcHata) + ' numara hatalı, alınmadı)' : '') + ': Donör Kartı, arama ve bölge kayıtlarında kullanılır; veritabanına ve Power BI’a gitmez. ' : '') + 'Dosyadaki hiçbir sütun dışarıda bırakılmaz. Kaynak bu cihazda okunur ve bu cihazda kalır.</div>') +
       '<div class="btns"><button class="btn" data-act="closeSheet">Vazgeç</button>' + (bekleyen.length ? '' : '<button class="btn pri" id="vkOk">Yükle</button>') + '</div>');
     var ok = $('#vkOk');
     if (ok) ok.onclick = function () { closeSheet(); vkKaydet(V, R, buf, genel, pg, o); };
@@ -11733,6 +11791,7 @@
     var isler = [], dosyaSaklandi = true;
     vkBekle(40).then(function () {
       if (!genel) {
+        if (pg && V.bagisci) { var tcEski = trTcDizin().tc, tcNo = VK.C(V.bagisci, 'BAĞIŞÇI NO'); TK.tasi(V.bagisci, function (i) { return VK.al(V.bagisci, i, tcNo); }, tcEski); }   // T.C. no veritabanında yoktur: dosyadan okunmuş olan cihazda kalır
         VK.KT_TUR.forEach(function (a) { if (!V[a]) return; ktT[a] = V[a]; ktHazir[a] = 2; isler.push(IDB.put('kt:' + a, KT.disa(V[a])), IDB.del('ktd:' + a), IDB.put('ktf:' + a, pg ? { ad: V.dosya, vk: 1, pg: 1 } : { ad: V.dosya, vk: 1 })); });
         VK.KISI_TUR.forEach(function (a) { if (!V[a]) return; vkKisi[a] = V[a]; vkKisiHazir[a] = 2; isler.push(IDB.put('vk:' + a, V[a])); });
         vkOzet = VK.ozet(V, R); if (pg) vkOzet.pg = pg; vkHazir = 2; isler.push(IDB.put('vk', vkOzet));
@@ -11819,7 +11878,7 @@
     return '<div class="card pad">' + emptyBox('Veri kaynağı yüklenmedi', 'Ana kaynak tek Excel dosyasıdır: eşleşme, mihmandarlık / ürün taşıma ve mali işler kayıtları, bağışçı ve hasta kartları, bölge ve merkez tanımları.') +
       '<button class="btn pri block" data-act="vkSec">' + I.up + 'Veri kaynağını yükle</button>' +
       (koorMu() && pgMasaustu() ? '<button class="btn block" style="margin-top:8px" data-act="goto" data-h="/gm/kaynak/pg">' + I.link + 'PostgreSQL veritabanından al</button>' : '') +
-      '<div class="note">Koordinasyon’da Türkiye dosyası yüklenir; bütün birimler ve 18 bölge ondan beslenir. Yüklemeden önce dosya kaynakla denetlenir: sayılardan biri tutmazsa kaydedilmez. T.C. Kimlik No bu dosyadan alınmaz. Büyük dosyanın okunması telefonda bir dakika kadar sürebilir.</div></div>';
+      '<div class="note">Koordinasyon’da Türkiye dosyası yüklenir; bütün birimler ve 18 bölge ondan beslenir. Yüklemeden önce dosya kaynakla denetlenir: sayılardan biri tutmazsa kaydedilmez. Bağışçıların T.C. Kimlik No’su da okunur; bu cihazı ekran kilidiyle koruyun. Büyük dosyanın okunması telefonda bir dakika kadar sürebilir.</div></div>';
   }
   function gmKaynakHtml(alt, arg) {
     if (!window.VK) return '<div class="card pad">' + emptyBox('Veri kaynağı bu sürümde yok') + '</div>';
@@ -11841,7 +11900,7 @@
       'Ana kaynak bir PostgreSQL veritabanına kurulur: kurulum paketi' + (pgMasaustu() ? ' ya da doğrudan bağlantı.' : ' (doğrudan bağlantı bilgisayar programındadır).')) + '</div>' +
       '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/gm/kaynak/pg">' + I.link + 'PostgreSQL</button></div>';
     html += '<div class="card pad"><h2>Uygulamaya alınanlar</h2>' + vkSayfaTablo(vkSayfaSatir({ sayfalar: V.sayfalar, say: V.say, ek: V.ek, kunye: Ku }, D)) +
-      '<div class="note">TARİH (takvim), ANA SAYFA ve KONTROL sayfaları veri taşımaz. T.C. Kimlik No okunmaz; başka hiçbir sütun dışarıda bırakılmaz.</div></div>';
+      '<div class="note">TARİH (takvim), ANA SAYFA ve KONTROL sayfaları veri taşımaz. Başka hiçbir sütun dışarıda bırakılmaz.</div></div>';
     if (Ku.kaynak && Ku.kaynak.length) html += '<div class="card pad"><h2>Kaynak dosyalar</h2>' + Ku.kaynak.map(function (k) { return '<div class="gmdf var"><span class="s">✓</span><div class="grow"><div class="b">' + h(k[0]) + '</div><div class="m">' + h(k[1]) + (k[2] ? ' · ' + h(k[2]) : '') + '</div></div></div>'; }).join('') + '</div>';
     var U = vkUyarilar(), us = { 'KRİTİK': 0, 'ORTA': 0, 'BİLGİ': 0 }; U.forEach(function (u) { var k = upperTR(S(u.onem)); if (k in us) us[k]++; });
     if (V.ek['VERİ UYARILARI']) html += '<div class="card pad"><h2>Veri uyarıları</h2><div class="kpis k4">' + tgKpi(num(us['KRİTİK']), 'Kritik', 'ilişki ya da kimlik', GM_DURUM[2][0]) + tgKpi(num(us['ORTA']), 'Orta', 'düzeltilecek tutarsızlık', GM_DURUM[1][0]) + tgKpi(num(us['BİLGİ']), 'Bilgi', 'bilinmesi yeterli', NAVY) + '</div>' +

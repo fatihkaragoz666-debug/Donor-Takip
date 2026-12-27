@@ -3,7 +3,7 @@
  * Çalıştırma: node tests/es-kisi.test.js · yalnız uydurma veri. */
 var assert = require('assert'), path = require('path'), W = path.join(__dirname, '../app/src/main/assets/www/js');
 globalThis.window = globalThis;
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'profil', 'powerbi']
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'profil', 'powerbi']
   .forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = globalThis.DT, ES = globalThis.ES, KB = globalThis.KB, IL = globalThis.IL, VD = globalThis.VD, BK = globalThis.BK, PB = globalThis.PB, DP = globalThis.DP, X = globalThis.XLSXIO;
 var BUGUN = DT.serial(2026, 12, 22), n = 0, kuyruk = Promise.resolve();
@@ -99,10 +99,49 @@ test('Donör Profili ve Power BI: doğum tarihinden yalnız yaş kullanılır; k
   assert.deepStrictEqual(T.satirlar.map(function (r) { assert.strictEqual(r.length, sut.length); return [al(r, 'Bağışçı Yaşı'), al(r, 'Numune Alan Personel'), al(r, 'İkinci Numune Nedeni'), al(r, 'İkinci Numune Tarihi')]; }),
     [[32, 'AYŞE ÖRNEK', 'Test Tekrarı', BUGUN - 5], [46, '', '', null], [null, '', '', null]]);
 });
-test('formda değerler kaçışlı yazılır; Koordinasyon görünümünde kişi alanları yoktur', function () {
+test('formda değerler kaçışlı yazılır; Koordinasyon görünümünde yalnız T.C. no ve doğum tarihi, salt okunur', function () {
   var h = KB.formHtml(kayit(1, { kb: kisi({ adres: '"><script>x</script>', yDer: 'Komşusu', ilce: 'Eski İlçe' }) }), {});
   assert.ok(h.indexOf('<script>') < 0 && /&lt;script&gt;/.test(h)); assert.ok(/<option selected>Komşusu</.test(h) && /<option selected>Eski İlçe</.test(h), 'listede olmayan değer kaybolmaz');
-  var k = KB.formHtml(kayit(1, { kb: kisi() }), { kapali: true }); assert.ok(!/<input|<select/.test(k)); sizmaz(k, 'kapalı form');
-  assert.ok(KB.ozet(kisi(), BUGUN).every(function (r) { return r[1].indexOf(TC) < 0; }));
+  var k = KB.formHtml(kayit(1, { kb: kisi() }), { kapali: true }); assert.ok(!/<input|<select/.test(k) && k.indexOf(TC) > 0); GIZLI.slice(2).forEach(function (g) { assert.ok(k.indexOf(g) < 0, g); });
+  assert.strictEqual(KB.ozet(kisi(), BUGUN)[0][1], TC);
+});
+/* ---- T.C. no ile kişi (js/tckn.js, 1.0.116) ---- */
+var TK = globalThis.TK, RP = null;
+test('kimlik sütunu başlıktan tanınır; Excel sayısı ve yazısı okunur, kurala uymayan alınmaz', function () {
+  ['T.C. Kimlik No (Bilgi İşlem)', 'T.C. KİMLİK NO', 'TC Kimlik Numarası', 'BAĞIŞÇI KİMLİK NO ', 'Kimlik No'].forEach(function (h) { assert.ok(TK.baslik(h), h); });
+  ['1. KURYE KİMLİK NO', 'Hasta Kimlik No', 'Pasaport No', 'BAĞIŞÇI NO', 'REFAKATÇİ T.C. KİMLİK NO', 'KİMLİK DOĞRULAMA', ''].forEach(function (h) { assert.ok(!TK.baslik(h), h); });
+  assert.strictEqual(TK.oku(+TC), TC); assert.strictEqual(TK.oku(' ' + TC + ' '), TC); assert.strictEqual(TK.oku(+TC + 1), ''); assert.strictEqual(TK.oku(null), '');
+});
+test('aynı T.C. no’lu kayıtlar aynı kişidir: mükerrer sayılır, Donör Kartı birleşir; T.C. no yoksa sonuç eskisiyle aynıdır', function () {
+  var a = kayit(1, { talep: BUGUN - 300, kb: { tc: TC } }), b = kayit(2, { talep: BUGUN - 200, kb: { tc: TC } }), c = kayit(3, { talep: BUGUN - 100, unit: '', kb: { tc: TC } }), d = kayit(4), e = kayit(1, { id: 'e', talep: BUGUN - 50 });
+  var M = ES.mukerrer({ kayitlar: [a, b, c, d, e] }, BUGUN); assert.strictEqual(M.donor.length, 1); assert.deepStrictEqual(M.donor[0].L.map(function (r) { return r.id; }), [a.id, b.id, c.id, 'e']);
+  assert.deepStrictEqual([a, b, c, d, e].map(function (r) { return [M.sira[r.id].n, M.sira[r.id].top]; }), [[1, 4], [2, 4], [3, 4], [1, 1], [4, 4]]);
+  var B = ES.benzer({ kayitlar: [a, b, d] }, { id: 'y', unit: 'T001399999999', talep: BUGUN, kb: { tc: TC } }); assert.deepStrictEqual(B.donor.map(function (r) { return r.id; }), [b.id, a.id]);
+  var siz = [a, b, c, d, e].map(function (r) { var x = Object.assign({}, r); delete x.kb; return x; }), M0 = ES.mukerrer({ kayitlar: siz }, BUGUN); assert.strictEqual(M0.donor.length, 1); assert.strictEqual(M0.donor[0].L.length, 2);
+  var X2 = [['x1', a.unit], ['x2', b.unit], ['x3', d.unit]].map(function (z, i) { return { i: i, d: Object.assign(DT.emptyDonor(), { id: z[0], dno: z[1], ad: 'ÖRNEK ' + i }) }; }), kop = function () { return X2.map(function (x) { return { i: x.i, d: x.d }; }); };
+  var K0 = DT.kisiBagla(kop()).map(function (x) { return x.kisiK; }); assert.strictEqual(new Set(K0).size, 3);
+  DT.TC_NO = {}; [a, b].forEach(function (r) { DT.TC_NO[ES.unitAnahtar(r.unit)] = TC; }); var K1 = DT.kisiBagla(kop()); DT.TC_NO = null;
+  assert.ok(K1[0].kisiK === K1[1].kisiK && K1[0].kisiK !== K1[2].kisiK); assert.deepStrictEqual(K1.map(function (x) { return x.tc; }), [TC, TC, '']);
+});
+test('numarayla kayıtlı kişi: yeni kayıttan eskiye her alanın dolu olanı; kendisi ve başka numaralar sayılmaz', function () {
+  var K = [kayit(1, { talep: BUGUN - 300, kb: kisi({ tel: '0532 000 00 09' }) }), kayit(1, { id: 'y', talep: BUGUN - 10, ad: 'ÖRNEK YENİ AD', kb: { tc: TC, tel: '0532 000 00 01' } }), kayit(2, { kb: kisi({ tc: TC2 }) })], P = KB.kisiBul(K, TC);
+  assert.deepStrictEqual([P.ad, P.unit, P.cins, P.kbm, P.kayit, P.kb.tel, P.kb.ilce, P.kb.boy], ['ÖRNEK YENİ AD', K[0].unit, 'Kadın', 'Ankara KBM', 2, '0532 000 00 01', 'Çankaya', 175]);
+  assert.strictEqual(KB.kisiBul(K, TC, 'y').ad, K[0].ad); assert.strictEqual(KB.kisiBul(K, ''), null); assert.strictEqual(KB.kisiBul([K[2]], TC), null);
+});
+test('Türkiye dosyasından bölge kaydına: T.C. no ve doğum tarihi yalnız boşsa dolar, yazılı olan değişmez; veritabanından gelen tabloya cihazdaki taşınır', function () {
+  var s = DT.newState(window.DT_DEFAULT_LISTS); s.settings.merkez = DT.merkezVarsayilan('OABKM');
+  var pak = JSON.parse(JSON.stringify(BK.bildirim(s, { kayitlar: [1, 2, 3].map(function (i) { return kayit(i); }), bas: 2024 }, {}))); pak.tur = BK.TUR; var dg = DT.serial(1990, 1, 1);
+  pak.eslesme.kayitlar.forEach(function (r) { r.kb = { tc: TC2, dogT: dg }; }); pak = JSON.parse(BK.metin(pak));
+  var es = { kayitlar: [kayit(1), kayit(2, { kb: kisi() }), kayit(3, { kb: { tel: '0532 000 00 01' } })], bas: 2024 }, P = BK.plan(s, es, pak);
+  assert.deepStrictEqual([P.es.doldur, P.es.alanlar['kb.tc'], P.es.alanlar['kb.dogT'], P.es.tcFarkli], [2, 2, 2, 1]);
+  var R = BK.uygula(s, es, pak, { varsayilan: window.DT_DEFAULT_LISTS }).es.kayitlar; assert.deepStrictEqual(R.map(function (r) { return r.kb; }), [{ tc: TC2, dogT: dg }, kisi(), { tel: '0532 000 00 01', tc: TC2, dogT: dg }]);
+  var T = { n: 2, tc: null }, no = ['T001300000011X', 'T001300000012'], z = TK.dizin([{ tc: [TC, ''], no: function (i) { return no[i]; } }, { tc: [TC2, TC2], no: function (i) { return no[i]; } }]);
+  assert.deepStrictEqual([z.tc.get('001300000011'), z.tc.get('001300000012'), z.no.get(TC2)], [TC, TC2, ['001300000011', '001300000012']]); assert.strictEqual(TK.tasi(T, function (i) { return no[i]; }, z.tc), 2); assert.deepStrictEqual(T.tc, [TC, TC2]);
+});
+test('izin belgesi: bağışçının T.C. no’su yalnız donör sayfasında; kayıtta yoksa yazılmaz', function () {
+  ['pdf-font', 'pdf-rapor', 'rapor'].forEach(function (f) { require(path.join(W, f + '.js')); }); RP = globalThis.RP;
+  var p = { izin: { d: { yer: 'UYDURMA OKUL', makam: 'MÜDÜRLÜK', mBas: BUGUN, mBit: BUGUN }, r: { ad: 'UYDURMA YAKIN', yer: 'UYDURMA İŞ', mBas: BUGUN, mBit: BUGUN } } }, s = DT.newState(window.DT_DEFAULT_LISTS);
+  var B = RP.izinBelgesi({ today: BUGUN, state: s }, kayit(1, { kb: kisi() }), p).blocks; assert.strictEqual(B.length, 2);
+  assert.ok(B[0].govde[0].indexOf('(T.C. Kimlik No: ' + TC + ')') > 0); assert.ok(JSON.stringify(B[1]).indexOf(TC) < 0); assert.ok(!/T\.C\. Kimlik/.test(JSON.stringify(RP.izinBelgesi({ today: BUGUN, state: s }, kayit(1), p).blocks)));
 });
 kuyruk.then(function () { console.log('Eşleşme kişi bilgileri (es-kisi.js) testleri: ' + n + ' / ' + n + ' geçti'); });

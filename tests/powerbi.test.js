@@ -9,7 +9,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'denetim', 'powerbi']
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'denetim', 'powerbi']
   .forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, HR = global.HR, YK = global.YK, MS = global.MS, PB = global.PB, X = global.XLSXIO;
 

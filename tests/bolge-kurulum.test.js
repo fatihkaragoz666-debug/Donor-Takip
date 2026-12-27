@@ -34,7 +34,7 @@ const BUGUN = '2026-12-22', EKRAN = process.env.DT_EKRAN || '', HIZLI = !!proces
 
 // uydurma Türkiye tabloları ve beklenen sayılar (uygulamanın kendi modülleriyle, tarayıcı dışında üretilir)
 global.window = global;
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
 const DT = global.DT, BK = global.BK, IA = global.IA;
 const O = require('./tr-ornek.js')(DT, global.XLSXIO, DT.serial(2026, 12, 22)), B = O.b;
 const BI = 1, KOD = DT.MERKEZLER[BI][2], AD = DT.MERKEZLER[BI][1], BASKA = 5;   // sınanan bölge: Batı Akdeniz; başka bölge: Doğu Anadolu

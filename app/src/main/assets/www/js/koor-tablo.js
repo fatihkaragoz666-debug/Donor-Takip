@@ -99,7 +99,8 @@
     return { K: K, G: G };
   }
   function slashsiz(s) { return bk(s).replace(/\s*\/\s*/g, '/'); }
-  // uygulamaya alınmayan sütunlar: kimlik numarası tabloya okunmaz, gösterilmez, yazılmaz (Excel dosyasında olduğu gibi kalır)
+  // gizli sütunlar: tablonun sütunu olarak okunmaz, Excel’e yazılmaz, veritabanına ve istatistiğe girmez (Excel dosyasında olduğu gibi kalır).
+  // Bağışçının T.C. Kimlik No’su bunlardan ayrı, satırın yanında T.tc’de durur (js/tckn.js); kartta ve aramada kullanılır.
   var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /pasaport/];
   function gizliMi(h) { var f = bk(h); return GIZLI.some(function (r) { return r.test(f); }); }
 
@@ -156,6 +157,7 @@
       if (vk) { T.vk = vk.yapi || 1; T.hs = vk.hesap(H); }
       for (c = 0; c < nc; c++) { T.H.push(hd ? hd.G[c] || '' : H[c] || ''); T.gz.push(gizliMi(H[c] || '') ? 1 : 0); T.k.push([]); T.d.push([]); M.push(new Map()); sayi.push(0); yazi.push(0); tarihA.push(0); fmSay.push(0); FZ.push(null); }
       if (hd) T.HK = hd.K;
+      T.tcC = root.TK && tur !== 'mali' ? root.TK.sutun(H) : -1; T.tc = T.tcC >= 0 ? [] : null;
       hazirla(T);
       var dolu = tn.dolu.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; }), hazir = {}, hazirSay = 0;
       return wb.eachRow(sayfa, { minRow: bas + 1, maxCol: nc, f: true }, function (r, hc, fm) {
@@ -171,7 +173,7 @@
         }
         for (var q = 0; q < nc; q++) {
           var v = hc[q + 1], kod = -1;
-          if (T.gz[q]) { T.k[q].push(-1); continue; }   // kimlik numarası okunmaz
+          if (T.gz[q]) { T.k[q].push(-1); if (q === T.tcC) root.TK.ekle(T, v); continue; }   // kimlik sütunu tabloya girmez; bağışçının T.C. no’su T.tc’ye
           if (v !== undefined && v !== null && v !== '') {
             if (typeof v === 'boolean') v = v ? 'DOĞRU' : 'YANLIŞ';
             kod = M[q].get(v);
@@ -206,7 +208,7 @@
 
   /* ---------------- saklama ---------------- */
   /** IndexedDB'ye yazılacak temel tablo (dosyadaki hâli) · yalnız alınınca ve Excel'e yazılınca çağrılır */
-  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, HK: T.HK || null, tip: T.tip, fm: T.fm, fz: T.fz || null, gz: T.gz || null, hz: T.hz || null, per: T.per || null, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0, vk: T.vk || 0, hs: T.hs || null }; };
+  KT.disa = function (T) { return { surum: T.surum, tur: T.tur, dosya: T.dosya, zaman: T.zaman, sayfa: T.sayfa, bas: T.bas, nc: T.nc, H: T.H, HK: T.HK || null, tip: T.tip, fm: T.fm, fz: T.fz || null, gz: T.gz || null, tc: T.tc ? T.tc.slice(0, T.n0) : null, tcC: T.tcC == null ? -1 : T.tcC, hz: T.hz || null, per: T.per || null, n: T.n0, n0: T.n0, sat: T.sat.slice(0, T.n0), k: T.k, d: T.d, sonSatir: T.sonSatir, yazildi: T.yazildi || 0, vk: T.vk || 0, hs: T.hs || null }; };
   KT.dogrula = function (b) { return !!b && b.surum === KT.SURUM && !!KT.TANIM[b.tur] && Array.isArray(b.k) && Array.isArray(b.d) && b.k.length === b.nc && typeof b.n0 === 'number'; };
   /** uygulamada yapılan, Excel'e yazılmamış değişiklikler: { deg: { kayıt: { sütun: [eski, yeni] } }, yeni: [ { sütun: değer } ] } */
   KT.delta = function (T) {
@@ -270,6 +272,8 @@
   // hesaplanan sütun: dosyada formül (Excel hesaplar) ya da veri kaynağının üretirken hesapladığı değer (T.hs); kayıt kartında salt okunur
   KT.hesapMi = function (T, c) { return (T.fm[c] === 1 && !T._.uy[c]) || !!(T.hs && T.hs[c]); };
   KT.vkMi = function (T) { return !!(T && T.vk); };
+  /** kaydın bağışçısının T.C. Kimlik No’su (dosyada varsa ve kurala uyuyorsa); yoksa '' */
+  KT.tcAl = function (T, i) { return (T && T.tc && T.tc[i]) || ''; };
   KT.gizliMi = function (T, c) { return !!(T.gz && T.gz[c]); };
   function yazilir(T, c) { return !KT.gizliMi(T, c) && (!T.fm[c] || !!T._.uy[c]); }   // Excel'e yazılabilen sütun
   /** kaydın o hücresi dosyada formül mü (formüllü sütunda elle yazılmış değer olabilir) */
@@ -288,7 +292,7 @@
       var b = null;
       BOL.forEach(function (z) { if (baslikUyar(T.H[c], z[1])) b = z[0]; });
       if ((b && (!cur || cur.ad !== b)) || !cur) { cur = { ad: b || BOL[0][0], alan: [] }; out.push(cur); }
-      var al = { c: c, ad: T.H[c], tip: T.tip[c], hesap: KT.hesapMi(T, c), gizli: KT.gizliMi(T, c), ustune: !!(T.fm[c] && T._.uy[c]), uzun: !!uzun[c], sec: null, oner: null };
+      var al = { c: c, ad: T.H[c], tip: T.tip[c], hesap: KT.hesapMi(T, c), gizli: KT.gizliMi(T, c), tc: c === T.tcC, ustune: !!(T.fm[c] && T._.uy[c]), uzun: !!uzun[c], sec: null, oner: null };
       if (al.ustune && al.tip !== 'tarih' && bk(T.H[c]).indexOf('tarih') >= 0) al.tip = 'tarih';
       if (al.tip === 'metin' && !al.hesap && !al.gizli && !al.uzun && !serbest[c]) {
         var L = T.d[c].filter(function (x) { return typeof x === 'string'; });
@@ -433,7 +437,8 @@
   KT.liste = function (T, s, today) {
     s = s || {};
     var tn = KT.TANIM[T.tur], tc = KT.C(T, tn.tarih), out = [], i, c;
-    var terms = fold(S(s.ara).trim()).split(/\s+/).filter(Boolean), isaret = null, AC = tn.ara.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; });
+    var tcAra = root.TK && T.tc ? root.TK.oku(s.ara) : '';
+    var terms = tcAra ? [] : fold(S(s.ara).trim()).split(/\s+/).filter(Boolean), isaret = null, AC = tn.ara.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; });
     if (terms.length) {
       isaret = terms.map(function (t) {
         return AC.map(function (cc) {
@@ -445,6 +450,7 @@
     }
     var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, kat = s.kat || '', arsiv = s.arsiv == null ? null : !!s.arsiv, acikKat = T.tur === 'es' ? 'acik' : 'surec';
     for (i = 0; i < T.n; i++) {
+      if (tcAra && T.tc[i] !== tcAra) continue;
       if (s.degisen && !KT.degistiMi(T, i)) continue;
       if (bolge != null && KT.bolge(T, i) !== bolge) continue;
       if (yil != null || ay) { var tv = KT.al(T, i, tc), tp = isNum(tv) ? DT.parts(Math.floor(tv)) : null; if (!tp || (yil != null && tp.y !== yil) || (ay && tp.m !== ay)) continue; }

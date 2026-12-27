@@ -10,7 +10,8 @@
  *                                   harcama kalemi, merkezler, kurye, listeler, veri uyarıları, değişiklik kaydı, sözlük, tanımlar, ilişkiler.
  *   SÜREÇ OLAYLARI                → saklanmaz: üç kayıt tablosundan aynı kurallarla üretilir (VK.olaylar); satır sayısı dosyanın künyesiyle
  *                                   karşılaştırılır. TARİH (takvim), ANA SAYFA ve KONTROL (sunum, formül) veri taşımaz.
- * T.C. Kimlik No uygulamaya hiç okunmaz (kişi kimliği bağışçı numarasıdır); başka hiçbir sütun dışarıda bırakılmaz.
+ * BAĞIŞÇI sayfasındaki T.C. Kimlik No tablonun sütunlarına girmez, satırın yanında T.tc’de durur (js/tckn.js): donör kartı, arama ve bölgenin
+ * eşleşme kaydı kullanır; veritabanına, Power BI’a ve istatistiklere gitmez. Başka hiçbir sütun dışarıda bırakılmaz.
  * Yükleme, dosyanın kendi künyesi (DOSYA BİLGİSİ), sayfa listesi (ANA SAYFA) ve kaynak dosyalarla mutabakat tablosuyla (KONTROL) denetlenir
  * (VK.denetle): sayılar ve tutarlar uygulamadaki tablolardan yeniden hesaplanır; biri tutmazsa yükleme kaydedilmez.
  * Saf işlevler; arayüz app.js’tedir. Testler: tests/veri-kaynagi.test.js (uydurma kaynak: tests/vk-ornek.js).
@@ -145,7 +146,7 @@
   VK.kunyeYazi = function (K) { return (K.kapsam === 'BÖLGE' ? (K.bolgeAd || K.bolgeKod) + ' bölge dosyası' : 'Türkiye dosyası') + ' · sürüm ' + (K.surum || '–') + (K.uretimGun != null ? ' · ' + DT.fmt(K.uretimGun) : '') + (K.uygulama ? ' · uygulamada güncellendi' : ''); };
 
   /* ---------------- okuma ---------------- */
-  // uygulamaya alınmayan sütun: kimlik numarası (KT’deki kuralla aynı)
+  // gizli sütun: kimlik numarası tablo sütunu olarak okunmaz (KT’deki kuralla aynı); bağışçının T.C. no’su T.tc’dedir
   var GIZLI = [/k[iı]ml[iı]k\s*(no|numaras)/, /^t\.?\s*c\.?(\s|$)/, /pasaport/];
   VK.gizliMi = function (h) { var f = bk(h); return GIZLI.some(function (r) { return r.test(f); }); };
   /** küçük sayfa olduğu gibi: { H: [başlık], R: [[değer]] } · başlık 1. satırdadır; yoksa null */
@@ -163,17 +164,19 @@
   /** kişi kartı tablosu (BAĞIŞÇI, HASTA): sütun sütun, sözlük kodlu · { tur, sayfa, H, nc, n, k: [[kod]], d: [[değer]], tip, gz, hs } */
   VK.kisiOku = function (wb, tur) {
     var sm = VK.SEMA[tur], sayfa = sayfaBul(wb.sheetNames, sm.sayfa); if (!sayfa) return Promise.resolve(null);
-    var T = null, M = [], sayi = [], yazi = [], tarihA = [];
+    var T = null, M = [], sayi = [], yazi = [], tarihA = [], tcC = -1;
     return wb.eachRow(sayfa, { maxCol: 120 }, function (r, hc) {
       var q;
       if (!T) {
         var H = []; Object.keys(hc).forEach(function (k) { H[+k - 1] = yaz(hc[k]); });
         T = { surum: VK.SURUM, tur: tur, sayfa: sayfa, H: [], nc: H.length, n: 0, sonSatir: 0, k: [], d: [], tip: [], gz: [], hs: [] };
         for (q = 0; q < H.length; q++) { var h = H[q] || '', z = h ? semaBul(tur, h) : null; T.H.push(h); T.gz.push(VK.gizliMi(h) ? 1 : 0); T.hs.push(z && z[2] ? 1 : 0); T.k.push(T.gz[q] ? null : []); T.d.push([]); M.push(new Map()); sayi.push(0); yazi.push(0); tarihA.push(0); }
+        tcC = root.TK && tur === 'bagisci' ? root.TK.sutun(H) : -1; if (tcC >= 0) T.tc = [];
         return;
       }
+      if (tcC >= 0) root.TK.ekle(T, hc[tcC + 1]);
       for (q = 0; q < T.nc; q++) {
-        if (T.gz[q]) continue;   // kimlik numarası okunmaz
+        if (T.gz[q]) continue;   // kimlik sütunu tabloya girmez
         var v = hc[q + 1], kod = -1;
         if (v !== undefined && v !== null && v !== '') {
           if (typeof v === 'boolean') v = v ? 'DOĞRU' : 'YANLIŞ';
@@ -221,7 +224,7 @@
   VK.bagisci = function (T, unit) {
     var i = T ? VK.bul(T, unit) : -1; if (i < 0) return null;
     var a = function (ad) { return VK.alan(T, i, ad); }, t = function (ad) { return yaz(a(ad)); };
-    return { i: i, ad: t('AD SOYAD'), cins: t('CİNSİYET'), dogT: gun(a('DOĞUM TARİHİ')), dy: isNum(a('DOĞUM YILI')) ? Math.round(a('DOĞUM YILI')) : null, dogYer: t('DOĞUM YERİ'), nufusIl: t('NÜFUSA KAYITLI İL'), ogr: t('ÖĞRENİM DURUMU'),
+    return { i: i, tc: (T.tc && T.tc[i]) || '', ad: t('AD SOYAD'), cins: t('CİNSİYET'), dogT: gun(a('DOĞUM TARİHİ')), dy: isNum(a('DOĞUM YILI')) ? Math.round(a('DOĞUM YILI')) : null, dogYer: t('DOĞUM YERİ'), nufusIl: t('NÜFUSA KAYITLI İL'), ogr: t('ÖĞRENİM DURUMU'),
       meslek: t('MESLEK'), kbm: t('BAĞLI KBM / BKM'), kbmIl: t('KBM İLİ'), bolgeKod: t('BÖLGE KODU'), bolge: t('BÖLGE'), donasyon: isNum(a('TOPLAM KAN BAĞIŞI (ADET)')) ? a('TOPLAM KAN BAĞIŞI (ADET)') : null,
       sonKan: gun(a('SON KAN BAĞIŞI TARİHİ')), bilgiIslem: esit(a('BİLGİ İŞLEM KAYDI'), 'VAR') };
   };
@@ -615,7 +618,7 @@
     var g2 = 'Kaynak dosyalarla mutabakat (KONTROL)', d = { es: E, mih: M, mali: F, bagisci: B, hasta: H, ek: V.ek, kunye: Ku };
     (V.kontrol || []).forEach(function (z) {
       if (z.b !== 1 || !isNum(z.kaynak)) return;
-      if (/kiml[iı]k no/.test(etiket(z.ad))) { L.push({ g: g2, ad: z.ad, k: z.kaynak, u: null, ok: null, para: false, not: 'T.C. Kimlik No uygulamaya alınmaz: sayılmadı' }); return; }
+      if (/kiml[iı]k no/.test(etiket(z.ad))) { L.push({ g: g2, ad: z.ad, k: z.kaynak, u: null, ok: null, para: false, not: B && B.tc ? 'okunan T.C. Kimlik No: ' + (B.tcDolu || 0) + (B.tcHata ? ' (' + B.tcHata + ' tanesi kurala uymuyor, alınmadı)' : '') : 'bu kaynakta T.C. Kimlik No okunmadı' }); return; }
       var u = kontrolHesap(z.ad, d), para = /\(tl|tutar/.test(bk(z.ad));
       if (u === undefined) { L.push({ g: g2, ad: z.ad, k: z.kaynak, u: null, ok: null, para: para, not: 'uygulamada karşılığı tanımlı değil' }); return; }
       ekle(g2, z.ad, z.kaynak, u == null ? null : para ? r2(u) : u, { para: para, eski: true });

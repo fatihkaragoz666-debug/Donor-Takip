@@ -10,7 +10,10 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
+// kurala uyan uydurma T.C. kimlik no (çalışırken hesaplanır)
+function tcKur(n9) { var t = 0, c = 0, i; for (i = 0; i < 9; i++) { if (i % 2) c += +n9[i]; else t += +n9[i]; } var on = ((7 * t - c) % 10 + 10) % 10; return n9 + on + (t + c + on) % 10; }
+var TCNO = function (j) { return tcKur('99' + String(1000000 + j * 37).slice(-7)); };
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, XT = global.XLSXTablo, GM = global.GM, KT = global.KT, KE = global.KE;
 var BUGUN = DT.serial(2026, 12, 22);
 var ab = function (u8) { return u8.buffer ? u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) : u8; };
@@ -43,7 +46,7 @@ for (i = 0; i < N; i++) {
   var bd = i % 10 === 9 ? i - 1 : i, hd = i % 12 === 5 ? i - 1 : i;
   var r = [i + 1, 'T00' + (800000000 + bd * 7919), 'UYDURMA BAĞIŞÇI ' + bd, i % 3 ? 'Erkek' : 'Kadın', GVM[bi], 'UYDURMA BKM', devir ? 'Devir' : 'Devir Yok', devir ? GVM[bi] : '', devir ? GVM[(bi + 4) % 18] : '',
     '', '', '', ['TC Vatandaşı', 'Yurt Dışı', 'TC Vatandaşı', 'Sağlık Turizmi'][i % 4], talep, devir ? talep + 1 : '', ntar, nd, durum, neden, 'UYDURMA NOT ' + i, 'UYD-HK-' + hd, red, red === 'Geçici Red' ? 6 : '',
-    durum ? talep + 25 : '', dtl, 1980 + (i % 25), 'UYDURMA İL', 'UYDURMA İL', '99' + String(100000000 + i * 37).slice(-9), DT.serial(1980 + (i % 25), 1, 1), i % 3 ? 'Erkek' : 'Kadın', 'UYDURMA YER',
+    durum ? talep + 25 : '', dtl, 1980 + (i % 25), 'UYDURMA İL', 'UYDURMA İL', TCNO(bd), DT.serial(1980 + (i % 25), 1, 1), i % 3 ? 'Erkek' : 'Kadın', 'UYDURMA YER',
     'Lise', 'UYDURMA MESLEK', 3, '', devir ? GVM[(bi + 4) % 18] : GVM[bi], yil, nd === 'Alındı' ? ntar - talep : '', yil - (1980 + (i % 25))];
   assert.strictEqual(r.length, NC);
   rows.push(r.concat(bos(12)).concat([i < 3 ? LISTE[i] || '' : '', i < 18 ? GVM[i] : '', i < 5 ? 'UYDURMA BKM ' + i : '', i < 2 ? ['Devir', 'Devir Yok'][i] : '', '', 0, 0]));
@@ -82,12 +85,16 @@ test('dosya Koordinasyon eşleşme tablosu olarak tanınır; başlık 6. satırd
   });
 });
 
-test('T.C. Kimlik No okunmaz, saklanmaz; Türkiye verisine ad soyad, hasta kodu, not girmez', function () {
+test('T.C. Kimlik No tablonun sütununa girmez, satırın yanında durur; Türkiye verisine T.C. no, ad soyad, hasta kodu, not girmez', function () {
   var c = T.H.indexOf('T.C. Kimlik No (Bilgi İşlem)');
   assert.ok(c >= 0 && KT.gizliMi(T, c), 'kimlik sütunu gizli');
   assert.ok(T.k[c].every(function (k) { return k === -1; }) && T.d[c].length === 0, 'kimlik değeri okunmuş');
   var j = JSON.stringify(KT.disa(T));
-  assert.ok(!/"99\d{9}"/.test(j) && j.indexOf('99000000000') < 0, 'kimlik numarası saklanan tabloda');
+  assert.ok(j.indexOf('99000000000') < 0, 'öbür sayfanın kimlik numarası saklanan tabloda');
+  assert.strictEqual(T.tcC, c); assert.strictEqual(T.tc.length, T.n); assert.ok(T.tc.every(function (t, i) { return t === TCNO(i % 10 === 9 ? i - 1 : i) && KT.tcAl(T, i) === t; }), 'her kaydın T.C. no’su kendi satırında');
+  assert.deepStrictEqual(KT.disa(T).tc, T.tc); T.d.forEach(function (D, cc) { D.forEach(function (v) { assert.ok(!/^99\d{9}$/.test(String(v)), T.H[cc] + ' sütununda kimlik numarası'); }); });
+  // arama: T.C. no yazılınca o kişinin kayıtları (9. ve 10. kayıt aynı bağışçı)
+  assert.deepStrictEqual(KT.liste(T, { ara: TCNO(8) }, BUGUN).sort(function (a, b) { return a - b; }), [8, 9]); assert.deepStrictEqual(KT.liste(T, { ara: '99000000000' }, BUGUN), []);
   return KT.gmVeri(T, WB, null).then(function (E) {
     var g = JSON.stringify(GM.disa({ es: E, mih: null, mali: null }));
     assert.ok(g.indexOf('UYDURMA BAĞIŞÇI') < 0 && g.indexOf('UYD-HK-') < 0 && g.indexOf('UYDURMA NOT') < 0 && !/99\d{9}/.test(g), 'kişisel bilgi Türkiye verisinde');

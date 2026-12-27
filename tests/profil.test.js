@@ -5,7 +5,7 @@
 var assert = require('assert'), path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'harcama', 'eslesme', 'pdf-font', 'pdf-rapor', 'rapor', 'gm', 'xlsx-tablo', 'koor-tablo', 'koor-es', 'veri-kaynagi', 'profil'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'harcama', 'eslesme', 'pdf-font', 'pdf-rapor', 'rapor', 'gm', 'xlsx-tablo', 'koor-tablo', 'koor-es', 'veri-kaynagi', 'profil'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, KE = global.KE, ES = global.ES, DP = global.DP, VK = global.VK, RP = global.RP;
 var BUGUN = DT.serial(2026, 12, 17), O = require('./profil-ornek.js')(DT, X, BUGUN, { n: 3000, ek: true }), S0 = require('./profil-ornek.js')(DT, X, BUGUN, { n: 400 });
 var K = O.K, P = null, E = null, testler = [];

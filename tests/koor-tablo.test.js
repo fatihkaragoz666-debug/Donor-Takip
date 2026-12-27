@@ -7,7 +7,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, XT = global.XLSXTablo, GM = global.GM, KT = global.KT;
 var BUGUN = DT.serial(2026, 12, 17), O = require('./gm-ornek.js')(DT, X, BUGUN), B = O.b;
 
@@ -166,7 +166,7 @@ function anaSayfaKitap() {
   return b instanceof Uint8Array ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b;
 }
 var TA = null;
-test('Mihmandarlık çalışma kitabı (ANA SAYFA): tekrarlanan başlıklar ayrılır, kimlik no okunmaz, hazır satır kayıt sayılmaz', function () {
+test('Mihmandarlık çalışma kitabı (ANA SAYFA): tekrarlanan başlıklar ayrılır, kimlik no sütuna girmez (T.tc’de), hazır satır kayıt sayılmaz', function () {
   var buf = anaSayfaKitap();
   return X.openWorkbook(buf).then(function (wb) {
     assert.strictEqual(GM.tani(wb.sheetNames), null, 'sayfa adından tanınmaz; başlıklarla doğrulanır');
@@ -178,7 +178,7 @@ test('Mihmandarlık çalışma kitabı (ANA SAYFA): tekrarlanan başlıklar ayr�
       assert.ok(TA.H.indexOf('NAKİL MERKEZİ İLİ') >= 0 && TA.H.indexOf('1.KURYE') >= 0 && KT.C(TA, 'kurye') >= 0 && KT.C(TA, 'gcsf') >= 0 && KT.C(TA, 'tie') >= 0 && KT.C(TA, 'nmIl') >= 0);
       var ck = TA.H.indexOf('BAĞIŞÇI KİMLİK NO');
       assert.ok(ck >= 0 && KT.gizliMi(TA, ck) && TA.d[ck].length === 0, 'kimlik no tabloya okunmamalı');
-      assert.ok(JSON.stringify(KT.disa(TA)).indexOf('1111111111') < 0, 'kimlik no saklanan tabloda');
+      assert.deepStrictEqual(TA.tc, ['11111111110', '22222222220', '', '']); assert.deepStrictEqual(KT.disa(TA).tc, TA.tc); assert.ok(JSON.stringify([TA.k, TA.d]).indexOf('1111111111') < 0, 'kimlik no sütun değerlerinde');
       assert.ok(KT.alanlar(TA).some(function (b) { return b.alan.some(function (a) { return a.gizli; }); }));
       assert.deepStrictEqual(Object.keys(TA.hz), ['7'], 'hazır satır'); var vs = KT.yeniVarsayilan(TA);
       assert.strictEqual(vs[KT.C(TA, 'cesit')], 'TÜM SÜREÇ'); assert.strictEqual(vs[KT.C(TA, 'skg')], 'BEKLİYOR');

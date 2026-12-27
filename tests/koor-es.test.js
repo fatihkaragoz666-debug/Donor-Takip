@@ -7,7 +7,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, KE = global.KE;
 var BUGUN = DT.serial(2026, 12, 17), O = require('./gm-ornek.js')(DT, X, BUGUN), B = O.b;
 

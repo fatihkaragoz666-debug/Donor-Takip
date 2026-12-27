@@ -9,7 +9,7 @@
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'veri-al', 'pdf-text', 'pdf-rapor', 'rapor', 'denetim']
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'veri-al', 'pdf-text', 'pdf-rapor', 'rapor', 'denetim']
   .forEach(function (f) { require(path.join(W, f + '.js')); });
 
 var r = global.VD.ozTest(), gruplar = {}, kalan = r.sonuc.filter(function (s) { return !s.ok; });

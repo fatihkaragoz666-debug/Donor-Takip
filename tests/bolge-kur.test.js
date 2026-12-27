@@ -7,8 +7,8 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach(function (f) { require(path.join(W, f + '.js')); });
-var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, ES = global.ES, HR = global.HR, IA = global.IA, BK = global.BK;
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach(function (f) { require(path.join(W, f + '.js')); });
+var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, ES = global.ES, HR = global.HR, IA = global.IA, BK = global.BK, TK = global.TK;
 var BUGUN = DT.serial(2026, 12, 22), O = require('./tr-ornek.js')(DT, X, BUGUN), B = O.b, VARS = global.DT_DEFAULT_LISTS;
 var EGE = 1, OA = 16;   // sınanan bölge: Batı Akdeniz (uydurma tabloda kaydı bol); DT.MERKEZLER sırası. Değişkenin adı tarihseldir.
 var M0 = DT.merkezVarsayilan(DT.MERKEZLER[EGE][2]), KOD = M0.kod, GVM0 = M0.gvm, PN = 'UYDURMA PERSONEL ' + (EGE + 1) + '-';
@@ -51,7 +51,9 @@ test('eşleşme: bölgenin tablosu bölgenin gözünden (gelen = Devreden GVM, v
   var HEPSI = []; for (var q = 0; q < 18; q++) HEPSI = HEPSI.concat(BK.esKayitlar(tab.es, q, { uid: uid }).kayitlar);
   assert.ok(HEPSI.some(function (r) { return r.nDurum === 'Beklemede' && r.surec === 'Beklemede'; }), 'numune bekleyen');
   assert.ok(HEPSI.some(function (r) { return r.tr && r.tr.red === 'Kalıcı Red'; }) && K.some(function (r) { return r.tr && r.tr.meslek === 'UYDURMA MESLEK' && r.tr.dy > 1900; }), 'Türkiye ek bilgileri');
-  assert.ok(JSON.stringify(K).indexOf('Kimlik') < 0 && !/"99\d{9}"/.test(JSON.stringify(K)), 'kimlik numarası kayıtlara girmez');
+  // T.C. no ve doğum tarihi kaydın kişi bilgilerine (kb) yazılır; başka hiçbir alana girmez
+  K.forEach(function (r) { assert.ok(r.kb && TK.oku(r.kb.tc) && r.kb.dogT === r.tr.dogT, 'kişi bilgisi'); }); assert.ok(!/99\d{9}/.test(JSON.stringify(K.map(function (r) { var c = Object.assign({}, r); delete c.kb; return c; }))), 'kimlik numarası başka alanda');
+  assert.strictEqual(R.say.tc, K.length);
   // bölge uygulamasının kendi hesapları bu kayıtlarla çalışır: süreç tutarlı, devir sayıları aynı
   ES.merkezAyarla(DT.merkezVarsayilan(KOD));
   var data = { kayitlar: K, bas: R.bas }, st = ES.stats(data, BUGUN), kn = {};
@@ -114,13 +116,14 @@ test('mali işler → harcama: bağışçı giderleri türüyle, donörüne bağ
   assert.strictEqual(rows.length, H.length);
 });
 
-test('bölge paketi: bütünlük özeti, yalnız o bölgenin kişileri, kimlik numarası yok; değişen paket reddedilir', function () {
+test('bölge paketi: bütünlük özeti, yalnız o bölgenin kişileri ve T.C. no’ları; değişen paket reddedilir', function () {
   var m = BK.metin(BK.kur(tab, EGE, { today: BUGUN, uid: uid, surum: '1.0.107', zaman: '2026-12-22T10:00:00.000Z' })), p = JSON.parse(m), v = BK.dogrula(p);
   assert.ok(v.ok && v.bolge.kod === KOD && v.butunluk.var, JSON.stringify(v));
   assert.deepStrictEqual(p.bolge, { kod: KOD, gvm: GVM0, ad: M0.ad });
   assert.deepStrictEqual([p.ozet.eslesme, p.ozet.donor, p.ozet.harcama, p.ozet.personel], [B.bolge[EGE].es, B.bolge[EGE].surec, B.bolge[EGE].gider, 3]);
   assert.ok(p.merkez.il === M0.il && p.merkez.ilceler.length === M0.ilceler.length && M0.ilceler.length > 5 && p.merkez.kbm.indexOf(M0.kbm[0]) === 0);
-  assert.ok(!/99\d{9}/.test(m.replace(/"(sha256|id)":"[^"]+"/g, '')), 'kimlik numarası pakette');
+  var tcP = {}; p.eslesme.kayitlar.forEach(function (r) { tcP[r.kb.tc] = 1; }); (m.match(/"99\d{9}"/g) || []).forEach(function (t) { assert.ok(tcP[t.slice(1, -1)], 'başka kişinin kimlik numarası pakette'); });
+  assert.ok(!/99\d{9}/.test(JSON.stringify([p.donors, p.harcama, p.listeler, p.ozet]).replace(/"id":"[^"]+"/g, '')), 'kimlik numarası yalnız eşleşme kaydının kişi bilgilerinde');
   // başka bölgenin bağışçısı pakette yok (yalnız bu bölgenin ve bu bölgeye devredilenlerin adı geçer)
   var adlar = {}; p.eslesme.kayitlar.forEach(function (r) { adlar[r.ad] = 1; }); p.donors.forEach(function (d) { adlar[d.ad] = 1; });
   B.kisi.forEach(function (k, j) { var ege = j % 18 === EGE || k.bolge === EGE; assert.strictEqual(!!adlar[k.ad], ege, k.ad); });
@@ -370,7 +373,7 @@ test('bölge bildirimi: bölgenin güncel kayıtları aynı biçimde, kendi tür
   // bildirimden bölgenin durumu: kayıtlar olduğu gibi (eleme yok); girdiler değişmez
   var onc = JSON.stringify(B2), G = BK.bildirimDurum(B2, VARS);
   assert.strictEqual(JSON.stringify(B2), onc);
-  assert.deepStrictEqual(G.state.donors, st.donors); assert.deepStrictEqual(G.es.kayitlar, es.kayitlar); assert.deepStrictEqual(G.state.harcama, st.harcama);
+  assert.deepStrictEqual(G.state.donors, st.donors); var kbsiz = es.kayitlar.map(function (r) { var c = Object.assign({}, r); delete c.kb; return c; }); assert.deepStrictEqual(G.es.kayitlar, kbsiz, 'kişi bilgileri dışında aynı'); assert.ok(es.kayitlar.every(function (r) { return r.kb && r.kb.tc; }) && !/99\d{9}/.test(metin.replace(/"(id|sha256)":"[^"]+"/g, '')), 'bildirimde T.C. no yok'); assert.deepStrictEqual(G.state.harcama, st.harcama);
   assert.deepStrictEqual([G.state.settings.merkez.kod, G.state.lists.personel.length, G.es.bas], [KOD, 3, es.bas]);
   assert.ok(G.state.lists.hastane.length >= st.lists.hastane.length && !G.state.settings.kilit && !G.state.mesai && !G.state.settings.tablo && !G.state.veriAlKaydi);
   assert.deepStrictEqual([G.state.gorevKayit, G.state.yemekKart, G.state.lists.hastane.filter(function (x) { return x.ad === 'UYDURMA HASTANE'; })[0].prog], [st.gorevKayit, st.yemekKart, 'UYDURMA HASTANE KISA'], 'bölgenin günlük işleyişi ve kendi listeleri Koordinasyon görünümünde aynıdır');

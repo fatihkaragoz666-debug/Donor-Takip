@@ -290,16 +290,19 @@
   DT.donorNoBicim = function (dno) { return /^[A-ZÇĞİÖŞÜ]\d{14}$/.test(xtrim(dno).replace(/\s+/g, '').toLocaleUpperCase('tr')); };
   DT.adAnahtar = function (ad) { return fold(xtrim(ad)).replace(/\s+/g, ' '); };
   DT.noTam = function (dno) { return xtrim(dno).replace(/\s+/g, '').toLocaleUpperCase('tr'); };   // numaranın yazılışı (boşluksuz, büyük harf)
+  // bağışçı numarası → T.C. Kimlik No (eşleşme kayıtlarından; app.js kurar). Aynı T.C. no’lu farklı numaralar aynı kişidir
+  DT.TC_NO = null;
   DT.kisiBagla = function (X) {
     var ana = X.map(function (x, i) { return i; }), ilk = Object.create(null);
     var bul = function (i) { while (ana[i] !== i) { ana[i] = ana[ana[i]]; i = ana[i]; } return i; };
     var bag = function (k, i) { if (ilk[k] == null) ilk[k] = i; else { var a = bul(ilk[k]), b = bul(i); if (a !== b) ana[b] = a; } };
     var noAd = Object.create(null), adG = Object.create(null), noYaz = Object.create(null);
     X.forEach(function (x, i) {
-      x.noK = DT.noAnahtar(x.d.dno);
+      x.noK = DT.noAnahtar(x.d.dno); x.tc = (DT.TC_NO && x.noK && DT.TC_NO[x.noK]) || '';
       var k = DT.kisiKod(x.d), ad = DT.adAnahtar(x.d.ad);
       if (x.noK) { bag('n' + x.noK, i); if (ad) (noAd[x.noK] = noAd[x.noK] || {})[ad] = 1; (noYaz[x.noK] = noYaz[x.noK] || {})[DT.noTam(x.d.dno)] = 1; }
       if (k) bag('k' + k, i);
+      if (x.tc) bag('t' + x.tc, i);
       if (ad) (adG[ad] = adG[ad] || []).push(x);
     });
     var G = Object.create(null);

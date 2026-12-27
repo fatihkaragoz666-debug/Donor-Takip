@@ -1597,12 +1597,13 @@
 
   /* ---------------- donör izin belgesi (resmî yazı) ----------------
    * Plan satırının izin bilgilerinden: donör için bir sayfa, refakatçinin adı varsa onun için ikinci sayfa. Her sayfa izin alınacak yere
-   * hitap eder (makam/kişi, yer, adres, telefon), izin tarihlerini tabloyla verir; imza ve kaşe için yer bırakır. T.C. kimlik numarası yazılmaz.
+   * hitap eder (makam/kişi, yer, adres, telefon), izin tarihlerini tabloyla verir; imza ve kaşe için yer bırakır.
+   * Bağışçının T.C. kimlik no’su eşleşme kaydında varsa donör sayfasında adının yanında yazılır; refakatçi sayfasında yazılmaz.
    * c: { today, state }, r: eşleşme kaydı, p: plan satırı (p.izin dolu). */
   RP.izinBelgesi = function (c, r, p) {
     var ES = root.ES, iz = p.izin || {}, R = (c.state && c.state.settings && c.state.settings.rapor) || {};
     var v = function (x) { return S(x).replace(/\s+/g, ' ').trim(); }, up = function (x) { return v(x).toLocaleUpperCase('tr-TR'); };
-    var donorAd = up(r.ad) || up(r.unit) || 'BAĞIŞÇI';
+    var donorAd = up(r.ad) || up(r.unit) || 'BAĞIŞÇI', donorTc = r.kb && r.kb.tc ? ' (T.C. Kimlik No: ' + v(r.kb.tc) + ')' : '';
     var tarih = function (x) { return typeof x === 'number' ? DT.fmt(x) : ''; };
     var satir = function (ad, bas, bit) {
       if (typeof bas !== 'number' && typeof bit !== 'number') return null;
@@ -1615,7 +1616,7 @@
       var kime = [up(o.makam) || 'İLGİLİ MAKAMA', v(o.yer), v(o.adres), v(o.tel) ? 'Tel: ' + v(o.tel) : ''].filter(Boolean);
       var ad = kim === 'd' ? donorAd : up(o.ad);
       var govde = kim === 'd' ?
-        [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + ', Türk Kızılay’a kayıtlı gönüllü kök hücre bağışçısıdır. Bağış süreci kapsamında aşağıda belirtilen tarihlerde ' +
+        [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + donorTc + ', Türk Kızılay’a kayıtlı gönüllü kök hücre bağışçısıdır. Bağış süreci kapsamında aşağıda belirtilen tarihlerde ' +
           'muayene ile G-CSF uygulaması ve kök hücre toplama işlemleri için hazır bulunması gerekmektedir.',
           'Adı geçenin belirtilen tarihlerde izinli sayılması hususunda gereğini bilgilerinize rica ederiz.'] :
         [(v(o.yer) ? 'Kurumunuzdaki ' : '') + ad + ', gönüllü kök hücre bağışçısı ' + donorAd + ' adlı kişiye bağış sürecinde refakat edecektir.',

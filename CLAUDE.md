@@ -23,6 +23,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Görev, aşı, uyarı, takip hesapları (Excel formülleri) | `logic.js` |
 | Eşleşme | `eslesme.js` |
 | Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
+| T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna, veritabanına, Power BI’a yazılmaz) | `tckn.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
 | Personel mesai | `mesai.js` |

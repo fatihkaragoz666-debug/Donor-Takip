@@ -5,7 +5,7 @@
 const assert = require('assert'), path = require('path');
 global.window = global;
 const W = path.join(__dirname, '../app/src/main/assets/www/js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'pdf-font', 'pdf-rapor', 'rapor', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist'].forEach((f) => require(path.join(W, f + '.js')));
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'eslesme', 'mesai', 'pdf-font', 'pdf-rapor', 'rapor', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist'].forEach((f) => require(path.join(W, f + '.js')));
 const { DT, XLSXIO: X, GM, KT, KE, KM, KF, KI, KIS, RP } = global;
 const BUGUN = DT.serial(2026, 12, 17), O = require('./gm-ornek.js')(DT, X, BUGUN);
 let n = 0; const t = (ad, f) => Promise.resolve().then(f).then(() => { n++; console.log('✓ ' + ad); }, (e) => { console.error('✗ ' + ad + '\n  ' + (e.stack || e)); process.exitCode = 1; });

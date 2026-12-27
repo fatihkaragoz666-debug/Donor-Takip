@@ -30,7 +30,7 @@ const BUGUN = '2026-12-22', EKRAN = process.env.DT_EKRAN || '';
 const XLSX_TIP = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 global.window = global;
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
 const DT = global.DT, X = global.XLSXIO;
 const pg = require(path.join(KOK, 'masaustu', 'pg.js')), Sunucu = require('./pg-sunucu.js');
 const VKOrnek = require('./vk-ornek.js'), GUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: GUN }), B = O.b, Md = B.model;

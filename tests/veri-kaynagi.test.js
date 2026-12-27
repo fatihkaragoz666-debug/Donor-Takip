@@ -8,7 +8,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, XT = global.XLSXTablo, GM = global.GM, KT = global.KT, BK = global.BK, VK = global.VK;
 var VKOrnek = require('./vk-ornek.js'), BUGUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: BUGUN }), B = O.b, Md = B.model;
 var testler = [], gecen = 0;
@@ -81,7 +81,7 @@ test('okuma: kayıtlar hücre hücre içerikle aynı; başlıklar dosyadaki adı
   assert.strictEqual(KT.alanlar(E).reduce(function (n, b) { return n + b.alan.length; }, 0), 47, 'kartta bütün sütunlar');
 });
 
-test('T.C. Kimlik No uygulamaya alınmaz: sütun okunmaz, hiçbir tabloda ve saklanan özetlerde geçmez', function () {
+test('T.C. Kimlik No yalnız bağışçı satırının yanında durur: hiçbir tablo sütununda, küçük sayfada ve özette geçmez', function () {
   var Bt = V.bagisci, c = Bt.H.indexOf('T.C. KİMLİK NO');
   assert.ok(c >= 0 && Bt.gz[c] === 1 && Bt.k[c] === null && Bt.d[c].length === 0, 'kimlik sütunu boş');
   assert.ok(VK.gizliMi('T.C. KİMLİK NO') && VK.gizliMi('TC Kimlik Numarası') && VK.gizliMi('Pasaport No') && !VK.gizliMi('BAĞIŞÇI NO') && !VK.gizliMi('KİMLİK DOĞRULAMA'));
@@ -90,7 +90,11 @@ test('T.C. Kimlik No uygulamaya alınmaz: sütun okunmaz, hiçbir tabloda ve sak
   var bak = function (v, yer) { if (v != null && TC[String(v)]) assert.fail('T.C. kimlik no bulundu: ' + yer); };
   ['es', 'mih', 'mali', 'bagisci', 'hasta'].forEach(function (t) { V[t].d.forEach(function (D, cc) { D.forEach(function (v) { bak(v, t + ' › ' + V[t].H[cc]); }); }); });
   Object.keys(V.ek).forEach(function (a) { V.ek[a].R.forEach(function (r) { r.forEach(function (v) { bak(v, a); }); }); });
-  var saklanan = JSON.stringify([VK.ozet(V, VK.denetle(V)), KT.disa(V.es), KT.disa(V.mih), KT.disa(V.mali), V.bagisci, V.hasta]);
+  // satırın yanında: her bağışçının kendi numarası; kartta VK.bagisci ile gelir
+  assert.strictEqual(Bt.tc.length, Bt.n); assert.deepStrictEqual(Bt.tc.filter(Boolean).slice().sort(), B.tc.slice().sort()); assert.strictEqual(Bt.tcHata || 0, 0);
+  B.model.don.slice(0, 200).forEach(function (d) { assert.strictEqual(VK.bagisci(Bt, d.no).tc, d.tc, d.no); });
+  assert.strictEqual(Bt.tcDolu, B.tc.length, 'yükleme penceresinde kaç numara okunduğu'); var z = VK.denetle(V);
+  var saklanan = JSON.stringify([VK.ozet(V, z), KT.disa(V.es), KT.disa(V.mih), KT.disa(V.mali), Object.assign({}, V.bagisci, { tc: null }), V.hasta]);
   assert.ok(saklanan.length > 100000); B.tc.forEach(function (t) { if (saklanan.indexOf(t) >= 0) assert.fail('saklanan veride T.C. kimlik no: ' + t); });
   assert.ok(VK.kisiBilgi(Bt, 0).every(function (z) { return !/KİMLİK/.test(z[0]); }), 'kişi kartında kimlik alanı yok');
 });

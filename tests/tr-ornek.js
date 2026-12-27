@@ -6,6 +6,8 @@
  */
 (function (root) {
   'use strict';
+  // T.C. kimlik no kuralına uyan numara (99 ile başlayan 9 haneden; çalışırken hesaplanır, depoda liste olarak durmaz)
+  function tcKur(n9) { var t = 0, c = 0, i; for (i = 0; i < 9; i++) { if (i % 2) c += +n9[i]; else t += +n9[i]; } var on = ((7 * t - c) % 10 + 10) % 10; return n9 + on + (t + c + on) % 10; }
   function TROrnek(DT, X, bugun) {
     bugun = bugun || DT.serial(2026, 12, 22);
     var GVM = DT.MERKEZLER.map(function (r) { return r[0]; });
@@ -43,7 +45,7 @@
       kisi.push({ unit: unit, ad: ad, hk: hk, hkAd: hkAd, bolge: devir ? hedef : bi, talep: talep, nakil: durum === 'Nakil' });
       es.push([i + 1, unit, ad, i % 3 ? 'Erkek' : 'Kadın', GVM[bi], kbm, devir ? 'Devir' : 'Devir Yok', devir ? GVM[bi] : '', devir ? GVM[hedef] : '', i % 2 ? 'Ekip' : 'Sabit', i % 4 ? '10\\10' : '9\\10',
         i % 5 ? 'Erişkin' : 'Pediatrik', ['TC Vatandaşı', 'Yurt Dışı', 'TC Vatandaşı', 'Sağlık Turizmi'][i % 4], talep, devir ? talep + 1 : '', ntar, nd, durum, neden, 'UYDURMA NOT ' + i, hk, red, red === 'Geçici Red' ? 6 : '',
-        durum ? talep + 25 : '', dtl, 1980 + (i % 25), 'UYDURMA İL', 'UYDURMA İL', '99' + String(100000000 + i * 37).slice(-9), DT.serial(1980 + (i % 25), 1, 1), i % 3 ? 'Erkek' : 'Kadın', 'UYDURMA YER',
+        durum ? talep + 25 : '', dtl, 1980 + (i % 25), 'UYDURMA İL', 'UYDURMA İL', tcKur('99' + String(1000000 + i * 37).slice(-7)), DT.serial(1980 + (i % 25), 1, 1), i % 3 ? 'Erkek' : 'Kadın', 'UYDURMA YER',
         'Lise', 'UYDURMA MESLEK', 3, '', devir ? GVM[hedef] : GVM[bi], yil, nd === 'Alındı' ? ntar - talep : '', yil - (1980 + (i % 25))].concat(bos(12)).concat(['', i < 18 ? GVM[i] : '', '', 0]));
       B.es++; B.bolge[bi].es++; B.bolge[bi].kendi++;
       if (hkAd) { B.hastaAd++; B.bolge[bi].hastaAd++; }

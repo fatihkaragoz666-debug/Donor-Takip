@@ -490,6 +490,8 @@
     var t = DT.fold(S(r && r.unit)).replace(/[^a-z0-9]/g, '');
     return t ? 'u:' + t : '';
   };
+  /** kişi anahtarı veren işlev: bağışçı numarası; T.C. no’su aynı olan farklı numaralı (ya da numarasız) kayıtlar da aynı kişidir (js/tckn.js) */
+  ES.kisiAnahtari = function (K) { return root.TK ? root.TK.kisiAnahtari(K, ES.donorAnahtar) : ES.donorAnahtar; };
   ES.acikMi = function (r) { return ES.bos(r.durum) && !eqx(S(r.devir).trim(), 'Devir Yapılan GVM'); };
   ES.mukerrer = function (data, today) {
     var K = (data && data.kayitlar) || [], dm = Object.create(null), hm = Object.create(null), sira = Object.create(null);
@@ -497,8 +499,9 @@
     var sirala = function (L) { return L.sort(function (a, b) { var ta = tal(a.r), tb = tal(b.r); return (ta == null) - (tb == null) || (ta || 0) - (tb || 0) || a.i - b.i; }).map(function (z) { return z.r; }); };
     var sonTalep = function (L) { var m = null; L.forEach(function (r) { var t = tal(r); if (t != null && (m == null || t > m)) m = t; }); return m; };
     var yeniUstte = function (a, b) { return (b.sonT == null ? -1 : b.sonT) - (a.sonT == null ? -1 : a.sonT); };
+    var kisiA = ES.kisiAnahtari(K);
     K.forEach(function (r, i) {
-      var dk = ES.donorAnahtar(r), hk = ES.hastaAnahtar(r.hasta);
+      var dk = kisiA(r), hk = ES.hastaAnahtar(r.hasta);
       sira[r.id] = { n: 1, top: 1, cift: false, fazla: false, onceki: false, hn: hk ? 1 : 0, hd: hk ? 1 : 0, dk: dk, hk: hk };
       if (dk) (dm[dk] = dm[dk] || []).push({ r: r, i: i });
       if (hk) (hm[hk] = hm[hk] || []).push({ r: r, i: i });
@@ -571,11 +574,11 @@
   // yazılmakta olan kaydın (o: unit, talep, hasta, id) tablodaki benzerleri: aynı bağışçının ve aynı hastanın öbür eşleşmeleri (yeni talep üstte),
   // çift kayıt olacaklar (aynı bağışçı, aynı talep tarihi; hasta kodları yazılı ve farklı değilse)
   ES.benzer = function (data, o) {
-    var K = (data && data.kayitlar) || [], dk = ES.donorAnahtar(o), hk = ES.hastaAnahtar(o.hasta), t = isNum(o.talep) ? o.talep : null, D = [], H = [], C = [];
+    var K = (data && data.kayitlar) || [], kisiA = ES.kisiAnahtari(K.filter(function (r) { return r.id !== o.id; }).concat([o])), dk = kisiA(o), hk = ES.hastaAnahtar(o.hasta), t = isNum(o.talep) ? o.talep : null, D = [], H = [], C = [];
     K.forEach(function (r) {
       if (r.id === o.id) return;
       var rh = ES.hastaAnahtar(r.hasta);
-      if (dk && ES.donorAnahtar(r) === dk) { D.push(r); if (t != null && r.talep === t && (!hk || !rh || hk === rh)) C.push(r); }
+      if (dk && kisiA(r) === dk) { D.push(r); if (t != null && r.talep === t && (!hk || !rh || hk === rh)) C.push(r); }
       if (hk && rh === hk) H.push(r);
     });
     var yeni = function (a, b) { return (isNum(b.talep) ? b.talep : -1) - (isNum(a.talep) ? a.talep : -1); };

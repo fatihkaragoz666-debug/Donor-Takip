@@ -10,7 +10,7 @@
  *   bağlı KBM / BKM’ler        → merkez ayarı.
  * Çıktı “bölge paketi”dir (BK.kur → BK.metin): yedekle aynı bütünlük özetini taşır (kayıt sayısı + SHA-256). Bölge cihazında paket önce
  * önizlenir (BK.plan), onaylanınca yalnız eksikler eklenir (BK.uygula): cihazdaki kayıt silinmez, dolu alan değişmez.
- * T.C. Kimlik No tabloya hiç okunmadığı için pakete de girmez. Paket ad soyad, hasta kodu ve not içerir: yalnız o bölgeye gönderilir.
+ * Bağışçının T.C. Kimlik No’su ve doğum tarihi Türkiye dosyalarında varsa bölgenin eşleşme kaydına (r.kb) yazılır. Paket ad soyad, hasta kodu ve not içerir: yalnız o bölgeye gönderilir.
  * Saf işlevler; arayüz app.js’tedir. Testler: tests/bolge-kur.test.js (uydurma tablolar).
  */
 (function (root) {
@@ -79,6 +79,7 @@
     var C = function (a) { return K.C(T, a); }, cB = C('bolge'), cDv = C('devir'), cDb = C('dbolge');
     var out = [], satir = [], say = { kendi: 0, gelen: 0, giden: 0, hastaTc: 0, hastaAd: 0, kbmsiz: 0 }, yilMin = null;
     var VKm = root.VK, kisi = o.kisi && VKm && C('dogT') < 0 ? function (u) { return VKm.bagisci(o.kisi, u); } : null;
+    var tcMap = o.tcMap || null, TKm = root.TK;   // T.C. no: satırın kendisinde, yoksa BAĞIŞÇI kartında, yoksa öbür Türkiye tablolarında (numarayla)
     if (cB < 0) return { kayitlar: out, satirlar: satir, say: say, bas: 2015 };
     var bI = T.d[cB].map(G.bolgeIdx), dbI = cDb < 0 ? [] : T.d[cDb].map(G.bolgeIdx), dvI = cDv < 0 ? [] : T.d[cDv].map(function (v) { return bk(v) === 'devir'; });
     var gvmAd = function (i, ham) { return i >= 0 && i < 18 ? DT.MERKEZLER[i][0] : yaz(ham); };
@@ -114,11 +115,14 @@
       var tr = {}, ek = function (k, v) { if (v != null && v !== '') tr[k] = v; };
       ek('red', st('red')); ek('gecRed', st('gecRed')); ek('durumT', gun(a('dtarih'))); ek('dy', isNum(a('dy')) ? Math.round(a('dy')) : st('dy')); ek('nufusIl', st('nufusIl')); ek('il', st('il'));
       ek('dogT', gun(a('dogT'))); ek('dogYer', st('dogYer')); ek('ogr', st('ogr')); ek('meslek', st('meslek')); ek('donasyon', isNum(a('donasyon')) ? a('donasyon') : st('donasyon')); ek('sonKan', gun(a('sonKan')));
-      if (kisi) { var kb0 = kisi(st('unit')); if (kb0) { ek('dogT', kb0.dogT); ek('dogYer', kb0.dogYer); ek('ogr', kb0.ogr); ek('meslek', kb0.meslek); ek('donasyon', kb0.donasyon); ek('sonKan', kb0.sonKan); } }
+      var tc = K.tcAl(T, i);
+      if (kisi) { var kb0 = kisi(st('unit')); if (kb0) { tc = tc || kb0.tc; ek('dogT', kb0.dogT); ek('dogYer', kb0.dogYer); ek('ogr', kb0.ogr); ek('meslek', kb0.meslek); ek('donasyon', kb0.donasyon); ek('sonKan', kb0.sonKan); } }
       if (T.vk) { ek('esNo', isNum(a('no')) ? a('no') : st('no')); ek('genel', st('genel')); ek('asama', st('asama')); ek('surecNo', isNum(a('sonSurec')) ? a('sonSurec') : ''); }
       if (gelen) ek('kbm', st('kbm'));
       if (giden) { ek('sonuc', sonuc); ek('nDurum', nd); ek('numune', nt); ek('dtlT', dtl); ek('neden', st('neden')); }
       if (Object.keys(tr).length) r.tr = tr;
+      if (!tc && tcMap && TKm) tc = tcMap.get(TKm.no(r.unit)) || '';
+      if (tc || tr.dogT != null) { r.kb = {}; if (tc) { r.kb.tc = tc; say.tc = (say.tc || 0) + 1; } if (tr.dogT != null) r.kb.dogT = tr.dogT; }
       if (gelen) say.gelen++; else { say.kendi++; if (giden) say.giden++; else if (!r.kbm) say.kbmsiz++; }
       if (r.talep != null) { var y = DT.year(r.talep); if (y > 1990 && (yilMin == null || y < yilMin)) yilMin = y; }
       out.push(r); satir.push(i);
@@ -274,13 +278,19 @@
     R.hastaAdSatir = hkAdTop;   // “Hasta Kodu” sütununda kod yerine yazı olan satır sayısı (devirde iki bölgede sayılır; burada satır bir kez)
     return R;
   };
+  /** Türkiye tablolarındaki T.C. no’lar: bağışçı no → T.C. no (eşleşme tablosu, BAĞIŞÇI kartları, Mihmandarlık tablosu; bir kez kurulup saklanabilir) */
+  BK.tcMap = function (tab, kisi) {
+    var TK = root.TK, K = root.KT; if (!TK) return null;
+    var alan = function (T, a) { return T ? { tc: T.tc, no: function (i) { return K.alan(T, i, a); } } : null; };
+    return TK.dizin([alan(tab.es, 'unit'), kisi && kisi.tc && root.VK ? { tc: kisi.tc, no: (function (c) { return function (i) { return root.VK.al(kisi, i, c); }; })(root.VK.C(kisi, 'BAĞIŞÇI NO')) } : null, alan(tab.mih, 'barkod')]).tc;
+  };
   /** bölge paketi (bütünlük özeti BK.metin’de eklenir) · tab: { es, mih, mali } (olmayan null) · o: { today, uid, surum, zaman } */
   BK.kur = function (tab, b, o) {
     o = o || {};
     var R = BK.bolge(b); if (!R) throw new Error('Bölge bulunamadı');
     var merkez = DT.merkezVarsayilan(R.kod), es = null, dn = null, hr = null, kaynak = {};
     var bilgi = function (T) { var z = T ? { dosya: S(T.dosya), zaman: T.zaman || null, kayit: T.n } : null; if (z && T.vk) z.vk = T.vk; return z; };
-    if (tab.es) { merkez.kbm = BK.kbmListe(tab.es, b, merkez.kbm); es = BK.esKayitlar(tab.es, b, { kbm: merkez.kbm, uid: o.uid, kisi: o.kisi }); kaynak.es = bilgi(tab.es); }
+    if (tab.es) { merkez.kbm = BK.kbmListe(tab.es, b, merkez.kbm); es = BK.esKayitlar(tab.es, b, { kbm: merkez.kbm, uid: o.uid, kisi: o.kisi, tcMap: o.tcMap || BK.tcMap(tab, o.kisi) }); kaynak.es = bilgi(tab.es); }
     if (tab.mih) { dn = BK.donorler(tab.mih, b, { today: o.today, uid: o.uid }); kaynak.mih = bilgi(tab.mih); }
     if (tab.mali) { hr = BK.harcamalar(tab.mali, b, dn ? dn.donors : [], { uid: o.uid }); kaynak.mali = bilgi(tab.mali); }
     var L = { personel: dn ? dn.personel.kendi : [], bolgePersonel: dn ? dn.personel.diger : [],
@@ -373,6 +383,9 @@
       return bk(bolge) === bk(r[ana]);
     });
   }
+  // kişi bilgileri: yalnız boş olan T.C. no ve doğum tarihi dolar; bölgede yazılı olan değişmez
+  var KB_DOLDUR = ['tc', 'dogT'];
+  function kbDolacak(o, r) { return r.kb ? KB_DOLDUR.filter(function (f) { return r.kb[f] != null && r.kb[f] !== '' && (!o.kb || o.kb[f] == null || o.kb[f] === ''); }) : []; }
   var esCeliski = function (o, r) { return ES_CELISKI.some(function (f) { return !esBos(o, f) && !esBos(r, f) && bk(o[f]) !== bk(r[f]); }); };
   /** cihazdaki kayıtlarla paketteki kayıtları bire bir eşler → { cift: [[cihazdaki, paketteki, yakın mı]], yeniler: [paketteki…] }
    *  1. aynı kayıt = aynı Unit No (yoksa ad soyad) + aynı talep tarihi (ES.ekAnahtar); aynı anahtarlı birden çok kayıt sırayla eşlenir
@@ -406,7 +419,8 @@
     var EE = esEsle((es && es.kayitlar) || [], p.eslesme.kayitlar);
     var E = { paket: p.eslesme.kayitlar.length, yeni: EE.yeniler.length, var: EE.cift.length, doldur: 0, alan: 0, yakin: 0, celiski: 0, alanlar: {} };
     EE.cift.forEach(function (c) {
-      var A = esDolacak(c[0], c[1]);
+      var A = esDolacak(c[0], c[1]).concat(kbDolacak(c[0], c[1]).map(function (f) { return 'kb.' + f; }));
+      if (c[0].kb && c[0].kb.tc && c[1].kb && c[1].kb.tc && c[0].kb.tc !== c[1].kb.tc) E.tcFarkli = (E.tcFarkli || 0) + 1;
       if (A.length) { E.doldur++; E.alan += A.length; A.forEach(function (f) { E.alanlar[f] = (E.alanlar[f] || 0) + 1; }); }
       if (c[2]) E.yakin++;
       if (esCeliski(c[0], c[1])) E.celiski++;
@@ -461,6 +475,7 @@
     EE.cift.forEach(function (c) {
       var oo = c[0], r = c[1];
       esDolacak(oo, r).forEach(function (f) { oo[f] = r[f]; });
+      kbDolacak(oo, r).forEach(function (f) { oo.kb = oo.kb || {}; oo.kb[f] = r.kb[f]; });
       if (!oo.tr && r.tr) oo.tr = kopya(r.tr);
     });
     EE.yeniler.forEach(function (r0) { var r = kopya(r0); while (idVar[r.id]) r.id = uid(); idVar[r.id] = 1; e.kayitlar.push(r); });

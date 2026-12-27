@@ -7,7 +7,7 @@
  *   GİDER        BÖLGENİN GİDERİ · BAĞLI SÜREÇ (takip ettiği ya da bağışçısı bölgeden olan sürecin başka bölgece ödenen gideri)
  *   bağışçı ve hasta kartları: bölgenin bağışçıları ve bu kayıtlarda geçenler · olaylar ve uyarılar: kaydı görülenler · kurye: bölgenin ve süreçlerde geçenler
  * Bu durumların her biri uydurma içerikte vardır: kartındaki bölgesi değişmiş bağışçı, başka bölgenin ödediği gider, başka bölgenin kuryesi, firma kuryesi.
- * Bütün adlar, numaralar ve tutarlar uydurmadır; T.C. kimlik numaraları geçersiz kurulur (son hanesi tek: gerçek bir numara olamaz). Hesaplanan sütunlar, özet sayfaları, künye (DOSYA BİLGİSİ), ANA SAYFA
+ * Bütün adlar, numaralar ve tutarlar uydurmadır; T.C. kimlik numaraları kurala uyacak biçimde çalışırken hesaplanır (tcKur; uygulama kurala uymayanı almaz). Hesaplanan sütunlar, özet sayfaları, künye (DOSYA BİLGİSİ), ANA SAYFA
  * listesi, KONTROL sayfası, süreç olayları ve beklenen sayılar burada veri-kaynagi.js’ten bağımsız, düz kurallarla çıkarılır (dosyanın TANIMLAR
  * sayfasındaki tanımlar). Sayfa ve sütun adları gerçek veri kaynağının yapısıdır.
  * Node’da ve tarayıcıda kullanılır:
@@ -18,6 +18,8 @@
 (function (root) {
   'use strict';
   var VKSozluk = require('./vk-sozluk.js');
+  // T.C. kimlik no kuralına uyan numara (99 ile başlayan 9 haneden; çalışırken hesaplanır, depoda liste olarak durmaz)
+  function tcKur(n9) { var t = 0, c = 0, i; for (i = 0; i < 9; i++) { if (i % 2) c += +n9[i]; else t += +n9[i]; } var on = ((7 * t - c) % 10 + 10) % 10; return n9 + on + (t + c + on) % 10; }
   var KOD = ['AVR', 'BAK', 'BAN', 'BKD', 'DAK', 'DAN', 'DKD', 'EGE', 'GAN', 'GBA', 'GDO', 'GEG', 'GMR', 'IAN', 'KMR', 'OAK', 'OAN', 'OKD'];
   var AD = ['AVRUPA', 'BATI AKDENİZ', 'BATI ANADOLU', 'BATI KARADENİZ', 'DOĞU AKDENİZ', 'DOĞU ANADOLU', 'DOĞU KARADENİZ', 'EGE', 'GÜNEY ANADOLU', 'GÜNEY BATI ANADOLU', 'GÜNEY DOĞU', 'GÜNEY EGE', 'GÜNEY MARMARA',
     'İÇ ANADOLU', 'KUZEY MARMARA', 'ORTA AKDENİZ', 'ORTA ANADOLU', 'ORTA KARADENİZ'];
@@ -115,7 +117,7 @@
     for (i = 0; i < ND + EKB; i++) {
       var dy = 1975 + (i % 28), bi0 = i % 18, yokBI = i < ND && i % 53 === 5;   // yokBI: eşleşmede olup Bilgi İşlem listesinde olmayan bağışçı
       var guncel = i < ND && i % 23 === 6 ? (bi0 + 7) % 18 : bi0;   // taşınmış bağışçı: kartındaki (güncel) bölge, bağışın yapıldığı bölgeden başka
-      don.push({ d: i, no: 'T00' + String(1220000000 + i * 7919), ad: 'UYDURMA BAĞIŞÇI ' + i, tc: yokBI ? '' : '99' + String(10000000 + i * 37).slice(-8) + '7', cins: i % 3 ? 'Erkek' : 'Kadın', dy: dy,
+      don.push({ d: i, no: 'T00' + String(1220000000 + i * 7919), ad: 'UYDURMA BAĞIŞÇI ' + i, tc: yokBI ? '' : tcKur('99' + String(1000000 + i * 37).slice(-7)), cins: i % 3 ? 'Erkek' : 'Kadın', dy: dy,
         dogT: yokBI ? null : DT.serial(dy, 1 + (i % 12), 1 + (i % 27)), dogYer: yokBI ? '' : 'UYDURMA YER ' + (i % 9), nufus: 'UYDURMA İL ' + (i % 7), ogr: yokBI ? '' : ['Lise', 'Üniversite', 'İlköğretim'][i % 3],
         meslek: yokBI ? '' : 'UYDURMA MESLEK ' + (i % 11), b: guncel, bEs: bi0, kbm: KBM[bi0][Math.floor(i / 18) % KBM[bi0].length], kbmIl: DT.MERKEZLER[bi0][3], kan: yokBI ? null : 1 + (i % 14),
         sonKan: !yokBI && i % 5 ? DT.serial(2025, 1 + (i % 12), 3) : null, bi: yokBI ? 'YOK' : 'VAR', es: [], mih: [], gd: [], uyari: 0 });
