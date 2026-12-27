@@ -1,0 +1,77 @@
+# Donör Takip: çalışma kılavuzu
+
+Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). İkisi de aynı sayfaları kullanır:
+`app/src/main/assets/www`. Kullanıcıyla Türkçe konuş; kısa yaz, sonucu ve indirme bağlantısını ver.
+
+## Okuma kuralları (kotayı en çok bunlar belirler)
+
+- `www/js/app.js` (13.600+ satır, 1,4 MB) ve `README.md` (184 KB) **hiçbir zaman baştan sona okunmaz**.
+- Önce bölüm başlığını bul, sonra yalnız o satır aralığını oku:
+  - `grep -nE '/\* ?[-=]{4,} |// ?[-=]{4,} ' app/src/main/assets/www/js/app.js | grep -i 'nak'` (büyük “İ”, `-i` ile eşleşmez: kelimenin “i”siz parçasını ara)
+  - `grep -nE '^## ' README.md`
+- Tek satırı çok uzun dosyaları ekrana basma: `js/pdf-font.js`, `js/harita.js`, `js/defaults.js`. Arama çıktısını `| cut -c1-200` ile kes.
+- Uzun çıktıyı dosyaya yaz, yalnız hatayı oku: `node tests/X.test.js > /tmp/x.log 2>&1 || tail -40 /tmp/x.log`
+- Bir dosyayı değişmedikçe ikinci kez okuma. Dosyayı baştan yazma, yalnız ilgili yeri düzenle.
+- Ekran görüntüsünü yalnız değişen ekran için al: bir telefon, bir bilgisayar.
+- Alt ajan (subagent) yalnız kullanıcı isterse.
+
+## Nerede ne var (`app/src/main/assets/www/js/`)
+
+| İş | Dosya |
+| --- | --- |
+| Bütün ekranlar, yönlendirme (`route`, `render`), roller, ayarlar | `app.js` |
+| Görev, aşı, uyarı, takip hesapları (Excel formülleri) | `logic.js` |
+| Eşleşme | `eslesme.js` |
+| Donör Profili | `profil.js` |
+| Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
+| Personel mesai | `mesai.js` |
+| Raporlar, PDF yazma; PDF okuma | `rapor.js`, `pdf-rapor.js`; `pdf-text.js` |
+| Excel okuma / yazma, kullanıcının şablonunu doldurma | `xlsx-io.js`, `xlsx-tablo.js` |
+| Excel’den veri al, içe aktarma kapısı | `veri-al.js`, `ice-aktar.js` |
+| Veri denetimi, değişiklik kaydı, hesap öz-testi | `denetim.js` |
+| Gelen Çalışma Programı’nı okuma (WhatsApp) | `programal.js` |
+| Power BI dosyası | `powerbi.js` |
+| Türkiye geneli, harita, ortak klasör | `gm.js`, `harita.js`, `turkiye.js` |
+| Koordinasyon tabloları ve üç birimin iş mantığı | `koor-tablo.js`, `koor-es.js`, `koor-mih.js`, `koor-mali.js` |
+| Koordinasyon ana sayfası ve masaları (günün işi, veri kontrolü); birim istatistikleri; ikisinin ekranları | `koor-is.js`; `koor-ist.js`; `koor-ekran.js` |
+| 18 bölge kurulumu, paket, bildirim, mutabakat | `bolge-kur.js` |
+| Ana kaynak (Türkiye veri kaynağı dosyası) | `veri-kaynagi.js` |
+| PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
+
+Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Windows kabuğu `masaustu/main.js`.
+Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir uygulamadır (Antalya Transfer).
+
+**Yeni bölüm `app.js` içine değil, kendi dosyasına yazılır** (`js/<bolum>.js`); dosya `index.html`’e `app.js`’ten önce eklenir.
+
+## Test
+
+- Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
+- Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, postgres-arayuz, postgres-bolge-arayuz.
+  Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
+  `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.
+- Tarayıcı testlerinin tamamını GitHub Actions zaten çalıştırır; burada yalnız ilgili olanı çalıştır.
+
+## Yayın
+
+- `main`’e gönderim APK’yı derler ve `v1.0.<sıra>` olarak yayımlar (`apk.yml`). `www/` ya da `masaustu/` değiştiyse Windows programı da
+  `masaustu-guncel` etiketine çıkar (`masaustu.yml`). Testlerden biri geçmezse APK yayımlanmaz. Sürüm numarası elle yazılmaz.
+- Yalnız belge değiştiyse gönderim iletisine `[skip ci]` ekle; yoksa boş yere yeni sürüm çıkar.
+- Göndermeden önce `git fetch origin main` ve rebase: başka sohbetler de bu depoya gönderiyor.
+- İlgili düzeltmeleri tek sürümde topla.
+
+## Değişmez kurallar
+
+- Depo herkese açık. Gerçek Excel, ekran görüntüsü, ad, telefon, TC ya da hasta kodu **depoya girmez**; testler yalnız uydurma veri kullanır.
+- Telefon uygulamasının internet izni yoktur ve eklenmez.
+- Kullanıcının verisi silinmez: önce geri dönüş noktası, sonra onay.
+- Hesap değiştiyse sonucu bağımsız bir yolla (Python) doğrula. Sınanamayanı açıkça söyle.
+
+## README
+
+Yeni özellik için en çok 15 satır ekle. Ayrıntı gerekiyorsa `docs/<bolum>.md` aç ve README’den bağla.
+
+## Sohbet özetlenirken (compact)
+
+Şunları koru: yapılan işin amacı, değişen dosyalar, geçen ve kalan testler, son sürüm numarası, kullanıcının verdiği kararlar.
