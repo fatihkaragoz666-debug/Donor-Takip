@@ -335,7 +335,7 @@ süreçte hangi alanların dolacağını ve kaç sürecin Türkiye tablosunda du
   öbürünün yerine yüklenemez, eski sürüm yedek sanmaz. Bölge cihazında bildirim, Koordinasyon’da kurulum paketi reddedilir.
 - İçerik: eşleşme kayıtları, donör süreçleri, harcamalar, listeler, merkez ayarı ve `islem` altında günlük işleyiş (görev ve taşıma
   kayıtları, ek işler, ajanda, plan notları, gün içi takip, son izlem, yemek kartı). **Girmeyenler:** Personel Mesai, ayarlar (rol
-  kilidi, hatırlatma, Power BI, Excel şablonu), içe aktarma kaydı, yedekler, Değişiklik Kaydı; T.C. Kimlik No uygulamada yoktur.
+  kilidi, hatırlatma, Power BI, Excel şablonu), içe aktarma kaydı, yedekler, Değişiklik Kaydı; eşleşme kaydındaki kişi bilgileri (`r.kb`: T.C. Kimlik No, telefon, adres, ilişkili kişi…).
 - **Kullanıcı başlatır**, kendiliğinden gönderim yoktur. Önce ne içerdiği gösterilir; cihazdaki veri değişmez (yalnız “son bildirim”
   zamanı ve Değişiklik Kaydı yazılır). Ad soyad içerir: yalnız Koordinasyon’a gider.
 - Koordinasyon’da doğrulanır, özeti gösterilir, onayla saklanır (IndexedDB `bb:<KOD>`, dizin `bbx`); Türkiye tablolarına dokunmaz.
@@ -545,7 +545,7 @@ Aynı alanın iki dosyadaki adları sırayla denenir:
 | Numune bekleniyor | Bekliyor | Beklemede |
 
 - Tablo, başlık satırındaki ilk uzun boşlukta biter: sağdaki açılır liste kaynakları ve sayaçlar kayıt sütunu sayılmaz.
-- **T.C. Kimlik No (Bilgi İşlem) uygulamaya alınmaz**; Excel dosyasında olduğu gibi kalır. Ad soyad ve Bilgi İşlem sütunları yalnız bu
+- **T.C. Kimlik No (Bilgi İşlem) dosyadan alınmaz**; Excel dosyasında olduğu gibi kalır. Ad soyad ve Bilgi İşlem sütunları yalnız bu
   cihazdaki kayıt kartında görünür; Türkiye istatistiklerine ve paylaşılan özete girmez.
 - Kayıt kartı dosyanın kendi bölümleriyle açılır: Bağışçı, Devir, Hasta ve talep, Konfirmasyon numunesi, Durum, Türkiye ek bilgileri,
   Bilgi İşlem bağışçı kayıtları, Excel’in hesapladıkları.
@@ -1071,6 +1071,19 @@ Hesap `ES.stats` içinde (`R.devir`); `tests/eslesme-devir.js` kayıtlardan ayr�
 Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ayırmaz, MATCH ayırır) ve Excel’in kayıtlı değerleriyle
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
+
+### Kişi bilgileri, ilişkili kişi ve ikinci numune (1.0.115)
+
+Eşleşme kaydında (`js/es-kisi.js`, `r.kb`) bağışçının T.C. kimlik no, doğum tarihi, cep telefonu, il, ilçe, adres, boy ve kilosu; ilişkili
+kişinin ad soyadı, yakınlık derecesi, cep telefonu ve adresi. İl ve ilçe listesi `js/il-ilce.js` (81 il, 973 ilçe). Numune bölümünde numune alan
+personel (`numPers`) ve ikinci numunenin nedeni (`num2`: eksik numune, lipemik, test tekrarı, 2. numune talebi) ile tarihi (`num2T`); ikinci
+numune konfirmasyon numunesinin tarihini ve süreleri değiştirmez.
+
+- T.C. no kuralıyla denetlenir (hatalıysa kaydedilmez), başka bağışçıda kayıtlıysa uyarılır; önceki eşleşmedeki bilgiler tek dokunuşla gelir.
+- Kişi bilgileri cihazda ve yedekte durur. Bölge bildirimine, merkez veritabanına, Power BI’a ve raporlara yazılmaz; Excel’e yalnız aktarırken
+  işaretlenirse ayrı sayfada yazılır. Değişiklik Kaydı’nda T.C. no’nun son 4 hanesi görünür. Doğum yılından yalnız yaş hesaplanır.
+
+Testleri: `tests/es-kisi.test.js`, `tests/veri-guvenligi.test.js` 10. bölüm.
 
 ### Mükerrer donör ve çok eşleşmeli hasta (1.0.85)
 

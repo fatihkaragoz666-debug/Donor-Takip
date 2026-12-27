@@ -63,6 +63,8 @@ jobs:
         run: node tests/gm.test.js
       - name: Donör Profili testleri
         run: node tests/profil.test.js
+      - name: Eşleşme kişi bilgileri testleri
+        run: node tests/es-kisi.test.js
       - name: Koordinasyon kayıt tabloları testleri
         run: node tests/koor-tablo.test.js
       - name: Koordinasyon Eşleşme çalışma masası testleri

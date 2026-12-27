@@ -42,8 +42,9 @@
     ['devreden', 'Devreden KHBM'], ['devirYapilan', 'Devir Yapılan KHBM'], ['alim', 'Kök Hücre Alım Yeri'], ['oran', 'Eşleşme Oranı'], ['yas', 'Hasta Yaş'], ['tur', 'Hasta Türü'],
     ['talep', 'Talep Tarihi'], ['devirT', 'Devir Tarihi'], ['numune', 'Konfirmasyon Numunesi Alındı / Alınmadı Tarihi'], ['nDurum', 'Konfirmasyon Numunesi Durum'], ['durum', 'Durum'],
     ['neden', 'Vazgeçme / İnaktivasyon Nedenleri'], ['pers', 'İlgilenen Personel'], ['not', 'Notlar'],
-    ['surec', 'Donör Süreci'], ['randevuT', 'Randevu Alındı Tarihi'], ['dtlT', 'DTL Teslim Tarihi'], ['tip', 'Donör Tipi'], ['gorus', 'Görüş'], ['hasta', 'Hasta Kodu']];
-  ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1 };
+    ['surec', 'Donör Süreci'], ['randevuT', 'Randevu Alındı Tarihi'], ['dtlT', 'DTL Teslim Tarihi'], ['tip', 'Donör Tipi'], ['gorus', 'Görüş'], ['hasta', 'Hasta Kodu'],
+    ['numPers', 'Numune Alan Personel'], ['num2', 'İkinci Numune Nedeni'], ['num2T', 'İkinci Numune Tarihi']];
+  ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, num2T: 1 };
   /* Donör süreci, donör tipi ve görüş: uygulamada eklenen alanlar. Excel'de ANA TABLO'nun sonundaki (Notlar'dan sonraki) sütunlardır;
    * eski tabloda bu sütunlar yoktur, o yüzden yalnız başlığıyla bulunur (sütun sırasından tahmin edilmez).
    * Süreç dört adımdır (1.0.80'den beri Numune Alındı da var). Adımların tarihi: Donör Randevu Alındı → randevuT, Numune Alındı →
@@ -52,7 +53,11 @@
   ES.SUREC = ['Beklemede', 'Donör Randevu Alındı', 'Numune Alındı', 'DTL Teslim Edildi'];
   ES.TIP = ['Düşük Riskli', 'Orta Riskli', 'Yüksek Riskli'];
   // Hasta Kodu (1.0.85): eşleşmenin yapıldığı hastanın TÜRKÖK kodu; aynı hastaya gelen eşleşmeler bu kodla birlikte gösterilir (aşağıda, mukerrer)
-  ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus', 'hasta'];
+  /* Numune alan personel ve ikinci numune (1.0.115): numPers konfirmasyon numunesini alan kişi (personel listesinden); num2 ikinci numunenin
+   * nedeni (ES.NUM2), num2T alındığı gün. İkinci numune konfirmasyon numunesinin tarihini ve süreleri değiştirmez.
+   * Kişi bilgileri (r.kb: T.C. no, doğum tarihi, telefon, adres, boy, kilo, ilişkili kişi) js/es-kisi.js’tedir. */
+  ES.NUM2 = ['Eksik Numune', 'Lipemik', 'Test Tekrarı', '2. Numune Talebi'];
+  ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus', 'hasta', 'numPers', 'num2', 'num2T'];
   var EK = {}; ES.EK.forEach(function (k) { EK[k] = 1; });
   /* Nakil planlama (TÜRKÖK’teki NAKİL PLANLAMA tablosunun karşılığı). Eşleşme kaydının planları r.nakil dizisinde durur; bir satır:
    * işlemi yapan (aferez merkezi, bakanlık, Kızılay), muayene tarihi ve 1., 2., 3. muayene tarihleri, hücre kaynağı, aferez ili ve 1. aferez ili.
@@ -92,6 +97,7 @@
   // “numune DTL’ye teslim edildi” DTL adımıdır: numune ancak ardından DTL / teslim gelmiyorsa Numune Alındı
   ES.surecAd = function (v) { return tani(v, ES.SUREC, [/^bekle/, /randevu/, /numune(?!.*(dtl|teslim))/, /dtl|teslim/]); };
   ES.tipAd = function (v) { return tani(v, ES.TIP, [/^d[uü][sş][uü]k/, /^orta/, /^y[uü]ksek/]); };
+  ES.num2Ad = function (v) { return tani(v, ES.NUM2, [/eksik/, /lipem/, /tekrar/, /numune|talep/]); };
   ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..3; -1: girilmemiş ya da listede yok
   ES.NUMUNE_ADIM = 2;   // Numune Alındı adımının sırası
   // konfirmasyon numunesinin alındığı gün: durumu “Alındı” ve tarihi olan kayıtta numune tarihi (Alınmadı / Devir tarihi sayılmaz)
@@ -184,7 +190,8 @@
       wb0 = wb;
       if (wb.sheetNames.indexOf('ANA TABLO') < 0) throw new Error("Bu dosyada 'ANA TABLO' sayfası yok.");
       return Promise.all([wb.sheet('ANA TABLO', { maxCol: 40 }), wb.sheetNames.indexOf('ANA SAYFA') >= 0 ? wb.sheet('ANA SAYFA', { minRow: 18, maxRow: 18, minCol: 8, maxCol: 8 }) : null,
-        wb.sheetNames.indexOf(ES.NP_SAYFA) >= 0 ? wb.sheet(ES.NP_SAYFA, { maxCol: 30 }) : null]);
+        wb.sheetNames.indexOf(ES.NP_SAYFA) >= 0 ? wb.sheet(ES.NP_SAYFA, { maxCol: 30 }) : null,
+        root.KB && wb.sheetNames.indexOf(root.KB.SAYFA) >= 0 ? wb.sheet(root.KB.SAYFA, { maxCol: 30 }) : null]);
     }).then(function (r) {
       var sh = r[0], as = r[1] || {};
       // başlık satırı: "Bağışçı Unit No" yazan satır
@@ -216,6 +223,7 @@
         });
         if (!dolu || (!S(rec.unit).trim() && !S(rec.ad).trim() && rec.talep == null && !rec.talepTx && rec.numune == null && !S(rec.not).trim())) return;
         if (eqx(S(rec.pers).trim(), 'Seçiniz')) rec.pers = '';
+        rec.num2 = ES.num2Ad(rec.num2); if (ES.bos(rec.numPers)) rec.numPers = '';
         rec.surec = ES.surecAd(rec.surec); rec.tip = ES.tipAd(rec.tip);
         rec.hasta = ES.hastaYaz(rec.hasta);
         if (ES.hastaSorun(rec.hasta)) { rec.hasta = ''; hastaTc++; }
@@ -223,7 +231,8 @@
       });
       var bas = as[18] && as[18][8] && typeof as[18][8].v === 'number' ? as[18][8].v : 2015;
       var np = r[2] ? npOku(r[2], out) : null;
-      return { kayitlar: out, bas: bas, ek: ekVar, rapor: { kayit: out.length, metin: metin, nakil: np, hastaTc: hastaTc } };
+      var kb = r[3] ? root.KB.sayfaOku(r[3], out, ES.ekAnahtar) : null;
+      return { kayitlar: out, bas: bas, ek: ekVar, rapor: { kayit: out.length, metin: metin, nakil: np, hastaTc: hastaTc, kisi: kb } };
     });
   };
 
@@ -633,7 +642,8 @@
   };
   var ekVarMi = function (r, k) { return ES.TARIH[k] ? isNum(r[k]) : !ES.bos(r[k]); };
   var npVar = function (r) { return !!(r && r.nakil && r.nakil.length); };
-  ES.ekDolu = function (r) { return npVar(r) || ES.EK.some(function (k) { return ekVarMi(r, k); }); };
+  var kbVar = function (r) { return !!(root.KB && r && root.KB.dolu(r.kb)); };
+  ES.ekDolu = function (r) { return npVar(r) || kbVar(r) || ES.EK.some(function (k) { return ekVarMi(r, k); }); };
   ES.ekKoru = function (eski, yeni) {
     var m = {}, korunan = 0, kayip = [];
     (eski || []).forEach(function (r) { if (ES.ekDolu(r)) { var k = ES.ekAnahtar(r); (m[k] = m[k] || []).push(r); } });
@@ -647,6 +657,7 @@
       });
       // nakil planları: yeni dosyada bu kaydın planı yoksa uygulamadakiler kalır
       if (!npVar(r) && npVar(e)) { r.nakil = e.nakil; d = true; }
+      if (!kbVar(r) && kbVar(e)) { r.kb = e.kb; d = true; }   // kişi bilgileri
       if (d) korunan++;
     });
     Object.keys(m).forEach(function (k) { m[k].forEach(function (r) { kayip.push(r); }); });
@@ -769,7 +780,8 @@
       ['Çift kayıt şüphesi (fazla kayıt)', o.ciftFazla], ['Hasta kodu yazılı eşleşme', o.hastaKodlu], ['Hasta (tekil hasta kodu)', o.hasta],
       ['Çok eşleşmeli hasta', o.cokHasta], ['Birden çok bağışçısı eşleşen hasta', o.cokDonorlu]];
   };
-  ES.exportXlsx = function (data, today, personel) {
+  // o.kisi: “Kişi Bilgileri” sayfası da yazılır (T.C. no, telefon, adres…); belirtilmezse yazılmaz
+  ES.exportXlsx = function (data, today, personel, o) {
     var X = root.XLSXIO, R = ES.stats(data, today), P = ES.personel(data, today, personel, DT.year(today)), ST = ES.surecTip(data, today, 0), MK = ES.mukerrer(data, today);
     var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); }, dt = function (v) { return v == null ? '' : { v: v, s: 1 }; };
     var ana = [hd(['Sıra'].concat(ES.ALANLAR.map(function (a) { return a[1]; })))];
@@ -842,11 +854,11 @@
       });
     });
     return X.buildXlsxZ([
-      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40, 16] },
+      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40, 16, 22, 18, 14] },
       { name: 'İstatistikler', rows: ist, cols: w },
       { name: ES.MK_SAYFA, rows: mk, freezeRow: 1, filterRow: 1, cols: [22, 18, 6, 16, 24, 14, 12, 16, 22, 18, 30] },
       { name: ES.NP_SAYFA, rows: np, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 12, 16, 14, 14, 14, 14, 20, 14, 14, 9, 30, 18].concat(ES.IZIN_SUTUN.map(function (a) { return /Tarihi$/.test(a[1]) ? 14 : /Adres/.test(a[1]) ? 34 : 22; })) }
-    ]);
+    ].concat(o && o.kisi && root.KB ? [root.KB.sayfa(data.kayitlar)] : []));
   };
 
   root.ES = ES;

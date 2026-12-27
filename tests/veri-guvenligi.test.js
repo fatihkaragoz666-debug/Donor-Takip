@@ -12,6 +12,7 @@
  *  7. Yedek hatırlatması (1.0.104, telefon): yedeksiz ya da 7 günden eski yedekte Ana Sayfa’da; yedek alınca kalkar.
  *  8. Otomatik yedek (1.0.104, bilgisayar): günde bir kez, bütünlük özetli; yazılamazsa Ana Sayfa’da uyarı.
  *  9. Mali İşler bütün kayıtları sil (1.0.112): yalnız seçilen mali kayıtlar gider, gerisi aynı kalır; tek başına geri getirilir.
+ * 10. Eşleşme kaydında kişi bilgileri (1.0.115): form, denetim, saklama; Excel’e yalnız istenirse yazılır, bildirime ve kayda T.C. no girmez.
  *
  * Çalıştırma: npm i playwright && npx playwright install chromium; node tests/veri-guvenligi.test.js
  * Kalite kapısındadır: biri tutmazsa telefon ve bilgisayar sürümü yayımlanmaz.
@@ -178,6 +179,61 @@ async function T9(tarayici, port) {
   }
 }
 
+const TC10 = '10000000146';   // herkesin bildiği örnek numara (kurala uyar, kimseye ait değildir)
+async function T10(tarayici, port, gecici) {
+  for (const masaustu of [false, true]) {
+    const X = await sayfa(tarayici, port, masaustu), p = X.p, yer = masaustu ? 'bilgisayar: ' : 'telefon: ';
+    await p.evaluate(KUR); await p.evaluate(() => { DTApp.state().lists.bolgePersonel = [{ bolge: 'Antalya', ad: ['VELİ DENEME'] }]; DTApp.commit(); }); await p.waitForTimeout(300);
+    const son = () => p.evaluate(() => { const k = DTApp.es().kayitlar; return JSON.parse(JSON.stringify(k[k.length - 1] || null)); });
+    const kaydet = async () => { await p.click('#esform .btn.pri'); await p.waitForTimeout(500); };
+    const bildirim = () => p.evaluate(() => document.getElementById('toast').innerText);
+    await git(p, '/es/kayit/yeni');
+    await p.fill('[name=unit]', 'T001300000011'); await p.fill('[name=ad]', 'ÖRNEK BAĞIŞÇI'); await p.fill('[name=talep]', '2026-12-01');
+    const il = await p.evaluate(() => [document.querySelector('#kb_il').options.length, document.querySelector('#kb_ilce').disabled]);
+    await p.selectOption('#kb_il', 'Konya'); const konya = await p.evaluate(() => [...document.querySelector('#kb_ilce').options].map((o) => o.text));
+    await p.selectOption('#kb_il', 'Ankara'); const ankara = await p.evaluate(() => [...document.querySelector('#kb_ilce').options].map((o) => o.text));
+    ok(il[0] === 82 && il[1] === true && konya.length === 32 && konya.includes('Meram') && ankara.length === 26 && ankara.includes('Çankaya') && !ankara.includes('Meram'), yer + '81 il; ilçeler seçilen ile göre', [il, konya.length, ankara.length]);
+    await p.selectOption('#kb_ilce', 'Çankaya'); await p.fill('#kb_adres', 'UYDURMA MAH. 1/2'); await p.fill('#kb_dogT', '1994-05-12'); await p.fill('#kb_tel', '5320000001'); await p.fill('#kb_boy', '1,75'); await p.fill('#kb_kilo', '72,5');
+    await p.fill('#kb_yAd', 'UYDURMA YAKIN'); await p.selectOption('#kb_yDer', 'Kardeşi'); await p.fill('#kb_yTel', '05330000002'); await p.click('#kbAdresAl');
+    await p.selectOption('[name=nDurum]', 'Alındı'); await p.fill('[name=numune]', '2026-12-10');
+    ok(await p.evaluate(() => [...document.querySelector('[name=numPers]').options].map((o) => o.text).join()) === '— seçin —,AYŞE ÖRNEK,MEHMET ÖRNEK,ZEYNEP ÖRNEK,VELİ DENEME' && await p.evaluate(() => [...document.querySelectorAll('[name=num2]')].map((o) => o.value).join()) === ',Eksik Numune,Lipemik,Test Tekrarı,2. Numune Talebi' && !(await p.isVisible('[name=num2T]')), yer + 'numune alan personel ve ikinci numune seçmeli; tarih neden seçilince açılır');
+    await p.selectOption('[name=numPers]', 'AYŞE ÖRNEK'); await p.evaluate(() => document.querySelector('[name=num2][value=Lipemik]').click()); await p.fill('[name=num2T]', '2026-12-05');
+    await p.fill('#kb_tc', '10000000147'); await kaydet();
+    ok((await p.evaluate(() => DTApp.es() ? DTApp.es().kayitlar.length : 0)) === 0 && /T\.C\. Kimlik No hatalı/.test(await bildirim()) && await p.evaluate(() => document.activeElement.id === 'kb_tc'), yer + 'hatalı T.C. Kimlik No ile kaydedilmez, alana gidilir', await bildirim());
+    await p.fill('#kb_tc', TC10); await kaydet();
+    ok((await p.evaluate(() => DTApp.es().kayitlar.length)) === 0 && /İkinci numune tarihi ilk numuneden önce/.test(await bildirim()), yer + 'ikinci numune ilkinden önce olamaz', await bildirim());
+    await p.fill('[name=num2T]', '2026-12-18'); await kaydet();
+    let r = await son();
+    ok(r && r.kb && JSON.stringify(Object.assign({}, r.kb, { dogT: 0 })) === JSON.stringify({ tc: TC10, dogT: 0, tel: '0532 000 00 01', il: 'Ankara', ilce: 'Çankaya', adres: 'UYDURMA MAH. 1/2', boy: 175, kilo: 72.5, yAd: 'UYDURMA YAKIN', yDer: 'Kardeşi', yTel: '0533 000 00 02', yIl: 'Ankara', yIlce: 'Çankaya', yAdres: 'UYDURMA MAH. 1/2' }) &&
+      await p.evaluate((v) => DT.iso(v), r.kb.dogT) === '1994-05-12' && r.numPers === 'AYŞE ÖRNEK' && r.num2 === 'Lipemik' && await p.evaluate((v) => DT.iso(v), r.num2T) === '2026-12-18', yer + 'bütün alanlar kaydedildi', r);
+    // yeniden açılınca aynen gelir; uygulama kapanıp açılınca durur
+    await p.reload(); await p.waitForTimeout(900); await git(p, '/es/kayit/' + r.id, 700);
+    ok(await p.evaluate(() => ['tc', 'dogT', 'tel', 'il', 'ilce', 'boy', 'kilo', 'yDer', 'yIlce'].map((a) => document.querySelector('#kb_' + a).value).join('|')) === TC10 + '|1994-05-12|0532 000 00 01|Ankara|Çankaya|175|72,5|Kardeşi|Çankaya', yer + 'yeniden açılınca form aynı değerlerle dolu');
+    await kaydet(); ok(JSON.stringify(await son()) === JSON.stringify(r), yer + 'değiştirmeden kaydetmek kaydı değiştirmez');
+    // aynı bağışçının yeni eşleşmesi: bilgiler getirilir; başka bağışçıda aynı T.C. uyarılır
+    await git(p, '/es/kayit/yeni'); await p.fill('[name=unit]', 'T001300000011'); await p.fill('[name=ad]', 'ÖRNEK BAĞIŞÇI'); await p.fill('[name=talep]', '2026-12-20'); await p.click('#kbGetir'); await p.waitForTimeout(150);
+    ok(await p.inputValue('#kb_tc') === TC10 && await p.inputValue('#kb_ilce') === 'Çankaya' && await p.inputValue('#kb_yDer') === 'Kardeşi' && !(await p.isVisible('#kbTcUy')), yer + 'bağışçının önceki eşleşmesindeki bilgiler getirildi');
+    await p.fill('[name=unit]', 'T001300000099'); await p.dispatchEvent('[name=unit]', 'change'); await p.waitForTimeout(200);
+    ok(/başka bir bağışçıda kayıtlı/.test(await p.evaluate(() => document.querySelector('#kbTcUy').hidden ? '' : document.querySelector('#kbTcUy').innerText)), yer + 'aynı T.C. başka bağışçıda kayıtlıysa uyarır');
+    // arama T.C. no ile bulur; Değişiklik Kaydı’nda yalnız son 4 hane
+    await git(p, '/es/kayitlar'); await p.fill('[data-ui=esAra]', TC10); await p.waitForTimeout(600);
+    ok(/ÖRNEK BAĞIŞÇI/.test(await p.evaluate(() => document.querySelector('#eslist').innerText)) && /İkinci numune: lipemik/i.test(await metin(p)), yer + 'T.C. no ile bulunur; listede ikinci numune rozeti');
+    const dk = JSON.stringify(await p.evaluate(() => DTApp.degisiklik()));
+    ok(dk.indexOf(TC10) < 0 && dk.indexOf('•••••••0146') > 0, yer + 'Değişiklik Kaydı’nda T.C. no’nun yalnız son 4 hanesi');
+    // Excel: sorulur, işaretlenmezse kişi bilgileri yazılmaz
+    const excel = async (isaret) => {
+      await p.evaluate(() => { window.__dosya = []; }); await git(p, '/g/eslesme'); await p.click('[data-act=esExcel]'); await p.waitForTimeout(250);
+      const acik = await p.evaluate(() => document.querySelector('#esExKisi').checked); if (isaret) await p.click('#esExKisi'); await p.click('#sheet [data-act=esExcel]'); await p.waitForTimeout(1500);
+      return p.evaluate(async (a) => { const f = window.__dosya.pop(), b = Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)), wb = await XLSXIO.openWorkbook(b.buffer); let t = ''; for (const s of wb.sheetNames) t += JSON.stringify(await wb.sheet(s, { maxCol: 60 })); return [a, wb.sheetNames.includes('Kişi Bilgileri'), t.includes('10000000146'), t.includes('UYDURMA MAH')].join(); }, acik);
+    };
+    const e1 = await excel(false), e2 = await excel(true);
+    ok(e1 === 'false,false,false,false' && e2 === 'false,true,true,true', yer + 'Excel’e kişi bilgileri yalnız işaretlenirse yazılır', [e1, e2]);
+    ok(await p.evaluate(() => { const m = BK.metin(BK.bildirim(DTApp.state(), DTApp.es(), {})); return !/10000000146|UYDURMA|0532 000 00 01/.test(m) && /Lipemik/.test(m); }), yer + 'Koordinasyon bildiriminde kişi bilgisi yok');
+    ok(X.err.length === 0, yer + 'konsol hatası yok', X.err.slice(0, 3));
+    await X.ctx.close();
+  }
+}
+
 (async () => {
   const srv = sunucu();
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -315,6 +371,8 @@ async function T9(tarayici, port) {
 
   console.log('9) Mali İşler: bütün kayıtları sil ve geri getir');
   await T9(tarayici, port);
+  console.log('10) Eşleşme kaydında kişi bilgileri, ilişkili kişi, ikinci numune');
+  await T10(tarayici, port, gecici);
 
   await tarayici.close(); srv.close();
   fs.rmSync(gecici, { recursive: true, force: true });

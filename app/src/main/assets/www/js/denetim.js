@@ -253,10 +253,12 @@
     aciklama: 'Açıklama', asiManual: 'Aşı (elle)', top: 'Toplama', bolge: 'Nakil merkezi', personel: 'Personel', sonIzlemManual: 'Son izlem (elle)', ulasim: 'Ulaşım',
     konaklama: 'Konaklama', tasiyan: 'Taşıyan', bolgePers: 'Bölge personeli', idm: 'IDM', idmBas: 'IDM başlangıç', idmBit: 'IDM bitiş', durTarih: 'Süreç durma',
     asiDis: 'Şehir dışı aşı', kisi: 'Aynı kişi kodu' };
-  VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, bas: 1, bit: 1 };
+  VD.TARIHLI = { sk: 1, top: 1, asiManual: 1, sonIzlemManual: 1, idmBas: 1, idmBit: 1, durTarih: 1, g: 1, p: 1, a: 1, tarih: 1, talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, num2T: 1, bas: 1, bit: 1 };
   VD.ISARET_ALAN = { g: 'Görüşme', p: 'Sonuç paylaşıldı', a: 'Evrak arşivlendi' };
   // eşleşme kaydına uygulamada eklenen alanlar (ötekiler alan adıyla yazılır)
-  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş', nakil: 'Nakil planlama', hasta: 'Hasta kodu' };
+  VD.ES_ALAN = { surec: 'Donör süreci', randevuT: 'Randevu alındı tarihi', dtlT: 'DTL teslim tarihi', tip: 'Donör tipi', gorus: 'Görüş', nakil: 'Nakil planlama', hasta: 'Hasta kodu',
+    numPers: 'Numune alan personel', num2: 'İkinci numune nedeni', num2T: 'İkinci numune tarihi' };
+  if (root.KB) root.KB.ALANLAR.forEach(function (a) { VD.ES_ALAN['kb.' + a[0]] = a[1]; });   // kişi bilgileri (T.C. no son 4 haneyle: KB.duz)
   // eşleşme kaydının nakil planları değişiklik kaydına okunur özetle yazılır: satır sayısı, iptal edilen, güncel plan
   VD.npOzet = function (v) {
     if (!Array.isArray(v)) return v;
@@ -286,10 +288,10 @@
     };
     var g = state.mesai && state.mesai.gun || {};
     Object.keys(g).forEach(function (s) { Object.keys(g[s] || {}).forEach(function (p) { if (g[s][p]) A.mesai[s + '|' + p] = js(g[s][p]); }); });
-    if (es) A.eslesme = harita(es.kayitlar);
+    if (es) A.eslesme = VD.anlikEs(es);
     return A;
   };
-  VD.anlikEs = function (es) { return harita(es && es.kayitlar); };
+  VD.anlikEs = function (es) { return harita(es && es.kayitlar, root.KB ? root.KB.duz : null); };
   // iki nesnenin alan alan farkı: [[alan, eski, yeni]]
   VD.alanFark = function (a, b) {
     var out = [], k = {};

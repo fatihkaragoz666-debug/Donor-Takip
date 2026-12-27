@@ -22,6 +22,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Bütün ekranlar, yönlendirme (`route`, `render`), roller, ayarlar | `app.js` |
 | Görev, aşı, uyarı, takip hesapları (Excel formülleri) | `logic.js` |
 | Eşleşme | `eslesme.js` |
+| Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
 | Personel mesai | `mesai.js` |
@@ -46,7 +47,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 ## Test
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
-- Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
+- Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
   ice-aktar, altyapi, bolge-kur, veri-kaynagi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
 - Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`

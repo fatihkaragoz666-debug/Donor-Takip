@@ -527,9 +527,11 @@
    *              (görev ve taşıma kayıtları, ek işler, ajanda, plan notları, gün içi takip, son izlem, yemek kartı): Koordinasyon
    *              “Bölgeye gir” dediğinde bölgenin gördüğünü görsün diye. Mutabakat yalnız eşleşme, süreç ve harcamayı karşılaştırır.
    * Girmeyenler: Personel Mesai, ayarlar (rol kilidi, hatırlatma, Power BI, Excel şablonu), içe aktarma kaydı, geri dönüş noktaları,
-   *              Değişiklik Kaydı, donör geçmişi. T.C. Kimlik No uygulamada tutulmadığı için bildirimde de yoktur.
+   *              Değişiklik Kaydı, donör geçmişi, eşleşme kaydındaki kişi bilgileri (r.kb: T.C. Kimlik No, telefon, adres, ilişkili kişi…; KB.cikar).
    * Bildirim ad soyad içerir: yalnız Koordinasyon’a gider. Genel Müdürlüğe giden isimsiz merkez paketi (js/turkiye.js) bundan ayrıdır. */
   var BILDIRIM_ISLEM = ['overrides', 'ekGorevler', 'ekKons', 'ajanda', 'planNotlar', 'gorevKayit', 'tasimaKayit', 'kapanis', 'isTakip', 'giPlan', 'izlem', 'ilEslesme', 'yemekKart'];
+  // kişi bilgileri bölgede kalır; KB yüklenmemiş olsa da silinir
+  var kisisiz = function (r) { if (!r || !r.kb) return r; var c = Object.assign({}, r); delete c.kb; return c; };
   BK.bildirimAdi = function (kod, today) { return 'DonorTakip_Bildirim_' + kod + '_' + DT.iso(today) + '.json'; };
   /** bölge cihazında: durum + eşleşme verisi → bildirim paketi (bütünlük özeti BK.metin’de eklenir) · o: { surum, zaman } */
   BK.bildirim = function (state, es, o) {
@@ -543,7 +545,7 @@
     return { tur: BK.BILDIRIM, surum: BK.SURUM, bolge: { kod: R.kod, gvm: R.gvm, ad: R.ad }, olusturma: o.zaman || new Date().toISOString(), uygulama: S(o.surum),
       merkez: kopya(m),
       listeler: { personel: (L.personel || []).slice(), bolgePersonel: kopya(L.bolgePersonel || []), hastane: (L.hastane || []).map(function (x) { return x && x.ad; }).filter(Boolean), nakil: [] },
-      listeTam: kopya(L), eslesme: { kayitlar: kopya(K), bas: (es && es.bas) || 2015 }, donors: kopya(D), harcama: kopya(H), islem: islem,
+      listeTam: kopya(L), eslesme: { kayitlar: kopya(K.map(kisisiz)), bas: (es && es.bas) || 2015 }, donors: kopya(D), harcama: kopya(H), islem: islem,
       ozet: { eslesme: K.length, donor: D.length, harcama: H.length, personel: (L.personel || []).length } };
   };
   /** Koordinasyon’da: bildirimden bölgenin durumu, kayıtlar olduğu gibi (eşleştirme ve eleme yapılmaz) → { state, es } */

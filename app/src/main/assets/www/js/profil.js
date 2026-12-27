@@ -155,7 +155,7 @@
       P.talep[i] = t; P.yil[i] = t == null ? 0 : DT.year(t);
       P.kod.cins[i] = c === 'e' ? 0 : c === 'k' ? 1 : -1;
       P.kod.hturu[i] = !ht ? -1 : ht.indexOf('turizm') >= 0 ? 2 : /di[sş]/.test(ht) ? 1 : 0;
-      var dy = isNum(tr.dy) ? tr.dy : isNum(+tr.dy) && +tr.dy > 1900 ? +tr.dy : isNum(tr.dogT) ? DT.year(tr.dogT) : null, y = dy != null && t != null ? P.yil[i] - dy : null, yg = DP.yasGrup(y);
+      var kd = root.KB ? root.KB.dogYil(r) : null, dy = kd != null ? kd : isNum(tr.dy) ? tr.dy : isNum(+tr.dy) && +tr.dy > 1900 ? +tr.dy : isNum(tr.dogT) ? DT.year(tr.dogT) : null, y = dy != null && t != null ? P.yil[i] - dy : null, yg = DP.yasGrup(y);
       if (y != null && yg < 0) P.uyari.yasSuphe++;
       P.yas[i] = yg < 0 ? -1 : y; P.kod.yas[i] = yg;
       P.kod.kbm[i] = bk(r.kbm) in kbI ? kbI[bk(r.kbm)] : -1;
