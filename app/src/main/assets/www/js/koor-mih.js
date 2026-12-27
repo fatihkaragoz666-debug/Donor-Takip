@@ -91,14 +91,15 @@
     return d.gun > 30 ? 'p-red' : d.gun > 14 ? 'p-or' : 'p-grey';
   };
 
-  /** süreçteki iş emirleri sıradaki adıma göre · s: { bolge }
+  /** süreçteki iş emirleri sıradaki adıma göre · s: { bolge, yil, ay (talebin yılı ve ayı) }
    *  → { gruplar: [{ k, ad, acik, cls, n, gecmis, L: [kayıt] }], toplam, gecmis (tarihi geçen planlı adım), bolgeler: [{ i, ad, n }] } */
   KM.pano = function (T, today, s) {
     s = s || {};
-    var K = KTm(), G = GMm(), m = tara(T, today), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, i;
+    var K = KTm(), G = GMm(), m = tara(T, today), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, i, yil = +s.yil || 0, ay = +s.ay || 0;
     var gr = KM.ASAMA.map(function (a) { return { k: a.k, ad: a.kisa, acik: a.acik, cls: a.cls, n: 0, gecmis: 0, L: [] }; }), bs = {}, toplam = 0, gecmis = 0;
     for (i = 0; i < T.n; i++) {
       var d = m.D[i]; if (d.grup !== 'surec') continue;
+      if (yil || ay) { var tg = gunNo(K.alan(T, i, 'talep')), tp = tg != null ? DT.parts(tg) : null; if (!tp || (yil && tp.y !== yil) || (ay && tp.m !== ay)) continue; }   // talebin yılı ve ayı
       var bi = K.bolge(T, i); bs[bi] = (bs[bi] || 0) + 1;
       if (b != null && bi !== b) continue;
       var g = gr[ASIRA[d.k]]; g.L.push(i); toplam++;
@@ -122,10 +123,10 @@
 
   /* ---------------- durdurulan süreçler ---------------- */
   var sayim = function () { var M = Object.create(null), L = []; return { ekle: function (ad, k) { var key = k || bk(ad); if (!key) return; if (!M[key]) { M[key] = [ad, 0, key]; L.push(M[key]); } M[key][1]++; }, liste: function () { return L.sort(function (a, b) { return b[1] - a[1] || (a[2] < b[2] ? -1 : 1); }); } }; };
-  /** s: { bolge, yil, asama ('deg'|'vaz'|'top'|'sk'), neden (anahtar), ara } → { L (yeni üstte), n, taban, asamalar: [[ad, sayı, k]], nedenler, bolgeler, yillar, buYil } */
+  /** s: { bolge, yil, ay, asama ('deg'|'vaz'|'top'|'sk'), neden (anahtar), ara } → { L (yeni üstte), n, taban, asamalar: [[ad, sayı, k]], nedenler, bolgeler, yillar, buYil } */
   KM.durdu = function (T, today, s) {
     s = s || {};
-    var K = KTm(), G = GMm(), m = tara(T, today), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, Y = DT.year(today), q = S(s.ara).trim(), i;
+    var K = KTm(), G = GMm(), m = tara(T, today), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, Y = DT.year(today), q = S(s.ara).trim(), i;
     var terms = fold(q).split(/\s+/).filter(Boolean), qk = KM.anahtar(q);
     var asS = KM.DURDU.map(function (a) { return [a.kisa, 0, a.k]; }), nedS = sayim(), bs = {}, ys = {}, L = [], taban = 0, buYil = 0;
     for (i = 0; i < T.n; i++) {
@@ -134,6 +135,7 @@
       if (y != null) ys[y] = 1;
       if (y === Y) buYil++;
       if (yil != null && y !== yil) continue;
+      if (ay && (d.tarih == null || DT.parts(d.tarih).m !== ay)) continue;
       if (q && !aramaUyar(T, i, terms, qk)) continue;
       var bi = K.bolge(T, i); bs[bi] = (bs[bi] || 0) + 1;
       if (b != null && bi !== b) continue;

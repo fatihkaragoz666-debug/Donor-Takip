@@ -277,16 +277,17 @@
 
   /* ---------------- 2. bekleyen eşleşmeler ---------------- */
   /** numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş (numunesi alınmayan ve DTL’ye teslim edilmiş kayıt bekleyen değildir)
-   *  s: { bolge: '' | 0–19, min: en az bekleme günü } → { gruplar: [{ k, ad, acik, cls, n, L: [[kayıt, gün | null]] }], toplam, enEski, uzun, bolgeler: [{ i, ad, n }] } */
+   *  s: { bolge: '' | 0–19, min: en az bekleme günü, yil, ay: talebin yılı ve ayı } → { gruplar: [{ k, ad, acik, cls, n, L: [[kayıt, gün | null]] }], toplam, enEski, uzun, bolgeler: [{ i, ad, n }] } */
   KE.bekleyen = function (T, today, s) {
     s = s || {};
-    var m = tara(T, today), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, min = +s.min || 0, i;
+    var m = tara(T, today), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, min = +s.min || 0, i, yil = +s.yil || 0, ay = +s.ay || 0;
     var gr = KE.BEK.map(function (a) { var x = KE.ASAMA[a]; return { k: x.k, ad: x.kisa, acik: x.acik, cls: x.cls, n: 0, L: [] }; });
     var bs = {}, toplam = 0, enEski = null, uzun = 0;
     for (i = 0; i < T.n; i++) {
       var a = m.A[i]; if (a > A_GIRILMEMIS) continue;
       var g = gunFark(today, m.bas[i]);
       if (min && !(g != null && g >= min)) continue;
+      if (yil || ay) { var tv = KTm().al(T, i, m.cT), tp = isNum(tv) ? DT.parts(Math.floor(tv)) : null; if (!tp || (yil && tp.y !== yil) || (ay && tp.m !== ay)) continue; }   // talebin yılı ve ayı
       bs[m.B[i]] = (bs[m.B[i]] || 0) + 1;
       if (b != null && m.B[i] !== b) continue;
       gr[a].L.push([i, g]); toplam++;
@@ -316,11 +317,11 @@
 
   /* ---------------- 3. devam etmeyenler ---------------- */
   var sayim = function () { var M = Object.create(null), L = []; return { ekle: function (ad) { var k = bk(ad); if (!k) return; if (!M[k]) { M[k] = [ad, 0, k]; L.push(M[k]); } M[k][1]++; }, liste: function () { return L.sort(function (a, b) { return b[1] - a[1] || (a[2] < b[2] ? -1 : 1); }); } }; };
-  /** s: { bolge, yil, tur (durum yazısı anahtarı), red ('kalici' | 'gecici'), neden (anahtar), ara }
+  /** s: { bolge, yil, ay, tur (durum yazısı anahtarı), red ('kalici' | 'gecici'), neden (anahtar), ara }
    *  → { L: [kayıt] (yeni durum tarihi üstte), n, taban, turler / nedenler: [[ad, sayı, anahtar]], kalici, gecici, bolgeler: [{ i, ad, n }], yillar, buYil } */
   KE.devam = function (T, today, s) {
     s = s || {};
-    var m = tara(T, today), K = KTm(), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, Y = DT.year(today);
+    var m = tara(T, today), K = KTm(), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, Y = DT.year(today);
     var q = KE.anahtar(s.ara), tur = s.tur || '', red = s.red || '', neden = s.neden || '', i, AU = q ? adSozluk(T, m, s.ara) : null;
     var cR = K.C(T, 'red'), cNd = K.C(T, 'neden'), cD = m.cD, rK = cR < 0 ? [] : T.d[cR].map(KE.redTur), nB = cNd < 0 ? [] : T.d[cNd].map(bk), dB = cD < 0 ? [] : T.d[cD].map(bk);
     var hK = m.cH < 0 ? [] : null;
@@ -331,6 +332,7 @@
       if (y != null) ys[y] = 1;
       if (y === Y) buYil++;
       if (yil != null && y !== yil) continue;
+      if (ay && (y == null || DT.parts(Math.floor(t)).m !== ay)) continue;
       if (q) {
         var uu = m.cU >= 0 && T.k[m.cU][i] >= 0 ? m.uK[T.k[m.cU][i]] : '', hh = '';
         if (m.cH >= 0 && T.k[m.cH][i] >= 0) { hK = hK || T.d[m.cH].map(KE.anahtar); hh = hK[T.k[m.cH][i]]; }

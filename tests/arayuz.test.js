@@ -187,14 +187,14 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       sonuc.hatalar.push(k.ad + ' Koordinasyon Birimi rolü: ' + JSON.stringify(kr));
     if (EKRAN) { await p.evaluate(() => { location.hash = '#/gm/bolgeler'; }); await p.waitForTimeout(450); await p.screenshot({ path: path.join(EKRAN, k.ad + '_koordinasyon-harita.png') }); }
     // Koordinasyon kayıt tabloları (uydurma tablolar yukarıda alındı; tablolar bütün rollerde aynı depodadır): sayfalar öbür sayfalar gibi denetlenir
-    for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/donorler', 'kt/es/hastalar', 'kt/es/hasta/uydhasta5', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/sorgu', 'kt/mih/bagisci/3', 'kt/mih/surec', 'kt/mih/durdu', 'kt/mih/kayitlar', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/ay', 'kt/mali/butce', 'kt/mali/bagisci', 'kt/mali/bagisci/1', 'kt/mali/kontrol', 'kt/mali/kayitlar', 'kt/mali/kayit/yeni',
+    for (rota of ['kt/es', 'kt/es/sorgu', 'kt/es/bagisci/2', 'kt/es/donorler', 'kt/es/hastalar', 'kt/es/hasta/uydhasta5', 'kt/es/bekleyen', 'kt/es/devam', 'kt/es/izin', 'kt/es/izin/yeni', 'kt/es/kayitlar', 'kt/es/takip', 'kt/es/kontrol', 'kt/es/kayit/2', 'kt/mih', 'kt/mih/sorgu', 'kt/mih/bagisci/3', 'kt/mih/surec', 'kt/mih/durdu', 'kt/mih/kontrol', 'kt/mih/kayitlar', 'kt/mih/plan', 'kt/mih/takip', 'kt/mih/arsiv', 'kt/mih/dosya', 'kt/mih/kart/3', 'kt/mih/ata/3', 'kt/mih/kayit/3', 'kt/mih/kayit/3/1', 'kt/mali', 'kt/mali/ay', 'kt/mali/butce', 'kt/mali/bagisci', 'kt/mali/bagisci/1', 'kt/mali/kontrol', 'kt/mali/kayitlar', 'kt/mali/kayit/yeni',
       'kt/arsiv', 'kt/arsiv/donorler', 'kt/arsiv/hastalar', 'kt/arsiv/donor/2', 'kt/arsiv/hasta/uydhasta5', 'gm/kurulum', 'gm/kaynak', 'gm/kaynak/uyari', 'gm/kaynak/denetim', 'gm/kaynak/pg', 'gm/mutabakat/OABKM', 'gm/mutabakat/ABKM/es/celiski']) await sayfaBak();
     rota = '(koordinasyon tabloları)';
     const kt = await p.evaluate(async () => {
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
       location.hash = '#/'; await bekle(400); o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
       // Mihmandarlık bölümü çalışma masasıyla açılır (1.0.99); Donör Kayıt listesi /kt/mih/kayitlar’dadır
-      location.hash = '#/kt/mih'; await bekle(400); o.masa = document.querySelectorAll('.kemasa .kebtn').length;
+      location.hash = '#/kt/mih'; await bekle(400); o.masa = [document.querySelectorAll('.kisk .tile').length, document.querySelectorAll('.kisg .gcard').length, document.querySelectorAll('.kesor').length, document.querySelectorAll('.kisbt tbody tr').length, document.querySelectorAll('.kik select[data-ki="y"]').length].join();
       location.hash = '#/kt/mih/kayitlar'; await bekle(400);
       // Mihmandarlık: Donör Kayıt = süreci süren iş emirleri, Arşiv = kapananlar; kayıt donör kartını açar
       const Tm = DTApp.kt('mih'); o.aktif = KT.liste(Tm, { arsiv: false }, DT.today()).length; o.arsivN = KT.liste(Tm, { arsiv: true }, DT.today()).length;
@@ -233,10 +233,38 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       document.querySelector('[data-act="ktDeg"]').click(); await bekle(350); o.rozet = document.querySelectorAll('#ktlist .item').length === 1 && !!document.querySelector('#ktlist .p-mk');
       return o;
     });
-    if (!(kt.dugme === '/gm/bolgeler,/gm/kaynak,/gm/kurulum,/kt/es,/kt/mih,/kt/mali,/kt/arsiv,/gm' && kt.masa === 5 && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
+    if (!(kt.dugme === '/kt/es,/kt/mih,/kt/mali,/kt/arsiv,/gm,/gm/bolgeler,/gm/kaynak,/gm/kurulum' && kt.masa === '4,14,1,18,2' && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
         kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.bek === 4 && kt.adim === 7 &&
         kt.planSekme === 'Planlayıcı,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
+    // birim istatistikleri (1.0.114): her kartın kendi yıl ve ay seçimi yalnız o kartı, sayfanınki bütün kartları değiştirir; grafik / tablo, bölge, rapor
+    rota = '(birim istatistikleri)';
+    const ki = await p.evaluate(async () => {
+      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, sec = (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, D = DT.today(), Y = DT.year(D), dep = (s) => document.querySelector(s);
+      const n = {}; for (const [y, g] of [['eslesme', ['', '/sure', '/bolge', '/neden', '/bagisci', '/bekleyen']], ['surec', ['', '/sure', '/bolge', '/saglik', '/tasima', '/plan']], ['mali', ['', '/butce', '/bolge', '/kalem', '/bagisci']]]) for (const z of g) {
+        location.hash = '#/gm/' + y + z; await bekle(280); const K = document.querySelectorAll('.kik'); n[y + z] = K.length;
+        K.forEach((k) => { if (!k.querySelector('select[data-ki="y"]') || !k.querySelector('select[data-ki="m"]')) o.secimsiz = (o.secimsiz || '') + ' ' + k.id; if (/Hesaplanamadı/.test(k.textContent)) o.hata = (o.hata || '') + ' ' + k.id; });
+      }
+      o.n = Object.values(n).reduce((a, b) => a + b, 0); o.enAz = Math.min(...Object.values(n));
+      location.hash = '#/gm/eslesme'; await bekle(350); const ic = (k) => dep('#kik-es-' + k).innerHTML, a0 = ic('akis'), h0 = ic('huni'), g0 = ic('gecen');
+      sec(dep('#kik-es-huni select[data-ki="y"]'), String(Y - 1)); await bekle(150); o.tekKart = ic('huni') !== h0 && ic('akis') === a0 && ic('gecen') === g0; o.esit = !!dep('#kik-es-huni .kiesit');
+      dep('#kik-es-akis [data-act="kiGor"][data-v="t"]').click(); await bekle(120); o.tablo = dep('#kik-es-akis table') && dep('#kik-es-akis tbody').rows.length; sec(dep('#kik-es-akis select[data-ki="m"]'), '3'); await bekle(120); o.gun = dep('#kik-es-akis tbody').rows.length;
+      const kn = dep('#kik-es-akis tfoot td:nth-child(2)').textContent, G = KT.liste(DTApp.kt('es'), { yil: Y, ay: 3 }, D).length; o.mart = +kn === G;
+      sec(dep('[data-ki="sm"]'), '2'); await bekle(350); o.sayfaAy = Array.from(document.querySelectorAll('.kik select[data-ki="m"]')).every((s) => s.value === '2') && Array.from(document.querySelectorAll('.kik select[data-ki="y"]')).every((s) => s.value === String(Y));
+      dep('[data-act="kiAdim"][data-v="-1"]').click(); await bekle(300); dep('[data-act="kiAdim"][data-v="-1"]').click(); await bekle(300); o.adim = dep('[data-ki="sy"]').value + '-' + dep('[data-ki="sm"]').value === (Y - 1) + '-12';
+      sec(dep('[data-ki="sb"]'), '4'); await bekle(300); o.bolge = /Batı|Doğu|Ege|Anadolu|Marmara|Akdeniz|Karadeniz|Avrupa/.test(dep('.kiad').textContent); sec(dep('[data-ki="sb"]'), ''); await bekle(200);
+      location.hash = '#/kt/mali'; await bekle(400); sec(dep('#kisb-mali [data-ki="bm"]'), '5'); await bekle(150); const A = KF.ay(DTApp.kt('mali'), Y, 5).toplam; o.bolgeAy = dep('#kisb-mali tfoot td:nth-child(2)').textContent.replace(/[^0-9]/g, '') === String(Math.round(A));
+      sec(dep('#kisb-mali [data-ki="bm"]'), '12'); await bekle(150); dep('#kisb-mali [data-act="kisHatir"]').click(); await bekle(250); o.hatir = /iletmenizi rica/.test((dep('.sheet') || document.body).textContent); window.handleBack(); await bekle(200);
+      location.hash = '#/kt/mih'; await bekle(400); dep('[data-act="kisProgram"]').click(); await bekle(250); o.program = /PROGRAM/.test(dep('.kemetin').textContent); window.handleBack(); await bekle(200);
+      dep('.kisk .tile[data-v="kutu:gecmis"]').click(); await bekle(300); o.kutu = location.hash;
+      location.hash = '#/gm'; await bekle(400); sec(dep('[data-ki="gm"]'), '4'); await bekle(400); o.ozetAy = new RegExp('Nisan ' + Y).test(dep('.ghead').textContent); dep('[data-act="gmHz"][data-v="buyil"]').click(); await bekle(300);
+      return o;
+    });
+    if (!(ki.n >= 60 && ki.enAz >= 2 && !ki.secimsiz && !ki.hata && ki.tekKart && ki.esit && ki.tablo === 12 && ki.gun === 31 && ki.mart && ki.sayfaAy && ki.adim && ki.bolge && ki.bolgeAy && ki.hatir && ki.program && ki.kutu === '#/kt/mih/surec' && ki.ozetAy)) sonuc.hatalar.push(k.ad + ' birim istatistikleri: ' + JSON.stringify(ki));
+    await p.evaluate(() => { location.hash = '#/gm/mali/butce'; }); await p.waitForTimeout(350); await p.locator('[data-act="kiRapor"][data-v="pdf"]').click(); await p.locator('[data-act="kiRaporYap"][data-g="*"]').click();
+    await p.waitForFunction(() => /Mali İşler İstatistikleri hazır/.test((document.querySelector('.sheet') || document.body).textContent), null, { timeout: 20000 }).catch(() => sonuc.hatalar.push(k.ad + ' birim istatistikleri: PDF raporu hazırlanmadı'));
+    await p.evaluate(async () => { window.handleBack(); await new Promise((r) => setTimeout(r, 250)); location.hash = '#/kt/mih/kayitlar'; await new Promise((r) => setTimeout(r, 400)); });
+    rota = '(koordinasyon tabloları)';
     // Excel’e yaz: dosya iner, değişiklik listesi boşalır; inen dosya yeniden okununca düzeltme içinde
     const [inen] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.ktbant [data-act="ktYaz"]').click()]);
     const inenYol = path.join(require('os').tmpdir(), 'dt_kt_' + k.ad + '.xlsx'); await inen.saveAs(inenYol); await p.waitForTimeout(600);
@@ -259,11 +287,11 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
         o.donor = DTApp.state().donors.length; o.dugme = Array.from(document.querySelectorAll('.anabtn')).map((x) => x.getAttribute('data-h')).join(',');
         o.sekme = Array.from(document.querySelectorAll('#tabs button')).map((x) => x.getAttribute('data-h')).join(',');
         for (const y of B[1]) if (!/Erişim/.test(await baslik(y))) o.kapali.push(y);
-        for (const y of [B[0], B[0] + '/takip', B[0] + '/dosya', B[0] + '/kayit/0', B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/gm/veri', '/ayarlar'].concat(B[3] || [])) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
+        for (const y of [B[0], B[2] + '/bolge', B[0] + '/takip', B[0] + '/dosya', B[0] + '/kayit/0', B[2], '/gm/bolgeler', '/gm/bolge/OABKM', '/gm/veri', '/ayarlar'].concat(B[3] || [])) if (/Erişim/.test(await baslik(y))) o.acik.push(y);
         await baslik('/gm/bolge/OABKM'); o.kart = Array.from(document.querySelectorAll('.page.gm .kpi .l')).map((x) => x.textContent).join('|');
         return o;
       }, BIRIM[br]);
-      const beklenenDugme = '/gm/bolgeler,/gm/kaynak,/gm/kurulum,' + BIRIM[br][0] + ',/kt/arsiv,' + BIRIM[br][2], digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
+      const beklenenDugme = BIRIM[br][0] + ',/kt/arsiv,' + BIRIM[br][2] + ',/gm/bolgeler,/gm/kaynak,/gm/kurulum', digerAlan = br === 'koor-es' ? /Mihmandarlık talebi|Bağışçı gideri/ : br === 'koor-mih' ? /Eşleşme talebi|Bağışçı gideri/ : /Eşleşme talebi|Mihmandarlık talebi/;
       if (!(u.donor === 2 && u.dugme === beklenenDugme && u.sekme === '/,' + BIRIM[br][0] + ',' + BIRIM[br][2] + ',/gm/bolgeler' && !u.kapali.length && !u.acik.length && u.kart && !digerAlan.test(u.kart)))
         sonuc.hatalar.push(k.ad + ' ' + br + ' birim rolü: ' + JSON.stringify(u));
     }
@@ -284,10 +312,10 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     await p.waitForFunction(() => location.hash === '#/kt/mali' && !document.getElementById('busy'), null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(400);
     // dosya alınınca bölümün çalışma masası açılır (1.0.99); kayıt listesi /kt/mali/kayitlar’dadır
-    const kd = await p.evaluate(async () => { const o = { yol: location.hash, baslik: document.querySelector('#title').textContent, gs: (document.querySelector('.ghead .gs') || {}).textContent || '', masa: document.querySelectorAll('.kemasa .kebtn').length, durum: DTApp.gmDurum() };
+    const kd = await p.evaluate(async () => { const o = { yol: location.hash, baslik: document.querySelector('#title').textContent, gs: (document.querySelector('.ghead .gs') || {}).textContent || '', masa: document.querySelectorAll('.kisk .tile').length, durum: DTApp.gmDurum() };
       location.hash = '#/kt/mali/kayitlar'; await new Promise((r) => setTimeout(r, 400)); o.ozet = (document.querySelector('.summary') || {}).textContent || ''; o.oge = document.querySelectorAll('#ktlist .item').length;
       location.hash = '#/kt/mali'; await new Promise((r) => setTimeout(r, 400)); return o; });
-    if (!(kd.yol === '#/kt/mali' && /Mali/.test(kd.baslik) && /360 gider satırı/.test(kd.gs) && kd.masa === 5 && /360 kayıt/.test(kd.ozet) && kd.oge === 60 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası birim sayfasından alınamadı: ' + JSON.stringify(kd));
+    if (!(kd.yol === '#/kt/mali' && /Mali/.test(kd.baslik) && /360 gider satırı/.test(kd.gs) && kd.masa === 4 && /360 kayıt/.test(kd.ozet) && kd.oge === 60 && kd.durum && kd.durum.mali === 360)) sonuc.hatalar.push(k.ad + ' Koordinasyon dosyası birim sayfasından alınamadı: ' + JSON.stringify(kd));
     await p.locator('[data-act="goto"][data-h="/kt/mali/dosya"]').first().click(); await p.waitForTimeout(350);
     await p.locator('[data-act="gmAl"]').first().click();
     await p.setInputFiles('#fileInput', mihDosya);

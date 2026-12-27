@@ -184,6 +184,7 @@
     DP.SUZ.forEach(function (a) { var v = f[a]; if (v === '' || v == null) return; kos.push([a === 'bolge' && f.esas === 'sorumlu' && P.sor ? P.sor : P.kod[a], +v]); });
     for (i = 0; i < P.n; i++) {
       if (f.yil && P.yil[i] !== +f.yil) continue;
+      if (f.ay && !(P.talep[i] != null && DT.parts(P.talep[i]).m === +f.ay)) continue;   // talep ayı (1.0.114); yıl seçilmezse bütün yılların o ayı
       if (f.kadar != null && !(P.talep[i] != null && P.talep[i] <= f.kadar)) continue;
       for (j = 0; j < kos.length; j++) if (kos[j][0][i] !== kos[j][1]) break;
       if (j === kos.length) L.push(i);
@@ -366,7 +367,7 @@
 
   /* ---------------- süzgecin yazısı ---------------- */
   DP.suzYazi = function (P, f) {
-    var o = [f && f.yil ? f.yil + ' yılı' : 'Tüm yıllar'];
+    var o = [f && f.ay ? DT.AYLAR[+f.ay - 1] + (f.yil ? ' ' + f.yil : ' (tüm yıllar)') : f && f.yil ? f.yil + ' yılı' : 'Tüm yıllar'];
     DP.SUZ.forEach(function (a) { var v = f && f[a]; if (v === '' || v == null) return; o.push(a === 'yas' ? P.ad.yas[+v] + ' yaş' : S(P.ad[a][+v])); });
     if (P.tur === 'gm' && f && f.esas === 'sorumlu') o.push('sorumlu bölgeye göre');
     return o.join(' · ');
@@ -417,7 +418,7 @@
     B.push({ type: 'table', sheet: 'Eşleşme', cols: [col(P.tur === 'gm' ? 'Bölge' : 'Merkez'), col('Eşleşme', 'int'), col('T.C. vatandaşı', 'intz'), col('Yurt dışı', 'intz'), col('Sağlık turizmi', 'intz'), col('Numune alındı', 'intz'), col('Alınmadı', 'intz'), col('Bekliyor', 'intz'), col('Girilmemiş', 'intz')], rows: E.L.map(ts), tot: ts(E.top) });
     var yazi = DP.suzYazi(P, f), m = { tur: 'profil', title: 'Donör Profili Raporu', kurum: o.kurum, kurumKisa: o.kurumKisa, period: yazi, landscape: true, gizlilik: false, ozet: 'Eşleşen bağışçıların profili, eşleşmeden nakle geçiş ve eğilimler', blocks: B, raporTarihi: DT.fmt(today), aralik: T.n.toLocaleString('tr-TR') + ' eşleşme, ' + T.bagisci.toLocaleString('tr-TR') + ' farklı bağışçı',
       notlar: ['Kaynak: ' + (o.kaynak || P.dosya || 'eşleşme kayıtları'), 'Kişisel bilgi içermez.', 'Gruplar arasındaki farklar ilişkiyi gösterir, sebebi göstermez.'], onceki: on ? on.yil + (on.kismi ? ' (aynı güne kadar)' : '') : null,
-      footer: 'Donör Takip · Donör Profili · ' + DT.fmt(today), dosya: 'Donor_Profili_' + (f && f.yil ? f.yil : 'tum_yillar') + '_' + DT.iso(today) };
+      footer: 'Donör Takip · Donör Profili · ' + DT.fmt(today), dosya: 'Donor_Profili_' + (f && f.yil ? f.yil : 'tum_yillar') + (f && f.ay ? '-' + (+f.ay < 10 ? '0' : '') + +f.ay : '') + '_' + DT.iso(today) };
     m.info = [yazi + '  ·  Rapor tarihi: ' + m.raporTarihi].concat(m.notlar);
     var no = 0; B.forEach(function (b) { if (b.type === 'h') b.no = ++no; });
     return m;

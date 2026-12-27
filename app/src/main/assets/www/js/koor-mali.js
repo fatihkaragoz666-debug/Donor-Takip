@@ -95,12 +95,12 @@
     return o.join('\n');
   };
 
-  /** bütçe ve gelir · B: Gelir-Gider Raporu’ndan okunan (GM deposu, yoksa null)
+  /** bütçe ve gelir · B: Gelir-Gider Raporu’ndan okunan (GM deposu, yoksa null) · secYil: gösterilecek yıl (B o yılın bilgisidir; verilmezse bütçenin yılı)
    *  → { yil, aylik[12], fonk[4], toplam, butce, kalan, oran, gecenAy, ortalama, tahmin, gelir, dilim, tup: { hedef, teslim, kalan }, birim } */
-  KF.butce = function (T, B, today) {
+  KF.butce = function (T, B, today, secYil) {
     var R = tara(T).R, Y = DT.year(today), ys = {};
     R.forEach(function (r) { if (gecerli(r)) ys[r.y] = (ys[r.y] || 0) + 1; });
-    var yil = B && B.yil ? +B.yil : ys[Y] ? Y : +(Object.keys(ys).sort(function (a, b) { return ys[b] - ys[a]; })[0] || Y);
+    var yil = +secYil ? +secYil : B && B.yil ? +B.yil : ys[Y] ? Y : +(Object.keys(ys).sort(function (a, b) { return ys[b] - ys[a]; })[0] || Y);
     var o = { yil: yil, aylik: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], fonk: [0, 0, 0, 0], toplam: 0 };
     R.forEach(function (r) { if (!gecerli(r) || r.y !== yil) return; o.aylik[r.m - 1] += r.u; o.fonk[r.f < 0 ? 3 : r.f] += r.u; o.toplam += r.u; });
     o.aylik = o.aylik.map(r2); o.fonk = o.fonk.map(r2); o.toplam = r2(o.toplam);
@@ -120,13 +120,14 @@
     return o;
   };
 
-  /** bağışçı başına gider · s: { yil, ara } → { L: [{ key, ad, i (ilk satır), toplam, n, bolgeler, gun, ref, son, fonk[4] }], toplam, n } (çok harcanan üstte) */
+  /** bağışçı başına gider · s: { yil, ay, ara } → { L: [{ key, ad, i (ilk satır), toplam, n, bolgeler, gun, ref, son, fonk[4] }], toplam, n } (çok harcanan üstte) */
   KF.bagiscilar = function (T, s) {
     s = s || {};
-    var R = tara(T).R, yil = s.yil ? +s.yil : null, terms = fold(S(s.ara).trim()).split(/\s+/).filter(Boolean), M = {}, L = [];
+    var R = tara(T).R, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, terms = fold(S(s.ara).trim()).split(/\s+/).filter(Boolean), M = {}, L = [];
     R.forEach(function (r, i) {
       if (!r.bag || !r.ik || r.u == null) return;
       if (yil != null && r.y !== yil) return;
+      if (ay && r.m !== ay) return;   // AY sütunu (aylık raporla aynı)
       if (terms.length && !terms.every(function (t) { return r.ik.indexOf(t) >= 0; })) return;
       var o = M[r.ik];
       if (!o) { o = M[r.ik] = { key: r.ik, ad: r.isim, i: i, toplam: 0, n: 0, bolgeler: {}, gun: 0, ref: false, son: null, fonk: [0, 0, 0, 0] }; L.push(o); }

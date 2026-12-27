@@ -397,8 +397,8 @@ function denet(ad, kosul, ayrinti) {
     await git(a, '#/'); await bekle(a, 500);
     const e1 = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn')).map((x) => [x.querySelector('.gt').textContent, x.getAttribute('data-h'), (x.querySelector('.gc') || {}).textContent || '']));
     const adlar = e1.map((x) => x[0]).filter((x) => x !== '18 BÖLGE' && x !== 'VERİ KAYNAĞI' && x !== 'VERİ AKIŞI'), ai = e1.findIndex((x) => x[0] === 'DONÖR KAYIT VE ARŞİV');
-    denet('Koordinasyon ana sayfası: 18 BÖLGE, VERİ KAYNAĞI, VERİ AKIŞI ve bölge modelindeki bölümler (EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD)', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
-      e1[0][0] === '18 BÖLGE' && e1[1][0] === 'VERİ KAYNAĞI' && e1[1][1] === '/gm/kaynak' && e1[2][0] === 'VERİ AKIŞI' && e1[2][1] === '/gm/kurulum' &&
+    denet('Koordinasyon ana sayfası: bölge modelindeki bölümler (EŞLEŞME, MİHMANDARLIK, MALİ İŞLER, DONÖR KAYIT VE ARŞİV, DASHBOARD), altında 18 BÖLGE, VERİ KAYNAĞI, VERİ AKIŞI (1.0.114)', adlar.join('|') === 'EŞLEŞME|MİHMANDARLIK|MALİ İŞLER|DONÖR KAYIT VE ARŞİV|DASHBOARD' &&
+      e1[5][0] === '18 BÖLGE' && e1[6][0] === 'VERİ KAYNAĞI' && e1[6][1] === '/gm/kaynak' && e1[7][0] === 'VERİ AKIŞI' && e1[7][1] === '/gm/kurulum' &&
       e1[ai][1] === '/kt/arsiv' && /bağışçı · \d+ hasta/.test(e1[ai][2]), e1);
     await ekran(a, 'e1_koor_ana');
     await git(a, '#/kt/arsiv'); await bekle(a, 400);
@@ -408,8 +408,8 @@ function denet(ad, kosul, ayrinti) {
       e2.kart[0][1] === '/kt/arsiv/donorler' && /Ana Sayfa/.test(e2.sekme) && +e2.kart[2][2] + +e2.kart[3][2] === B.mih, e2);
     await ekran(a, 'e2_koor_arsiv');
     await git(a, '#/kt/es'); await bekle(a, 400);
-    const e3 = await a.evaluate(() => ({ masa: Array.from(document.querySelectorAll('.kemasa .kebtn .gt')).map((x) => x.textContent), seg: Array.from(document.querySelectorAll('.seg.sub button')).map((x) => x.textContent.replace(/\d+$/, '').trim()) }));
-    denet('Eşleşme bölümünde kart düğmeleri yok (kartlar tek yerde: Donör Kayıt ve Arşiv)', e3.masa.indexOf('DONÖR KARTLARI') < 0 && e3.masa.indexOf('HASTA KARTLARI') < 0 && e3.seg.indexOf('Donör kartları') < 0 && e3.masa.indexOf('BEKLEYENLER') >= 0, e3);
+    const e3 = await a.evaluate(() => ({ masa: Array.from(document.querySelectorAll('.kemasa .kebtn .gt, .kisg .gcard .ct')).map((x) => x.textContent.toLocaleUpperCase('tr-TR')), seg: Array.from(document.querySelectorAll('.seg.sub button')).map((x) => x.textContent.replace(/\d+$/, '').trim()) }));
+    denet('Eşleşme bölümünde kart düğmeleri yok (kartlar tek yerde: Donör Kayıt ve Arşiv)', e3.masa.indexOf('DONÖR KARTLARI') < 0 && e3.masa.indexOf('HASTA KARTLARI') < 0 && e3.seg.indexOf('Donör kartları') < 0 && e3.masa.indexOf('BEKLEYEN EŞLEŞMELER') >= 0, e3);
     // süreci ve gideri olan bağışçının kartı
     const sg = B.surecler.filter((x) => x.toplandi && x.sira % 2 === 0)[0], pg = B.kisi[sg.kisi], syok = B.kisi.findIndex((x, j) => !B.surecler.some((z) => z.kisi === j));
     await git(a, '#/kt/arsiv/donorler'); await bekle(a, 400);

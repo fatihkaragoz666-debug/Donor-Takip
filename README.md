@@ -1419,6 +1419,8 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
 - `node tests/koor-tablo.test.js` — Koordinasyon kayıt tabloları.
 - `node tests/koor-es.test.js` — Koordinasyon Eşleşme çalışma masası (sorgu, bekleyenler, devam etmeyenler, izin yazıları).
 - `node tests/koor-mih-mali.test.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları.
+- `node tests/koor-ist.test.js` — Koordinasyon birim ana sayfaları ve istatistikleri: her kart, yıl ve ay seçimiyle, ham Excel satırlarından
+  ayrıca sayılıp karşılaştırılır (1.0.114).
 - `node tests/ice-aktar.test.js` — Excel içe aktarma kapısı, yedek bütünlük özeti, veri sözlüğü.
 - `node tests/koor-es-2026.test.js` — Koordinasyon’un 2026 TÜRKİYE EŞLEŞME TABLOSU biçimi (okuma, istatistik, kimlik sütunu, Donör ve Hasta Kartı, Excel’e yazma).
 - `node tests/altyapi.test.js` — veri yapısı onarımı, Excel’e aktar kaydedilme zamanı, otomatik yedek ve köprü adları (1.0.104).
@@ -1712,6 +1714,25 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
 - Test: `node tests/powerbi.test.js` (uydurma veri): tablo ve sütun adları, türler, benzersiz anahtarlar, ilişkilerin karşılığı,
   toplamlar (kuruşu kuruşuna), Bilgi satır sayıları, Sözlük, KVKK, boş tablo işareti ve dosyanın açılması.
 
+## Koordinasyon birimleri: iş sırasına göre ana sayfa, yıl ve ay seçilen istatistikler (1.0.114)
+
+Bölge ana sayfası günün sayıları, uyarılar ve yapılacak işlerle açılır; Koordinasyon birimleri de aynı sırayla çalışır, kapsam 18 bölgedir.
+
+- **Ana sayfa** (`KOE.anaUst`, `KOE.anaAlt`): birimin dört sayısı (`KIS.kutular`) → bölüm düğmeleri → öncelikli işler (`KIS.gundem`) →
+  “Türkiye · 18 bölge” (18 BÖLGE, VERİ KAYNAĞI, VERİ AKIŞI). Birim rolü yalnız kendi birimini görür.
+- **Çalışma masaları** (`/kt/es`, `/kt/mih`, `/kt/mali`; `KOE.masa`): dört sayı, hızlı işlem, sorgu, “Günlük iş” ve “Kayıt ve denetim”
+  düğmeleri, öncelikli işler, yıl ve ay seçilen bölge tablosu (`KIS.bolgeler`). Bölgeye dokununca hatırlatma metni (`KIS.hatirlat`);
+  Mihmandarlık’ta günün / haftanın programı (`KIS.program`). Metinlere bağışçı adı ve hasta kodu yazılmaz. Donör ve hasta kartları
+  yalnız Donör Kayıt ve Arşiv bölümündedir. Yukarıda anlatılan eski `keMasaHtml` / `kbMasaHtml` masalarının yerini aldı.
+- **Veri Kontrolü** (`/kt/es/kontrol`, `/kt/mih/kontrol`; `KIS.kontrol`): eksik, tutarsız, çift kayıt; gri kutular bilgidir, sayıya girmez.
+- **İstatistikler** (`/gm/eslesme`, `/gm/surec`, `/gm/mali` ve `/<bölüm>`; `KI.GRUP`, `KI.KART`, `KI.hesapla`): sayfanın üstünde yıl, ay,
+  bölge; ayrıca her kartın kendi yıl ve ay seçimi. Yıl seçilince aylara, ay seçilince günlere bölünür (grafik haftalık sütun, tablo günlük).
+  Süren dönem önceki dönemin aynı gününe kadar olan kısmıyla karşılaştırılır. Plan kartları bugün ve sonrasıyla açılır.
+- **Öbür sayfalar**: Yönetici özeti, Bölgeler ve Bölge sayfasında dönem düğmelerinin yanında yıl ve ay; Bekleyenler, Devam Etmeyenler,
+  Süreçteki İşler, Durdurulanlar, Bağışçı Giderleri, kayıt listeleri ve Donör Profili’nde yıl ve ay süzgeci.
+- **Rapor** (`KI.rapor`): sayfanın ya da birimin bütün kartları, seçilen dönemle PDF ve Excel.
+- Test: `node tests/koor-ist.test.js`; ekranlar `tests/arayuz.test.js` içindeki “birim istatistikleri” bölümünde.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -1729,6 +1750,9 @@ Her konu ayrı bir Excel tablosudur: **Donorler, Gorevler, Harcama, YemekKarti, 
   - `js/pdf-rapor.js`, `js/pdf-font.js` — PDF yazıcı (kapak, KPI, tablo, çizgi / halka / oran / huni grafikleri, içindekiler, imza) ve gömülü yazı tipi
   - `js/koor-es.js` — Koordinasyon Eşleşme çalışma masası: bağışçı sorgulama, bekleyenler, devam etmeyenler, izin yazıları
   - `js/koor-mih.js`, `js/koor-mali.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları
+  - `js/koor-is.js` — Koordinasyon’un günlük işi: dört sayı, öncelikli işler, 18 bölgenin durumu, hatırlatma ve program metni, veri kontrolü
+  - `js/koor-ist.js` — birim istatistikleri: kart tanımları, yıl / ay / bölge süzgeci, önceki dönem, öne çıkanlar, rapor modeli
+  - `js/koor-ekran.js` — bu ikisinin ekranları (ana sayfa, çalışma masası, istatistik kartları)
   - `js/bolge-kur.js` — Bölge kurulumu: Türkiye tablolarından bölge verisi, kurulum paketi, bölge cihazında yalnız eksikleri ekleyen
     yükleme, Koordinasyon kartlarının öbür tablolarla bağı
   - `js/veri-kaynagi.js` — Veri kaynağı (ana kaynak): Türkiye ve bölge dosyasının okunması, kaynakla denetim, hesaplanan sütunların

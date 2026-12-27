@@ -429,7 +429,7 @@
     if (c >= 0) T.d[c].forEach(function (v) { if (isNum(v) && v > 20000 && v < 80000) Y[DT.year(Math.floor(v))] = 1; });
     return (T._.on.yillar = Object.keys(Y).map(Number).sort(function (a, b) { return b - a; }));
   };
-  /** süzülmüş, sıralı kayıt numaraları (yeni tarih üstte; uygulamada eklenenler en üstte) · s: { ara, bolge, yil, kat, degisen } */
+  /** süzülmüş, sıralı kayıt numaraları (yeni tarih üstte; uygulamada eklenenler en üstte) · s: { ara, bolge, yil, ay, kat, degisen } */
   KT.liste = function (T, s, today) {
     s = s || {};
     var tn = KT.TANIM[T.tur], tc = KT.C(T, tn.tarih), out = [], i, c;
@@ -443,11 +443,11 @@
         });
       });
     }
-    var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, kat = s.kat || '', arsiv = s.arsiv == null ? null : !!s.arsiv, acikKat = T.tur === 'es' ? 'acik' : 'surec';
+    var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, kat = s.kat || '', arsiv = s.arsiv == null ? null : !!s.arsiv, acikKat = T.tur === 'es' ? 'acik' : 'surec';
     for (i = 0; i < T.n; i++) {
       if (s.degisen && !KT.degistiMi(T, i)) continue;
       if (bolge != null && KT.bolge(T, i) !== bolge) continue;
-      if (yil != null) { var tv = KT.al(T, i, tc); if (!(isNum(tv) && DT.year(Math.floor(tv)) === yil)) continue; }
+      if (yil != null || ay) { var tv = KT.al(T, i, tc), tp = isNum(tv) ? DT.parts(Math.floor(tv)) : null; if (!tp || (yil != null && tp.y !== yil) || (ay && tp.m !== ay)) continue; }
       if (isaret) {
         var hep = true;
         for (var q = 0; q < isaret.length && hep; q++) { var bir = false; for (c = 0; c < AC.length; c++) { var kk = T.k[AC[c]][i]; if (kk >= 0 && isaret[q][c][kk]) { bir = true; break; } } hep = bir; }

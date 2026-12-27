@@ -414,7 +414,8 @@
     if (today != null && today >= from && today < to) { r.to = Math.min(r.to, r.from + (today - from)); r.kismi = true; }
     return r;
   };
-  var ic = function (t, a, b) { return t != null && t >= a && t <= b; };
+  // dönem: [a, b] tarih aralığı ya da (birim istatistikleri, js/koor-ist.js) tarihi seçen bir işlev; “her yılın kasımı” gibi aralık olmayan seçimler böyle sayılır
+  var ic = function (t, a, b) { return t != null && (typeof a === 'function' ? a(t) : t >= a && t <= b); };
   var ort = function (t, n) { return n ? t / n : null; };
   var oran = function (a, b) { return b ? a / b : null; };
   function sirala(sayac, etiket, en) {
@@ -684,6 +685,10 @@
     }
     return { yi: yi, yd: yd };
   };
+
+  // birim istatistikleri (js/koor-ist.js) aynı tanımları ve aynı toplamları kullanır
+  GM.topla = { es: esTopla, mih: mihTopla, huni: mihHuni };
+  GM.mihTanim = { hazirla: mihHazirla, skOldu: mihSkOldu, etkinTop: mihEtkinTop, topIptal: mihTopIptal, planTarih: mihPlanTarih, ertelendi: mihErtelendi };
 
   /* ---- mali ---- */
   function maliBos() { return { toplam: 0, fonk: [0, 0, 0, 0], personel: 0, bagisci: 0, bagisciSayi: 0, gun: 0, refVar: 0, refYok: 0, satir: 0, negatif: 0 }; }
