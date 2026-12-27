@@ -771,13 +771,17 @@ test('yükseltme (model 1 → 3): 1.0.110 ile kurulmuş veritabanı veriye dokun
   // yükseltme
   // o anda veri okuyan bir bağlantıyla kilitlenme. Okuyan kurye tablosunu okumuş, eşleşmeyi okuyacak; yükseltme eşleşmeyi kilitlemiş, kurye tablosunu bekliyor:
   // sunucu yükseltmeyi durdurur (40P01), işlem bütünüyle geri alınır, okuyan işini bitirir; yükseltme kendiliğinden yeniden denenir ve tamamlanır.
-  var okuyan = await bag(vt), gozcu = await bag(vt); await okuyan.sorgu('BEGIN'); await okuyan.sorgu('LOCK TABLE dt.kurye IN ACCESS SHARE MODE');
+  // Sunucu, kilitlenmeyi bekleme süresi (deadlock_timeout) dolan bağlantıda arar ve o bağlantıyı durdurur. Kimin durdurulacağı makinenin hızına kalmasın diye
+  // yükseltmenin bağlantısı 3 saniyede, okuyanınki çok sonra bakar: okuyanın araya girmesi için bolca süre vardır ve durdurulan hep yükseltmedir.
+  var okuyan = await bag(vt), gozcu = await bag(vt); await b.sorgu("SET deadlock_timeout = '3s'"); await okuyan.sorgu("SET deadlock_timeout = '60s'");
+  await okuyan.sorgu('BEGIN'); await okuyan.sorgu('LOCK TABLE dt.kurye IN ACCESS SHARE MODE');
   var yuk = PG.yukselt(b, { bekle: 150 }), yukSonuc = yuk.then(function (D) { return D; }, function (e) { return e; });
   for (var bek = 0; bek < 400 && !(await sayi(gozcu, "SELECT count(*) FROM pg_locks WHERE relation = 'dt.kurye'::regclass AND mode = 'AccessExclusiveLock' AND NOT granted")); bek++) await new Promise(function (r) { setTimeout(r, 25); });
   assert.ok(bek < 400, 'yükseltme kurye tablosunun kilidini bekliyor');
   assert.ok(await sayi(okuyan, 'SELECT count(*) FROM dt.eslesme') > 0, 'okuyan işini bitirdi'); await okuyan.sorgu('COMMIT');
   var Dy = await yukSonuc; assert.ok(!(Dy instanceof Error), 'yükseltme kilitlenmeden sonra yeniden denendi → ' + (Dy && Dy.kod + ' ' + Dy.message));
   assert.strictEqual(Dy.yukseltme.deneme, 2, 'ilk deneme kilitlendi ve geri alındı, ikincisi tamamlandı');
+  await b.sorgu('RESET deadlock_timeout');
   assert.deepStrictEqual([Dy.yukseltme, Dy.var, Dy.kurulum.model_surumu, Dy.kurulum.yetki, b.durum], [{ eski: 1, yeni: 3, fark: 0, ilk: '', deneme: 2 }, true, '3', 'TAMAM: 7 rol, 12 tabloda satır güvenliği, bölge görünümü bölge dosyasıyla aynı', 'I']);
   assert.deepStrictEqual((await satirlar(b, yok))[0], ['3', 'f', 'f', '6', 't']);
   // T.C. Kimlik No tablosu boş kurulur; numaralar ayrıca yüklenir
