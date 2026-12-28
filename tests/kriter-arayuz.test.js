@@ -405,9 +405,10 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     await ekran(m, 'kr-13-bilgisayar');
     // Windows programının öz testindeki “belge araması” adımı (masaustu/oztest.js) sayfada aynı sonucu veriyor mu: adım yalnız derlenen
     // programda çalıştığı için burada da çalıştırılır (ifade o dosyadan alınır; beklenen değerler oradakiyle aynıdır)
-    const ozt = fs.readFileSync(path.join(KOK, 'masaustu/oztest.js'), 'utf8'), oa = ozt.indexOf('const krK = JSON.parse(await js('), ob = ozt.indexOf("));\n    adim('belge araması", oa);
+    // (Windows’ta dosya CRLF satır sonlarıyla gelir: ifade satır sonundan bağımsız aranır)
+    const ozt = fs.readFileSync(path.join(KOK, 'masaustu/oztest.js'), 'utf8'), ifade = /const krK = JSON\.parse\(await js\(([\s\S]*?)\)\);\r?\n\s*adim\('belge araması/.exec(ozt);
     let krK = { yok: 'ifade bulunamadı' };
-    if (oa > 0 && ob > oa) krK = JSON.parse(await m.evaluate(new Function('return ' + ozt.slice(oa + 'const krK = JSON.parse(await js('.length, ob))()));
+    if (ifade) krK = JSON.parse(await m.evaluate(new Function('return ' + ifade[1])()));
     denet('Windows öz testindeki belge araması adımı sayfada geçiyor', !krK.yok && krK.madde === 3 && krK.ilk === 'Dovme' && krK.md5 === '900150983cd24fb0d6963f7d28e17f72' && krK.sha === 'cb00753f45a35e8b' && krK.sayfa === 'function' &&
       /krK\.madde === 3 && krK\.ilk === 'Dovme' && krK\.md5 === '900150983cd24fb0d6963f7d28e17f72' && krK\.sha === 'cb00753f45a35e8b' && krK\.sayfa === 'function'/.test(ozt), krK);
     await rolDegis(m, 'koordinasyon', '#/');
