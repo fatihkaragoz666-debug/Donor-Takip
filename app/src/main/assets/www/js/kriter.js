@@ -514,30 +514,58 @@
     .split(' ').forEach(function (k) { DURAK[k] = 1; });
   var DURAK_GOVDE = ['bagisci', 'donor', 'verici', 'aday', 'kisi', 'hasta', 'hastalik'];   // çekimli biçimleriyle (bağışçısı, hastalığı …)
   function durakMi(d) { return !!DURAK[d] || DURAK_GOVDE.some(function (g) { return KR.ayni(d, g); }); }
-  // birlikte aranan terimler: halk arasındaki ad ↔ tıbbi ad, yazım türevleri (yalın biçimde; kelime ya da kelime öbeği)
+  // birlikte aranan terimler: halk arasındaki ad ↔ tıbbi ad, yazım türevleri (kelime ya da kelime öbeği)
+  // Terimler Türkçe yazımıyla durur: belgede aynı yazımla aranır (diş terimi “yurt dışı”ndaki dışı bulmaz); soru harfsiz de yazılabilir (dis, seker).
   var ES_ANLAM = [
-    'diyabet|diabet|diabetes|seker hastaligi|seker', 'hipertansiyon|yuksek tansiyon|tansiyon yuksekligi|tansiyon', 'hipotansiyon|dusuk tansiyon', 'hepatit|sarilik', 'tuberkuloz|verem', 'epilepsi|sara',
-    'gebelik|hamilelik|gebe|hamile', 'emzirme|laktasyon|emziren', 'dovme|tatuaj', 'piercing|pirsing', 'ameliyat|cerrahi|operasyon', 'anemi|kansizlik', 'alerji|allerji', 'sitma|malarya|malaria', 'frengi|sifiliz|sifilis',
-    'hiv|aids', 'guatr|tiroid', 'transfuzyon|kan nakli', 'organ nakli|transplantasyon', 'kanser|malignite|malign|tumor', 'kalp krizi|miyokard enfarktusu|enfarktus|infarktus', 'inme|felc', 'astim|astma',
-    'kilo|agirlik|vucut kitle indeksi|vki|bmi', 'kan sulandirici|antikoagulan', 'asi|asilama', 'uyusturucu|madde kullanimi|madde bagimliligi', 'psikiyatrik|ruhsal|psikolojik', 'bobrek|renal', 'karaciger|hepatik',
-    'akciger|pulmoner', 'kalp|kardiyak', 'sedef|psoriazis|psoriasis', 'colyak|gluten', 'dis|dental', 'fitik|herni', 'kirik|fraktur', 'covid|koronavirus|korona', 'grip|influenza', 'kolesterol|hiperlipidemi',
-    'zona|herpes zoster', 'sucicegi|varisella', 'talasemi|akdeniz anemisi', 'ms|multipl skleroz', 'ilac|medikasyon', 'romatizma|romatoid', 'sigara|tutun', 'alkol|alkolizm'
-  ].map(function (g) { return g.split('|').map(function (x) { return x.split(' '); }); });
-  // sorunun i. kelimesinden başlayan en uzun terim: → { grup, uz } | null
+    'diyabet|diabet|diabetes|şeker hastalığı|şeker', 'hipertansiyon|yüksek tansiyon|tansiyon yüksekliği|tansiyon', 'hipotansiyon|düşük tansiyon', 'hepatit|sarılık', 'tüberküloz|verem', 'epilepsi|sara',
+    'gebelik|hamilelik|gebe|hamile', 'emzirme|laktasyon|emziren', 'dövme|tatuaj', 'piercing|pirsing', 'ameliyat|cerrahi|operasyon', 'anemi|kansızlık', 'alerji|allerji', 'sıtma|malarya|malaria', 'frengi|sifiliz|sifilis',
+    'hiv|aids', 'guatr|tiroid', 'transfüzyon|kan nakli', 'organ nakli|transplantasyon', 'kanser|malignite|malign|tümör', 'kalp krizi|miyokard enfarktüsü|enfarktüs|infarktüs', 'inme|felç', 'astım|astma',
+    'kilo|ağırlık|vücut kitle indeksi|vki|bmi', 'kan sulandırıcı|antikoagülan', 'aşı|aşılama', 'uyuşturucu|madde kullanımı|madde bağımlılığı', 'psikiyatrik|ruhsal|psikolojik', 'böbrek|renal', 'karaciğer|hepatik',
+    'akciğer|pulmoner', 'kalp|kardiyak', 'sedef|psoriazis|psoriasis', 'çölyak|gluten', 'diş|dental', 'fıtık|herni', 'kırık|fraktür', 'covid|koronavirüs|korona', 'grip|influenza', 'kolesterol|hiperlipidemi',
+    'zona|herpes zoster', 'suçiçeği|varisella', 'talasemi|akdeniz anemisi', 'ms|multipl skleroz', 'ilaç|medikasyon', 'romatizma|romatoid', 'sigara|tütün', 'alkol|alkolizm'
+  ].map(function (g) { return g.split('|').map(function (o) { return o.split(' ').map(function (w) { return { x: w, d: KR.duz(w) }; }); }); });
+  function sapkasiz(t) { return t.replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u'); }
+  /* Yazım karşılaştırması. aX: bir kelimenin olası yazımları (yalın uzunluğu aUz), bX: öbür kelimenin olası yazımları (yalın uzunluğu bUz).
+   * İkisi, b’nin bas konumundan başlayan uz harfte aynı yazılmış mı? Şapka (â, î, û) ve gövde sonundaki ç / c (ilaç, ilacı) fark sayılmaz.
+   * Yalın biçimle harf harf eşleşmeyen yazım (uzunluğu farklı) karşılaştırılamaz: aynı sayılır. */
+  function yazimAyni(aX, aUz, bX, bUz, bas, uz) {
+    if (!aX || !bX) return true;
+    var son = uz - 1, denenen = 0;
+    for (var p = 0; p < bX.length; p++) {
+      if (bX[p].length !== bUz) continue;
+      var b2 = sapkasiz(bX[p].substr(bas, uz));
+      for (var k = 0; k < aX.length; k++) {
+        if (aX[k].length !== aUz) continue;
+        denenen++;
+        var a2 = sapkasiz(aX[k].slice(0, uz));
+        if (a2 === b2 || (son >= 0 && a2.slice(0, son) === b2.slice(0, son) && /^(?:çc|cç)$/.test(a2.charAt(son) + b2.charAt(son)))) return true;
+      }
+    }
+    return !denenen;
+  }
+  // soru kelimesi terimin kelimesi mi: yalın biçimde çekimi; soru Türkçe harfiyle yazılmışsa yazımı da tutmalı (“dışı”, “diş” terimi değildir)
+  function terimKelime(w, t) {
+    if (!KR.ayni(w.d, t.d)) return false;
+    if (!w.q || !w.q.kesin) return true;
+    var n = 0; while (n < w.d.length && n < t.d.length && w.d.charCodeAt(n) === t.d.charCodeAt(n)) n++;
+    return yazimAyni(w.q.x, w.d.length, [t.x], t.d.length, 0, n);
+  }
+  // sorunun i. kelimesinden başlayan en uzun terim: → { grup, obek, uz } | null
   function terimBul(W, i) {
     for (var n = Math.min(3, W.length - i); n >= 1; n--)
       for (var gi = 0; gi < ES_ANLAM.length; gi++) for (var oi = 0; oi < ES_ANLAM[gi].length; oi++) {
         var obek = ES_ANLAM[gi][oi]; if (obek.length !== n) continue;
-        var tuttu = true; for (var k = 0; k < n && tuttu; k++) tuttu = KR.ayni(W[i + k].d, obek[k]);
-        if (!tuttu && n === 2) tuttu = KR.ayni(W[i].d, obek[1]) && KR.ayni(W[i + 1].d, obek[0]);   // iki kelime ters sırada da olur (tansiyonu yüksek)
+        var tuttu = true; for (var k = 0; k < n && tuttu; k++) tuttu = terimKelime(W[i + k], obek[k]);
+        if (!tuttu && n === 2) tuttu = terimKelime(W[i], obek[1]) && terimKelime(W[i + 1], obek[0]);   // iki kelime ters sırada da olur (tansiyonu yüksek)
         if (tuttu) return { grup: gi, obek: oi, uz: n };
       }
     return null;
   }
 
+  var TRHARF = /[çğöşüÇĞÖŞÜİı]/;   // Türkçe harf yazıldığının kanıtı (büyük “I” kanıt değildir: Türkçe harfsiz yazıda da geçer)
   /** Arama dizini: belge bir kez dizinlenir. */
   KR.dizinKur = function (belge) {
-    var M = belge.madde, N = M.length, giris = [], sozluk = Object.create(null), duzVar = Object.create(null), toplam = 0;
+    var M = belge.madde, N = M.length, giris = [], sozluk = Object.create(null), duzVar = Object.create(null), toplam = 0, trli = 0;
     for (var i = 0; i < N; i++) {
       var m = M[i], alan = [], e = { k: Object.create(null), n: 0 };
       alan.push([m.b, 3]);
@@ -546,9 +574,11 @@
       if (m.m) alan.push([m.m, 1]);
       alan.forEach(function (a) {
         KR.kelimeler(a[0]).forEach(function (w) {
-          var x = kucuk(a[0].slice(w.a, w.b));   // kelimenin belgedeki yazımı (küçük harfle); d: yalın biçimi
-          e.k[x] = (e.k[x] || 0) + a[1]; e.n++;
-          var sz = sozluk[x] || (sozluk[x] = { d: w.d, m: [] });
+          var ham = a[0].slice(w.a, w.b), x = kucuk(ham);   // x: kelimenin belgedeki yazımı (küçük harfle); d: yalın biçimi
+          e.k[x] = (e.k[x] || 0) + a[1]; e.n++; if (TRHARF.test(ham)) trli++;
+          var sz = sozluk[x] || (sozluk[x] = { d: w.d, m: [], x: [x] });
+          // büyük harfle yazılmış kısa kelimede “I” Türkçe (ı) olmayabilir: yabancı kısaltma (HIV, AIDS, BMI) iki yazımıyla da tanınır
+          if (sz.x.length === 1 && /^[A-Z]{2,6}$/.test(ham) && ham.indexOf('I') >= 0) sz.x.push(ham.toLowerCase());
           if (sz.m[sz.m.length - 1] !== i) sz.m.push(i);
           duzVar[w.d] = 1;
         });
@@ -556,7 +586,9 @@
       e.bk = KR.kelimeler(m.b).map(function (w) { return kucuk(m.b.slice(w.a, w.b)); }); e.bkA = e.bk.join(' ');
       giris.push(e); toplam += e.n;
     }
-    return { belge: belge, giris: giris, sozluk: sozluk, kelime: Object.keys(sozluk), duzVar: duzVar, N: N, ortBoy: N ? toplam / N : 1 };
+    // harfsiz: belge Türkçe harf kullanmadan yazılmış (kelimelerinin yüzde ikisinden azında ç, ğ, ı, ö, ş, ü var). Böyle belgede Türkçe harfiyle
+    // yazılan soru da harfsiz yazılmış kelimeyi bulur (dövme → dovme); yoksa hiçbir şey bulunamazdı.
+    return { belge: belge, giris: giris, sozluk: sozluk, kelime: Object.keys(sozluk), duzVar: duzVar, N: N, ortBoy: N ? toplam / N : 1, harfsiz: toplam > 0 && trli / toplam < 0.02 };
   };
   function uzaklik(a, b, sinir) {   // düzenleme uzaklığı (sınırı aşarsa sinir + 1); yer değiştirmiş iki harf tek hata
     var la = a.length, lb = b.length;
@@ -575,30 +607,19 @@
     }
     return on[lb];
   }
-  function sapkasiz(t) { return t.replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u'); }
   // Soru kelimesi: { d: yalın biçim, x: yazıldığı biçimler (büyük “I” Türkçe klavyede ı, başka klavyede i olabilir), kesin: Türkçe harf yazılmış mı }
   function soruKelime(ham) {
     var x1 = kucuk(ham), x2 = String(ham).replace(/İ/g, 'i').toLowerCase();
-    return { d: KR.duz(ham), x: x1 === x2 ? [x1] : [x1, x2], kesin: /[çğöşüÇĞÖŞÜİı]/.test(ham) };
+    return { d: KR.duz(ham), x: x1 === x2 ? [x1] : [x1, x2], kesin: TRHARF.test(ham) };
   }
   // Bir soru kelimesine belgede karşılık gelen kelimeler: { belgedeki yazım: nitelik }. 1: aynısı · 0,92: çekimli biçimi · 0,8–0,6: yazılmakta olan
   // kelimenin devamı, içinde geçtiği birleşik kelime · 0,55–0,42: yazım hatası (yalnız başka karşılık yoksa).
   // Türkçe harf: harfsiz yazılan soru (seker) Türkçe harflisini (şeker) bulur. Türkçe harfiyle yazılan soru (diş) yalnız aynı yazımı bulur (dış
-  // değil); harfsiz yazılan sorunun aynı yazımı belgede varsa (sinir) yalnız o bulunur (sınır değil).
+  // değil); harfsiz yazılan sorunun aynı yazımı belgede varsa (sinir) yalnız o bulunur (sınır değil). Belgenin kendisi Türkçe harf
+  // kullanmadan yazılmışsa (X.harfsiz) Türkçe harfiyle yazılan soru da harfsiz yazımı bulur.
   function adaylar(X, q, sonKelime, yalnizCekim) {
     var d = q.d, o = Object.create(null), tamVar = false, buldu = false, i, v, vd, L = X.kelime, bilinen = function (g) { return !!X.duzVar[g]; };
-    // sorunun yazımı belgedeki yazımla (bas’tan başlayan uz harfte) aynı mı; şapka (â, î, û) ve gövde sonundaki ç / c (ilaç, ilacı) fark sayılmaz
-    var uyar = function (v2, vd2, bas, uz) {
-      if (!q.x || v2.length !== vd2.length) return true;
-      var b2 = sapkasiz(v2.substr(bas, uz)), son = uz - 1;
-      for (var k = 0, denenen = 0; k < q.x.length; k++) {
-        if (q.x[k].length !== d.length) continue;
-        denenen++;
-        var a2 = sapkasiz(q.x[k].slice(0, uz));
-        if (a2 === b2 || (son >= 0 && a2.slice(0, son) === b2.slice(0, son) && /^(?:çc|cç)$/.test(a2.charAt(son) + b2.charAt(son)))) return true;
-      }
-      return !denenen;
-    };
+    var uyar = function (v2, vd2, bas, uz) { return yazimAyni(q.x, d.length, X.sozluk[v2].x, vd2.length, bas, uz); };   // sorunun yazımı belgedeki yazımla aynı mı
     // tamVar: sorunun yazımıyla aynı yazılmış kelime (kendisi ya da çekimi) belgede var
     var ekle = function (nitelik, tam) { o[v] = { q: nitelik, tam: tam }; buldu = true; if (tam && nitelik >= 0.9) tamVar = true; };
     for (i = 0; i < L.length; i++) {
@@ -611,7 +632,8 @@
     }
     var cik = Object.create(null), kk;
     buldu = false;
-    for (kk in o) if (o[kk].tam || !(q.kesin || tamVar)) { cik[kk] = o[kk].q; buldu = true; }
+    var kesin = q.kesin && !X.harfsiz;
+    for (kk in o) if (o[kk].tam || !(kesin || tamVar)) { cik[kk] = o[kk].q; buldu = true; }
     if (!buldu && !yalnizCekim && d.length >= 5 && !/\d/.test(d)) {   // yazım hatası (Türkçe harfi farklı yazılan uzun kelime de buraya düşer: sınır / sinir)
       var sinir = d.length >= 8 ? 2 : 1;
       for (i = 0; i < L.length; i++) { v = L[i]; vd = X.sozluk[v].d; if (vd.length < 4) continue; var u = uzaklik(d, vd, sinir); if (u <= sinir) cik[v] = u <= 1 ? 0.55 : 0.42; }
@@ -620,16 +642,17 @@
   }
   /** Soruyu çözer: kavramlar (her biri seçeneklerden oluşur; seçenek bir ya da birkaç kelimedir). */
   KR.soruCoz = function (X, soru) {
-    var W = KR.kelimeler(soru), anlamli = W.filter(function (w) { return !durakMi(w.d); });
+    var W = KR.kelimeler(soru); W.forEach(function (w) { w.q = soruKelime(soru.slice(w.a, w.b)); });
+    var anlamli = W.filter(function (w) { return !durakMi(w.d); });
     if (!anlamli.length) anlamli = W.filter(function (w) { return w.d.length > 1; });
     var kavram = [], i = 0;
     while (i < anlamli.length) {
       var T = terimBul(anlamli, i), uz = T ? T.uz : 1, kendisi = anlamli.slice(i, i + uz), son = i + uz >= anlamli.length && !/\s$/.test(soru);
       var K = { yazilan: kendisi.map(function (w) { return w.d; }).join(' '), secenek: [] };
-      K.secenek.push({ kelime: kendisi.map(function (w, wi) { return adaylar(X, soruKelime(soru.slice(w.a, w.b)), son && wi === kendisi.length - 1); }), asil: true });
+      K.secenek.push({ kelime: kendisi.map(function (w, wi) { return adaylar(X, w.q, son && wi === kendisi.length - 1); }), asil: true });
       if (T) ES_ANLAM[T.grup].forEach(function (obek, oi) {
         if (oi === T.obek) return;
-        var kel = obek.map(function (kk) { var z = adaylar(X, { d: kk, x: null, kesin: false }, false, true); for (var a in z) z[a] = 0.74; return z; });
+        var kel = obek.map(function (t) { var z = adaylar(X, { d: t.d, x: [t.x], kesin: true }, false, true); for (var a in z) z[a] = 0.74; return z; });
         if (kel.every(function (z) { return Object.keys(z).length; })) K.secenek.push({ kelime: kel, asil: false, ad: kel.map(function (z) { return Object.keys(z).sort(function (p, q) { return p.length - q.length; })[0]; }).join(' ') });
       });
       kavram.push(K); i += uz;
@@ -696,9 +719,10 @@
     var oneri = [];
     if (!sonuc.length) {
       S.kelime.forEach(function (w) {
-        if (w.d.length < 4 || durakMi(w.d)) return;
-        var enCok = w.d.length >= 8 ? 2 : 1, eniyi = null, eu = enCok + 1;   // kısa kelimede tek harf, uzun kelimede iki harf fark
-        X.kelime.forEach(function (v) { var vd = X.sozluk[v].d; if (vd.length < 4) return; var u = uzaklik(w.d, vd, enCok); if (u < eu) { eu = u; eniyi = v; } });
+        if (w.d.length < 3 || durakMi(w.d)) return;
+        // uzun kelimede iki, kısa kelimede tek harf fark; üç harfli kelimede yalnız Türkçe harfi farklı yazılan (aşi → aşı)
+        var enCok = w.d.length >= 8 ? 2 : w.d.length >= 4 ? 1 : 0, eniyi = null, eu = enCok + 1, enAz = Math.min(4, w.d.length);
+        X.kelime.forEach(function (v) { var vd = X.sozluk[v].d; if (vd.length < enAz) return; var u = uzaklik(w.d, vd, enCok); if (u < eu) { eu = u; eniyi = v; } });
         if (eniyi && oneri.indexOf(eniyi) < 0) oneri.push(eniyi);
       });
     }

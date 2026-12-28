@@ -1103,7 +1103,7 @@ yazınca belgedeki ilgili bölüm **belgenin kendi metniyle**, sütun adları ve
   (şeker hastalığı ↔ diyabet), yazım hatasında yakın kelime bulunur ya da önerilir, soru cümlesi yazılabilir.
 - Belge yalnız cihazda durur (IndexedDB `kriter`; görünümlerde ortak, yedeğe ve paylaşılan dosyalara girmez); “PDF’i paylaş” başka cihaza gönderir.
 
-Ayrıntı: [docs/kriter-arama.md](docs/kriter-arama.md). Testler: `tests/kriter.test.js` (15 test), `tests/kriter-arayuz.test.js` (gerçek tarayıcı, 73 denetim).
+Ayrıntı: [docs/kriter-arama.md](docs/kriter-arama.md). Testler: `tests/kriter.test.js` (15 test), `tests/kriter-arayuz.test.js` (gerçek tarayıcı, 74 denetim).
 
 ### Kişi bilgileri, ilişkili kişi ve ikinci numune (1.0.115)
 

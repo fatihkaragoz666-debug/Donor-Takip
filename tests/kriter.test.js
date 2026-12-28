@@ -223,6 +223,11 @@ test('arama: yazım, ek, eksik kelime, yazım hatası, halk arasındaki ad, soru
     assert.deepStrictEqual(KR.ara(X, 'dışı', { sinir: 100 }).sonuc.map(function (r) { return B.madde[r.i].b; }).sort(), disi);
     var dis = KR.ara(X, 'dis', { sinir: 100 }).sonuc.map(function (r) { return B.madde[r.i].b; }); assert.deepStrictEqual([dis[0], dis.length], ['Diş çekimi', disi.length + 1]);
     assert.deepStrictEqual(KR.isaretler('Yurt dışı seyahat; diş tedavisi', KR.ara(X, 'diş').sonuc[0].es).map(function (r) { return 'Yurt dışı seyahat; diş tedavisi'.slice(r[0], r[1]); }), ['diş']);
+    // birlikte aranan terim de yazımıyla aranır: “dental” diş maddesini bulur, “yurt dışı” geçenleri bulmaz; “yurt dışı” sorusu diş terimi sayılmaz
+    assert.deepStrictEqual([hepsi('dental'), KR.ara(X, 'dental').ilgili, KR.ara(X, 'yurt dışı').ilgili, KR.ara(X, 'yurt dışı', { sinir: 100 }).sonuc.map(function (r) { return B.madde[r.i].b; }).sort()], [['Diş çekimi'], ['diş'], [], disi]);
+    // büyük “I” iki türlü okunur (klavye Türkçe olmayabilir: Ilaç); uzun kelimede Türkçe harfi eksik yazılan soru yazım hatası gibi bulunur
+    assert.strictEqual(ilk('Ilaç'), ilk('ilaç')); assert.strictEqual(ilk('tüberkuloz'), 'Tüberküloz'); assert.strictEqual(ilk('hipertansıyon'), 'Hipertansiyon');
+    var asi = KR.ara(X, 'aşi'); assert.deepStrictEqual([asi.sonuc.length, asi.oneri], [0, ['aşı']], 'kısa kelimede Türkçe harfi eksik yazılırsa doğru yazım önerilir');
     assert.strictEqual(ilk('ilacı'), ilk('ilaç')); assert.strictEqual(ilk('ILAC'), ilk('ilaç')); assert.strictEqual(ilk('böbreğinde'), 'Böbrek taşı'); assert.strictEqual(ilk('sitma'), 'Sıtma'); assert.strictEqual(ilk('SITMA'), 'Sıtma');
     assert.deepStrictEqual(hepsi('ameliyat').sort(), ['Ameliyat (büyük)', 'Ameliyat (küçük)']); assert.deepStrictEqual(hepsi('aşı').sort(), ['Aşı (canlı)', 'Aşı (inaktif)']);
     assert.deepStrictEqual(hepsi('kalbi').sort(), ['Kalp kapak hastalığı', 'Kalp ritim bozukluğu']); assert.ok(hepsi('kan').indexOf('Anemi') < 0 && hepsi('kan')[0] === 'Kan transfüzyonu', 'kan ≠ kansızlık');
@@ -250,12 +255,23 @@ test('arama · düz yazı ve gruplu belge: başlığı kalın yazılmış madde 
     return belge(O.tabloBelgesi({ grup: GRUP }).buf);
   }).then(function (B) {
     var X = KR.dizinKur(B), S = KR.ara(X, 'solunum'); assert.strictEqual(S.toplam, 12, 'bölüm adıyla o bölümün maddeleri'); assert.ok(S.sonuc.every(function (r) { return B.madde[r.i].g === 'Solunum ve alerji'; }));
+    // Türkçe harf kullanmadan yazılmış belge (astım yerine astim, dövme yerine dovme): Türkçe harfiyle yazılan soru da bulur
+    assert.strictEqual(X.harfsiz, false);
+    var duzSatir = O.SATIRLAR.slice(0, 20).map(function (r) { return r.map(function (x) { return KR.duz(x).replace(/(^|[.(] ?)([a-z])/g, function (m0, a, b) { return a + b.toUpperCase(); }); }); });
+    return belge(O.tabloBelgesi({ satir: duzSatir }).buf).then(function (B3) {
+      var X3 = KR.dizinKur(B3), ilk3 = function (q) { var A3 = KR.ara(X3, q); return A3.sonuc.length ? B3.madde[A3.sonuc[0].i].b : null; };
+      assert.strictEqual(X3.harfsiz, true, 'belgede Türkçe harf yok');
+      assert.deepStrictEqual([ilk3('dövmesi olan'), ilk3('astım'), ilk3('ASTIM'), ilk3('çölyak hastalığı'), ilk3('dis'), ilk3('diş çekimi'), ilk3('böbreği')], ['Dovme ve piercing', 'Astim', 'Astim', 'Colyak hastaligi', 'Dis cekimi', 'Dis cekimi', 'Bobrek tasi']);
+    });
+  }).then(function () {
     // aynı başlık birden çok satırda: hepsi art arda ve belgedeki sırasıyla
-    var cift = O.SATIRLAR.slice(0, 6).concat([['Astım', 'Örnek karar A', 'Hafif: belirti yoksa değerlendirilir.'], ['Astım', 'Örnek karar B (süreli)', 'Orta: son ataktan sonra örnek süre beklenir; uzman hekim raporu ve son muayene tarihi istenir.'], ['Astım', 'Örnek karar C', 'Ağır: rapor.']]).concat(O.SATIRLAR.slice(7, 12));
+    var cift = O.SATIRLAR.slice(0, 6).concat([['Astım', 'Örnek karar A', 'Hafif: belirti yoksa değerlendirilir.'], ['Astım', 'Örnek karar B (süreli)', 'Orta: son ataktan sonra örnek süre beklenir; uzman hekim raporu ve son muayene tarihi istenir.'], ['Astım', 'Örnek karar C', 'Ağır: rapor.'], ['HIV enfeksiyonu', 'Örnek karar D (hekim)', 'Örnek açıklama.']]).concat(O.SATIRLAR.slice(7, 12));
     return belge(O.tabloBelgesi({ satir: cift }).buf).then(function (B2) {
       var X2 = KR.dizinKur(B2), A = KR.ara(X2, 'astım'), L = KR.basliklar(B2).filter(function (z) { return z.b === 'Astım'; });
       assert.deepStrictEqual(A.sonuc.map(function (r) { return [B2.madde[r.i].b, B2.madde[r.i].h[2].split(':')[0]]; }), [['Astım', 'Hafif'], ['Astım', 'Orta'], ['Astım', 'Ağır']]);
-      assert.deepStrictEqual([L.length, B2.sayi.satir], [3, 14]);
+      assert.deepStrictEqual([L.length, B2.sayi.satir], [3, 15]);
+      // büyük harfle yazılmış yabancı kısaltma (HIV): küçük harfle, büyük harfle ve birlikte aranan terimle (aids) bulunur
+      ['hiv', 'HIV', 'Hiv', 'aids'].forEach(function (q) { var H = KR.ara(X2, q); assert.strictEqual(H.sonuc.length ? B2.madde[H.sonuc[0].i].b : null, 'HIV enfeksiyonu', q); });
     });
   }).then(function () {
     // büyük belge: 1.400 madde

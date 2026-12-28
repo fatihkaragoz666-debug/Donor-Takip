@@ -10,7 +10,7 @@
  *     adları, sayfa numarası, işaretli kelime); aç-kapa, daha fazla, sayfayı göster, kopyala; bulunamayan ve öneri.
  *  C. Belge: yeniden açılışta durur; başka belgeyle değiştirme, paylaşma, kaldırma. Uygulamaya paylaşılan PDF.
  *  D. Roller: Personel; Koordinasyon (Eşleşme masasında düğme ve sekme; belge cihazda ortak); öbür birimlere kapalı.
- *  E. Chromium’un ürettiği PDF. F. Bilgisayar: sol menü, sayfa araması, sayfa.
+ *  E. Chromium’un ürettiği PDF. F. Bilgisayar: sol menü, sayfa araması, sayfa; Windows öz testindeki belge araması adımı.
  *
  * Çalıştırma: npm i playwright && npx playwright install chromium; node tests/kriter-arayuz.test.js
  * DT_EKRAN=<klasör> verilirse ekran görüntüleri oraya yazılır. Kalite kapısındadır.
@@ -403,6 +403,13 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     const kc = await kartlar(m);
     denet('bilgisayar: arama ve yanıt', kc.map((x) => x.b).join('|') === 'Şeker hastalığı (bkz. Diyabet)|Diyabet (tip 1)|Diyabet (tip 2)' && kc[0].acik && /^s\. \d+$/.test(kc[0].s), kc.map((x) => x.b));
     await ekran(m, 'kr-13-bilgisayar');
+    // Windows programının öz testindeki “belge araması” adımı (masaustu/oztest.js) sayfada aynı sonucu veriyor mu: adım yalnız derlenen
+    // programda çalıştığı için burada da çalıştırılır (ifade o dosyadan alınır; beklenen değerler oradakiyle aynıdır)
+    const ozt = fs.readFileSync(path.join(KOK, 'masaustu/oztest.js'), 'utf8'), oa = ozt.indexOf('const krK = JSON.parse(await js('), ob = ozt.indexOf("));\n    adim('belge araması", oa);
+    let krK = { yok: 'ifade bulunamadı' };
+    if (oa > 0 && ob > oa) krK = JSON.parse(await m.evaluate(new Function('return ' + ozt.slice(oa + 'const krK = JSON.parse(await js('.length, ob))()));
+    denet('Windows öz testindeki belge araması adımı sayfada geçiyor', !krK.yok && krK.madde === 3 && krK.ilk === 'Dovme' && krK.md5 === '900150983cd24fb0d6963f7d28e17f72' && krK.sha === 'cb00753f45a35e8b' && krK.sayfa === 'function' &&
+      /krK\.madde === 3 && krK\.ilk === 'Dovme' && krK\.md5 === '900150983cd24fb0d6963f7d28e17f72' && krK\.sha === 'cb00753f45a35e8b' && krK\.sayfa === 'function'/.test(ozt), krK);
     await rolDegis(m, 'koordinasyon', '#/');
     await m.fill('#dt-ara', 'kriter'); await bekle(m, 300);
     const bulK = await m.evaluate(() => Array.from(document.querySelectorAll('.dt-sonuc .dt-bul')).map((x) => x.getAttribute('href')));

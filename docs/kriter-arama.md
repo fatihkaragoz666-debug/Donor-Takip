@@ -65,12 +65,14 @@ AES-128 (R4), AES-256 (R5, R6). MD5, SHA-256/384/512, RC4 ve AES burada hesaplan
 
 - Büyük-küçük harf gözetilmez. Türkçe harfi yazılmadan aranan kelime Türkçe harflisini bulur (seker → şeker). Türkçe harfiyle yazılan kelime
   yalnız aynı yazımı bulur (diş, “yurt dışı”ndaki dışı bulmaz); harfsiz yazılan kelimenin aynı yazımı belgede varsa (sinir) yalnız o bulunur
-  (sınır değil).
+  (sınır değil). Belgenin kendisi Türkçe harf kullanmadan yazılmışsa (kelimelerinin yüzde ikisinden azında ç, ğ, ı, ö, ş, ü varsa) Türkçe
+  harfiyle yazılan soru da harfsiz yazımı bulur (dövme → dovme).
 - Çekim ekleri gözetilmez (tansiyonu, tansiyonlu = tansiyon; kalbi = kalp; ilacı = ilaç); anlamı değiştiren yapım ekleri ek sayılmaz
   (kan ≠ kansızlık ≠ kanama). Bunun için kök kesilmez; iki kelimenin aynı gövdeden yalnız çekim ekleriyle ayrılıp ayrılmadığına bakılır
   (`KR.ayni`): ek ünlüsü gövdeye uymalıdır (kan-ın; “kanun” değil), üç harfli gövdede gövdenin belgede geçen bir kelime olması istenir.
 - Halk arasındaki ad ile tıbbi ad birlikte aranır (şeker hastalığı ↔ diyabet, yüksek tansiyon ↔ hipertansiyon, verem ↔ tüberküloz); yalnız
-  belgede geçen karşılıklar kullanılır ve hangisiyle arandığı sonuçların üstünde yazar.
+  belgede geçen karşılıklar kullanılır ve hangisiyle arandığı sonuçların üstünde yazar. Karşılık da belgede kendi yazımıyla aranır (dental →
+  diş; “yurt dışı” geçenler gelmez). Büyük harfle yazılmış yabancı kısaltma iki yazımıyla tanınır (HIV: hıv ve hiv).
 - Yazılmakta olan kelimenin devamı ve yazım hatası (bir iki harf) bulunur; hiçbir şey bulunamazsa yakın yazım önerilir.
 - Soru cümlesi yazılabilir (“… olan bağışçı olabilir mi?”): işlevsiz kelimeler aramaya girmez. Belgede geçmeyen kelime sonucu boşaltmaz, ne olduğu yazar.
 - Sıralama: kelimelerin hepsini içeren maddeler önce; başlığında geçenler üstte; aynı başlıklı maddeler art arda ve belgedeki sırasıyla.
@@ -81,8 +83,9 @@ AES-128 (R4), AES-256 (R5, R6). MD5, SHA-256/384/512, RC4 ve AES burada hesaplan
 - `tests/kriter.test.js` (15 test): PDF’ler testin içinde üretilir (`tests/kriter-ornek.js`, uydurma içerik; her belgenin içeriği ve maddelerin
   sayfası bilindiği için okunan sonuç birebir karşılaştırılır). Korumalı örnekler `tests/kriter-sifreli.js` (qpdf ile üretildi). Özet ve şifre
   işlevleri Node’un `crypto` kitaplığıyla karşılaştırılır.
-- `tests/kriter-arayuz.test.js` (gerçek tarayıcı, 73 denetim): düğmenin yeri, yükleme ve geri çevirme, arama ve yanıt, roller, bilgisayar;
-  Chromium’un “PDF olarak kaydet” çıktısı da yüklenir (başka bir programın ürettiği PDF).
+- `tests/kriter-arayuz.test.js` (gerçek tarayıcı, 74 denetim): düğmenin yeri, yükleme ve geri çevirme, arama ve yanıt, roller, bilgisayar;
+  Chromium’un “PDF olarak kaydet” çıktısı da yüklenir (başka bir programın ürettiği PDF). Windows programının öz testindeki belge araması
+  adımı (`masaustu/oztest.js`) burada da çalıştırılır: adım yalnız derlenen programda çalıştığı için telefon derlemesi de onu sınar.
 - Geliştirme sırasında ayrıca denendi (dosyalar depoda yok): LibreOffice (dik, yatay, birleşik hücreli, çizgisiz, beş sütunlu tablolar; düz
   yazı), Chromium, reportlab ve qpdf’in ürettiği 22 uydurma belge. Hepsinde maddeler üretilen içerikle birebir çıktı; okunan kelimeler
   `pdftotext` (poppler) çıktısıyla aynı (tek fark: bir sayfa üst bilgisinde satır sonunda tireyle bölünen “ÖRN-002”yi pdftotext bitişik yazar).
