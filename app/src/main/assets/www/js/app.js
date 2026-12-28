@@ -10623,6 +10623,8 @@
     var cv = KT.C(T, 'vasita'), va = null; KT.alanlar(T).forEach(function (b) { b.alan.forEach(function (x) { if (x.c === cv) va = x; }); });
     var vL = va ? (va.sec || va.oner || []) : [], vs = st('vasita');
     var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
+    // uçuş (js/ucus.js): vasıta HAVAYOLU iken şirket, kod, havalimanı ve saatler; Kurye Belgesi ve taşıma tablosu buradan dolar
+    var uc = window.UC && KBE && cv >= 0 ? KBE.seferAl(i) : null, vOneri = !vs && uc && uc.tur && uc.tur !== 'tren' ? vL.filter(function (x) { return UC.tur(x) === (uc.tur === 'ucak' ? 'hava' : 'kara'); })[0] || '' : '', vsG = vs || vOneri;
     var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
       sr('Toplama', [top != null ? DT.fmt(top) + (t2 != null ? ' ve ' + DT.fmt(t2) : '') : '', st('tm'), st('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [st('nm'), st('nmIl')].filter(Boolean).join(' · ')) + sr('Yöntem', KT.basHarf(st('yontem'))) +
       '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + '/kart/' + i + '">Donör kartını aç</button>' + ktAtaBelge(i) + '</div>' +
@@ -10630,11 +10632,12 @@
       (KT.C(T, 'tast') >= 0 ? '<div class="field"><label for="kta_tast">ÜRÜN TAŞIMA TARİHİ</label><input class="inp" type="date" id="kta_tast" name="tast" value="' + (oneri != null ? DT.iso(oneri) : '') + '">' + (tast == null && oneri != null ? '<div class="hint">Toplama tarihinden önerildi; kaydedince tabloya yazılır.</div>' : '') + '</div>' : '') +
       (KT.C(T, 'kurye') >= 0 ? '<div class="field"><label for="kta_kurye">1. KURYE</label>' + sec('kurye', st('kurye')) + '</div>' : '') +
       (KT.C(T, 'kurye2') >= 0 ? '<div class="field"><label for="kta_kurye2">2. KURYE (TESLİM EDEN)</label>' + sec('kurye2', st('kurye2')) + '</div>' : '') +
-      (cv >= 0 ? '<div class="field"><label for="kta_vasita">VASITA</label><select class="inp" id="kta_vasita" name="vasita"><option value="">— boş —</option>' + vL.map(function (x) { return '<option' + (x === vs ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + (vs && vL.indexOf(vs) < 0 ? '<option selected>' + h(vs) + '</option>' : '') + '</select></div>' : '') +
+      (cv >= 0 ? '<div class="field"><label for="kta_vasita">VASITA</label><select class="inp" id="kta_vasita" name="vasita"><option value="">— boş —</option>' + vL.map(function (x) { return '<option' + (x === vsG ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + (vs && vL.indexOf(vs) < 0 ? '<option selected>' + h(vs) + '</option>' : '') + '</select>' + (vOneri ? '<div class="hint">Kitabın iş listesinden önerildi; kaydedince tabloya yazılır.</div>' : '') + '</div>' : '') + (uc ? UC.html(uc, h) : '') +
       '<div class="note">Listede bütün bölgelerin personeli bölgesine göre sıralıdır (' + P.length + ' kişi). Görev sayıları ' + DT.fmtShort(hb) + ' – ' + DT.fmt(hb + 6) + ' haftasına göredir.</div></div>' +
       '<div class="btns"><button class="btn pri" type="submit">Atamayı kaydet</button>' + (st('kurye') || st('kurye2') ? '<button type="button" class="btn danger" data-act="ktAtaKaldir" data-v="' + tur + '" data-i="' + i + '">Personeli kaldır</button>' : '') + '</div></form></div>';
     return { title: 'Personel ataması', back: true, html: html, after: function () {
       var f = $('#ktata'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); ktAtaKaydet(tur, i, f, false); });
+      if (f && uc) UC.bagla(f, uc, h);
     } };
   }
   function ktAtaKaydet(tur, i, f, onayli) {
@@ -10642,15 +10645,17 @@
     var al = function (ad) { var el = f.elements[ad]; return el ? el.value : undefined; }, tv = al('tast'), o = { kurye: al('kurye'), kurye2: al('kurye2'), vasita: al('vasita') };
     if (tv !== undefined) o.tast = KT.cevir(T, KT.C(T, 'tast'), tv);
     if (o.kurye && o.kurye2 && KT.adAnahtar(o.kurye) === KT.adAnahtar(o.kurye2)) { toast('1. ve 2. kurye aynı kişi olamaz'); return; }
+    var ucS = window.UC && KBE && f.querySelector('.uchava') ? KBE.seferAl(i) : null, uc = ucS ? UC.oku(al, ucS) : null;
+    if (uc && uc.hata) { toast(uc.hata); return; }
     if ((o.kurye || o.kurye2) && typeof o.tast !== 'number') { toast('Personel atamak için ürün taşıma tarihini girin'); return; }
     if (!onayli && typeof o.tast === 'number') {   // aynı gün başka taşımada görevli personel: uyarılır, engellenmez
       var G = KT.mihGorevler(T, o.tast, o.tast), cakisan = [o.kurye, o.kurye2].filter(function (ad) { return ad && (G[KT.adAnahtar(ad)] || []).some(function (x) { return x.i !== i; }); });
       if (cakisan.length) { confirmSheet('Aynı gün başka görevi var', cakisan.join(', ') + ' ' + DT.fmt(o.tast) + ' günü başka bir ürün taşımada da görevli.', 'Yine de ata', false, function () { ktAtaKaydet(tur, i, f, true); }); return; }
     }
-    var r = KT.mihAta(T, i, o);
-    if (!r.degisen) { toast('Değişiklik yok'); return; }
-    ktDeltaYaz(tur).then(function () { return ktGmYenile(tur); });
-    toast('Atama kaydedildi · Excel’e yazılmadı');
+    var r = KT.mihAta(T, i, o), ucD = uc ? KBE.seferYaz(i, uc) : false;
+    if (!r.degisen && !ucD) { toast('Değişiklik yok'); return; }
+    if (r.degisen) ktDeltaYaz(tur).then(function () { return ktGmYenile(tur); });
+    toast(r.degisen ? 'Atama kaydedildi · ' + (ucD && uc.tur === 'hava' ? 'uçuş belgeye ve taşıma tablosuna yazıldı' : 'Excel’e yazılmadı') : uc.tur === 'hava' ? 'Uçuş kaydedildi; belgeye ve taşıma tablosuna yazıldı' : 'Taşıma saatleri kaydedildi');
     history.back();
   }
   function scrKt(tur, sub, arg, arg2) {

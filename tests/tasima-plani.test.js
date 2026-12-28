@@ -26,7 +26,7 @@ test('satırlar: planlamadan ve iş listesinden; gün, yurt dışı, Takip No s�
     T = t; H1 = hafta(BAS); H2 = hafta(BAS + 7);
     assert.deepStrictEqual([H1.R.length, H1.disi, H2.R.length, H2.disi], [20, 2, 5, 0]);
     assert.deepStrictEqual(H2.R.map(function (r) { return [r.sira, r.hasta, r.tarih, r.yd]; }), [[1, 'XX10015P', '05.01.2027', false], [2, 'XX18999P', '06.01.2027', true], [3, 'XX18888P', '06.01.2027', false], [4, 'XX19999P', '07.01.2027', false], [5, 'XX16666P', '08.01.2027', false]]);
-    var r = H2.R[3]; assert.deepStrictEqual([r.tm, r.tmIl, r.nmIl, r.sisd, r.personel, r.arac, r.durum], [O.V.MERKEZ[0][0], 'KUZEYKENT', 'BATIKENT', 'ŞD', 'Deneme Kurye İKİ', 'Karayolu', 'Personel atandı']);
+    var r = H2.R[3]; assert.deepStrictEqual([r.tm, r.tmIl, r.nmIl, r.sisd, r.personel, r.arac, r.durum], [O.V.MERKEZ[0][0], 'KUZEYKENT', 'BATIKENT', 'ŞD', 'Deneme Kurye İKİ', 'Karayolu 15:00–19:00', 'Personel atandı']);
     assert.deepStrictEqual([H2.R[4].durum, H2.R[4].kuryesiz, H2.R[1].durum, H2.R[1].kuryesiz, H2.R[2].arac], ['Personel atanmadı', true, 'Yurt dışı', false, 'Havayolu']);
     var iki = H1.R.filter(function (x) { return x.hasta === 'XX10019P'; })[0], teslim = H1.R.filter(function (x) { return x.hasta === 'XX10023P'; })[0], ic = H1.R.filter(function (x) { return x.hasta === 'XX10005P'; })[0];
     assert.deepStrictEqual([iki.personel, teslim.durum, ic.sisd, ic.arac], ['Deneme Kurye BİR / Deneme Kurye İKİ', 'Teslim edildi', 'Şİ', 'Karayolu'], 'devir teslimde iki kurye sırasıyla');

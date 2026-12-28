@@ -64,6 +64,19 @@ listesi ikisinin birleşimidir (`KBL.haftaIs`): Haftalık planlayıcıdaki büt�
   (tek aday varsa kendiliğinden seçilir). Ayak, önceki varıştan erken kalkıyorsa ya da gece yarısını geçiyorsa tarihi ertesi güne döner.
 - **Yedek seçenek**: aynı ayaklar, ertesi gün. **Barkodlar**: donör ve hasta numarasının Code 128’i (yazı tipi istemez, çizilir).
 
+## Uçuş, Personel ataması ekranından
+
+Kurye Ataması’nda vasıta HAVAYOLU seçilince uçuş bölümü açılır (`js/ucus.js`; kaydı `E.seferAl`, `E.seferYaz`): havayolu şirketi, uçuş kodu, havalimanları,
+saatler ve isteğe bağlı aktarma uçuşu. KARAYOLU’nda yalnız saatler. Kaydedilen sefer belgenin ana ve yedek seçeneğine ve taşıma tablosuna yazılır.
+
+- Şirket seçiliyken yalnız sayı yazmak yeter (2170 → TK2170); koddan şirket kendiliğinden seçilir. İki il arasındaki rehber uçuşları düğme olarak çıkar.
+- Kod rehberdeyse havalimanı ve saatler dolar; saat değiştirilirse yalnız o taşımada geçerlidir. Rehberde olmayan uçuş, bilgileri tamsa rehbere girer.
+- Yalnız şirket de kaydedilebilir; belgede “Uçuş kodu yok” diye söylenir. Uçuştan sonra karayoluyla devam varsa korunur.
+- Uçuş URUN_TASIMA tablosunda sütunu olmadığından Excel’e yazılmaz; düzeltmelerle aynı yerde, yalnız cihazda durur. Kitap yüklenmeden yazılan uçuş kitap
+  yüklenince taşınır; kaynak kaldırılınca yazılmış uçuşlar ve Takip No’lar kalır (`KBL.seferSakla`), kişisel düzeltmeler silinir.
+- Doğrulama: gerçek kitaptaki 193 taşımada dokunmadan kaydetmek hiçbir alanı değiştirmedi; 106 uçuşlu taşımada yalnız kod girilerek kurulan belgenin
+  ayakları kitaptan dolanla aynı. Test: `node tests/ucus.test.js`.
+
 ## Eksikler ve düzeltme
 
 Belgenin durumu “Hazır” ya da “n eksik”tir. Eksikler adıyla yazılır (sefer rehberde yok, ayağın saati eksik, merkez rehberde yok,

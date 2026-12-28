@@ -41,7 +41,7 @@
 
   /* ---------------- satırlar ---------------- */
   function arac(B) {
-    var a = B.alan, tek = function (on, tur) { var k = bos(a[on + 'k']), s = a[on + 'ks'] && a[on + 'ks'] !== '-' ? a[on + 'ks'] + (a[on + 'vs'] && a[on + 'vs'] !== '-' ? '–' + a[on + 'vs'] : '') : ''; if (!k || k === '-') return ''; return tur === 'kara' ? 'Karayolu' : [k, s].filter(Boolean).join(' '); };
+    var a = B.alan, tek = function (on, tur) { var k = bos(a[on + 'k']), s = a[on + 'ks'] && a[on + 'ks'] !== '-' ? a[on + 'ks'] + (a[on + 'vs'] && a[on + 'vs'] !== '-' ? '–' + a[on + 'vs'] : '') : ''; var f = bos(a[on + 'f']).replace(/^-$/, ''); if (k === '-') k = ''; if (!k && !(tur === 'ucak' && f)) return ''; return tur === 'kara' ? 'Karayolu' + (/–/.test(s) ? ' ' + s : '') : [tur === 'ucak' ? f : '', k, s].filter(Boolean).join(' '); };
     var L = [tek('a1', B.tur1), tek('a2', B.tur2)].filter(Boolean); if (L.length) return L.filter(function (x, i) { return L.indexOf(x) === i; }).join(' + ');
     var v = bos(B.is.vas) || bos(B.atama && B.atama.vas); return v ? v.charAt(0).toLocaleUpperCase('tr-TR') + v.slice(1).toLocaleLowerCase('tr-TR') : '';
   }

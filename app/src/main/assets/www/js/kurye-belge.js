@@ -562,6 +562,19 @@
     var g = function (i) { var a = bag.kayit(i); return a.tast != null ? a.tast : a.top || 0; };
     return out.sort(function (x, y) { return g(y) - g(x) || y - x; });
   };
+  /** kaynak kaldırılırken saklanacaklar: Personel ataması’nda ya da belgede yazılmış seferler, Takip No’lar, eklenen seferler ve merkez seçimleri (kişisel
+   *  bilgi içermez; öbür düzeltmeler silinir). Takip No’ya yazılmış olan, uygulamadaki kaydının anahtarına (~) geçer ki kitapsız da bulunsun. */
+  KBL.seferSakla = function (K, bag) {
+    var out = { duz: {}, ek: null }, al = function (d) { var sec = {}, alan = {}; ['kod1', 'kod2', 'a1', 'a2'].forEach(function (k) { if (d.sec && d.sec[k] != null) sec[k] = d.sec[k]; }); if (d.alan && d.alan.no) alan.no = d.alan.no; return { sec: sec, alan: alan }; };
+    Object.keys(K.duz || {}).forEach(function (key) {
+      var d = al(K.duz[key]), i = KBL.kayitMi(key) ? -1 : KBL.isNo(K, key), a = i >= 0 && bag ? bag.l2a.get(i) : null, hedef = key;
+      if (a != null) { hedef = bag.kayit(a).anahtar; d.alan.no = key; }
+      if (!Object.keys(d.sec).length && !d.alan.no) return; if (a != null && !Object.keys(d.sec).length) return;
+      var o = out.duz[hedef]; out.duz[hedef] = o ? { sec: Object.assign(o.sec, d.sec), alan: Object.assign(o.alan, d.alan) } : d;
+    });
+    var e = K.ek || {}, ek = {}; if (e.sefer && e.sefer.length) ek.sefer = e.sefer; if (e.merkez && Object.keys(e.merkez).length) ek.merkez = e.merkez; if (ek.sefer || ek.merkez) out.ek = ek;
+    return out;
+  };
   /** Takip No başka bir belgede mi: kullanılıyorsa neden (yazı), değilse '' · aynı bağışçının satırı ve yalnız numarası ayrılmış satır kullanılabilir */
   KBL.noDolu = function (K, no, anahtar, donor) {
     var i = KBL.isNo(K, no), r = i >= 0 ? K.is[i] : null;
@@ -743,7 +756,7 @@
     else if (kod1 && (kara || /\s-\s/.test(kod1)) && !UCUS.test(kod1)) { A1 = karaAyak(kod1); bil.kara1 = true; }
     else if (kod1) A1 = { firma: '', kod: kod1, nereden: '', nereye: '', kalkis: '', varis: '' };
     A1 = ayakDuz(A1, sec.a1); if (A1 && !kod1) kod1 = bos(A1.kod);
-    var aday1 = A1 ? [] : KBL.ilkAdaylar(K, tmIl, nmIl, saat, /hava|uçak/.test(kat(vas)));
+    var aday1 = kod1 ? [] : KBL.ilkAdaylar(K, tmIl, nmIl, saat, /hava|uçak/.test(kat(vas)));
     var tur1 = A1 ? KBL.seferTur(A1) : '', kod2 = sec.kod2 != null ? bos(sec.kod2) : '', aday2 = [], ulasir = true;
     if (A1 && A1.nereye && nmIl && !/yurt/.test(kat(guz))) ulasir = sehirAnk(A1.nereye) === ank(nmIl);
     if (A1 && !ulasir && sec.kod2 == null) { aday2 = KBL.devamAdaylari(K, A1, nmIl); if (aday2.length === 1) { kod2 = aday2[0].kod; bil.oto2 = true; } }
@@ -802,7 +815,8 @@
     });
     if (bosMu('a1f') && bosMu('a1k')) uyar('ana', (vas && !kara && !kodVar ? 'Sefer kodu yok: ' + (sanal ? 'uygulamada' : 'iş listesinde') + ' “' + vas + '” yazıyor' : 'Taşıma seferi belirlenemedi: vasıta ya da güzergâh yazılmamış') + (aday1.length ? ' · rehberde ' + aday1.length + ' sefer var, seçin' : ''));
     else {
-      if (A1 && !s1 && !bil.kara1 && ['a1f', 'a1n', 'a1y', 'a1ks', 'a1vs'].some(bosMu)) uyar('ana', 'Sefer rehberde yok: ' + kod1);
+      if (A1 && !kod1) uyar('ana', 'Uçuş kodu yok: ' + (bos(A1.firma) || 'havayolu seçilmiş') + (aday1.length ? ' · rehberde ' + aday1.length + ' sefer var, seçin' : ''));
+      else if (A1 && !s1 && !bil.kara1 && ['a1f', 'a1n', 'a1y', 'a1ks', 'a1vs'].some(bosMu)) uyar('ana', 'Sefer rehberde yok: ' + kod1);
       else if (['a1n', 'a1y', 'a1ks', 'a1vs'].some(bosMu)) uyar('ana', '1. ayağın ' + (bosMu('a1ks') || bosMu('a1vs') ? 'saatleri' : 'kalkış ya da varış yeri') + ' eksik' + (bil.kara1 ? ' (güzergâh rehberde yok: ' + kod1 + ')' : ''));
       if (!ulasir && !A2) uyar('ana', 'Sefer nakil merkezinin iline ulaşmıyor (' + KBL.sehir(A1.nereye) + ' → ' + KBL.baslik(nmIl) + '): devam seferini seçin' + (aday2.length ? ' · ' + aday2.length + ' aday' : ''));
       else if (A2 && ['a2n', 'a2y', 'a2ks', 'a2vs'].some(bosMu)) uyar('ana', A2 && !s2 && UCUS.test(kod2) ? 'Devam seferi rehberde yok: ' + kod2 : '2. ayağın bilgileri eksik');

@@ -55,6 +55,7 @@ jobs:
           node tests/kriter.test.js
           node tests/kurye-belge.test.js
           node tests/tasima-plani.test.js
+          node tests/ucus.test.js
           node tests/bolge-yazi.test.js
           node tests/mesai-koruma.test.js
 

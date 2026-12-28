@@ -24,13 +24,13 @@
       D = { durum: 'yukleniyor' };
       Promise.all([A.oku(), A.duzOku()]).then(function (r) {
         var K = r[0], d = r[1];
-        if (!KBL.dogrula(K)) { D = { durum: 'yok' }; return; }
+        if (!KBL.dogrula(K)) { BOS.duz = (d && d.duz) || {}; BOS.ek = d && d.ek ? d.ek : undefined; BOS._dz = null; D = { durum: 'yok' }; return; }
         K.duz = (d && d.duz) || {}; K.ek = d && d.ek ? d.ek : undefined;
         D = { durum: 'var', K: K };
       }).catch(function (e) { D = { durum: 'hata', ileti: (e && e.message) || 'Kaynak açılamadı' }; })
         .then(function () { ozetOn = null; if (A.sayfada() || A.masada()) A.render(); });
     }
-    var duzKaydet = function () { ozetOn = null; bg = null; return A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function (e) { A.toast('Düzeltme saklanamadı: ' + ((e && e.message) || 'depo hatası')); }); };
+    var duzKaydet = function () { ozetOn = null; bg = null; var K = kay(); return A.duzYaz({ duz: K.duz || {}, ek: K.ek || null }).catch(function (e) { A.toast('Düzeltme saklanamadı: ' + ((e && e.message) || 'depo hatası')); }); };
     E.durum = function () { return D ? { durum: D.durum, is: D.K ? D.K.is.length : 0, kurye: D.K ? D.K.kurye.length : 0, say: D.K ? D.K.say : null, dosya: D.K ? D.K.dosya : '', duz: D.K ? Object.keys(D.K.duz || {}).length : 0 } : { durum: 'acilmadi' }; };
 
     /* ---------------- uygulamadaki iş emirleri, belge, hafta ---------------- */
@@ -94,6 +94,45 @@
       var b = bagAl(), k = bas + '-' + bit, o = planOn[k], K = kay();
       if (o && b && o.b === b && o.K === K) return o.s;
       var s = { L: aralikBelge(bas, bit), kitap: K !== BOS }; if (Object.keys(planOn).length > 8) planOn = {}; planOn[k] = { b: b, K: K, s: s }; return s;
+    };
+    /* ---------------- Personel ataması › uçuş (js/ucus.js) ---------------- */
+    /** uygulamadaki kaydın (satır no) şimdiki seferi ve seçilebilecek uçuşlar: { S: [rehberdeki uçuşlar], tmIl, nmIl, b1, b2, kara, tur } · null: kaynak açılıyor */
+    E.seferAl = function (i) {
+      if (!D) { depodanAc(); return null; } if (D.durum === 'yukleniyor') return null;
+      var b = bagAl(); if (!b) return null; var l = b.a2l.get(i), B = l != null ? belge(l) : kayitBelge(i), K = kay(), gor = {};
+      var L = ((K.ek && K.ek.sefer) || []).concat(K.sefer).filter(function (s) { var k = root.UC.kodDuz(s.kod); if (KBL.seferTur(s) !== 'ucak' || gor[k] || (!s.kalkis && !s.varis)) return false; gor[k] = 1; return true; });
+      return { S: L, tmIl: B.alan.tmIl || (KBL.guzergah(B.is.guz) || [])[0] || '', nmIl: B.alan.nmIl || (KBL.guzergah(B.is.guz) || [])[1] || '', b1: B.tur1 === 'ucak' ? B.ayak.a1 : null, b2: B.tur1 === 'ucak' && B.tur2 === 'ucak' ? B.ayak.a2 : null, kara: B.tur1 === 'kara' ? B.ayak.a1 : null, devam: B.tur1 === 'ucak' && B.tur2 && B.tur2 !== 'ucak' ? B.kod2 : '', tur: B.tur1 };
+    };
+    /** v: UC.oku sonucu · kendiliğinden gelenle aynı olan yazılmaz; rehberde olmayan, bilgileri tam uçuş rehbere eklenir; rehberdekinden farklı saat yalnız bu taşımada geçerlidir · → değişti mi */
+    E.seferYaz = function (i, v) {
+      var b = bagAl(); if (!b || !v) return false;
+      var l = b.a2l.get(i), B = l != null ? belge(l) : kayitBelge(i), K = kay(), d0 = (K.duz && K.duz[B.anahtar]) || {}, sec = Object.assign({}, d0.sec || {}), eklenen = [], UC = root.UC;
+      var iz = function (q) { return JSON.stringify([q.kod1, q.kod2, q.a1, q.a2].map(function (x) { return x == null ? null : x; })); }, once = iz(sec), hesap = function () { return KBL.belge(K, B.i, { sec: sec, alan: d0.alan || {}, atama: B.atama }); };
+      var ucusMu = function (k) { return !!k && !/\s-\s/.test(k); };
+      if (v.tur === 'hava') {
+        if (!v.bacak.length || !(v.bacak[0].kod || v.bacak[0].firma)) v = { tur: 'hava', bacak: [{ kod: '' }] };
+        var yol2 = B.tur2 && B.tur2 !== 'ucak' ? { kod2: sec.kod2, a2: sec.a2 } : null;   // uçuştan sonra karayolu ya da trenle devam: formda sorulmaz, olduğu gibi kalır
+        delete sec.kod1; delete sec.a1; delete sec.kod2; delete sec.a2;
+        [1, 2].forEach(function (n) {
+          var x = v.bacak[n - 1] || { kod: '' }, oto = hesap(), ok = oto['kod' + n];
+          if (n === 2 && !x.kod && (yol2 || (ok && oto.tur2 !== 'ucak'))) { if (yol2 && yol2.kod2 != null && !oto.ulasir) { sec.kod2 = yol2.kod2; if (yol2.a2) sec.a2 = yol2.a2; } return; }
+          if (KBL.ank(UC.kodDuz(ok)) !== KBL.ank(x.kod) || (ok && !x.kod)) sec['kod' + n] = x.kod;
+          if (!x.kod) { if (n === 1 && (x.firma || x.kalkis || x.varis)) { sec.a1 = {}; ['firma', 'kalkis', 'varis'].forEach(function (a) { if (x[a]) sec.a1[a] = x[a]; }); } if (sec['kod' + n] === '' && !ok) delete sec['kod' + n]; return; }
+          var r = KBL.seferBul(K, x.kod) || KBL.seferBul(K, ok && KBL.ank(UC.kodDuz(ok)) === KBL.ank(x.kod) ? ok : ''), fark = {};
+          if (!r && x.firma && x.nereden && x.nereye && x.kalkis && x.varis) { KBL.seferEkle(K, x); eklenen.push(x.kod); return; }
+          ['firma', 'nereden', 'nereye', 'kalkis', 'varis'].forEach(function (a) { if (!x[a] || (r && KBL.ank(r[a]).replace(/\s+/g, '') === KBL.ank(x[a]).replace(/\s+/g, '')) || (a === 'firma' && r && UC.onek(x.kod) && r.firma)) return; fark[a] = x[a]; });
+          if (Object.keys(fark).length) sec['a' + n] = fark;
+        });
+      } else if (v.tur === 'kara') {
+        if (ucusMu(sec.kod1)) { delete sec.kod1; delete sec.a1; } if (ucusMu(sec.kod2) || sec.kod2 === '') { delete sec.kod2; delete sec.a2; }
+        delete sec.a1; var O = hesap();
+        if (O.tur1 !== 'kara') { var a = O.alan.tmIl || (KBL.guzergah(O.is.guz) || [])[0], c = O.alan.nmIl || (KBL.guzergah(O.is.guz) || [])[1]; if (a && c) { sec.kod1 = KBL.baslik(a) + ' - ' + KBL.baslik(c); O = hesap(); if (O.kod2) sec.kod2 = ''; } }
+        var A1 = O.ayak.a1 || {}, f2 = {}; ['kalkis', 'varis'].forEach(function (q) { if (v[q] && v[q] !== A1[q]) f2[q] = v[q]; });
+        // güzergâh rehberde yoksa ve iki saat de yazıldıysa rehbere girer (belge sayfasındaki gibi); rehberdeyse saat yalnız bu taşımada geçerlidir
+        if (Object.keys(f2).length) { if (O.kod1 && !KBL.seferBul(K, O.kod1) && v.kalkis && v.varis && A1.nereden && A1.nereye) { KBL.seferEkle(K, Object.assign({}, A1, { kod: O.kod1, kalkis: v.kalkis, varis: v.varis })); eklenen.push(O.kod1); } else sec.a1 = f2; }
+      } else { if (ucusMu(sec.kod1)) delete sec.kod1; if (ucusMu(sec.kod2)) delete sec.kod2; if (!sec.kod1) delete sec.a1; if (!sec.kod2) delete sec.a2; }
+      if (iz(sec) === once && !eklenen.length) return false;
+      KBL.duzYaz(K, B.anahtar, sec, null); if (eklenen.length) A.olay('Kurye belgesi rehberine sefer eklendi', eklenen.join(', ')); duzKaydet(); return true;
     };
     E.yolu = function (anahtar) { return YOL + '/' + encodeURIComponent(anahtar); };
 
@@ -375,6 +414,7 @@
       A.busy(true, 'Çalışma kitabı okunuyor…');
       return KBL.oku(buf, { dosya: ad, ilerleme: function (y) { A.busy(true, y); } }).then(function (K) {
         A.busy(false);
+        var once = D && D.durum === 'yok' && (Object.keys(BOS.duz).length || BOS.ek) ? BOS : null;   // kitap yüklenmeden atama ekranında yazılmış uçuşlar
         var eski = D && D.durum === 'var' ? D.K : null, tasinan = eski ? Object.keys(eski.duz || {}).filter(function (no) { return KBL.kayitMi(no) || KBL.isNo(K, no) >= 0; }).length : 0;
         A.sheet('<h3>' + I.doc + 'Kitap okundu</h3><div class="sub">Kaydedince kurye belgeleri bu kitaptan kendiliğinden dolar.</div>' + sr('Dosya', ad) + ozetSatir(K) + eksikNot(K) +
           (eski ? '<div class="issues" style="margin-top:10px"><b>Şimdiki kaynağın yerine geçer</b>' + h(eski.dosya || 'önceki kitap') + (tasinan ? ' · ' + tasinan + ' iş emrindeki düzeltmeler korunur' : '') + '</div>' : '') +
@@ -382,7 +422,7 @@
         var dg = A.el('#kbKaydet');
         if (dg) dg.onclick = function () {
           A.kapat(); A.busy(true, 'Kaydediliyor…');
-          if (eski) KBL.duzTasi(K, eski);
+          if (eski || once) KBL.duzTasi(K, eski || once);
           var duz = K.duz, ek = K.ek;
           A.yaz(K).then(function () { D = { durum: 'var', K: K }; K.duz = duz; K.ek = ek; return duzKaydet(); }).then(function () {
             A.busy(false); ozetOn = null; U.q = ''; U.hafta = null;
@@ -434,9 +474,9 @@
       kbMerkezSil: function (el) { var mk = D.K.ek && D.K.ek.merkez; if (!mk || !mk[el.dataset.v]) return; delete mk[el.dataset.v]; duzKaydet().then(function () { A.toast('Merkez eşlemesi silindi'); kaynakSheet(); A.render(); }); },
       kbSeferSil: function (el) { if (KBL.seferSil(D.K, el.dataset.v)) duzKaydet().then(function () { A.toast('Sefer rehberden silindi'); kaynakSheet(); A.render(); }); },
       kbKaldir: function () {
-        A.onay('Kaynak kaldırılsın mı?', 'İş listesi, rehber, kurye bilgileri ve fotoğraflar bu cihazdan silinir; düzeltmeleriniz de silinir. Excel dosyanıza ve uygulamadaki kayıtlara dokunulmaz.', 'Kaynağı kaldır', true, function () {
-          var ad = D.K.dosya;
-          A.sil().then(function () { D = { durum: 'yok' }; ozetOn = null; U = { q: '', hafta: null, buyuk: false, lim: 30 }; A.olay('Kurye belgesi kaynağı kaldırıldı', ad); A.toast('Kaynak kaldırıldı'); if (A.sayfada()) A.git(YOL, true); A.render(); },
+        A.onay('Kaynak kaldırılsın mı?', 'İş listesi, rehber, kurye bilgileri ve fotoğraflar bu cihazdan silinir; belgelere yazdığınız düzeltmeler de silinir. Yazdığınız uçuşlar ve Takip No’lar kalır. Excel dosyanıza ve uygulamadaki kayıtlara dokunulmaz.', 'Kaynağı kaldır', true, function () {
+          var ad = D.K.dosya, kalan = KBL.seferSakla(D.K, bagAl());
+          A.sil().then(function () { return Object.keys(kalan.duz).length || kalan.ek ? A.duzYaz(kalan) : null; }).then(function () { BOS.duz = kalan.duz; BOS.ek = kalan.ek || undefined; BOS._dz = null; bg = null; D = { durum: 'yok' }; ozetOn = null; U = { q: '', hafta: null, buyuk: false, lim: 30 }; A.olay('Kurye belgesi kaynağı kaldırıldı', ad); A.toast('Kaynak kaldırıldı'); if (A.sayfada()) A.git(YOL, true); A.render(); },
             function (e) { A.toast('Kaldırılamadı: ' + ((e && e.message) || '')); });
         });
       }

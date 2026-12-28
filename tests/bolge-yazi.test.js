@@ -18,7 +18,7 @@ global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
 // uygulamadaki sıra (index.html); ekran modülleri ve app.js dışında hepsi
 var MODUL = ['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'tckn', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'mesai-koruma', 'veri-al', 'pdf-text', 'pdf-font', 'pdf-rapor', 'rapor', 'denetim', 'ice-aktar',
-  'programal', 'powerbi', 'turkiye', 'gm', 'profil', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist', 'bolge-kur', 'veri-kaynagi', 'postgres', 'kriter', 'kurye-belge', 'tasima-plani'];
+  'programal', 'powerbi', 'turkiye', 'gm', 'profil', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist', 'bolge-kur', 'veri-kaynagi', 'postgres', 'kriter', 'kurye-belge', 'tasima-plani', 'ucus'];
 var once = Object.keys(global);
 MODUL.forEach(function (f) { require(path.join(W, f + '.js')); });
 var ADLAR = Object.keys(global).filter(function (k) { return once.indexOf(k) < 0; });   // modüllerin kurduğu adlar: DT, ES, RP, YK …
@@ -100,7 +100,9 @@ test('yemek kartı ve harcama: ikamet adları ve şehir içi hesabı etkin bölg
 /* ---------- 3. Dosya yüklenirken kurulan tablolar ---------- */
 /* Veri tabloları: Orta Anadolu’nun adı burada veridir (18 bölgenin, illerin, bağlı merkezlerin listeleri; uygulamanın hazır listeleri).
  * Buraya yalnız veri eklenir; ekrana ya da rapora yazılan bir cümle eklenmez (o cümle kullanılırken üretilmelidir: DT.ilAd(), ES.bagliAd()). */
-var IZINLI = [/^DT_DEFAULT_LISTS\./, /^DT\.(MERKEZLER|OABKM_KBM|MERKEZ_KBM|MERKEZ_ILCE|ANKARA_ILCE)\b/, /^ES\.(GVM|BOLGE)\b/, /^HR\.ILLER\b/, /^IL\./, /^GM\./, /^TG\./, /^PB\./, /^DP\./, /^KT\./, /^KE\./, /^KM\./, /^KF\./, /^KIS\./, /^KI\./,
+var IZINLI = [
+  /^UC\.HAVALIMANI\[/,   // Türkiye’deki havalimanlarının listesi (il listesi gibi ülke geneli veri; bölge değişince değişmez)
+ /^DT_DEFAULT_LISTS\./, /^DT\.(MERKEZLER|OABKM_KBM|MERKEZ_KBM|MERKEZ_ILCE|ANKARA_ILCE)\b/, /^ES\.(GVM|BOLGE)\b/, /^HR\.ILLER\b/, /^IL\./, /^GM\./, /^TG\./, /^PB\./, /^DP\./, /^KT\./, /^KE\./, /^KM\./, /^KF\./, /^KIS\./, /^KI\./,
   /^BK\./, /^VK\./, /^PG\./, /^PDF_FONT\b/, /^KR\./];
 test('bölge değişince hiçbir modülün tablosunda Orta Anadolu’nun adı yazı olarak kalmaz', function () {
   var tara = function () { var don = []; ADLAR.forEach(function (ad) { yazilar(global[ad], ad, don, [], 0); }); return don; };

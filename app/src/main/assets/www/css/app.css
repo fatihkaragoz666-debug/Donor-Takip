@@ -1907,6 +1907,12 @@ table.t.kitb tr.sec td { font-weight: 750; } table.t.kitb tr.sec td:first-child 
 @media (hover: hover) { .krmb:hover, .krsatir:hover { background: var(--g-soft); } }
 
 /* ---- Koordinasyon · Mihmandarlık › Kurye Belgesi (js/kurye-belge-ekran.js) ---- */
+/* Personel ataması › uçuş (js/ucus.js) */
+.ucsat { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .ucsat .field { min-width: 0; } .ucsat .inp { width: 100%; }
+.ucaday .chips { margin: 4px 0 10px; } .ucnot:empty { display: none; } .ucnot { margin: 0 0 10px; }
+.ucakt { margin: 2px 0 10px; border: 1px solid var(--line-2); border-radius: 12px; padding: 0 12px; } .ucakt summary { padding: 12px 0; font-weight: 650; cursor: pointer; }
+[hidden].uchava, [hidden].uckara, .ucbaska[hidden] { display: none; }
+@media (max-width: 480px) { .ucsat:has(select) { grid-template-columns: 1fr; } }
 /* Planlama › Taşıma tablosu (js/tasima-plani.js): birimin haftalık Excel tablosu; dar ekranda yana kayar, sıra ve hasta kodu yerinde durur */
 .utph { margin: 0 0 8px; }
 .utkap { overflow-x: auto; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; }

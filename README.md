@@ -1826,6 +1826,7 @@ iş listesinden, rehberden ve kurye kartından kendiliğinden dolar: ürün, bar
 ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması’nda girilmişse oradan alınır.
 
 - Haftanın listesi uygulamadaki planlama ile kitabın iş listesinin birleşimidir: kitapta henüz olmayan (gelecek hafta) iş emrinin belgesi de çıkar.
+- Uçuş (şirket, kod, saat) Kurye Ataması ekranında yazılır; belgeye ve haftalık taşıma tablosuna kendiliğinden geçer (`js/ucus.js`).
 - Belge “Hazır” ya da “n eksik”tir, eksik adıyla söylenir, her alan elle düzeltilebilir (düzeltme saklanır).
 - Çıktı PDF’tir: tek belge ya da haftanın hazır belgeleri tek dosyada; yerleşim formun kendi ölçülerinden, barkod Code 128 (yazı tipi istemez).
 - Kaynak yalnız cihazda durur (yedeğe, Power BI’a, veritabanına girmez); kimlik numarası yalnız belgenin üstünde yazar.
@@ -1886,6 +1887,7 @@ sanıyor, yazdığı saat de çıkışta atılıyordu.
   - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
   - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, il sayımı, PDF, Excel ve Planlama’daki görünümü
+  - `js/ucus.js` — Personel ataması’nda havayolu şirketi, uçuş kodu, havalimanları ve saatler
   - `js/mesai-koruma.js` — mesai koruması: Koordinasyon görünümünde açıklama, kendi bölgesine geçiş, büyük azalma denetimi, kayıtları geri getirme
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
