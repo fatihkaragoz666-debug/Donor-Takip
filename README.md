@@ -1089,6 +1089,22 @@ Hesaplar Excel’in formülleriyle aynıdır (COUNTIFS büyük/küçük harf ay�
 karşılaştırılarak doğrulandı. Kayıtlar telefonda IndexedDB’de durur, yedeğe girer; “Excel’e aktar” ANA TABLO ve İstatistikler
 sayfalarıyla .xlsx üretir.
 
+### TÜRKÖK Bağışçı Kabul ve Ret Kriterleri: belgede arama (1.0.119)
+
+EŞLEŞME bölümünde, “Eşleşme Kayıtları” düğmesinin altındaki **TÜRKÖK Bağışçı Kabul ve Ret Kriterleri** sayfası (`/es/kriter`; Koordinasyon’da
+Eşleşme masası › Kaynak belge, `/kt/es/kriter`). Kullanıcı belgenin PDF’ini bir kez yükler; arama kutusuna hastalık, ilaç ya da durum
+yazınca belgedeki ilgili bölüm **belgenin kendi metniyle**, sütun adları ve sayfa numarasıyla gelir. Uygulama yorum katmaz, karar üretmez.
+
+- PDF’i uygulama kendisi okur (`js/pdf-oku.js`; internet ve başka kitaplık yok): yazı, konum, tablo çizgileri. İzinleri kısıtlı ama şifre
+  sorulmadan açılan PDF çözülür (`js/pdf-sifre.js`); taranmış PDF ile açarken şifre isteyen PDF açık bir açıklamayla geri çevrilir.
+- Belge maddelere ayrılır (`js/kriter.js`): tablo satırı (her tablonun kendi başlık satırı ve sütun adlarıyla), düz yazı maddesi, başlık;
+  sayfa üst ve alt bilgisi ayıklanır, sayfaya bölünen satır birleştirilir.
+- Arama Türkçeye göredir: harf ve ek fark etmez (seker = şeker, tansiyonu = tansiyon), halk arasındaki ad ile tıbbi ad birlikte aranır
+  (şeker hastalığı ↔ diyabet), yazım hatasında yakın kelime bulunur ya da önerilir, soru cümlesi yazılabilir.
+- Belge yalnız cihazda durur (IndexedDB `kriter`; görünümlerde ortak, yedeğe ve paylaşılan dosyalara girmez); “PDF’i paylaş” başka cihaza gönderir.
+
+Ayrıntı: [docs/kriter-arama.md](docs/kriter-arama.md). Testler: `tests/kriter.test.js` (15 test), `tests/kriter-arayuz.test.js` (gerçek tarayıcı, 73 denetim).
+
 ### Kişi bilgileri, ilişkili kişi ve ikinci numune (1.0.115)
 
 Eşleşme kaydında (`js/es-kisi.js`, `r.kb`) bağışçının T.C. kimlik no, doğum tarihi, cep telefonu, il, ilçe, adres, boy ve kilosu; ilişkili
@@ -1479,6 +1495,11 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   bölge paketleri, Excel’e yazma ve yeniden yükleme (1.0.109).
 - `node tests/veri-kaynagi-arayuz.test.js` — gerçek tarayıcıda (Chromium) uçtan uca veri kaynağı: yükleme ve onay, kaynaktan beslenen
   masalar ve kartlar, Excel’e yazma, reddedilen dosyalar, roller, bölge cihazı, bilgisayar (1.0.109).
+- `node tests/kriter.test.js` — belge araması: PDF okuyucu (yazı tipleri, nesne akışı, döndürülmüş sayfa), korumalı PDF (RC4, AES-128, AES-256;
+  özet ve şifre işlevleri Node’un crypto kitaplığıyla karşılaştırılır), maddelere ayırma (kenarlıklı, yatay çizgili, çizgisiz tablolar, farklı
+  düzende tablolar, düz yazı), Türkçe arama. PDF’ler testin içinde üretilir (`tests/kriter-ornek.js`); korumalı örnekler `tests/kriter-sifreli.js`.
+- `node tests/kriter-arayuz.test.js` — gerçek tarayıcıda uçtan uca “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri”: düğmenin yeri, geri çevrilen
+  dosyalar, yükleme, arama ve yanıt, belgeyi değiştirme / paylaşma / kaldırma, roller, Chromium’un ürettiği PDF, bilgisayar.
 - `node tests/pg-istemci.test.js` — PostgreSQL istemcisi (`masaustu/pg.js`), gerçek sunucuda: SCRAM / MD5 / parolasız, TLS kipleri, sorgu ve
   hata alanları, COPY (200 bin satır, bozuk veri), ulaşılamayan sunucu, kopan bağlantı, sayfa köprüsü (1.0.110).
 - `node tests/postgres.test.js` — PostgreSQL modeli (`js/postgres.js`), gerçek sunucuda: sözlükten model, kurulum ve içerik özeti,
@@ -1810,6 +1831,8 @@ Bölge ana sayfası günün sayıları, uyarılar ve yapılacak işlerle açıl�
     iz kaydı, kurulum paketi, doğrudan kurulum, veritabanından okuma (sanal çalışma kitabı), veritabanına yazma; bölge görünümü,
     bölge dilimi, bölge bildirimi, bölge kullanıcıları, model yükseltme (1.0.113); T.C. Kimlik No’nun kısıtlı tablosu (model 3)
   - `js/pg-kimlik.js` — PostgreSQL sayfasında T.C. Kimlik No: kurulum seçeneği, kart, plan, yükleme, kaldırma; bölgedeki bilgi satırı
+  - `js/pdf-oku.js`, `js/pdf-sifre.js` — genel PDF okuyucu (yazı, konum, tablo çizgileri) ve korumalı PDF’in boş şifreyle açılması
+  - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

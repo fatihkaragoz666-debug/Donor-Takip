@@ -1857,3 +1857,51 @@ table.t.kitb tr.sec td { font-weight: 750; } table.t.kitb tr.sec td:first-child 
 @media (hover: hover) { .kigt button:hover, .kisr button:hover { filter: brightness(.97); } }
 /* bölge, yıl ve ay yan yana: telefonda bölge üstte tam boy, yıl ile ay altında */
 @media (max-width: 699px) { .toolbar.uc { flex-wrap: wrap; } .toolbar.uc select.inp:first-child { flex: 1 1 100%; } }
+
+/* ---------------- EŞLEŞME › TÜRKÖK Bağışçı Kabul ve Ret Kriterleri (js/kriter-ekran.js) ----------------
+   Arama kutusu üstte kalır; en ilgili bölüm açık kart, ötekiler kısa. Aranan kelime sarı zeminle işaretlenir (belgenin metni değişmez). */
+.kr { padding: 0 0 6px; }
+.kr > .ghead { margin-top: 12px; }
+.kr .krara { position: sticky; top: calc(var(--sat) + 6px); z-index: 4; margin: 12px 0 10px; }
+.kr .krara input { height: 50px; padding-right: 46px; font-size: 16.5px; border-radius: 14px; box-shadow: var(--golge-1); }
+.kr .krara svg { top: 15px; }
+.kr .krsil { position: absolute; right: 6px; top: 6px; width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-3); font-size: 24px; line-height: 1; }
+.kr .krsil[hidden] { display: none; }
+.kr .krara input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.kr .krozet { margin: 0 4px 8px; }
+.kr mark { background: #FFE9A6; color: inherit; border-radius: 3px; padding: 0 1px; }
+.krm { margin-bottom: 9px; padding: 0; overflow: hidden; }
+.krm.en { border: 1.5px solid var(--gm); }
+.krmb { display: flex; align-items: flex-start; gap: 10px; width: 100%; border: 0; background: transparent; padding: 12px 14px 8px; text-align: left; font: inherit; color: inherit; }
+.krmb .grow { flex: 1; min-width: 0; }
+.kren { display: block; font-size: 12px; font-weight: 700; color: var(--gm); margin-bottom: 2px; }
+.krt { display: block; font-size: 16px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.krg { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-3); margin-top: 1px; }
+.pillx.krs { background: var(--g-soft); color: var(--g); flex: none; margin-top: 1px; }
+.krkisa { padding: 0 14px 12px; font-size: 14px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.krgov { padding: 0 14px 4px; }
+.krh { display: flex; flex-direction: column; gap: 1px; padding: 7px 0; border-top: 1px solid var(--line); }
+.krad { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.krv { font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.krm .krbtn { padding: 6px 14px 12px; margin: 0; }
+.kr .krdaha { margin: 4px 0 10px; }
+.krsay { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.kr .krharf { margin-bottom: 9px; }
+.kr .krharf .chip { min-width: 38px; padding: 6px 9px; text-align: center; }
+.krliste { padding: 2px 0; }
+.krsatir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 9px 14px; text-align: left; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
+.krsatir:last-child { border-bottom: 0; }
+.krsatir .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.krsatir .krsb2 { display: block; }
+.krsatir .krek { display: block; font-size: 12.5px; font-weight: 400; color: var(--ink-3); margin-top: 1px; }
+.krbelge { display: flex; align-items: center; gap: 10px; margin: 14px 4px 6px; }
+.krbelge .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.krnot { margin: 4px 4px 0; line-height: 1.45; }
+.kryok h2 { margin: 0 0 6px; }
+.krsayfa { max-height: 58vh; overflow-y: auto; margin: 6px -2px 12px; padding: 0 2px; }
+.krsb { font-size: 13.5px; font-weight: 700; color: var(--gm); margin: 12px 0 4px; }
+.krsm { border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 3px; margin-bottom: 8px; }
+.krsm.vurgu { border-color: var(--gm); box-shadow: 0 0 0 2px var(--g-isik); }
+.krsm .krh:first-child { border-top: 0; }
+.krsm .krt + .krh { border-top: 0; }
+@media (hover: hover) { .krmb:hover, .krsatir:hover { background: var(--g-soft); } }

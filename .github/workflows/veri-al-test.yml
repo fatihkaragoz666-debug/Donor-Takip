@@ -53,6 +53,8 @@ jobs:
         run: node tests/bolge-kur.test.js
       - name: Veri kaynağı testleri (okuma, kaynakla denetim, kurallar, bölge dosyaları, Excel’e yazma)
         run: node tests/veri-kaynagi.test.js
+      - name: Belge araması testleri (PDF okuyucu, korumalı PDF, maddelere ayırma, Türkçe arama)
+        run: node tests/kriter.test.js
       - name: PostgreSQL (testler için; koşucuda yoksa kurulur)
         run: |
           if ! ls /usr/lib/postgresql/*/bin/initdb > /dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y postgresql; fi

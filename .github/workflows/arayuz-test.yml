@@ -83,6 +83,8 @@ jobs:
         run: node tests/bolge-kur.test.js
       - name: Veri kaynağı testleri (uydurma Türkiye dosyası ve bölge dosyaları)
         run: node tests/veri-kaynagi.test.js
+      - name: Belge araması testleri (PDF okuyucu, korumalı PDF, maddelere ayırma, Türkçe arama)
+        run: node tests/kriter.test.js
       - name: PostgreSQL (testler için; koşucuda yoksa kurulur)
         run: |
           if ! ls /usr/lib/postgresql/*/bin/initdb > /dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y postgresql; fi
@@ -102,6 +104,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/veri-kaynagi-arayuz.test.js
+      - name: Belge araması testi (gerçek tarayıcı)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/kriter-arayuz.test.js
       - name: PostgreSQL uçtan uca testi (gerçek tarayıcı, gerçek sunucu)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules

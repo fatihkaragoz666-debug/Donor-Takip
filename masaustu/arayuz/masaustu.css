@@ -84,6 +84,8 @@ body.dt-birak::after { content: 'Dosyayı bırakın: PDF, Excel, yedek, WhatsApp
   .dt-bolum.acik > .dt-ic { display: block; }
   .dt-sayfa { min-height: 32px; font-size: 13.5px; color: #AEBCCB; padding-left: 10px; }
   .dt-sayfa.on { color: #fff; font-weight: 600; }
+  /* uzun sayfa adı kesilmez, iki satıra iner (TÜRKÖK Bağışçı Kabul ve Ret Kriterleri) */
+  .dt-sayfa > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; padding: 5px 0; }
   .dt-giris { color: #C8D3DF; }
   .dt-grup { margin-top: 6px; }
   .dt-gb { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; font-size: 12.5px; font-weight: 650; color: #8193A8; text-decoration: none; border-radius: 7px; }

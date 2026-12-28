@@ -52,6 +52,7 @@ jobs:
           node tests/koor-es-2026.test.js
           node tests/bolge-kur.test.js
           node tests/veri-kaynagi.test.js
+          node tests/kriter.test.js
 
       # Tarayıcıda uçtan uca veri güvenliği testi (telefon sürümündekinin aynısı): geçmezse program yayımlanmaz
       - name: Veri güvenliği testi (gerçek tarayıcı)
@@ -66,6 +67,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-guvenligi.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-kurulum.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kriter-arayuz.test.js
 
       # PostgreSQL: istemci (masaustu/pg.js), model ve uçtan uca testler Windows’ta da çalıştırılır (koşucuda PostgreSQL kurulu gelir).
       # Kalite kapısındaki eşleri telefon sürümünün iş akışındadır (Linux, biri geçmezse yayın durur); buradaki sonuç Windows’a özgü bir

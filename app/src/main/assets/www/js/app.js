@@ -318,7 +318,10 @@
   };
   // EŞLEŞME sayfaları (Excel'deki ANA SAYFA: KAYIT VE TAKİP · DASHBOARD)
   var ES_SAYFA = {
-    kayit: [['/es/kayitlar', 'Eşleşme Kayıtları', 'ANA TABLO: bütün eşleşmeler; ekle, düzenle, ara'], ['/es/nakil', 'Nakil Planlama', 'Muayene tarihleri, hücre kaynağı, aferez ili; TÜRKÖK’teki tablo gibi'], ['/es/bekleyen', 'Bekleyen Listesi', 'Numune bekleyen ve sonucu girilmemiş eşleşmeler'],
+    // Sıra: bölüm sayfasındaki iki sütunlu düğme ızgarasında üçüncü düğme birincinin (Eşleşme Kayıtları) tam altına düşer.
+    // Sayfa: [yol, ad, açıklama, yakında mı, sekmedeki kısa ad]
+    kayit: [['/es/kayitlar', 'Eşleşme Kayıtları', 'ANA TABLO: bütün eşleşmeler; ekle, düzenle, ara'], ['/es/nakil', 'Nakil Planlama', 'Muayene tarihleri, hücre kaynağı, aferez ili; TÜRKÖK’teki tablo gibi'],
+      ['/es/kriter', 'TÜRKÖK Bağışçı Kabul ve Ret Kriterleri', 'Yüklediğiniz belgede arayın: hastalık, ilaç ya da durum', false, 'Kabul ve Ret Kriterleri'], ['/es/bekleyen', 'Bekleyen Listesi', 'Numune bekleyen ve sonucu girilmemiş eşleşmeler'],
       ['/es/mukerrer', 'Mükerrer ve Çoklu', 'Yeniden eşleşen bağışçılar, birden çok eşleşme gelen hastalar, çift kayıtlar'],
       ['/es/kontrol', 'Veri Kontrolü', 'İstatistiğe girmeyen, düzeltilecek kayıtlar']],
     dash: [['/es/dashboard', 'Dashboard', 'Eşleşme göstergeleri ve grafikler'], ['/es/surec', 'Donör Süreci ve Tipi', 'Beklemede, randevu, numune, DTL teslim; risk tipine göre'], ['/es/yillik', 'Yıllık Eşleşme', 'KBM / BKM bazlı yıllık eşleşme'], ['/es/bolge', 'Bölge Devirleri', 'Gelen ve devrettiğimiz eşleşmeler'],
@@ -590,7 +593,7 @@
     if (L.length < 2 && !bb) return '';   // tek sayfası kalan bölümde (Gün İçi Takip) düğme sırası yok
     var o = '<div class="seg">' + L.map(function (pg) {
       var on = pg[0] === cur || (bb && pg[0] === bb.sayfalar[0][0]);
-      return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="' + pg[0] + '" data-replace="1">' + h(pg[1]) + '</button>';
+      return '<button class="' + (on ? 'on' : '') + '" data-act="goto" data-h="' + pg[0] + '" data-replace="1">' + h(pg[4] || pg[1]) + '</button>';
     }).join('') + '</div>';
     if (bb) o += '<div class="seg sub dsub">' + bb.sayfalar.filter(function (s) { return erisim(s[0]); }).map(function (s) {
       return '<button class="' + (s[0] === cur ? 'on' : '') + '" data-act="goto" data-h="' + s[0] + '" data-replace="1">' + h(s[1]) + '</button>';
@@ -1443,7 +1446,7 @@
     '/dash/dli': I.tl, '/dash/raporlar': I.doc, '/gunici': I.clock, '/gunici/istatistik': I.chart,
     '/harcama': I.chart, '/harcama/kayitlar': IK.list, '/harcama/donorler': I.users, '/harcama/yemek': IK.food, '/harcama/veri': I.up, '/dash/surecharcama': I.track,
     '/mesai': I.chart, '/mesai/gun': I.clock, '/mesai/hafta': I.cal, '/mesai/aylik': I.chart, '/mesai/donem': I.doc, '/mesai/gorev': IK.pin, '/mesai/ayar': I.gear,
-    '/es/kayitlar': IK.list, '/es/nakil': IK.nakil, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
+    '/es/kayitlar': IK.list, '/es/kriter': I.search, '/es/nakil': IK.nakil, '/es/bekleyen': I.clock, '/es/kontrol': IK.shield, '/es/dashboard': I.chart, '/es/yillik': I.chart, '/es/bolge': IK.pin,
     '/es/tur': I.users, '/es/bekleyenler': I.clock, '/es/numune': IK.flask, '/es/vazgecme': IK.ban, '/es/devirvaz': IK.ban, '/es/personel': I.users
   };
   // bölüm başlığı: bölüm renginde şerit, solda simge kutusu, sağ altta büyük soluk simge
@@ -2179,11 +2182,17 @@
       pre.warn.map(function (w) { return '<div class="small" style="color:var(--red);margin-top:4px">' + h(w) + '</div>'; }).join('') +
       '<div class="small" style="margin-top:8px">Bilgileri kontrol edin; personel gibi PDF’te olmayan alanları ekleyip <b>Kaydet</b>’e basın.</div></div>';
   }
-  function handlePdf(res, name) {
+  // Organizasyon Talebi olmayan PDF: kabul ve ret kriterleri belgesine benziyorsa o sayfaya yüklenmesi önerilir; değilse eski ileti gösterilir
+  function krOner(buf, name, ileti) {
+    if (!KRE || !buf) { toast(ileti); return; }
+    busy(true, 'PDF okunuyor…');
+    KRE.oner(buf, name).then(function (onerildi) { busy(false); if (!onerildi) toast(ileti); }, function () { busy(false); toast(ileti); });
+  }
+  function handlePdf(res, name, buf) {
     var p = PDFText.parseTalep(res, state.lists);
-    if (p.empty) { toast(p.warn[0]); return; }
+    if (p.empty) { krOner(buf, name, p.warn[0]); return; }
     var f = p.fields;
-    if (!f.hk && !f.ad && !f.dno) { toast('Bu PDF’te donör bilgisi bulunamadı (Organizasyon Talebi formu bekleniyor).'); return; }
+    if (!f.hk && !f.ad && !f.dno) { krOner(buf, name, 'Bu PDF’te donör bilgisi bulunamadı (Organizasyon Talebi formu bekleniyor).'); return; }
     var x = null;
     D.forEach(function (y) { if ((f.hk && eqi(y.d.hk, f.hk) && (!f.dno || !y.d.dno || eqi(y.d.dno, f.dno))) || (!f.hk && f.dno && eqi(y.d.dno, f.dno))) x = y; });
     if (x) ['bolge', 'ikamet', 'ad', 'tel'].forEach(function (k) {   // mevcut yazım PDF'tekinin kısaltmasıysa kullanıcının yazımı kalsın
@@ -3868,6 +3877,13 @@
       'Kutucuklar: planı olan bağışçı, geçerli satır, yaklaşan muayene (her bağışçının güncel planı: iptal edilmemiş, en son girilen satır; muayene tarihi bugün ya da sonra) ve iptal edilen satır; dokununca tablo ona göre süzülür. ' +
       'Eşleşme Kayıtları’nda güncel planın muayene günü kaydın altında görünür. PDF rapor ve Excel düğmeleri Nakil planlama raporunu hazırlar (Raporlar’da da vardır). ' +
       'Eşleşme tablosu Excel’e aktarılınca planlar “Nakil Planlama” sayfasına yazılır; bu dosya geri alınınca planlar kayıtlarına bağlanır. Excel’den yeniden alırken dosyada planı olmayan kayıtların uygulamadaki planları korunur.'],
+    ['Eşleşme: TÜRKÖK Bağışçı Kabul ve Ret Kriterleri', 'EŞLEŞME › TÜRKÖK Bağışçı Kabul ve Ret Kriterleri sayfasına belgenin PDF’ini bir kez yükleyin (“PDF seç”; dosya size WhatsApp ya da e-postayla geldiyse “Birlikte aç › Donör Takip” de olur). ' +
+      'Koordinasyon’da sayfa Eşleşme masasındadır (Kaynak belge › TÜRKÖK Bağışçı Kabul ve Ret Kriterleri, “Kriterler” sekmesi). ' +
+      'Belge bu cihazda saklanır, arama internetsiz çalışır. Arama kutusuna hastalık, ilaç ya da durumu yazın (tansiyon, dövme, ameliyat, şeker hastalığı): uygulama belgedeki ilgili bölümü sayfa numarasıyla getirir; aranan kelimeler işaretlenir. ' +
+      'Belge tablo ise yanıt sütun adlarıyla okunur. Türkçe harf ve ek fark etmez (seker = şeker, tansiyonu = tansiyon); halk arasındaki ad ile tıbbi ad birlikte aranır (şeker hastalığı ↔ diyabet); yazım hatasında yakın kelime önerilir. ' +
+      'Kutu boşken belgenin başlıkları harf harf listelenir. “Sayfayı göster” o sayfanın bütün maddelerini açar; “Kopyala” maddeyi sayfa numarasıyla panoya alır. Yanıt belgenin kendi metnidir: uygulama yorum katmaz, karar vermez. ' +
+      'İzinleri kısıtlı (korumalı) ama şifre sorulmadan açılan PDF okunur. Taranmış (resim) PDF ile açarken şifre isteyen PDF aranamaz; uygulama bunu yüklerken söyler. ' +
+      'Belge yenilenince “Belge › Başka PDF yükle” ile değiştirin; “PDF’i paylaş” dosyayı başka cihaza gönderir. Belge yedeğe girmez; her cihaza bir kez yüklenir.'],
     ['Eşleşme: donör izin belgesi', 'Nakil Planlama’da satırın sonundaki ⋯ › “İzin belgesi hazırla”, TÜRKÖKİS’teki DONÖR İZİN BELGESİ formunu açar. ' +
       'DONÖR İÇİN İZİN BELGESİ: izin alınacak yer, izin alınacak makam/kişi, muayene izin başlama ve bitiş tarihi, GCSF ve ürün toplama izin başlama ve bitiş tarihi, adres, telefon. ' +
       'REFAKATÇİ: ad soyad ve aynı alanlar; “Donörün tarihlerini al” izin tarihlerini refakatçiye kopyalar. Yeni belgede muayene izni planın muayene gününden, yer, makam, adres, telefon ve refakatçi ' +
@@ -6052,6 +6068,7 @@
     });
   }
   function scrEs(sayfa, arg, arg2) {
+    if (sayfa === 'kriter' && KRE) return KRE.ekran();   // belge araması: eşleşme tablosu gerekmez
     if (!esData) return esYukleniyor();
     switch (sayfa) {
       case 'kayitlar': return scrEsKayitlar();
@@ -7671,7 +7688,7 @@
     fileMode = mode;
     var inp = $('#fileInput'); inp.value = '';
     inp.multiple = mode === 'paket' || mode === 'gm';
-    inp.setAttribute('accept', mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
+    inp.setAttribute('accept', mode === 'kriter' ? '.pdf,application/pdf' : mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
       '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     inp.click();
   }
@@ -7761,6 +7778,7 @@
   function processBuffer(buf, fname, gmBakildi, vkBakildi) {
     var file = { name: fname || 'dosya' };
     if (fileMode === 'vkTc') { fileMode = 'xlsx'; vkTcAl(buf, file.name); return; }   // Veri kaynağı sayfası: yalnız T.C. Kimlik No’lar
+    if (fileMode === 'kriter') { fileMode = 'xlsx'; if (KRE) KRE.yukle(buf, file.name); else busy(false); return; }   // EŞLEŞME › Kabul ve Ret Kriterleri: belgenin PDF’i
     // veri kaynağı çalışma kitabı (hangi düğmeden seçilirse seçilsin): kendi akışıyla alınır
     if (!vkBakildi && window.VK && new Uint8Array(buf, 0, Math.min(2, buf.byteLength))[0] === 0x50 && fileMode !== 'json' && fileMode !== 'duzeltme') {
       vkMi(buf).then(function (vk) { if (vk) vkAl(buf, file.name); else processBuffer(buf, fname, gmBakildi, true); });
@@ -7770,8 +7788,8 @@
       var isJson = /\.json$/i.test(file.name) || (fileMode === 'json' || fileMode === 'duzeltme' || fileMode === 'bildirimVt') && !/\.xlsx$/i.test(file.name);
       var head = new Uint8Array(buf, 0, Math.min(5, buf.byteLength));
       if (/\.pdf$/i.test(file.name) || String.fromCharCode.apply(null, head) === '%PDF-') {
-        PDFText.extract(buf).then(function (res) { busy(false); handlePdf(res, file.name); })
-          .catch(function (e) { busy(false); console.error(e); toast('PDF okunamadı: ' + e.message); });
+        PDFText.extract(buf).then(function (res) { busy(false); handlePdf(res, file.name, buf); })
+          .catch(function (e) { busy(false); console.error(e); krOner(buf, file.name, 'PDF okunamadı: ' + e.message); });
         return;
       }
       if (isJson) {
@@ -7927,7 +7945,7 @@
     },
     // profile özel anahtar: Türkiye verisi ('gm') ve bölge paketleri ('turkiye') bütün profillerde ortaktır
     // önizlemede ortak anahtar yoktur: her şey 'oniz/' altında kalır (Koordinasyon’un tablolarına ve Türkiye verisine dokunulmaz)
-    yol: function (k) { return !ONIZ && (k === 'gm' || k === 'turkiye' || k === 'vk' || /^(kt[df]?|vk):/.test(k)) ? k : PON + k; },   // kt…: Koordinasyon kayıt tabloları · vk…: veri kaynağı
+    yol: function (k) { return !ONIZ && (k === 'gm' || k === 'turkiye' || k === 'vk' || k === 'kriter' || /^(kt[df]?|vk):/.test(k)) ? k : PON + k; },   // kt…: Koordinasyon kayıt tabloları · vk…: veri kaynağı · kriter: kabul ve ret kriterleri belgesi
     // ön eki verilen bütün anahtarları siler (önizleme kapanırken 'oniz/'); hamYaz: anahtarı olduğu gibi yazar (önizleme hazırlanırken)
     onekSil: function (on) {
       return IDB.open().then(function (db) {
@@ -10794,6 +10812,7 @@
     devam: { ad: 'Devam Etmeyenler', renk: '#6E2A63', ikon: IK.ban, yol: '/kt/es/devam' },
     izin: { ad: 'İzin Yazıları', renk: '#2A5D9A', ikon: I.mail, yol: '/kt/es/izin' },
     kontrol: { ad: 'Veri Kontrolü', renk: '#1C5E3B', ikon: IK.shield, yol: '/kt/es/kontrol' },
+    kriter: { ad: 'Kabul ve Ret Kriterleri', renk: '#4B3A86', ikon: I.search, yol: '/kt/es/kriter' },   // TÜRKÖK belgesinde arama (js/kriter-ekran.js); bölgedeki sayfanın aynısı
     donorler: { ad: 'Donör Kartları', renk: '#1D5E47', ikon: IK.idcard, yol: '/kt/arsiv/donorler' },
     hastalar: { ad: 'Hasta Kartları', renk: '#8A2B3A', ikon: IK.hasta, yol: '/kt/arsiv/hastalar' } };
   var KE_TIK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>',
@@ -10814,7 +10833,7 @@
   }
   function keSeg(cur) {
     var izn = keIzHazir === 2 ? KE.izinOzet(keIz, today).bekleyen : 0;
-    var L = [['', 'Masa'], ['sorgu', 'Sorgula'], ['bekleyen', 'Bekleyen'], ['devam', 'Devam etmeyen'], ['izin', 'İzin yazıları', izn], ['kayitlar', 'Kayıtlar'], ['kontrol', 'Kontrol'], ['dosya', 'Dosya']];
+    var L = [['', 'Masa'], ['sorgu', 'Sorgula'], ['bekleyen', 'Bekleyen'], ['devam', 'Devam etmeyen'], ['izin', 'İzin yazıları', izn], ['kayitlar', 'Kayıtlar'], ['kontrol', 'Kontrol'], ['dosya', 'Dosya']].concat(KRE ? [['kriter', 'Kriterler']] : []);
     // alt sayfalar arasında geçiş geçmişe eklenmez (geri tuşu masaya döner); “Masa” düğmesi masadan gelindiyse bir adım geri gider
     return '<div class="seg sub">' + L.map(function (s) {
       return '<button class="' + (cur === s[0] ? 'on' : '') + '" ' + (cur && !s[0] ? 'data-act="keMasa"' : 'data-act="goto" data-h="/kt/es' + (s[0] ? '/' + s[0] : '') + '"' + (cur ? ' data-replace="1"' : '')) + '>' + s[1] + (s[2] ? '<span class="c">' + s[2] + '</span>' : '') + '</button>';
@@ -11244,6 +11263,7 @@
     if (sub === 'devam') return scrKeDevam();
     if (sub === 'izin') return scrKeIzin(arg);
     if (sub === 'kontrol') return scrKisKontrol('es');
+    if (sub === 'kriter' && KRE) return KRE.ekran();   // TÜRKÖK Bağışçı Kabul ve Ret Kriterleri: yüklenen belgede arama
     return scrKeMasa();
   }
   var KE_ACT = {
@@ -11289,6 +11309,7 @@
     barChart: barChart, cizgiGrafik: cizgiGrafik, pay: gmPay, huni: gmHuni, yigin: gmYigin, ilerle: gmIlerle, olcekle: grafikOlcekle, metinSheet: keMetinSheet,
     renk: { es: KT_RENK.es, mih: KT_RENK.mih, mali: KT_RENK.mali, dash: GROUPS.dashboard.renk },
     bugun: function () { return today; }, depo: function () { return gmDepo; }, T: function (tur) { return ktAcik(tur) && ktHazir[tur] === 2 ? ktT[tur] || null : null; }, ktTur: ktTurAyarla,
+    kriterVar: function () { return !!KRE; },
     izinOzet: function () { return keIzHazir === 2 && keIz ? KE.izinOzet(keIz, today) : null; }, izinBekleyen: function () { return keIzHazir === 2 && keIz ? KE.izinListe(keIz, { durum: 'bekleyen' }) : []; }, butce: function () { return kfButceKaynak(); },
     izinItem: function (z) { var g = today - z.gelis; return '<a class="item" data-act="goto" data-h="/kt/es/izin"><div class="t1"><span class="name">' + h(z.unit) + '</span><span class="pillx ' + (g > 2 ? 'p-or' : 'p-asi') + '">' + (g <= 0 ? 'Bugün geldi' : g + ' gündür bekliyor') + '</span></div><div class="t2">' + h([KE.bolgeAd(z.bolge), 'geldi ' + DT.fmt(z.gelis), z.sayi].filter(Boolean).join(' · ')) + '</div></a>'; },
     olayItem: function (T, e) { return ktOlayItem(T, 'mih', e); },
@@ -12649,6 +12670,29 @@
     });
   }
   /* ---- T.C. Kimlik No merkez veritabanında: seçenek, kart, açıklamalar (js/pg-kimlik.js) ---- */
+  /* ---------------- EŞLEŞME › TÜRKÖK Bağışçı Kabul ve Ret Kriterleri (js/kriter-ekran.js) ----------------
+   * Belgenin PDF’i cihazda, bütün görünümlerde ortak 'kriter' anahtarında durur (önizlemede okunur, değiştirilmez). */
+  var krHam = function (yaz, v) {
+    return IDB.open().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('dosya', yaz ? 'readwrite' : 'readonly'), st = tx.objectStore('dosya'), q = yaz === 'sil' ? st.delete('kriter') : yaz ? st.put(v, 'kriter') : st.get('kriter');
+        if (yaz) { tx.oncomplete = function () { res(); }; tx.onerror = tx.onabort = function () { rej(tx.error || new Error('Belge deposuna yazılamadı')); }; }
+        else { q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }
+      });
+    });
+  };
+  function krYol() { return koorMu() ? '/kt/es/kriter' : '/es/kriter'; }   // sayfa bölgede Eşleşme’de, Koordinasyon’da Eşleşme masasında
+  var KRE = window.KriterEkran && window.KR && window.PDFOku ? window.KriterEkran({
+    h: h, num: num, I: I, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, el: $, olay: dkOlay, kopya: copyText, bos: emptyBox,
+    busy: function (on, yazi) { busy(on, yazi, true); }, render: function () { render(true); }, git: function () { go(krYol()); }, sayfada: function () { return '/' + route().join('/') === krYol(); },
+    // sayfanın kabı: bölgede Eşleşme bölümünün, Koordinasyon’da Eşleşme masasının başlığı ve sekmeleriyle
+    kabuk: function (ikon, ad, alt) {
+      if (koorMu()) { var s = KE_IS.kriter; return { on: '<div class="page kt ke">' + gBaslik(s.renk, ikon, upperTR(ad), alt) + keSeg('kriter') + '<div class="kr">', son: '</div></div>', sonra: function () { keTon(s.renk); } }; }
+      return { on: '<div class="page flush">' + groupSeg('eslesme', '/es/kriter') + '<div class="kr">' + gBaslik(GROUPS.eslesme.renk, ikon, ad, alt), son: '</div></div>', sonra: null };
+    },
+    oniz: function () { return !!ONIZ; }, sec: function () { pickFile('kriter'); }, paylas: emailFile,
+    oku: function () { return krHam(false); }, yaz: function (v) { return krHam(true, v); }, sil: function () { return krHam('sil'); }
+  }) : null;
   var PGKM = window.PgKimlik && window.PG ? window.PgKimlik({
     h: h, num: num, I: I, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, olay: dkOlay, el: $, sr: pgSr, zaman: pgZaman, hataYazi: pgHataYazi, hata: pgHataGoster, pg: pgUi, bag: pgBag, model: pgModel,
     ayar: function () { return state.settings; }, kaydet: save, render: function () { render(true); }, busy: function (on, yazi) { busy(on, yazi, true); }, sayfada: function (yol) { return route().join('/') === yol; },
@@ -13561,6 +13605,7 @@
   if (KOE) Object.assign(ACT, KOE.ACT);
   Object.assign(ACT, BK_ACT);
   Object.assign(ACT, VK_ACT);
+  if (KRE) Object.assign(ACT, KRE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
     rolSec: function (el) {
@@ -13813,7 +13858,7 @@
     document.documentElement.style.setProperty('--sab', (bottom || 0) + 'px');
   };
   window.handleBack = function () { return closeSheet(); };
-  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, replaceState: function (s, m) { replaceState(s, m || ''); },
+  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, kriter: function () { return KRE ? KRE.durum() : null; }, replaceState: function (s, m) { replaceState(s, m || ''); },
     commit: function () { commit(); },   // testler: ekrandaki veriyi kaydeder (kaydedilemeyen değişiklik ve güvenli açılış denetimleri)
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     otoYedek: function (zorla) { return otoYedekDene(!!zorla); },   // otomatik yedek (bilgisayar öz-testi ve veri güvenliği testi)
