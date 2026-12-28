@@ -1840,6 +1840,20 @@ Koordinasyon Mihmandarlık’ın her hafta elle hazırladığı taşıma tablosu
 - Haftanın PDF’i ve Excel’i; planlanan bütün haftalar tek PDF’te. Personele dokununca atama açılır.
 - İstanbul’un iki yakası ayrı yazılır, yakalar arası ŞD’dir. Ayrıntı: [docs/tasima-plani.md](docs/tasima-plani.md). Test: `node tests/tasima-plani.test.js`.
 
+## Mesai koruması: kayıtlar ne yok görünür ne de sessizce kaybolur (1.0.125)
+
+Personel Mesai yalnız bölgenin kendi cihazında durur. Koordinasyon’dan “Bölgeye gir” ile açılan görünüm Türkiye tablolarından kurulduğu için
+mesaiyi göstermez; orada Personel Mesai boş ve yazılabilir açılıyor, kendi bölgesine bu yoldan giren kullanıcı kayıtlarını silinmiş
+sanıyor, yazdığı saat de çıkışta atılıyordu.
+
+- Koordinasyon görünümünde Personel Mesai’nin yerinde açıklama vardır (saat girilemez). Cihazın kendi bölgesine girerken önce sorulur:
+  **Kendi bölgeme geç** (asıl kayıtlar) ya da Koordinasyon’un gördüğü hâl. Görünümde değişiklik yapıldıysa çıkarken söylenir.
+- “Mesai kayıtlarını sil” önce geri dönüş noktası alır. Bir kaydetmede mesai, donör, harcama ya da yemek kartı kayıtlarının yarısı
+  gidiyorsa önceki hâl kendiliğinden geri dönüş noktası olur.
+- **Kayıtları geri getir** (Personel Mesai › Ayarlar): geri dönüş noktaları, Değişiklik Kaydı ve seçilen yedek dosyası taranır; yalnız eksik
+  kişi-günler eklenir, şimdiki kayıtlar değişmez. Saat hiç yokken cihazda eski kayıt bulunursa Personel Mesai’de kart çıkar.
+- Ayrıntı ve kurallar: [docs/mesai-koruma.md](docs/mesai-koruma.md). Test: `tests/mesai-koruma.test.js`, `tests/mesai-koruma-arayuz.test.js`.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -1872,6 +1886,7 @@ Koordinasyon Mihmandarlık’ın her hafta elle hazırladığı taşıma tablosu
   - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
   - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, il sayımı, PDF, Excel ve Planlama’daki görünümü
+  - `js/mesai-koruma.js` — mesai koruması: Koordinasyon görünümünde açıklama, kendi bölgesine geçiş, büyük azalma denetimi, kayıtları geri getirme
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

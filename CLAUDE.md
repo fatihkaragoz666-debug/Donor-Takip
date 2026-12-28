@@ -27,6 +27,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
 | Personel mesai | `mesai.js` |
+| Mesai koruması: Koordinasyon görünümünde mesai yok, kendi bölgesine geçiş, büyük azalma denetimi, kayıtları geri getirme; ayrıntı `docs/mesai-koruma.md` | `mesai-koruma.js` |
 | Raporlar, PDF yazma; Organizasyon Talebi formunun PDF’ini okuma | `rapor.js`, `pdf-rapor.js`; `pdf-text.js` |
 | Genel PDF okuyucu (yazı, konum, tablo çizgileri); korumalı PDF’i boş şifreyle açma | `pdf-oku.js`; `pdf-sifre.js` |
 | TÜRKÖK Bağışçı Kabul ve Ret Kriterleri: belgeyi maddelere ayırma ve Türkçe arama; ekranı; ayrıntı `docs/kriter-arama.md` | `kriter.js`; `kriter-ekran.js` |
@@ -54,9 +55,9 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, bolge-yazi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, postgres-arayuz,
-  postgres-bolge-arayuz.
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, bolge-yazi, mesai-koruma. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz,
+  postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.
 - Tarayıcı testlerinin tamamını GitHub Actions zaten çalıştırır; burada yalnız ilgili olanı çalıştır.
@@ -75,6 +76,8 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 - Telefon uygulamasının internet izni yoktur ve eklenmez.
 - T.C. Kimlik No’nun kendisi SQL metnine, olay ve hata iletisine, günlüğe ve test çıktısına yazılmaz (yalnız sayı); Power BI’a ve bölge bildirimine girmez.
 - Kullanıcının verisi silinmez: önce geri dönüş noktası, sonra onay.
+- Koordinasyon görünümü (“Bölgeye gir”) kalıcı değildir: orada veri girilen yeni bir sayfa açılacaksa ya kapalı olmalı ya da çıkışta
+  saklanmadığını söylemelidir (`docs/mesai-koruma.md`).
 - Uygulamayı 18 bölge kullanır: bölge adı, kodu (OABKM), ili (Ankara) ya da hastanesi yazıya elle yazılmaz ve dosya yüklenirken kurulan
   tabloya konmaz. Yazı kullanılırken üretilir: `DT.ilAd()`, `DT.ilDe()`, `DT.ilIciAd()`, `ES.bagliAd()` … (ayrıntı `docs/bolge-yazi.md`;
   `bolge-yazi` ve `bolge-yazi-arayuz` testleri başka bölgede bütün sayfaları ve raporları tarar).

@@ -91,6 +91,8 @@ jobs:
         run: node tests/tasima-plani.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)
         run: node tests/bolge-yazi.test.js
+      - name: Mesai koruması testleri (Değişiklik Kaydı’ndan geri kurma, eksik bulma, büyük azalma eşiği)
+        run: node tests/mesai-koruma.test.js
       - name: PostgreSQL (testler için; koşucuda yoksa kurulur)
         run: |
           if ! ls /usr/lib/postgresql/*/bin/initdb > /dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y postgresql; fi
@@ -122,6 +124,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/bolge-yazi-arayuz.test.js
+      - name: Mesai koruması testi (gerçek tarayıcı; Koordinasyon görünümü, kendi bölgesine geçiş, geri getirme)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
+        run: node tests/mesai-koruma-arayuz.test.js
       - name: PostgreSQL uçtan uca testi (gerçek tarayıcı, gerçek sunucu)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules

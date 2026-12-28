@@ -179,7 +179,8 @@
     var ok = true;
     var an = dkSecenek();   // geçmiş satırı ile değişiklik kaydı satırı aynı anı taşır
     gcKaydet(an);   // donör geçmişi: değişen kayıtlara satır eklenir (aynı kayıtla birlikte saklanır)
-    try { var metin = JSON.stringify(state); localStorage.setItem(KEY, metin); lsBoy = metin.length; kayitHata = false; }
+    var ks = korumaDenetle();   // büyük azalma: saklı hâl üzerine yazılmadan önce geri dönüş noktası olur (1.0.125)
+    try { var metin = JSON.stringify(state); localStorage.setItem(KEY, metin); lsBoy = metin.length; kayitHata = false; if (ks) korumaSay = ks; }
     catch (e) { ok = false; kayitHata = true; kayitHataGoster(); }
     if (ok && !dolulukUyarildi && lsBoy > LS_SINIR * 0.7) { dolulukUyarildi = true; toast('Depolama %' + Math.round(lsBoy / LS_SINIR * 100) + ' dolu: yedek alın (Ayarlar › Yedek ve geri yükleme)'); }
     if (ok) dkKaydet(an);   // değişiklik kaydı: yalnız saklanan değişiklik yazılır
@@ -3979,7 +3980,9 @@
       'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
       'Haftalık sayfası vardır; Aylık fazla mesai ve Dönem özeti DASHBOARD › Personel’dedir. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
       'Ekran görüntüsünden: WhatsApp grubunun ekran görüntüsünü alıp Paylaş › Donör Takip’e gönderin (birkaç görüntü birden de olur) ya da Mesai sayfasındaki “Ekran görüntüsü” düğmesiyle galeriden seçin. Yazı telefonda okunur, internet gerekmez. Gönderenin adı, gün ayracı (Bugün, Dün, tarih) ve “08:00-17:00” gibi saatler bulunur, önizleme açılır; günü görünmeyen mesajların günü ve tanınmayan gönderenin kim olduğu orada düzeltilir, “Seçilen … kişi-günü yaz” ile kaydedilir. Seçilen gönderen eşleşmesi sonraki alımlarda hatırlanır. ' +
-      'Excel’e aktar ile alınan dosya uygulamaya yeniden alınabilir.'],
+      'Excel’e aktar ile alınan dosya uygulamaya yeniden alınabilir. ' +
+      'Kayıtlar kaybolursa: Mesai Ayarları › Kayıtları geri getir, cihazdaki kopyaları (geri dönüş noktaları, Değişiklik Kaydı) ve seçeceğiniz yedek dosyasını tarar; yalnız eksik kişi-günleri ekler, şimdiki kayıtlara dokunmaz. ' +
+      'Koordinasyon’dan “Bölgeye gir” ile açılan görünümde Personel Mesai yoktur: mesai bölgenin kendi cihazında tutulur. Kendi bölgenizin kayıtları için “Kendi bölgeme geç” (ya da Ayarlar › Rol › Birim Yöneticisi).'],
     ['Raporlar', 'DASHBOARD › Raporlar (Donör Raporu, DASHBOARD › Harcama ve Yemek Kartı sayfalarından da açılır). Raporlar: Donör raporu (dönemdeki donörler; durum, hastane, yöntem süzgeci ve donör listesi), Harcama raporu (kategori, harcama ve ulaşım türü, il, donör bazında; harcama satırları), İş yükü ve taşıma raporu (personel görevleri, görev türleri, ürün taşımaları), Genel dashboard (bütün verilerin özeti, yöneticiye sunum için), Yemek kartı raporu (yüklemeler aşamalara ve donörlere göre) ve Personel mesai raporu (fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin, görevlendirme ve gün gün kayıtlar). Ayrıca Gün içi takip, Şehir dışı aşı, Son izlem, DLİ ödeme, Donör süreci, Eşleşme ve İptal · red · erteleme raporları; Genel dashboard bütün verileri tek raporda toplar. Tarih aralığını Bu ay, Geçen ay, Son 3 ay, Bu yıl, Geçen yıl, Tümü ile ya da başlangıç ve bitiş tarihi yazarak seçin; rapor aşağıda önizlenir. ' +
       'Her raporun ilk sayfası yönetici özetidir: göstergeler önceki dönemle karşılaştırılır (dönem sürüyorsa önceki dönemin aynı gün sayısıyla; ▲ ▼ yeşil iyi, kırmızı kötü yönde), öne çıkan bulgular cümleyle yazılır ve grafikler (eğilim, dağılım, oranlar) gelir. ' +
       'Ardından içindekiler ve numaralı bölümler; sonunda açıklamalar ve isterseniz Hazırlayan / Onaylayan imza alanı (Raporlar › İmza alanı). Sayfa altında sayfa numarası ve “kişisel veri içerir” notu bulunur. “PDF oluştur” tablolu ve grafikli A4 rapor, “Excel oluştur” aynı tabloları (Dashboard sayfasında göstergeler, önceki dönem ve değişim; listeler ayrı sayfalarda) verir. Hazır olunca Aç, Telefona kaydet, Outlook ile gönder, WhatsApp’ta gönder ya da başka uygulamayla paylaş seçilir. Uzun listeler (donör listesi, harcama satırları, görev kayıtları, mesai kayıtları) isterseniz PDF’e de eklenir; Excel’de her zaman vardır.'],
@@ -6163,6 +6166,15 @@
       '<button class="btn block" data-act="msEkranSec" style="margin-top:8px">' + I.img + 'Ekran görüntüsünden al</button>' +
       '<button class="btn block" data-act="goto" data-h="/mesai/gun" style="margin-top:8px">' + I.plus + 'Saatleri elle gir</button></div>';
   }
+  // cihazdaki eski mesai kayıtları (js/mesai-koruma.js): saat hiç yokken ya da büyük azalma görüldüyse kopyalar bir kez taranır.
+  // kart = true: eksik bulunduysa geri getirme kartı · kart = false: boş sayfanın altındaki “Cihazda ara” bağlantısı (kart çıkmadıysa)
+  function msKurtar(kart) {
+    if (!MSKE || ONIZ || personelMi()) return '';
+    var m = state.mesai || {}, saatYok = !MSK.say(m).n, isaret = korumaIsaretVar();
+    if (!saatYok && !isaret) return '';
+    var k = MSKE.kart(!!m.silT && !isaret);   // bilerek silindiyse kendiliğinden taranmaz
+    return kart ? k : k || !saatYok ? '' : MSKE.baglanti();
+  }
   // Ana sayfa düğmesindeki canlı satır
   function msAyAralik(a) { return DT.fmtShort(a.from) + '–' + DT.fmtShort(a.to); }
   function msAyBaslik(c, a) { return a.ayAd + (c.m.donemGun > 1 || a.ozel ? ' (' + msAyAralik(a) + ')' : ''); }
@@ -6170,6 +6182,7 @@
   function msGuncelAy(c) { var a = MS.donemAraligi(c, today, 0); return c.son != null && c.son < a.from ? MS.ayBul(c.m, c.son) : a; }
   function msSonYazi(c) { return c.son != null ? 'Saat girilen son gün: ' + DT.fmt(c.son) + ' ' + gunAd(c.son) : 'Henüz saat girilmedi'; }
   function msCanli() {
+    if (ONIZ) return 'Bölgenin kendi cihazında tutulur; bu görünümde yok';
     if (!msVar()) return 'Excel ya da WhatsApp’tan alın, saatleri girin';
     var c = msCtx(), a = msGuncelAy(c), T = MS.toplam(MS.donem(c, a.from, a.to));
     return msAyBaslik(c, a) + ': ' + msSa(T.fazla, '0') + ' sa fazla mesai' + (T.girilmemis ? ' · ' + T.girilmemis + ' giriş eksik' : '');
@@ -6183,8 +6196,9 @@
       gBaslik(g.renk, I.clock, g.ad, 'Fazla mesai, haftalık ve aylık takip, yemek hakkı, izin ve görevlendirme');
     if (pm && !m.personel.length) html += msBenYokKart();
     else if (!m.personel.length) html += '<div class="card pad"><b>Takip edilen personel yok.</b><div class="small muted" style="margin:6px 0 10px">Mesai Ayarları’ndan mesaisi tutulacak personeli seçin.</div><button class="btn pri block" data-act="goto" data-h="/mesai/ayar">Mesai Ayarları</button></div>';
-    else if (!msVar()) html += pm ? '<div class="card pad"><b>Henüz mesai kaydı yok.</b><div class="small muted" style="margin:6px 0 10px">Saatlerinizi Günlük giriş’ten yazın.</div><button class="btn pri block" data-act="goto" data-h="/mesai/gun">' + I.clock + 'Günlük giriş</button></div>' : msBosVeri();
+    else if (!msVar()) html += pm ? '<div class="card pad"><b>Henüz mesai kaydı yok.</b><div class="small muted" style="margin:6px 0 10px">Saatlerinizi Günlük giriş’ten yazın.</div><button class="btn pri block" data-act="goto" data-h="/mesai/gun">' + I.clock + 'Günlük giriş</button></div>' : msKurtar(true) + msBosVeri() + msKurtar(false);
     else {
+      html += msKurtar(true);   // saat yokken (yalnız görevlendirme kaldıysa) ya da büyük azalmadan sonra: eski kayıt kartı
       var a = msGuncelAy(c), R = MS.donem(c, a.from, a.to), T = MS.toplam(R);
       var ws = DT.weekStart(today), W = MS.hafta(c, ws), wf = W.reduce(function (t, r) { return t + r.fazla; }, 0);
       var uy = W.reduce(function (t, r) { return t + r.dinlenme + r.cakisma + (r.asim ? 1 : 0); }, 0);
@@ -6553,6 +6567,7 @@
       '<button class="btn block" data-act="msEkranSec" style="margin-bottom:8px">' + I.img + 'Ekran görüntüsünden al</button>' +
       '<div class="btns" style="margin-bottom:8px"><button class="btn" data-act="msWaSec">' + I.wa + 'WhatsApp dosyası</button><button class="btn" data-act="msWaYapistir">' + I.copy + 'Mesajları yapıştır</button></div>' +
       '<button class="btn block" data-act="msExcel" style="margin-bottom:8px">' + I.down + 'Excel’e aktar</button>' +
+      (MSKE && !ONIZ ? '<button class="btn block" data-act="goto" data-h="/mesai/ayar/kurtar" style="margin-bottom:8px">' + I.down + 'Kayıtları geri getir (cihazdaki kopyalardan)</button>' : '') +
       (msVar() ? '<button class="btn danger block" data-act="msSil">Mesai kayıtlarını sil</button>' : '') +
       '<div class="hint" style="margin-top:8px">Ekran görüntüsü: WhatsApp’ta mesajların ekran görüntüsünü alın › Paylaş › Donör Takip (birden çok görüntü de olur) ya da buradan seçin; yazı telefonda okunur, internet gerekmez. ' +
       'WhatsApp dosyası: grubu açın › ⋮ › Diğer › Sohbeti dışa aktar › Medya olmadan › Donör Takip. Gönderen personelin adı ve mesajdaki “08:00-17:00” gibi saatler güne yazılır; neyin alınacağı önce gösterilir.</div></div>';
@@ -6564,6 +6579,7 @@
 
   /* ---- içe aktarma ---- */
   function msExcelImport(buf, name) {
+    if (ONIZ) { busy(false); toast('Koordinasyon görünümünde mesai alınmaz: mesai bölgenin kendi cihazında tutulur'); return; }
     busy(true, 'Mesai tablosu okunuyor…');
     setTimeout(function () {
       MS.importWorkbook(buf).then(function (res) {
@@ -6658,6 +6674,9 @@
 
   function scrMs(sayfa, a1, a2) {
     MS.hazirla(state);
+    // Koordinasyon görünümü: mesai bölgenin kendi cihazındadır, bu görünüme gelmez; boş ve yazılabilir sayfa yerine açıklama (1.0.125)
+    if (ONIZ && MSKE) return { title: 'Personel Mesai', html: '<div class="page">' + gBaslik(GROUPS.mesai.renk, I.clock, GROUPS.mesai.ad, 'Koordinasyon görünümünde gösterilmez') + MSKE.onizSayfa() + '</div>' };
+    if ((sayfa === 'kurtar' || (sayfa === 'ayar' && a1 === 'kurtar')) && MSKE && !personelMi()) return msSayfa('/mesai/ayar', 'Kayıtları geri getir', MSKE.sayfa(), { back: true });
     switch (sayfa) {
       case 'gun': return scrMsGun(a1);
       case 'hafta': return scrMsHafta(a1);
@@ -6734,8 +6753,15 @@
       setTimeout(function () { try { saveFile(MS.exportXlsx(state, today), 'Personel_Mesai_' + stamp() + '.xlsx', XLSX_MIME); } catch (e) { console.error(e); toast('Hata: ' + e.message); } busy(false); }, 30);
     },
     msSil: function () {
-      confirmSheet('Mesai kayıtlarını sil', 'Bu telefondaki bütün mesai saatleri ve görevlendirmeler silinecek; personel ve kurallar kalır. Önce “Excel’e aktar” ile kopya almanızı öneririz.', 'Sil', true, function () {
-        var m = MS.hazirla(state); m.gun = {}; m.gorev = []; m.bas = null; save(); render(true); toast('Mesai kayıtları silindi');
+      var ms0 = window.MSK ? MSK.say(state.mesai) : null;
+      confirmSheet('Mesai kayıtlarını sil', 'Bu cihazdaki bütün mesai saatleri' + (ms0 ? ' (' + num(ms0.n) + ' kişi-gün)' : '') + ' ve görevlendirmeler silinecek; personel ve kurallar kalır. Silmeden önce geri dönüş noktası yazılır: ' +
+        'sonradan Mesai Ayarları › Kayıtları geri getir ile geri alınabilir. Yine de önce “Excel’e aktar” ile kopya almanızı öneririz.', 'Sil', true, function () {
+        anlikSonra('Mesai kayıtlarını silme öncesi', function () {
+          var m = MS.hazirla(state); m.gun = {}; m.gorev = []; m.bas = null; m.silT = Date.now(); dkKaynak = 'Mesai kayıtlarını silme'; korumaIsaretSil(); save();
+          dkOlay('Mesai kayıtları silindi', (ms0 ? num(ms0.n) + ' kişi-gün, ' + num(ms0.gorev) + ' görevlendirme · ' : '') + 'önce geri dönüş noktası alındı');
+          if (MSKE) MSKE.sifirla();
+          render(true); toast('Mesai kayıtları silindi');
+        });
       });
     },
     msPEkle: function () {
@@ -7375,6 +7401,7 @@
   /* ---------------- Ayarlar ---------------- */
   // rolü uygular: sekmeler, sabah tablosu ve bildirimler role göre yeniden kurulur; bilgisayarda sol menü de
   function rolUygula(yeni) {
+    try { sessionStorage.removeItem(KOOR_DONUS); } catch (e) { /* yok */ }   // “kendi bölgeniz” bandı rol değişince kalkar
     // önizleme bir bölgenin uygulamasıdır: Koordinasyon rolleri orada seçilmez (öbür roller oturum boyunca denenebilir, cihazın rolü değişmez)
     if (ONIZ && /^(koordinasyon$|koor-)/.test(yeni)) { toast('Koordinasyon görünümünde Koordinasyon rolü seçilmez: önce “Koordinasyon’a dön”'); render(true); return; }
     try { if (yeni === 'koordinator') localStorage.removeItem(ROL_KEY); else localStorage.setItem(ROL_KEY, yeni); } catch (e) { /* yok */ }
@@ -7693,7 +7720,7 @@
     fileMode = mode;
     var inp = $('#fileInput'); inp.value = '';
     inp.multiple = mode === 'paket' || mode === 'gm';
-    inp.setAttribute('accept', mode === 'kriter' ? '.pdf,application/pdf' : mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
+    inp.setAttribute('accept', mode === 'kriter' ? '.pdf,application/pdf' : mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' || mode === 'mesaiYedek' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
       '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     inp.click();
   }
@@ -7780,11 +7807,21 @@
     reader.onerror = function () { busy(false); toast('Dosya okunamadı'); };
     reader.readAsArrayBuffer(file);
   }
+  // Personel Mesai › Kayıtları geri getir: seçilen yedek dosyasından yalnız eksik mesai kayıtları alınır; yedeğin başka hiçbir verisi yüklenmez.
+  // Dosya yedek değilse (Excel, PDF, paket, bildirim) hiçbir içe aktarma akışı başlamaz.
+  function msYedekAl(buf, ad) {
+    var s = null;
+    try { s = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf))); } catch (e) { s = null; }
+    if (!MSKE || ONIZ || !s || typeof s !== 'object' || s.tur || !Array.isArray(s.donors)) { toast('Bu dosya bir Donör Takip yedeği değil'); return; }
+    if (!IA.dogrula(s).ok) { toast('Yedek dosyası alındıktan sonra değişmiş ya da bozulmuş: kullanılmadı'); return; }
+    MSKE.dosyadan(s, ad);
+  }
   function processBuffer(buf, fname, gmBakildi, vkBakildi) {
     var file = { name: fname || 'dosya' };
     if (fileMode === 'vkTc') { fileMode = 'xlsx'; vkTcAl(buf, file.name); return; }   // Veri kaynağı sayfası: yalnız T.C. Kimlik No’lar
     if (fileMode === 'kriter') { fileMode = 'xlsx'; if (KRE) KRE.yukle(buf, file.name); else busy(false); return; }   // EŞLEŞME › Kabul ve Ret Kriterleri: belgenin PDF’i
     if (fileMode === 'kuryeBelge') { fileMode = 'xlsx'; if (KBE) KBE.yukle(buf, file.name); else busy(false); return; }   // Koordinasyon · Mihmandarlık › Kurye Belgesi: Organizasyon Talebi çalışma kitabı
+    if (fileMode === 'mesaiYedek') { fileMode = 'xlsx'; busy(false); msYedekAl(buf, file.name); return; }   // Personel Mesai › Kayıtları geri getir: yalnız yedek dosyası
     // veri kaynağı çalışma kitabı ya da kurye belgesinin kitabı (hangi düğmeden seçilirse seçilsin): kendi akışıyla alınır
     if (!vkBakildi && (window.VK || KBE) && new Uint8Array(buf, 0, Math.min(2, buf.byteLength))[0] === 0x50 && fileMode !== 'json' && fileMode !== 'duzeltme') {
       kitapSayfalari(buf).then(function (N) {
@@ -9810,6 +9847,92 @@
       try { var k = bkPaketHazirla(i); ac(BK.durum(JSON.parse(k.metin), window.DT_DEFAULT_LISTS), meta('tr', '', bkOzetYazi(k.p)), R.ad + ' · Türkiye tablolarından · ' + bkOzetYazi(k.p)).catch(hata); } catch (e) { hata(e); }
     }, 40);
   }
+  /* ---------------- Bu cihazın kendi bölgesi (1.0.125) ----------------
+   * Koordinasyon ile bölge ayrı veri alanlarıdır (PROFIL). Aynı cihazda ikisi de kullanılıyorsa bölgenin kendi kayıtları (Personel Mesai dahil)
+   * bölge profilinde durur; Koordinasyon’dan “Bölgeye gir” ile açılan görünüm Türkiye tablolarından kurulur ve onları göstermez. Kullanıcı kendi
+   * bölgesine girdiğinde mesaisini “silinmiş” sanıyor, orada yazdığı da çıkışta atılıyordu. kendiBolge bölge profilini yalnız okur. */
+  var kendiOn, KOOR_DONUS = 'dt.koorDonus';
+  function kendiBolge() {
+    if (kendiOn !== undefined) return kendiOn;
+    kendiOn = null;
+    if (!window.MSK || !window.BK || PROFIL === '') return null;
+    try {
+      var ham = window.localStorage.getItem('donorTakip.v1'); if (!ham) return null;
+      var s = JSON.parse(ham); if (!s || typeof s !== 'object') return null;
+      var veri = (s.donors || []).length || (s.harcama || []).length || ((s.lists && s.lists.personel) || []).length;
+      var m = s.settings && s.settings.merkez ? DT.merkezNormal(s.settings.merkez) : veri ? DT.merkezVarsayilan('OABKM') : null;   // merkezi seçilmemiş eski kurulum: migrate ile aynı kural
+      var R = m ? BK.bolgeBul(m.kod) || BK.bolgeBul(m.gvm) : null, ms = MSK.say(s.mesai);
+      if (!R || !((s.donors || []).length || (s.harcama || []).length || ms.n || ms.gorev)) return null;   // kayıt yoksa (yalnız liste) korunacak bir şey de yok: sorulmaz
+      kendiOn = { kod: R.kod, ad: R.ad, donor: (s.donors || []).length, harcama: (s.harcama || []).length, mesai: ms };
+    } catch (e) { kendiOn = null; }
+    return kendiOn;
+  }
+  function kendiOzetYazi(K) {
+    var p = [];
+    if (K.donor) p.push(num(K.donor) + ' donör süreci');
+    if (K.mesai.n) p.push(num(K.mesai.n) + ' kişi-gün mesai (' + DT.fmt(K.mesai.ilk) + ' – ' + DT.fmt(K.mesai.son) + ')');
+    if (K.harcama) p.push(num(K.harcama) + ' harcama');
+    if (!p.length && K.mesai.gorev) p.push(num(K.mesai.gorev) + ' görevlendirme');
+    return p.join(', ');
+  }
+  // kendi bölgesine geçiş: cihazın rolü Birim Yöneticisi olur (bölge profili açılır); dönüş için Koordinasyon rolü oturumda tutulur
+  function kendiBolgeGec(hedef) {
+    if (ONIZ && !onizKapaniyor) { closeSheet(); onizCikSor(function () { kendiBolgeGecYap(hedef); }); return; }   // görünümde değişiklik yapıldıysa önce söylenir
+    kendiBolgeGecYap(hedef);
+  }
+  function kendiBolgeGecYap(hedef) {
+    var onceki = ''; try { onceki = window.localStorage.getItem(ROL_KEY) || ''; } catch (e) { onceki = ''; }
+    try { if (/^(koordinasyon$|koor-)/.test(onceki)) sessionStorage.setItem(KOOR_DONUS, onceki); sessionStorage.setItem('dt.rolBildirim', '1'); } catch (e) { /* yok */ }
+    closeSheet(); busy(true, 'Kendi bölgeniz açılıyor…');
+    clearTimeout(esSaveTimer);
+    var ac = function () { try { window.localStorage.removeItem(ROL_KEY); } catch (e) { /* yok */ } location.hash = '#' + (hedef || '/'); location.reload(); };
+    if (ONIZ) { onizKapaniyor = true; onizOturumSil(); IDB.onekSil('oniz/').catch(function () { /* yok */ }).then(function () { setTimeout(ac, 200); }); return; }
+    (esData ? IDB.put('eslesme', esData) : Promise.resolve()).catch(function () { /* geç */ }).then(ac);
+  }
+  // Bölgeye gir: bölge bu cihazın kendi bölgesiyse önce sorulur (kendi kayıtlarıyla mı, Koordinasyon’un gördüğü hâliyle mi)
+  function bkGirSor(i, kaynak) {
+    if (ONIZ || !koorMu() || !window.BK) return;
+    var R = BK.bolge(i), K = kendiBolge();
+    if (!R || !K || K.kod !== R.kod) { bkGir(i, kaynak); return; }
+    openSheet('<h3>' + h(R.ad) + ': bu cihazın kendi bölgesi</h3><div class="sub">Bu cihazda bölgenizin kendi kayıtları duruyor: ' + h(kendiOzetYazi(K)) + '.</div>' +
+      '<div class="card rpturler rolsec"><button class="rptur" data-act="kendiBolgeGec"><span class="dot"></span><span class="grow"><b>Kendi bölgeme geç</b><span>Kendi kayıtlarınızla açılır (Birim Yöneticisi). Personel Mesai dahil her şey görünür; yazdıklarınız saklanır.</span></span></button>' +
+      '<button class="rptur" data-act="bkGirKoor" data-i="' + i + '" data-k="' + h(kaynak || '') + '"><span class="dot"></span><span class="grow"><b>Koordinasyon’un gördüğü hâliyle aç</b><span>Türkiye tablolarından ya da bildirimden kurulur. Personel Mesai ve bu cihazda girdikleriniz görünmez; yapılan değişiklik saklanmaz.</span></span></button></div>' +
+      '<div class="btns" style="margin-top:10px"><button class="btn" data-act="closeSheet">Vazgeç</button></div>');
+  }
+  // Koordinasyon görünümünden çıkış (sonra: “Bölge değiştir” ile açılacak bölgenin sırası). Görünümde değişiklik yapıldıysa önce söylenir: hiçbiri saklanmaz
+  function onizCik(sonra) {
+    if (!ONIZ) return;
+    onizCikSor(function () {
+      if (sonra != null) { try { sessionStorage.setItem(ONIZ_SONRA, String(sonra)); } catch (e) { /* yok */ } }
+      busy(true, 'Koordinasyon’a dönülüyor…');
+      clearTimeout(esSaveTimer); onizKapaniyor = true;
+      onizOturumSil();
+      IDB.onekSil('oniz/').catch(function () { /* yok */ }).then(function () { setTimeout(function () { location.hash = ONIZ.donus || '#/'; location.reload(); }, 200); });
+    });
+  }
+  function onizCikSor(fn) {
+    var bitti = false;
+    var don = function (n, ozet) {
+      if (bitti) return; bitti = true;
+      if (!n) { fn(); return; }
+      confirmSheet('Bu görünümdeki değişiklikler saklanmaz', 'Koordinasyon görünümünde ' + ozet + ' yaptınız. Bu görünüm bölgenin kendi cihazı değildir: çıkınca hepsi silinir, bölgeye de ulaşmaz.\n\n' +
+        'Kendi bölgenizin kaydını girmek için kendi bölgenize geçin (Ayarlar › Rol › Birim Yöneticisi).', 'Çık, değişiklikler silinsin', true, fn);
+    };
+    try {
+      clearTimeout(msTimer);
+      dkOku().then(function (L) {
+        var say = {}, n = 0;
+        (L || []).forEach(function (e) {
+          if (!e || e.is === 'olay') return;
+          if (e.is === 'toplu') { n += e.adet || 1; say.toplu = (say.toplu || 0) + (e.adet || 1); return; }
+          n++; say[e.tur] = (say[e.tur] || 0) + 1;
+        });
+        var parca = Object.keys(say).map(function (k) { return num(say[k]) + ' ' + (k === 'toplu' ? 'toplu değişiklik' : S(VD.TUR[k] || k).toLocaleLowerCase('tr')); });
+        don(n, num(n) + ' değişiklik (' + parca.join(', ') + ')');
+      }, function () { don(0); });
+      setTimeout(function () { don(0); }, 2500);   // kayıt okunamazsa çıkış bekletilmez
+    } catch (e) { don(0); }
+  }
   function onizBant() {
     var kay = ONIZ.kaynak === 'bil' ? 'Bölgenin bildirimi' + (ONIZ.tarih ? ' ' + iaZaman(ONIZ.tarih) : '') : 'Türkiye tablolarından';
     return '<span class="oy"><b>KOORDİNASYON GÖRÜNÜMÜ · ' + h(upperTR(ONIZ.kisa || ONIZ.ad)) + '</b><i>' + h(kay) + '<span class="oz">' + (ONIZ.ozet ? ': ' + h(ONIZ.ozet) : '') + '</span> · Değişiklikler saklanmaz</i></span>' +
@@ -10137,7 +10260,9 @@
     bildirimKaydet: function () { bildirimGonder(false); },
     bildirimPaylas: function () { bildirimGonder(true); },
     bildirimYukle: function () { pickFile('json'); },
-    bkGir: function (el) { bkGir(+el.dataset.i, el.dataset.k || ''); },
+    bkGir: function (el) { bkGirSor(+el.dataset.i, el.dataset.k || ''); },
+    bkGirKoor: function (el) { closeSheet(); bkGir(+el.dataset.i, el.dataset.k || ''); },   // kendi bölgesi: “Koordinasyon’un gördüğü hâliyle aç”
+    koorDon: function () { var d = ''; try { d = sessionStorage.getItem(KOOR_DONUS) || ''; } catch (e) { d = ''; } rolUygula(ROL_GECERLI[d] && /^(koordinasyon$|koor-)/.test(d) ? d : 'koordinasyon'); },
     bkBolgeDegis: function () {
       if (!ONIZ) return;
       openSheet('<h3>Başka bölgeye geç</h3><div class="sub">Şu an: ' + h(ONIZ.ad) + '. Seçtiğiniz bölgenin uygulaması açılır: bildirimi varsa onunla, yoksa Türkiye tablolarından.</div><div class="bolgesec">' +
@@ -10147,8 +10272,7 @@
     bkBolgeGec: function (el) {
       if (!ONIZ) return;
       if (DT.MERKEZLER[+el.dataset.i] && DT.MERKEZLER[+el.dataset.i][2] === ONIZ.kod) { closeSheet(); return; }
-      try { sessionStorage.setItem(ONIZ_SONRA, String(+el.dataset.i)); } catch (e) { /* yok */ }
-      closeSheet(); BK_ACT.bkOnizCik();
+      closeSheet(); onizCik(+el.dataset.i);
     },
     bildirimSil: function (el) {
       var kod = el.dataset.kod, R = BK.bolgeBul(kod);
@@ -10240,14 +10364,8 @@
       adim();
     },
     bkKlasor: function () { closeSheet(); if (NB && NB.kurulumKlasorAc) NB.kurulumKlasorAc(DT.iso(today)); },
-    bkOnizle: function (el) { bkGir(+el.dataset.i, 'tr'); },
-    bkOnizCik: function () {
-      if (!ONIZ) return;
-      busy(true, 'Koordinasyon’a dönülüyor…');
-      clearTimeout(esSaveTimer); onizKapaniyor = true;
-      onizOturumSil();
-      IDB.onekSil('oniz/').catch(function () { /* yok */ }).then(function () { setTimeout(function () { location.hash = ONIZ.donus || '#/'; location.reload(); }, 200); });
-    }
+    bkOnizle: function (el) { bkGirSor(+el.dataset.i, 'tr'); },
+    bkOnizCik: function () { onizCik(null); }
   };
 
   /* ================= KOORDİNASYON · TÜRKİYE KAYIT TABLOLARI (js/koor-tablo.js) =================
@@ -13082,21 +13200,64 @@
   function anlikAl(etiket, ek) {
     var z = new Date().toISOString(), k = 'anlik:' + z + ':' + Math.random().toString(36).slice(2, 6);
     var govde;
+    sonAnlikT = Date.now();   // büyük azalma koruması: nokta alınıyor, ardından gelen kaydetme bilerek yapılmıştır (nokta yazılamazsa sıfırlanır)
     try { govde = JSON.stringify({ sema: 'donortakip-anlik/1', zaman: z, etiket: etiket, surum: NB && NB.appVersion ? NB.appVersion() : 'web', state: state, eslesme: esData || null }); }
-    catch (e) { return Promise.resolve(false); }
+    catch (e) { sonAnlikT = 0; return Promise.resolve(false); }
     return IDB.put(k, govde).then(function () {
       var d = anlikDizin();
       d.unshift(Object.assign({ k: k, zaman: z, etiket: etiket, donor: state.donors.length, eslesme: esData && esData.kayitlar ? esData.kayitlar.length : 0, sha: VD.sha256(govde) }, ek || {}));
       var at = d.slice(ANLIK_EN); d = d.slice(0, ANLIK_EN);
-      try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { return false; }
+      try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { sonAnlikT = 0; return false; }
       at.forEach(function (x) { IDB.del(x.k).catch(function () { /* geç */ }); });
       return true;
-    }, function () { return false; });
+    }, function () { sonAnlikT = 0; return false; });
   }
   // önce geri dönüş noktası, sonra işlem; nokta yazılamazsa kullanıcıya söylenir ama işlem sürer (önceki veri localStorage’da da tutulur)
   function anlikSonra(etiket, fn) {
     busy(true, 'Geri dönüş noktası yazılıyor…');
     anlikAl(etiket).then(function (ok) { busy(false); if (!ok) toast('Geri dönüş noktası yazılamadı'); fn(); });
+  }
+  /* ---------------- Büyük azalma koruması (1.0.125, js/mesai-koruma.js) ----------------
+   * Mesai kişi-günü, donör, harcama ya da yemek kartı kayıtlarının en az yarısı tek kaydetmede gidiyorsa ve az önce geri dönüş noktası
+   * alınmadıysa (bilerek yapılan silme ve içe aktarmalar noktayı kendileri alır), üzerine yazılmak üzere olan saklı hâl kendiliğinden geri
+   * dönüş noktası olur: bilinmeyen bir hata kayıtları boşaltsa da önceki hâl cihazda kalır. Koordinasyon görünümünde çalışmaz (kalıcı veri yok). */
+  var korumaSay = null, sonAnlikT = 0, KORUMA_ISARET = 'donorTakip.mesaiAzaldi' + (PROFIL ? '.' + PROFIL : '');   // işaret: mesai kayıtlarında büyük azalma görüldü (Personel Mesai’de kart)
+  function korumaIsaretVar() { try { return !!localStorage.getItem(KORUMA_ISARET); } catch (e) { return false; } }
+  function korumaIsaretSil() { try { localStorage.removeItem(KORUMA_ISARET); } catch (e) { /* yok */ } }
+  function korumaDenetle() {
+    if (!window.MSK || ONIZ) return null;
+    var yeni; try { yeni = MSK.sayim(state); } catch (e) { return null; }
+    var az = korumaSay ? MSK.azalma(korumaSay, yeni) : [];
+    if (az.length && Date.now() - sonAnlikT > 30000) {
+      try {
+        var eski = localStorage.getItem(KEY);
+        if (eski && eski.charAt(0) === '{') {
+          var yazi = az.map(function (x) { return num(x.once) + ' ' + x.ad + ' → ' + num(x.simdi); }).join(', ');
+          var ekranAd = dkKaynak || sonBaslik || 'Uygulama';
+          if (az.some(function (x) { return x.k === 'mesai'; })) { try { localStorage.setItem(KORUMA_ISARET, String(Date.now())); } catch (e2) { /* yok */ } if (MSKE) MSKE.sifirla(); }
+          anlikHam('Kendiliğinden · büyük azalmadan önce (' + yazi + ')', eski, korumaSay).then(function (ok) {   // yalnız nokta gerçekten yazıldıysa “saklandı” denir
+            if (!ok) { dkOlay('Kayıtlar büyük ölçüde azaldı; geri dönüş noktası yazılamadı', yazi + ' · ekran: ' + ekranAd); return; }
+            dkOlay('Kayıtlar büyük ölçüde azaldı: önceki hâl geri dönüş noktası olarak saklandı', yazi + ' · ekran: ' + ekranAd);
+            setTimeout(function () { toast('Kayıtlar azaldı: önceki hâl geri dönüş noktası olarak saklandı (Ayarlar › Yedek ve geri yükleme)'); }, 500);
+          });
+        }
+      } catch (e) { console.error(e); }
+    }
+    return yeni;
+  }
+  // saklı durum metninden geri dönüş noktası (bellekteki durum değişmişken, üzerine yazılmadan önceki hâl); eşleşme kayıtları bu noktaya girmez
+  function anlikHam(etiket, durumMetni, say) {
+    var z = new Date().toISOString(), k = 'anlik:' + z + ':' + Math.random().toString(36).slice(2, 6);
+    var govde = '{"sema":"donortakip-anlik/1","zaman":' + JSON.stringify(z) + ',"etiket":' + JSON.stringify(etiket) + ',"surum":' + JSON.stringify(NB && NB.appVersion ? NB.appVersion() : 'web') + ',"state":' + durumMetni + ',"eslesme":null}';
+    sonAnlikT = Date.now();
+    return IDB.put(k, govde).then(function () {
+      var d = anlikDizin();
+      d.unshift({ k: k, zaman: z, etiket: etiket, donor: say ? say.donor : 0, eslesme: 0, sha: VD.sha256(govde), oto: true });
+      var at = d.slice(ANLIK_EN); d = d.slice(0, ANLIK_EN);
+      try { localStorage.setItem(ANLIK_DIZIN, JSON.stringify(d)); } catch (e) { return false; }
+      at.forEach(function (x) { IDB.del(x.k).catch(function () { /* geç */ }); });
+      return true;
+    }, function () { return false; });
   }
   // noktanın içeriği: özet tutmazsa hata verir
   function anlikOku(x) {
@@ -13674,6 +13835,20 @@
       });
     }
   };
+  /* ---------------- Mesai koruması (js/mesai-koruma.js, 1.0.125) ----------------
+   * Kayıtları geri getirme (geri dönüş noktaları, içe aktarmadan önceki veri, Değişiklik Kaydı, yedek dosyası), Koordinasyon görünümünde
+   * Personel Mesai’nin yerine açıklama ve “Kendi bölgeme geç”. Büyük azalma koruması save() içindedir (korumaDenetle). */
+  var MSKE = window.MesaiKoruma && window.MSK ? window.MesaiKoruma({
+    h: h, num: num, I: I, toast: toast, sheet: openSheet, onay: confirmSheet, zaman: iaZaman,
+    render: function () { render(true); }, git: function (yol, yerine) { go(yol, yerine); },
+    durum: function () { return state; }, oniz: function () { return ONIZ; }, masaustu: function () { return !!window.DTMasaustu; },
+    sayfada: function () { var p = route(); return p[0] === 'mesai' && (p[1] === 'kurtar' || (p[1] === 'ayar' && p[2] === 'kurtar')); }, sayfadaOzet: function () { var p = route(); return p[0] === 'mesai' && !p[1]; },
+    noktalar: anlikDizin, noktaOku: anlikOku, noktaSonra: anlikSonra, kayit: dkOku, olay: dkOlay,
+    onceki: function () { var o = localStorage.getItem(PREV); return o ? JSON.parse(o) : null; },
+    kaydet: function (kaynak) { dkKaynak = kaynak; if (state.mesai) delete state.mesai.silT; korumaIsaretSil(); commit(); },
+    isaretSil: korumaIsaretSil, gizle: function () { korumaIsaretSil(); MS.hazirla(state).silT = Date.now(); save(); render(true); },   // “Gerek yok”: kart bir daha kendiliğinden çıkmaz
+    dosyaSec: function () { pickFile('mesaiYedek'); }, kendi: kendiBolge, kendiGec: kendiBolgeGec
+  }) : null;
   Object.assign(ACT, MS_ACT);
   Object.assign(ACT, PA_ACT);
   Object.assign(ACT, KE_ACT);
@@ -13684,6 +13859,7 @@
   if (KRE) Object.assign(ACT, KRE.ACT);
   if (KBE) Object.assign(ACT, KBE.ACT);
   if (UTE) Object.assign(ACT, UTE.ACT);
+  if (MSKE) Object.assign(ACT, MSKE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
     rolSec: function (el) {
@@ -13937,6 +14113,7 @@
   };
   window.handleBack = function () { return closeSheet(); };
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, kriter: function () { return KRE ? KRE.durum() : null; }, kuryeBelge: function () { return KBE ? KBE.durum() : null; },
+    mesaiKoruma: function () { return MSKE ? Object.assign(MSKE.durum(), { kendi: kendiBolge(), noktalar: anlikDizin() }) : null; },
     raporModel: function (tur, ayr) { return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData }, { tur: tur, from: null, to: null, ayrinti: !!ayr, filtre: {} }); },
     replaceState: function (s, m) { replaceState(s, m || ''); },
     commit: function () { commit(); },   // testler: ekrandaki veriyi kaydeder (kaydedilemeyen değişiklik ve güvenli açılış denetimleri)
@@ -13961,13 +14138,24 @@
     gmDurum: function () { return gmDepo ? { es: gmDepo.es ? gmDepo.es.n : 0, mih: gmDepo.mih ? gmDepo.mih.n : 0, mali: gmDepo.mali ? gmDepo.mali.n : 0 } : null; } };
 
   load(); recompute(); dkBaslat(); gcBaslat();
+  korumaSay = window.MSK ? MSK.sayim(state) : null;   // büyük azalma koruması: açılıştaki sayım
   if (ONIZ) { var ob = document.createElement('div'); ob.id = 'onizbant'; ob.setAttribute('role', 'status'); ob.innerHTML = onizBant(); $('#app').insertBefore(ob, $('#view')); document.documentElement.classList.add('oniz'); }
   else {
     var sonra = null;
     try { sonra = sessionStorage.getItem(ONIZ_SONRA); if (sonra != null) sessionStorage.removeItem(ONIZ_SONRA); } catch (e) { sonra = null; }
-    if (sonra != null && koorMu() && window.BK && BK.bolge(+sonra)) setTimeout(function () { bkGir(+sonra, ''); }, 350);   // “Bölge değiştir”
+    if (sonra != null && koorMu() && window.BK && BK.bolge(+sonra)) setTimeout(function () { bkGirSor(+sonra, ''); }, 350);   // “Bölge değiştir”
     else setTimeout(function () { IDB.onekSil('oniz/').catch(function () { /* yok */ }); }, 4000);   // yarıda kapanmış önizlemenin artığı
   }
+  // kendi bölgesine Koordinasyon’dan geçildiyse (kendiBolgeGec) oturum boyunca üstte dönüş bandı
+  (function () {
+    var d = ''; try { d = sessionStorage.getItem(KOOR_DONUS) || ''; } catch (e) { d = ''; }
+    if (!d || ONIZ) return;
+    if (PROFIL !== '' || rol !== 'koordinator') { try { sessionStorage.removeItem(KOOR_DONUS); } catch (e) { /* yok */ } return; }
+    var kb = document.createElement('div'); kb.id = 'onizbant'; kb.className = 'kendi'; kb.setAttribute('role', 'status');
+    kb.innerHTML = '<span class="oy"><b>KENDİ BÖLGENİZ · ' + h(upperTR(S(DT.MERKEZ.gvm).replace(/\s*GVM$/i, '') || DT.MERKEZ.kod)) + '</b><i>Bu cihazdaki kayıtlarınız<span class="oz"> (Birim Yöneticisi)</span> · değişiklikler saklanır</i></span>' +
+      '<button class="btn sm" data-act="koorDon" aria-label="Koordinasyon’a dön"><span class="oz">Koordinasyon’a dön</span><span class="ok">Dön</span></button>';
+    $('#app').insertBefore(kb, $('#view'));
+  })();
   render();
   if (veriKurtar) setTimeout(veriKurtarGoster, 300);
   // 1.0.104: yapı onarımı bildirimi, bekleyen Değişiklik Kaydı satırları, otomatik yedek (bilgisayar: açılıştan 20 sn sonra, sonra yarım saatte bir)

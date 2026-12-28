@@ -56,6 +56,7 @@ jobs:
           node tests/kurye-belge.test.js
           node tests/tasima-plani.test.js
           node tests/bolge-yazi.test.js
+          node tests/mesai-koruma.test.js
           node tests/pg-istemci.test.js
           node tests/postgres.test.js
 
@@ -80,6 +81,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kurye-belge-arayuz.test.js
           # bölgeye göre yazılar (1.0.121): başka bölge kurulunca hiçbir ekranda ve raporda Orta Anadolu’nun adı, ili ya da hastanesi yazı olarak kalmaz
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-yazi-arayuz.test.js
+          # mesai koruması (1.0.125): Koordinasyon görünümünde Personel Mesai kapalı, kendi bölgesine geçiş, silme ve hatayla boşalma sonrası geri getirme, yedek dosyası
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-koruma-arayuz.test.js
           # PostgreSQL (1.0.110): kurulum paketi (psql ile kurulur), doğrudan bağlantı, kurulum, veritabanına yazma, çakışma (gerçek sunucu)
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js
           # PostgreSQL · bölgeler (1.0.113): model yükseltme, bölge kullanıcıları, bölgenin verisini veritabanından alması, bildirim, mutabakat (gerçek sunucu)

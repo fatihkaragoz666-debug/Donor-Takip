@@ -224,8 +224,11 @@ function denet(ad, kosul, ayrinti) {
     denet('önizleme boyunca cihazın kalıcı verisi değişmez: localStorage ve IndexedDB (Koordinasyon tabloları dahil) aynı', JSON.stringify(S0.ls) === JSON.stringify(S1.ls) && JSON.stringify(disIdb(S0)) === JSON.stringify(disIdb(S1)),
       { ls: Object.keys(S1.ls).filter((k) => S0.ls[k] !== S1.ls[k]), idb: Object.keys(S1.idb).filter((k) => k.indexOf('oniz/') !== 0 && S0.idb[k] !== S1.idb[k]) });
     denet('önizlemenin verisi yalnız kendi alanında (IndexedDB “oniz/…”, oturum belleği)', onizAnahtar.indexOf('oniz/eslesme') >= 0 && Object.keys(S1.ls).every((k) => !/oniz/.test(k)) && S1.ss.some((k) => k.indexOf('donorTakip.oniz:') === 0), onizAnahtar);
-    // çıkış
-    await p.click('#onizbant [data-act=bkOnizCik]');
+    // çıkış: görünümde değişiklik yapıldı (yeni donör), önce söylenir (1.0.125)
+    await p.click('#onizbant [data-act=bkOnizCik]'); await bekle(p, 800);
+    const cikSor = await p.evaluate(() => { const s = document.querySelector('#sheet'); return s && !s.hidden ? s.innerText : ''; });
+    denet('görünümde değişiklik yapıldıysa çıkarken söylenir: “Bu görünümdeki değişiklikler saklanmaz”', /Bu görünümdeki değişiklikler saklanmaz/.test(cikSor) && /1 değişiklik/.test(cikSor) && !!(await p.$('#onizbant')), cikSor);
+    await p.click('#cfOk');
     await p.waitForFunction(() => !document.querySelector('#onizbant') && window.DTApp && document.querySelector('#view').children.length, null, { timeout: 20000 }); await bekle(p, 1500);
     const S2 = await p.evaluate(ANLIK);
     const o6 = await p.evaluate(async () => ({ rol: DTApp.nav.rol(), hash: location.hash, es: DTApp.kt('es') ? DTApp.kt('es').n : 0, donor: DTApp.state().donors.length, kod: DT.MERKEZ.kod,

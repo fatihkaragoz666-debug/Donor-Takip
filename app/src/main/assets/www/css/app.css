@@ -1959,3 +1959,13 @@ details.kbay { margin: -4px 0 12px; }
 details.kbay > .field:first-of-type { margin-top: 6px; }
 @media (hover: hover) { button.item.kbbol:hover { background: var(--g-soft); } }
 @media (min-width: 900px) { .kbon:not(.buyuk) .kbsvg { width: min(100%, 860px); margin: 0 auto; } }
+
+/* ---------- Mesai koruması (1.0.125): kayıtları geri getir, Koordinasyon görünümünde açıklama, kendi bölgesine geçiş ---------- */
+.mskbul { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #E6F4EA; color: #0E4A2B; font-size: 14px; line-height: 1.4; }
+.mskbul span { font-size: 12.5px; color: #1F5C3A; }
+.card.mskkart, .card.mskkendi { border-left: 5px solid #1D7A46; }
+.card.mskoniz { border-left: 5px solid #B7791F; }
+/* kendi bölgesine Koordinasyon’dan geçildiğinde üstteki bant: önizleme bandının yeşili (burada değişiklikler saklanır) */
+#onizbant.kendi { background: #DDF3E4; color: #0E4A2B; border-bottom-color: #9CCFAE; }
+#onizbant.kendi i { color: #1F5C3A; }
+#onizbant.kendi .btn { background: #0E4A2B; border-color: #0E4A2B; color: #fff; }
