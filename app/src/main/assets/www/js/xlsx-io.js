@@ -218,7 +218,7 @@
       if (r < minR || c < minC || c > maxC) continue;
       if (r > maxR) continue;
       var inner = m[2] || '', t = attr(a, 't'), v = null;
-      var vm = /<v>([\s\S]*?)<\/v>/.exec(inner);
+      var vm = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);   // <v xml:space="preserve">: başında ya da sonunda boşluk olan formül sonucu
       if (t === 's') v = vm ? (sst[parseInt(vm[1], 10)] || '') : '';
       else if (t === 'inlineStr') v = texts(inner);
       else if (t === 'str') v = vm ? unesc(vm[1]) : '';
@@ -237,7 +237,7 @@
    * cb(satırNo, hücreler) · hücreler: { sütunNo: değer } (yalnız dolu hücreler; metin, sayı ya da true/false).
    * opt: { minRow, maxRow, maxCol, f }. cb false dönerse okuma durur. Okunan satır sayısını döndürür.
    * opt.f: cb'ye üçüncü değer olarak formül hücrelerinin sütunları verilir ({ sütunNo: 1 }; formül yoksa null). */
-  var RE_ROWNO = /(?:^|\s)r="(\d+)"/, RE_CREF = /(?:^|\s)r="([A-Z]+)\d+"/, RE_CTYPE = /(?:^|\s)t="([^"]*)"/, RE_V = /<v>([\s\S]*?)<\/v>/;
+  var RE_ROWNO = /(?:^|\s)r="(\d+)"/, RE_CREF = /(?:^|\s)r="([A-Z]+)\d+"/, RE_CTYPE = /(?:^|\s)t="([^"]*)"/, RE_V = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/;
   // Sayfa metninden kesilen uzun yazı, motor içinde o koca metne bağlı kalır (dilim); saklanırsa bütün sayfa bellekte tutulur.
   // Yeni bir yazıya kopyalanır ki okunan parça bırakılabilsin.
   function kopar(v) { return typeof v === 'string' && v.length > 12 ? (' ' + v).slice(1) : v; }

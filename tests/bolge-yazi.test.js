@@ -18,7 +18,7 @@ global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
 // uygulamadaki sıra (index.html); ekran modülleri ve app.js dışında hepsi
 var MODUL = ['defaults', 'logic', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'tckn', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'veri-al', 'pdf-text', 'pdf-font', 'pdf-rapor', 'rapor', 'denetim', 'ice-aktar',
-  'programal', 'powerbi', 'turkiye', 'gm', 'profil', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist', 'bolge-kur', 'veri-kaynagi', 'postgres', 'kriter'];
+  'programal', 'powerbi', 'turkiye', 'gm', 'profil', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'koor-is', 'koor-ist', 'bolge-kur', 'veri-kaynagi', 'postgres', 'kriter', 'kurye-belge'];
 var once = Object.keys(global);
 MODUL.forEach(function (f) { require(path.join(W, f + '.js')); });
 var ADLAR = Object.keys(global).filter(function (k) { return once.indexOf(k) < 0; });   // modüllerin kurduğu adlar: DT, ES, RP, YK …

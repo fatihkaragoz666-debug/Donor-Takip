@@ -218,6 +218,9 @@ class MainActivity : ComponentActivity() {
                     putExtra(
                         Intent.EXTRA_MIME_TYPES, arrayOf(
                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            // makrolu çalışma kitabı (.xlsm): dosya sağlayıcılar türü çoğunlukla küçük harfle bildirir; eşleşme harfe duyarlıdır
+                            "application/vnd.ms-excel.sheet.macroenabled.12",
+                            "application/vnd.ms-excel.sheet.macroEnabled.12",
                             "application/vnd.ms-excel",
                             "application/pdf",
                             "application/json",

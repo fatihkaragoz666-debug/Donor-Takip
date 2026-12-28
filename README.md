@@ -1818,6 +1818,19 @@ Bölge ana sayfası günün sayıları, uyarılar ve yapılacak işlerle açıl�
 - **Rapor** (`KI.rapor`): sayfanın ya da birimin bütün kartları, seçilen dönemle PDF ve Excel.
 - Test: `node tests/koor-ist.test.js`; ekranlar `tests/arayuz.test.js` içindeki “birim istatistikleri” bölümünde.
 
+## Kurye Belgesi: Hücresel Ürün Taşıma Belgesi kendiliğinden dolar
+
+Koordinasyon Mihmandarlık’ta kuryenin belgesini (HÜCRESEL ÜRÜN TAŞIMA BELGESİ / COURIER DETAILS) personel “Organizasyon Talebi” Excel
+kitabında elle hazırlıyordu. Kitap uygulamaya **bir kez** yüklenir (`/kt/mih/belge`; masada “Kurye Belgesi”); sonra her iş emrinin belgesi
+iş listesinden, rehberden ve kurye kartından kendiliğinden dolar: ürün, barkodlar, kurye ve fotoğrafı, merkezler, uçuş ya da karayolu
+ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması’nda girilmişse oradan alınır.
+
+- Haftanın taşımaları listelenir; belge “Hazır” ya da “n eksik”tir, eksik adıyla söylenir, her alan elle düzeltilebilir (düzeltme saklanır).
+- Çıktı PDF’tir: tek belge ya da haftanın hazır belgeleri tek dosyada; yerleşim formun kendi ölçülerinden, barkod Code 128 (yazı tipi istemez).
+- Kaynak yalnız cihazda durur (yedeğe, Power BI’a, veritabanına girmez); kimlik numarası yalnız belgenin üstünde yazar.
+- Yalnız Koordinasyon Birimi ve Koordinasyon Mihmandarlık rollerinde. Ayrıntı, kurallar ve doğrulama: [docs/kurye-belgesi.md](docs/kurye-belgesi.md).
+- Test: `node tests/kurye-belge.test.js`; ekranlar `tests/kurye-belge-arayuz.test.js`.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -1848,6 +1861,7 @@ Bölge ana sayfası günün sayıları, uyarılar ve yapılacak işlerle açıl�
   - `js/pg-kimlik.js` — PostgreSQL sayfasında T.C. Kimlik No: kurulum seçeneği, kart, plan, yükleme, kaldırma; bölgedeki bilgi satırı
   - `js/pdf-oku.js`, `js/pdf-sifre.js` — genel PDF okuyucu (yazı, konum, tablo çizgileri) ve korumalı PDF’in boş şifreyle açılması
   - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
+  - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı

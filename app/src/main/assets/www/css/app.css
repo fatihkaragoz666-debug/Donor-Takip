@@ -1905,3 +1905,31 @@ table.t.kitb tr.sec td { font-weight: 750; } table.t.kitb tr.sec td:first-child 
 .krsm .krh:first-child { border-top: 0; }
 .krsm .krt + .krh { border-top: 0; }
 @media (hover: hover) { .krmb:hover, .krsatir:hover { background: var(--g-soft); } }
+
+/* ---- Koordinasyon · Mihmandarlık › Kurye Belgesi (js/kurye-belge-ekran.js) ---- */
+.kb .kbara { margin: 12px 0 10px; }
+/* iş listesinde iptal edilmiş ya da ertelenmiş iş emri: Takip No üstü çizili ve soluk (karşıtlık yeterli kalır; satır yine açılır) */
+.kb .item.kbdur .name { color: var(--ink-3); text-decoration: line-through; }
+.kb .kbara input { height: 48px; font-size: 16px; border-radius: 14px; box-shadow: var(--golge-1); }
+.kb .kbara svg { top: 14px; }
+.kbkaynak { display: flex; align-items: center; gap: 10px; margin: 14px 4px 6px; }
+.kbkaynak .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* belgenin önizlemesi: A4 sayfa; “Büyüt” ile iki katı genişlikte, kaydırılarak okunur */
+.kbon { margin: 12px 0; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; box-shadow: var(--golge-1); overflow: auto; -webkit-overflow-scrolling: touch; }
+.kbon .kbsvg { display: block; width: 100%; height: auto; font-family: inherit; }
+.kbon.buyuk .kbsvg { width: 220%; max-width: none; }
+.kbuy { margin: 6px 0 0; padding-left: 18px; }
+.kbuy li { margin: 3px 0; }
+.kbuyb { background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: rgba(138, 60, 6, .45); text-underline-offset: 3px; cursor: pointer; }
+.kbbil { margin: 10px 0 0; padding-left: 18px; }
+.kbbil li { margin: 2px 0; }
+button.item.kbbol { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.item.kbbol:last-child { border-bottom: 0; }
+.kbchk { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.kbchk input { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.kbaday { margin: 6px 0 12px; }
+.kbaday .chip { padding: 6px 11px; font-size: 12.5px; cursor: pointer; }
+details.kbay { margin: -4px 0 12px; }
+details.kbay > .field:first-of-type { margin-top: 6px; }
+@media (hover: hover) { button.item.kbbol:hover { background: var(--g-soft); } }
+@media (min-width: 900px) { .kbon:not(.buyuk) .kbsvg { width: min(100%, 860px); margin: 0 auto; } }

@@ -86,6 +86,21 @@ module.exports = async function oztest(ctx) {
       'var R = await PDFOku.oku(u.buffer), B = KR.belgeKur(R), X = KR.dizinKur(B), A = KR.ara(X, "dövmesi olan"), hx = function (b) { return Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join(""); }; ' +
       'return JSON.stringify({ madde: B.madde.length, ilk: A.sonuc.length ? B.madde[A.sonuc[0].i].b : "", md5: hx(PDFSifre._.md5(PDFSifre._.bayt("abc"))), sha: hx(PDFSifre._.sha512(PDFSifre._.bayt("abc"), 384)).slice(0, 16), sayfa: typeof DTApp.kriter }); })()'));
     adim('belge araması (PDF okuyucu, korumalı PDF çözücü, Türkçe arama) programın içinde çalışıyor', !krK.yok && krK.madde === 3 && krK.ilk === 'Dovme' && krK.md5 === '900150983cd24fb0d6963f7d28e17f72' && krK.sha === 'cb00753f45a35e8b' && krK.sayfa === 'function', JSON.stringify(krK));
+    // Kurye belgesi (Koordinasyon · Mihmandarlık › Hücresel Ürün Taşıma Belgesi): belgenin doldurulması, Code 128, çizim ve PDF yazıcı
+    // programın içinde çalışıyor mu (uydurma, tek iş emirli kaynak sayfada kurulur; cihazdaki kaynağa dokunulmaz)
+    const kbK = JSON.parse(await js('(async function(){ if (!window.KBL || !window.KuryeBelgeEkran || !window.PDFR || !window.PDFOku) return JSON.stringify({ yok: true }); ' +
+      'var K = { surum: KBL.SURUM, form: {}, logo: {}, duz: {}, ' +
+      'merkez: [{ ad: "ORNEK TOPLAMA MERKEZI", adres: "Deneme Sok. No:1", ilce: "Merkez", il: "KUZEYKENT", kisi: "Deneme Kisi", tel: "0500 000 00 11", eposta: "" }, ' +
+      '{ ad: "ORNEK NAKIL MERKEZI", adres: "Deneme Cad. No:2", ilce: "Guney", il: "GUNEYKENT", kisi: "Deneme Kisi Iki", tel: "0500 000 00 12", eposta: "" }], ' +
+      'sefer: [{ kod: "ZZ1001", firma: "Ornek Hava Yollari", nereden: "KZK - Kuzeykent, Kuzeykent Havalimani", nereye: "GNK - Guneykent, Guneykent Havalimani", kalkis: "16:00", varis: "17:10" }], ' +
+      'kurye: [{ ad: "Deneme", soyad: "KURYE", gsm: "90 500 000 00 01", tc: "", uyruk: "TR", lisan: "TURKCE", sofor: "", grup: "", eposta: "", bolge: "", foto: null }], ' +
+      'is: [["OZ-0001", "XX10001P", "T00900000000101", "Periferik Kok Hucre", "ORNEK TOPLAMA MERKEZI", "ORNEK NAKIL MERKEZI", 46386, "Kuzeykent - Guneykent", "ZZ1001", "DENEME KURYE", ""]] }; ' +
+      'var B = KBL.belge(K, 0), c = KBL.code128("T00900000000101"), P = await KBL.pdf(K, [B]), R = await PDFOku.oku(P.bytes.buffer.slice(P.bytes.byteOffset, P.bytes.byteOffset + P.bytes.byteLength)), ' +
+      't = R.sayfa[0].parca.map(function (x) { return x.t; }).join(" | "); ' +
+      'return JSON.stringify({ eksik: B.uyari.filter(function (u) { return u.s === 2; }).map(function (u) { return u.y; }), bicim: KBL.bicim(B), kod: B.kod1, gun: KBL.uzunTarih(B.gun), barkod: [c.n, c.kod.length, c.kod[0], c.kod[c.kod.length - 2]], ' +
+      'pdf: [R.sayfa.length, Math.round(R.sayfa[0].w), P.ad], yazi: ["OZ-0001", "T00900000000101", "ZZ1001", "Deneme", "KURYE", "17:10", "COURIER DETAILS"].filter(function (x) { return t.indexOf(x) < 0; }), svg: KBL.svg(KBL.cizim(B, K)).slice(0, 4), sayfa: typeof DTApp.kuryeBelge }); })()'));
+    adim('kurye belgesi (doldurma, Code 128, çizim, PDF) programın içinde çalışıyor', !kbK.yok && kbK.eksik.join() === 'Kuryenin kimlik numarası yok' && kbK.kod === 'ZZ1001' && kbK.gun === '30 Aralık 2026 Çarşamba' && kbK.barkod.join() === '134,12,104,10' &&
+      kbK.pdf.join() === '1,595,Kurye_Belgesi_OZ-0001_KURYE.pdf' && kbK.yazi.length === 0 && kbK.svg === '<svg' && kbK.sayfa === 'function', JSON.stringify(kbK));
     const bd = await js('(function(){ if (!AndroidBridge.fileBegin("Öz test tablosu.xlsx")) return "başlatılamadı " + AndroidBridge.sonHata(); ' +
       'if (!AndroidBridge.fileAppend(btoa("PK deneme 1"))) return "yazılamadı"; if (!AndroidBridge.fileAppend(btoa(" 2"))) return "yazılamadı 2"; return "ok"; })()');
     adim('büyük dosya parça parça yazma', bd === 'ok', bd);

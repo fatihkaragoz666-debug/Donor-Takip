@@ -53,6 +53,7 @@ jobs:
           node tests/bolge-kur.test.js
           node tests/veri-kaynagi.test.js
           node tests/kriter.test.js
+          node tests/kurye-belge.test.js
           node tests/bolge-yazi.test.js
           node tests/pg-istemci.test.js
           node tests/postgres.test.js
@@ -74,6 +75,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
           # belge araması (TÜRKÖK Bağışçı Kabul ve Ret Kriterleri): PDF’in yüklenmesi, geri çevrilen dosyalar, arama ve yanıt, roller; Chromium’un ürettiği PDF
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kriter-arayuz.test.js
+          # kurye belgesi (Hücresel Ürün Taşıma Belgesi): kaynak kitabın yüklenmesi, haftanın listesi, kendiliğinden dolan belge, düzeltme, PDF, roller
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kurye-belge-arayuz.test.js
           # bölgeye göre yazılar (1.0.121): başka bölge kurulunca hiçbir ekranda ve raporda Orta Anadolu’nun adı, ili ya da hastanesi yazı olarak kalmaz
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-yazi-arayuz.test.js
           # PostgreSQL (1.0.110): kurulum paketi (psql ile kurulur), doğrudan bağlantı, kurulum, veritabanına yazma, çakışma (gerçek sunucu)

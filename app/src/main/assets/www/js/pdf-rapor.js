@@ -120,12 +120,18 @@
   P.bottom = function () { return this.H - this.mb; };
   P.space = function (h) { if (!this.page || this.y + h > this.bottom()) this.newPage(); };
   P.op = function (s) { if (!this.dry) this.page.push(s); };
-  P.text = function (str, x, y, size, bold, color) {
+  // aci: 90 verilirse yazı aşağıdan yukarı doğru yazılır (x, y: yazının başladığı nokta)
+  P.text = function (str, x, y, size, bold, color, aci) {
     if (this.dry) return;
     str = S(str); if (!str) return;
     var f = fonts()[bold ? 'B' : 'R'], g = gids(f, str), hex = '';
     for (var i = 0; i < g.length; i++) { f.used[g[i]] = 1; hex += ('000' + g[i].toString(16)).slice(-4); }
-    this.page.push(rgb(color || C.ink) + ' rg BT /' + (bold ? 'F2' : 'F1') + ' ' + n2(size) + ' Tf 1 0 0 1 ' + n2(x) + ' ' + n2(this.H - y) + ' Tm <' + hex + '> Tj ET');
+    this.page.push(rgb(color || C.ink) + ' rg BT /' + (bold ? 'F2' : 'F1') + ' ' + n2(size) + ' Tf ' + (aci === 90 ? '0 1 -1 0 ' : '1 0 0 1 ') + n2(x) + ' ' + n2(this.H - y) + ' Tm <' + hex + '> Tj ET');
+  };
+  // model.resimler’deki resim (JPEG): sol üst köşesi (x, y), ölçüsü w × h
+  P.image = function (ad, x, y, w, h) {
+    if (this.dry || !this.m.resimler || !this.m.resimler[ad]) return;
+    this.page.push('q ' + n2(w) + ' 0 0 ' + n2(h) + ' ' + n2(x) + ' ' + n2(this.H - y - h) + ' cm /' + ad + ' Do Q');
   };
   P.rect = function (x, y, w, h, fill, stroke, lw) {
     if (this.dry) return;
@@ -738,6 +744,7 @@
       case 'toc': return x == null ? this.toc(b) : 0;
       case 'imza': return x == null ? this.imza(b) : 0;
       case 'belge': return x == null ? this.belge(b) : 0;
+      case 'ciz': if (x == null) { this.newPage(true); if (!this.dry) b.ciz(this); this.y = this.H; } return 0;
       case 'break': if (x == null && this.y > this.mt + 40 && (!b.ilk || this.pages.length === 1)) this.newPage(); return 0;
       case 'row': return this.row(b, x, w);
       default: return 0;
@@ -810,6 +817,12 @@
       var tu = add('<<', bytesOf(toUnicode(f)));
       fontIds[k] = add('<< /Type /Font /Subtype /Type0 /BaseFont /' + src.name + ' /Encoding /Identity-H /DescendantFonts [' + cid + ' 0 R] /ToUnicode ' + tu + ' 0 R >>');
     });
+    // resimler (model.resimler: { ad: { w, h, veri: Uint8Array (JPEG), renk: 'DeviceRGB' | 'DeviceGray' | 'DeviceCMYK' } }); ad PDF adı olur (harf ve rakam)
+    var R = this.m.resimler || {}, xo = Object.keys(R).filter(function (k) { return /^[A-Za-z][A-Za-z0-9]*$/.test(k) && R[k] && R[k].veri && R[k].w > 0 && R[k].h > 0; }).map(function (k) {
+      var r = R[k], cmyk = r.renk === 'DeviceCMYK';
+      return '/' + k + ' ' + add('<< /Type /XObject /Subtype /Image /Width ' + Math.round(r.w) + ' /Height ' + Math.round(r.h) + ' /ColorSpace /' + (r.renk || 'DeviceRGB') + ' /BitsPerComponent 8' + (cmyk ? ' /Decode [1 0 1 0 1 0 1 0]' : '') + ' /Filter /DCTDecode', r.veri) + ' 0 R';
+    });
+    var kaynak = ' >> /ProcSet [/PDF /Text' + (xo.length ? ' /ImageC' : '') + ']' + (xo.length ? ' /XObject << ' + xo.join(' ') + ' >>' : '') + ' >> /Contents ';
     var pageIds = [];
     var N = this.pages.length;
     this.pages.forEach(function (ops, i) {
@@ -819,7 +832,7 @@
         var c0 = add('<<', bytesOf(ops.join('\n')));
         streams.push(c0);
         pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + n2(self.W) + ' ' + n2(self.H) + '] /Resources << /Font << /F1 ' + fontIds.R + ' 0 R /F2 ' + fontIds.B +
-          ' 0 R >> /ProcSet [/PDF /Text] >> /Contents ' + c0 + ' 0 R >>'));
+          ' 0 R' + kaynak + c0 + ' 0 R >>'));
         return;
       }
       var yb = self.H - self.mb + 16;
@@ -831,7 +844,7 @@
       var content = add('<<', bytesOf(ops.join('\n')));
       streams.push(content);
       pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + n2(self.W) + ' ' + n2(self.H) + '] /Resources << /Font << /F1 ' + fontIds.R + ' 0 R /F2 ' + fontIds.B +
-        ' 0 R >> /ProcSet [/PDF /Text] >> /Contents ' + content + ' 0 R >>'));
+        ' 0 R' + kaynak + content + ' 0 R >>'));
     });
     objs[catalog - 1].body = '<< /Type /Catalog /Pages ' + pagesId + ' 0 R /Lang (tr-TR) /ViewerPreferences << /DisplayDocTitle true >> >>';
     objs[pagesId - 1].body = '<< /Type /Pages /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + pageIds.length + ' >>';
