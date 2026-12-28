@@ -17,6 +17,8 @@ var ab = function (u) { return u.buffer.slice(u.byteOffset, u.byteOffset + u.byt
 var AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 var uzun = function (y, m, d, art) { var t = new Date(Date.UTC(y, m - 1, d + (art || 0))); return t.getUTCDate() + ' ' + AY[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ' ' + GUN[t.getUTCDay()]; };
 var K, T, no = function (x) { return KBL.isNo(K, x); }, belge = function (x, o) { return KBL.belge(K, no(x), o); };
+// uygulamadaki iş emri tablosu (T) ile iş listesinin bağı; iş emrinin kaydı; listede olmayan kaydın belgesi
+var BUGUN = DT.serial(2026, 12, 28), bag = function () { return KBL.bag(K, KT, T, BUGUN); }, atama = function (x) { var b = bag(), a = b.l2a.get(no(x)); return a == null ? null : b.kayit(a); }, sanal = function (i) { return KBL.belge(K, -1, { atama: bag().kayit(i) }); };
 var eksikler = function (B) { return B.uyari.filter(function (u) { return u.s === 2; }).map(function (u) { return u.y; }); }, bilgiler = function (B) { return B.uyari.filter(function (u) { return u.s === 1; }).map(function (u) { return u.y; }); };
 var ayak = function (B, on) { return ['f', 'k', 'n', 'y', 'ks', 'vs'].map(function (x) { return B.alan[on + x]; }); };
 
@@ -162,11 +164,11 @@ test('eksikler: rehberde olmayan sefer, kurye, merkez; yazım farkıyla kurye; u
   assert.deepStrictEqual([B.eksik, B.alan.kSoyad, B.alan.kTc, bilgiler(B)], [0, 'BİR', V.TC.bir, ['Kurye adı rehberdeki “Deneme Kurye BİR” ile eşleştirildi (yazım farkı; yazılan: DENEME KURYE BİRR)']]);
   assert.strictEqual(KBL.kuryeYakin(K, 'DENEME KURYE'), null, 'iki kuryeye de aynı uzaklıktaki ad eşleştirilmez'); assert.strictEqual(KBL.kuryeYakin(K, 'KURYE'), null);
   assert.deepStrictEqual(eksikler(belge('UT-26-0009')), ['Kurye atanmamış']);
-  assert.deepStrictEqual(eksikler(belge('UT-26-0010')), ['Nakil merkezi rehberde yok: adres ve iletişim bulunamadı']);
-  assert.deepStrictEqual(eksikler(belge('UT-26-0013')), ['Sefer kodu yok: iş listesinde “Diğer” yazıyor']);
+  assert.deepStrictEqual(eksikler(belge('UT-26-0010')), ['Nakil merkezi rehberde bu adla yok: 3 yakın merkez var, doğrusunu seçin']);
+  assert.deepStrictEqual(eksikler(belge('UT-26-0013')), ['Sefer kodu yok: iş listesinde “Diğer” yazıyor · rehberde 2 sefer var, seçin']);
   assert.deepStrictEqual(eksikler(belge('UT-26-0014')), ['Kuryenin kimlik numarası hatalı görünüyor: rakamları kontrol edin']);
   assert.ok(TK.sorun(V.TC.hatali) && !TK.sorun(V.TC.bir) && !TK.sorun(V.TC.iki));
-  assert.deepStrictEqual(eksikler(belge('UT-25-0900')), ['Kurye atanmamış', 'Toplama tarihi yok', 'Taşıma seferi belirlenemedi: vasıta ya da güzergâh yazılmamış']);
+  assert.deepStrictEqual(eksikler(belge('UT-25-0900')), ['Kurye atanmamış', 'Toplama tarihi yok', 'Taşıma seferi belirlenemedi: vasıta ya da güzergâh yazılmamış · rehberde 2 sefer var, seçin']);
   assert.deepStrictEqual(bilgiler(belge('UT-26-0005')), ['Nakil merkezi için iletişim kişisi ya da telefon yok'], '“#” yazılı hücre boş sayılır');
   K.is.forEach(function (r, i) { KBL.belge(K, i).uyari.forEach(function (u) { assert.ok(!/\d{9,}/.test(u.y), 'uyarıda numara: ' + u.y); }); });
 });
@@ -193,11 +195,11 @@ test('düzeltmeler: seçim ve alan düzeltmesi hesaplananın yerine geçer; kayn
 test('uygulamadaki iş emri kaydı: kurye ve taşıma tarihi atamadan; iki kuryede devir teslim; başka süreç eşleşmez', function () {
   return X.openWorkbook(ab(O.mih)).then(function (wb) { return KT.oku(wb, 'mih', { dosya: 'mih.xlsx' }); }).then(function (t) {
     T = t;
-    var dz = KBL.atamaDizin(KT, T), at = function (x) { return KBL.atama(KT, T, dz, KBL.is(K, no(x))); };
-    assert.deepStrictEqual(at('UT-26-0018'), { i: 0, kurye: 'DENEME KURYE İKİ', kurye2: '', tast: DT.serial(2026, 12, 31) });
+    var at = atama, oz = function (a) { return a && { i: a.i, kurye: a.kurye, kurye2: a.kurye2, tast: a.tast }; };
+    assert.deepStrictEqual(oz(at('UT-26-0018')), { i: 0, kurye: 'DENEME KURYE İKİ', kurye2: '', tast: DT.serial(2026, 12, 31) });
     assert.strictEqual(at('UT-26-0001'), null, 'aynı bağışçı ve hastanın altı ay önceki süreci bu iş emrinin değildir');
     assert.strictEqual(at('UT-26-0002'), null, 'tabloda kaydı yok');
-    assert.deepStrictEqual(at('UT-26-0009'), { i: 3, kurye: '', kurye2: '', tast: null });
+    assert.deepStrictEqual(oz(at('UT-26-0009')), { i: 3, kurye: '', kurye2: '', tast: null });
     var B = belge('UT-26-0018', { atama: at('UT-26-0018') });
     assert.deepStrictEqual([B.alan.kSoyad, B.alan.tarih, B.alan.a1kt, B.kaynak, B.eksik], ['İKİ', uzun(2026, 12, 31), uzun(2026, 12, 31), 'atama', 0]);
     assert.deepStrictEqual(bilgiler(B), ['Kurye uygulamadaki atamadan alındı (iş listesinde: Deneme Kurye BİR)', 'Tarih uygulamadaki ürün taşıma tarihinden alındı (iş listesinde toplama: 30.12.2026)']);
@@ -210,11 +212,56 @@ test('uygulamadaki iş emri kaydı: kurye ve taşıma tarihi atamadan; iki kurye
     assert.strictEqual(KBL.bicim(D), 'Doğrudan uçuş · devir teslim');
     var E = belge('UT-26-0019', { atama: at('UT-26-0019'), sec: { ilk: '' } });   // devir teslim kapatıldı
     assert.deepStrictEqual([E.devir, E.alan.sofor, E.alan.devir], [false, V.FORM.sofor, '']);
-    // iş emri kaydından belgeye: bağışçı ve hasta numarasıyla
-    assert.strictEqual(K.is[KBL.isBul(K, 'T00900000001818', 'XX10018P', DT.serial(2026, 12, 31))][0], 'UT-26-0018');
-    assert.strictEqual(K.is[KBL.isBul(K, 'T00 9000 0000 0101', 'xx10001p', null)][0], 'UT-26-0001', 'yazım farkı (boşluk, küçük harf)');
-    assert.strictEqual(KBL.isBul(K, 'T00900000007777', 'XX17777P', null), -1);
   });
+});
+
+test('yalnız uygulamada planlı iş emri (kitabın iş listesinde yok): haftanın listesine girer, belgesi kayıttan dolar', function () {
+  var b = bag(), bas = DT.weekStart(DT.serial(2027, 1, 4)), q = KBL.haftaIs(K, b, bas, bas + 6);
+  assert.deepStrictEqual(q.kayit, [5, 6, 7], 'gelecek haftanın atanmış ve atanmamış taşımaları'); assert.ok(q.liste.map(function (i) { return K.is[i][0]; }).indexOf('UT-26-0015') >= 0, 'iş listesindeki de durur');
+  assert.deepStrictEqual(KBL.haftaIs(K, b, bas - 7, bas - 1).kayit, [4]); assert.deepStrictEqual(KBL.haftaIs(K, null, bas, bas + 6).kayit, [], 'tablo yüklü değilse yalnız kitap');
+  var B = sanal(5), a = B.alan, M = V.MERKEZ;
+  assert.deepStrictEqual([B.sanal, B.no, B.i, KBL.kayitMi(B.anahtar), B.gun, a.tarih, a.urun, a.donor, a.hasta, a.kSoyad, a.kGsm, B.kaynak], [true, '', -1, true, DT.serial(2027, 1, 6), uzun(2027, 1, 6), 'Periferik Kök Hücre', 'T00900000008888', 'XX18888P', 'BİR', '90 500 000 00 01', 'atama']);
+  assert.deepStrictEqual([B.merkez.tm.yol, a.tmAd, a.tmAdres, B.merkez.nm.yol, a.nmAd, a.nmAdres, a.nmIl], ['yakin', M[0][0], M[0][1], 'yakin', M[3][0], M[3][1].replace(/\n/g, ' '), 'GÜNEYKENT'], 'kısa yazılmış merkez adı; aynı ad iki satırdaysa iş listesinde kullanılan');
+  assert.deepStrictEqual(eksikler(B), ['Belge numarası (Takip No) yok: bu iş emri kitabın iş listesinde bulunamadı, numarayı yazın', 'Sefer kodu yok: uygulamada “HAVAYOLU” yazıyor · rehberde 2 sefer var, seçin']);
+  assert.deepStrictEqual(B.aday1.map(function (s) { return s.kod; }), ['ZZ1001', 'ZZ1004'], 'yalnız uçuşlar (vasıta havayolu), kalkış sırasıyla; tren gösterilmez'); assert.strictEqual(KBL.belgeAd(B), 'Hasta XX18888P');
+  assert.strictEqual(bilgiler(B).filter(function (x) { return /ile eşleştirildi/.test(x); }).length, 2, 'eşleme bilgi olarak yazılır');
+  // numara ve sefer girilince hazır; dosya adı numarayla
+  var H = KBL.belge(K, -1, { atama: b.kayit(5), sec: { kod1: 'ZZ1001' }, alan: { no: 'UT-27-0001' } });
+  assert.deepStrictEqual([H.eksik, H.no, H.alan.a1ks, H.alan.y1kt, KBL.pdfModel(K, [H]).dosya], [0, 'UT-27-0001', '16:00', uzun(2027, 1, 7), 'Kurye_Belgesi_UT-27-0001_BIR']);
+  // karayolu: güzergâh merkezlerin illerinden kurulur, saatler rehberden; tek eksik numara
+  var R = sanal(6); assert.deepStrictEqual([eksikler(R).length, KBL.bicim(R), R.kod1, R.merkez.nm.yol, R.alan.nmAd], [1, 'Karayolu', 'Kuzeykent - Batıkent', 'tam', M[4][0]]);
+  var Y = sanal(7); assert.ok(Y.gun === DT.serial(2027, 1, 8) && eksikler(Y).indexOf('Kurye atanmamış') >= 0, 'taşıma tarihi yoksa toplama günü');
+  assert.deepStrictEqual(KBL.araKayit(K, b, 'xx18888'), [5]); assert.deepStrictEqual(KBL.araKayit(K, b, 'XX10018P'), [], 'iş listesinde satırı olan kayıt ayrıca listelenmez');
+});
+
+test('kitap yenilenip satırı gelince: belge satıra bağlanır, düzeltmeler Takip No’suna taşınır; bağ yanlış sürece gitmez', function () {
+  var b = bag(), key = b.kayit(5).anahtar, satir = ['UT-27-0001', 'XX18888', 'T00900000008888', '', V.MERKEZ[0][0], '', DT.serial(2027, 1, 5), '', '', '', ''];
+  var eski = Object.assign({}, K, { duz: {}, ek: { merkez: { 'nm|UYDURMA': 'X' } } }); eski.duz[key] = { sec: { kod1: 'ZZ1001' }, alan: { no: 'UT-27-0001', saat: '15:00' } };
+  var K2 = KBL.duzTasi(Object.assign({}, K, { is: K.is.concat([satir]), duz: {}, ek: undefined }), eski);
+  assert.ok(K2.duz[key] && K2.ek.merkez['nm|UYDURMA'] === 'X', 'kayda yazılan düzeltme ve merkez seçimi kitap yenilenince kalır');
+  var b2 = KBL.bag(K2, KT, T, BUGUN), l = b2.a2l.get(5); assert.strictEqual(K2.is[l][0], 'UT-27-0001');
+  assert.strictEqual(KBL.duzBirlestir(K2, b2), 1); assert.deepStrictEqual([K2.duz['UT-27-0001'].sec, K2.duz['UT-27-0001'].alan, K2.duz[key].alan], [{ kod1: 'ZZ1001' }, { saat: '15:00' }, { no: 'UT-27-0001' }]); assert.strictEqual(KBL.duzBirlestir(K2, b2), 0);
+  var B = KBL.belge(K2, l, { atama: b2.kayit(5) });   // satırda boş olan nakil merkezi, ürün ve kurye uygulamadan; hasta numarasının sondaki harfi eksik yazılmış: aynı hasta
+  assert.deepStrictEqual([B.no, B.sanal, B.alan.nmAd, B.alan.urun, B.alan.kSoyad, B.alan.saat, B.gun, B.eksik], ['UT-27-0001', false, V.MERKEZ[3][0], 'Periferik Kök Hücre', 'BİR', '15:00', DT.serial(2027, 1, 6), 0]);
+  // hasta numarası gerçekten farklıysa söylenir
+  satir[1] = 'XX55555P'; var b3 = KBL.bag(K2, KT, T, BUGUN), C = KBL.belge(K2, b3.a2l.get(5), { atama: b3.kayit(5) }); assert.ok(eksikler(C).some(function (x) { return /iki kaynakta farklı/.test(x); }));
+  // 10 günden uzak satır başka süreçtir; tarihsiz satır yalnız aynı hastayla
+  satir[6] = DT.serial(2026, 11, 1); K2.duz = {}; assert.strictEqual(KBL.bag(K2, KT, T, BUGUN).a2l.has(5), false); satir[6] = null; assert.strictEqual(KBL.bag(K2, KT, T, BUGUN).a2l.has(5), false); satir[1] = 'XX18888P'; assert.ok(KBL.bag(K2, KT, T, BUGUN).a2l.has(5));
+  // numara denetimi
+  assert.ok(/başka bir bağışçının/.test(KBL.noDolu(K, 'UT-26-0001', key, 'T00900000008888'))); assert.strictEqual(KBL.noDolu(K, 'UT-27-0099', key, 'T00900000008888'), '');
+  var K3 = Object.assign({}, K, { is: K.is.concat([['UT-27-0005', '', '', '', '', '', null, '', '', '', '']]), duz: { x: { sec: {}, alan: { no: 'UT-27-0006' } } } });
+  assert.strictEqual(KBL.noDolu(K3, 'UT-27-0005', key, ''), '', 'yalnız numarası ayrılmış satır kullanılabilir'); assert.ok(/başka bir belgeye/.test(KBL.noDolu(K3, 'UT-27-0006', key, '')));
+});
+
+test('merkez adı: yalnız tek anlamlıysa kendiliğinden; erişkin / pediatrik ayrımı ve il çelişkisi kullanıcıya sorulur, seçim saklanır', function () {
+  var m = function (ad) { return { ad: ad, adres: 'A', ilce: '', il: /DENİZKENT/.test(ad) ? 'DENİZKENT' : 'DAĞKENT', kisi: 'K', tel: '0500 000 00 00', eposta: '' }; };
+  var Q = { surum: KBL.SURUM, is: [], sefer: [], kurye: [], form: {}, duz: {}, merkez: ['TÜRKÖK DAĞKENT TOPLAMA (AFEREZ) MERKEZİ', 'TÜRKÖK DAĞKENT ŞEHİR TOPLAMA (AFEREZ) MERKEZİ', 'DAĞKENT ÇINAR ÜNİVERSİTESİ HASTANESİ\nERİŞKİN HKHNM', 'DAĞKENT ÇINAR ÜNİVERSİTESİ HASTANESİ\nPEDİATRİK HKHNM', 'ÖZEL MAVİ HASTANESİ DENİZKENT ERİŞKİN HKHNM'].map(m) };
+  var c = function (ad, tip, il) { var r = KBL.merkezCoz(Q, ad, tip, il || '', true); return [r.yol, r.m ? r.m.ad.replace(/\n/g, ' ') : null, r.aday.length]; };
+  assert.deepStrictEqual(c('DAĞKENT TERAPÖTİK AFEREZ MERKEZİ', 'tm'), ['yakin', 'TÜRKÖK DAĞKENT TOPLAMA (AFEREZ) MERKEZİ', 0]); assert.deepStrictEqual(c('Dağkent Şehir Hastanesi', 'tm'), ['yakin', 'TÜRKÖK DAĞKENT ŞEHİR TOPLAMA (AFEREZ) MERKEZİ', 0]);
+  assert.deepStrictEqual(c('ÇINAR ÜNİVERSİTESİ', 'nm'), ['', null, 2], 'erişkin mi pediatrik mi: sorulur'); assert.deepStrictEqual(c('ÇINAR ÜNİ. PEDİATRİK', 'nm')[2] > 0, true);
+  assert.deepStrictEqual(c('ÇINAR ÜNİVERSİTESİ HASTANESİ PEDİATRİK', 'nm'), ['yakin', 'DAĞKENT ÇINAR ÜNİVERSİTESİ HASTANESİ PEDİATRİK HKHNM', 0]);
+  assert.strictEqual(c('MAVİ HASTANESİ', 'nm', 'DAĞKENT')[0], '', 'il tutmuyorsa eşlenmez'); assert.deepStrictEqual(c('YURT DIŞI (ÖRNEK)', 'nm'), ['', null, 0]); assert.strictEqual(c('DAĞKENT', 'nm')[1], null, 'yalnız il adı merkez değildir');
+  assert.ok(KBL.merkezSec(Q, 'nm', 'ÇINAR ÜNİVERSİTESİ', 'DAĞKENT ÇINAR ÜNİVERSİTESİ HASTANESİ ERİŞKİN HKHNM')); assert.deepStrictEqual(c('çınar üniversitesi', 'nm').slice(0, 2), ['secim', 'DAĞKENT ÇINAR ÜNİVERSİTESİ HASTANESİ ERİŞKİN HKHNM']);
 });
 
 test('arama ve hafta: Takip No, numara, kurye, merkez; en az üç harf; haftanın iş emirleri tarih sırasıyla', function () {
@@ -268,7 +315,7 @@ test('çizim: bütün yazılar sayfanın ve kutusunun içinde; barkodlar, resiml
   }).then(function () {
   assert.deepStrictEqual(yazi.filter(function (y) { return y === 'ÖRNEK GÜNEYKENT HASTANESİ' || y === 'ERİŞKİN HKHNM'; }).length, 2, 'iki satırlı merkez adı iki satır');
   // devir teslim
-  var dz = KBL.atamaDizin(KT, T), D = belge('UT-26-0019', { atama: KBL.atama(KT, T, dz, KBL.is(K, no('UT-26-0019'))) }), yd = KBL.cizim(D, K).L.filter(function (p) { return p[0] === 't'; }).map(function (p) { return p[1]; });
+  var D = belge('UT-26-0019', { atama: atama('UT-26-0019') }), yd = KBL.cizim(D, K).L.filter(function (p) { return p[0] === 't'; }).map(function (p) { return p[1]; });
   assert.ok(yd.indexOf('DEVİR TESLİM') >= 0 && yd.indexOf('YEDEK SEÇENEK') < 0 && yd.join(' ').indexOf('nakil merkezine teslim edilecektir.') >= 0);
   // barkodu yazılamayan numara (Türkçe harf): yazı kalır, barkod çizilmez; çok uzun yazı küçülür ya da kısalır, kutudan taşmaz
   var E = belge('UT-26-0020', { alan: { kAd: 'Çok Uzun Bir Ad Yazıldığında Kutudan Taşmaması Gereken Örnek Kurye Adı Deneme', tmAdres: new Array(30).join('Uzun adres parçası ') } }), CE = KBL.cizim(E, K);

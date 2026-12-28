@@ -307,7 +307,7 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     await dosyaSec(p, '[data-act=gmAl]', [D_MIH]); await toastBekle(p, 'Alındı'); await bekle(p, 900);
     await git(p, '#/kt/mih'); await bekle(p, 500);
     const kart2 = await p.evaluate(() => { const k = document.querySelector('.gcard[data-h="/kt/mih/belge"]'); return k ? k.innerText.replace(/\s+/g, ' ').trim() : ''; });
-    denet('masadaki düğmede bu haftanın eksiği olan belge sayısı (kuryesiz dahil)', /7 eksik/.test(kart2) && /Kurye Belgesi/.test(kart2), kart2);
+    denet('masadaki düğmede bu haftanın eksiği olan belge sayısı (kuryesiz dahil)', /8 eksik/.test(kart2) && /Kurye Belgesi/.test(kart2), kart2);
     await belgeAc(p, 'UT-26-0018'); B = await belgeDurum(p); t = await metin(p);
     denet('kurye ve taşıma tarihi uygulamadaki atamadan alınır; iş listesindeki değer bilgi olarak yazılır', B.d === 'Hazır' && B.yazi.indexOf('İKİ') >= 0 && B.yazi.indexOf('31 Aralık 2026 Perşembe') >= 0 && /uygulamadaki atamadan/.test(t) &&
       B.bilgi.join('|') === 'Kurye uygulamadaki atamadan alındı (iş listesinde: Deneme Kurye BİR)|Tarih uygulamadaki ürün taşıma tarihinden alındı (iş listesinde toplama: 30.12.2026)', B.bilgi);
@@ -320,25 +320,69 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     t = await metin(p);
     denet('atama ekranında “Kurye belgesi · Takip No” düğmesi', /Kurye belgesi · UT-26-0018/.test(t) && !!(await p.$('[data-h="/kt/mih/belge/UT-26-0018"]')), t.slice(0, 300));
     await git(p, '#/kt/mih/ata/4');
-    denet('iş listesinde olmayan iş emrinde düğme yerine açıklama', /kurye belgesinin iş listesinde bulunamadı/.test(await metin(p)) && !(await p.$('[data-h^="/kt/mih/belge/"]')));
+    denet('iş listesinde olmayan iş emrinde de belge düğmesi: “Kurye belgesi oluştur”', /Kurye belgesi oluştur/.test(await metin(p)) && !!(await p.$('[data-h^="/kt/mih/belge/~"], [data-h^="/kt/mih/belge/%7E"]')), (await metin(p)).slice(0, 300));
     await git(p, '#/kt/mih/ata/3');
     await p.selectOption('#kta_kurye', 'DENEME KURYE BİR'); await p.click('#ktata button[type=submit]'); await toastBekle(p, 'Atama kaydedildi'); await bekle(p, 500);
     await belgeAc(p, 'UT-26-0009'); B = await belgeDurum(p);
     denet('uygulamada kurye atanınca belge kendiliğinden hazır olur', B.d === 'Hazır' && B.yazi.indexOf('BİR') >= 0 && B.resim === 3 && /uygulamadaki atamadan/.test(await metin(p)), [B.d, B.eksik]);
+
+    /* ============ E2. Gelecek hafta: yalnız uygulamada planlı iş emirleri (kitabın iş listesinde yok) ============ */
+    console.log('E2. Gelecek hafta: yalnız uygulamada planlı taşımalar');
+    await git(p, '#/kt/mih/belge'); await p.click('[data-act=kbHafta][data-v="7"]'); await bekle(p, 350);
+    L = await satirlar(p); t = await metin(p, '#kbliste');
+    denet('kurye atanmış iş emri gelecek haftanın belge listesinde (kitapta olmasa da); kitaptaki de durur', L.length === 4 && L.map((x) => x.no + ':' + x.d).join() === 'UT-26-0015:' + L[0].d + ',Hasta XX18888P:2 eksik,Hasta XX19999P:1 eksik,Hasta XX16666P:Kurye atanmamış' && /3 taşıma yalnız uygulamada planlı/.test(t), [L.map((x) => x.no + ':' + x.d), t.slice(0, 300)]);
+    denet('liste: adsız düğme, etiketsiz alan yok', (await erisim(p)).length === 0, await erisim(p));
+    await ekran(p, 'kb_gelecek_hafta');
+    await p.evaluate(() => Array.from(document.querySelectorAll('#kbliste .item')).filter((x) => /XX18888P/.test(x.textContent))[0].click()); await p.waitForSelector('.kbon svg'); await bekle(p, 300);
+    B = await belgeDurum(p); t = await metin(p);
+    denet('belgesi uygulamadaki kayıttan dolar: kurye, tarih, ürün, merkezlerin adresi; eksik yalnız Takip No ve uçuş', B.d === '2 eksik' && ['Deneme Kurye', 'BİR', '6 Ocak 2027 Çarşamba', 'Periferik Kök Hücre', 'T00900000008888', 'XX18888P', 'Deneme Mah. 1. Sokak No:1 00001', 'Deneme KİŞİ ÜÇ'].every((x) => B.yazi.indexOf(x) >= 0) && /kitabın iş listesinde yok; belge uygulamadaki kayıttan/.test(t) &&
+      /Takip No\) yok/.test(B.eksik[0]) && /rehberde 2 sefer var, seçin/.test(B.eksik[1]) && B.bilgi.filter((x) => /ile eşleştirildi/.test(x)).length === 2, [B.d, B.eksik, B.bilgi]);
+    await ekran(p, 'kb_uygulamadan');
+    await bolumAc(p, 'ana');
+    denet('uçuş adayları rehberden; adsız düğme yok', (await p.evaluate(() => Array.from(document.querySelectorAll('.kbaday [data-g=kbs_kod1]')).map((x) => x.textContent))).join('|') === 'ZZ1001 · 16:00–17:10|ZZ1004 · 23:40–01:00' && (await erisim(p)).length === 0, await erisim(p));
+    await p.click('.kbaday [data-g=kbs_kod1][data-v=ZZ1001]'); await bolumKaydet(p);
+    await bolumAc(p, 'urun');
+    await p.fill('#kba_no', 'UT-26-0001'); await p.click('#kbf button[type=submit]'); await bekle(p, 300);
+    denet('başka bağışçının Takip No’su kaydedilmez', /başka bir bağışçının iş emri/.test(await sonToast(p)) && !!(await p.$('#sheet #kbf')), await sonToast(p));
+    await p.fill('#kba_no', 'UT-27-0001'); await bolumKaydet(p); B = await belgeDurum(p);
+    denet('Takip No yazılıp uçuş seçilince belge hazır', B.d === 'Hazır' && B.yazi.indexOf('UT-27-0001') >= 0 && B.yazi.indexOf('ZZ1001') >= 0 && B.resim === 3, [B.d, B.eksik]);
+    pdf = await pdfAl(p, '[data-act=kbPdf]');
+    denet('PDF’i Takip No ve soyadla', pdf.ad === 'Kurye_Belgesi_UT-27-0001_BIR.pdf' && ['UT-27-0001', '6 Ocak 2027 Çarşamba', V.TC.bir].every((x) => pdf.yazi[0].indexOf(x) >= 0), pdf.ad);
+    await pencereKapat(p).catch(() => {});
+    // merkez adı rehberde yoksa bir kez seçilir
+    await git(p, '#/kt/mih/belge'); await p.evaluate(() => Array.from(document.querySelectorAll('#kbliste .item')).filter((x) => /XX16666P/.test(x.textContent))[0].click()); await p.waitForSelector('.kbon svg'); await bekle(p, 300);
+    await bolumAc(p, 'merkez');
+    denet('merkez penceresi: etiketsiz alan yok; rehberdeki merkezler seçilebilir', (await erisim(p)).length === 0 && (await p.evaluate(() => document.querySelectorAll('#kbm_tm option').length)) === 3, await erisim(p));
+    await p.selectOption('#kbm_tm', V.MERKEZ[0][0]); await bolumKaydet(p); B = await belgeDurum(p); dp = await p.evaluate(DEPO);
+    denet('seçilen merkezin adresi dolar, seçim ad için saklanır', B.yazi.indexOf('Deneme Mah. 1. Sokak No:1 00001') >= 0 && !B.eksik.some((x) => /^Toplama merkezi/.test(x)), B.eksik);
+    // kurye atanınca hemen listede ve planlayıcıda
+    await git(p, '#/kt/mih/ata/7'); await p.selectOption('#kta_kurye', 'DENEME KURYE İKİ'); await p.click('#ktata button[type=submit]'); await toastBekle(p, 'Atama kaydedildi'); await bekle(p, 500);
+    await git(p, '#/kt/mih/belge'); L = await satirlar(p);
+    denet('atama kaydedilince belge gelecek haftanın listesinde kuryesiyle', L.length === 4 && /Deneme Kurye İKİ/.test(L[3].alt[1]) && L[3].d !== 'Kurye atanmamış', L[3]);
+    await git(p, '#/kt/mih/plan'); await p.evaluate(() => { const b = document.querySelector('[data-act=ktHafta][data-v="7"]') || document.querySelector('[data-act=ktHafta][aria-label*="onraki"]'); if (b) b.click(); }); await bekle(p, 500);
+    const pl = await p.evaluate(() => Array.from(document.querySelectorAll('.ktdefter .ktbelge')).map((x) => x.getAttribute('aria-label') + ' ' + decodeURIComponent(x.getAttribute('data-h'))));
+    denet('haftalık planlayıcıda kuryesi atanmış her taşımanın yanında belge düğmesi (durumuyla)', pl.length === 3 && /^Kurye belgesi: Hazır \/kt\/mih\/belge\/~/.test(pl[0]), pl);
+    await p.evaluate(() => { const x = document.querySelector('.ktdefter .ktbelge'); if (x) x.scrollIntoView({ block: 'center' }); }); await ekran(p, 'kb_planlayici');
+    await p.click('.ktdefter .ktbelge'); await p.waitForSelector('.kbon svg'); await bekle(p, 250);
+    denet('planlayıcıdan belgeye geçilir', (await belgeDurum(p)).yazi.indexOf('UT-27-0001') >= 0);
+    await git(p, '#/kt/mih/belge'); await p.fill('#kbq', 'ut-27-0001'); await bekle(p, 400); L = await satirlar(p);
+    denet('arama yalnız uygulamada olan iş emrini de bulur (yazılan Takip No’suyla)', L.length === 1 && L[0].no === 'UT-27-0001', L);
+    await p.fill('#kbq', ''); await bekle(p, 350); await p.click('[data-act=kbHafta][data-v="0"]'); await bekle(p, 300);
+
     // kitap Mihmandarlık’ın dosya düğmesinden seçilirse de tanınır
     await git(p, '#/kt/mih/dosya');
     await dosyaSec(p, '[data-act=gmAl]', [D_KITAP], 'Kitap okundu');
     denet('kitap “Excel dosyası” düğmesinden seçilse de kurye belgesi kaynağı olarak tanınır (iş emri tablosu yerine geçmez)', /Kaydedince kurye belgeleri bu kitaptan/.test(await pencere(p)));
     await pencereKapat(p);
     await git(p, '#/kt/mih/kayitlar');
-    denet('iş emri tablosu yerinde', /5 kayıt/.test(await metin(p)), (await metin(p)).slice(0, 160));
+    denet('iş emri tablosu yerinde', /8 kayıt/.test(await metin(p)), (await metin(p)).slice(0, 160));
 
     /* ============ F. Roller ============ */
     console.log('F. Roller');
     await rolDegis(p, 'koor-es', '#/kt/mih/belge');
     denet('Koordinasyon · Eşleşme rolüne kapalı', !(await p.$('#kbliste')) && !(await p.$('[data-act=kbSec]')));
     await rolDegis(p, 'koordinasyon', '#/kt/mih/belge'); await bekle(p, 500);
-    denet('Koordinasyon Birimi rolünde açık; kaynak cihazda ortak', (await satirlar(p)).length === 21);
+    denet('Koordinasyon Birimi rolünde açık; kaynak cihazda ortak', (await satirlar(p)).length === 22, (await satirlar(p)).length);
     // telefonda “Birlikte aç › Donör Takip” ile gelen makrolu kitap (.xlsm): Excel’den Veri Al’a değil kurye belgesinin kaynağına gider
     await git(p, '#/');
     await p.evaluate((m) => window.receiveSharedFile('Ornek Organizasyon Talebi.xlsm', m), XLSM);
@@ -355,11 +399,16 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     /* ============ G. Bilgisayar ============ */
     console.log('G. Bilgisayar');
     const M = await baglam(true), m = M.p;
-    await rolKur(m, 'koor-mih', '#/kt/mih/belge');
+    await rolKur(m, 'koor-mih', '#/kt/mih');
+    await dosyaSec(m, '[data-act=gmAl]', [D_MIH]); await toastBekle(m, 'Alındı'); await bekle(m, 900);
+    await git(m, '#/kt/mih/ata/5'); await bekle(m, 400);
+    denet('kitap henüz yüklenmemişse atama ekranı bunu söyler (düğme kaybolmaz)', /Kurye belgesi için çalışma kitabını yükleyin/.test(await metin(m)) && !!(await m.$('.btn[data-h="/kt/mih/belge"]')), (await metin(m)).slice(0, 300));
+    await git(m, '#/kt/mih/belge');
     await dosyaSec(m, '[data-act=kbSec]', D_KITAP, 'Kitap okundu'); await kaynakKaydet(m);
     L = await satirlar(m);
-    denet('bilgisayarda liste', L.length === 21 && !!(await m.$('.seg.sub button.on[data-h="/kt/mih/belge"]')));
+    denet('bilgisayarda liste', L.length === 22 && !!(await m.$('.seg.sub button.on[data-h="/kt/mih/belge"]')));
     await ekran(m, 'kb_pc_liste');
+    await m.click('[data-act=kbHafta][data-v="7"]'); await bekle(m, 350); denet('bilgisayarda gelecek hafta: uygulamada planlananlar listede', (await satirlar(m)).length === 4); await ekran(m, 'kb_pc_gelecek');
     await belgeAc(m, 'UT-26-0001'); B = await belgeDurum(m);
     const olcu = await m.evaluate(() => { const s = document.querySelector('.kbon svg').getBoundingClientRect(), k = document.querySelector('.kbon').getBoundingClientRect(); return { w: Math.round(s.width), kw: Math.round(k.width), oran: s.height / s.width }; });
     denet('bilgisayarda belge: önizleme A4 oranında, en çok 860 punto genişlikte ortalı', B.d === 'Hazır' && B.resim === 3 && olcu.w <= 860 && olcu.w > 600 && Math.abs(olcu.oran - 841.89 / 595.28) < 0.01, olcu);

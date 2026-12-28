@@ -1907,6 +1907,9 @@ table.t.kitb tr.sec td { font-weight: 750; } table.t.kitb tr.sec td:first-child 
 @media (hover: hover) { .krmb:hover, .krsatir:hover { background: var(--g-soft); } }
 
 /* ---- Koordinasyon · Mihmandarlık › Kurye Belgesi (js/kurye-belge-ekran.js) ---- */
+/* haftalık planlayıcıda kuryesi atanmış taşımanın belge düğmesi (rengi belgenin durumu) */
+.ktbelge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; padding: 0; border: 1px solid var(--line-2); border-radius: 9px; cursor: pointer; }
+.ktbelge svg { width: 17px; height: 17px; }
 .kb .kbara { margin: 12px 0 10px; }
 /* iş listesinde iptal edilmiş ya da ertelenmiş iş emri: Takip No üstü çizili ve soluk (karşıtlık yeterli kalır; satır yine açılır) */
 .kb .item.kbdur .name { color: var(--ink-3); text-decoration: line-through; }

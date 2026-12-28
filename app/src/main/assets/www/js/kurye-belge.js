@@ -26,6 +26,7 @@
   var gunNo = function (v) { return typeof v === 'number' && isFinite(v) && v > 20000 && v < 80000 ? Math.floor(v) : null; };
   var yokMu = function (v) { var t = bos(v); return !t || t === '#' || t === '-' || t === '–'; };
   var deger = function (v) { return yokMu(v) ? '' : bos(v); };
+  var bosSatir = function (r) { return !r[1] && !r[2] && !r[3] && !r[4] && !r[5] && !r[9]; };   // iş listesinde yalnız Takip No’su ayrılmış satır
   var satirli = function (v) { return S(v).split(/\r?\n/).map(bos).filter(Boolean).join('\n'); };
   KBL.SURUM = 1;
   KBL.AD = 'Kurye Belgesi'; KBL.UZUN = 'Hücresel Ürün Taşıma Belgesi';
@@ -391,7 +392,7 @@
     }).then(function () {
       K.kurye.forEach(function (k) { delete k._r; });
       var kuryeli = 0, tarihli = 0; K.is.forEach(function (r) { if (r[9]) kuryeli++; if (r[6] != null) tarihli++; });
-      K.say = { is: K.is.length, kuryeli: kuryeli, tarihli: tarihli, merkez: K.merkez.length, sefer: K.sefer.length, kurye: K.kurye.length, foto: K.kurye.filter(function (k) { return k.foto; }).length,
+      K.say = { is: K.is.filter(function (r) { return !bosSatir(r); }).length, kuryeli: kuryeli, tarihli: tarihli, merkez: K.merkez.length, sefer: K.sefer.length, kurye: K.kurye.length, foto: K.kurye.filter(function (k) { return k.foto; }).length,
         kimlik: K.kurye.filter(function (k) { return k.tc; }).length, logo: (K.logo.sol ? 1 : 0) + (K.logo.sag ? 1 : 0) };
       return K;
     });
@@ -402,8 +403,10 @@
   KBL.duzTasi = function (yeni, eski) {
     if (!eski) return yeni;
     var var_ = {}; yeni.is.forEach(function (r) { var_[r[0]] = 1; });
-    Object.keys(eski.duz || {}).forEach(function (no) { if (var_[no]) yeni.duz[no] = eski.duz[no]; });
-    if (eski.ek && eski.ek.sefer && eski.ek.sefer.length) yeni.ek = { sefer: eski.ek.sefer.slice() };
+    Object.keys(eski.duz || {}).forEach(function (no) { if (var_[no] || KBL.kayitMi(no)) yeni.duz[no] = eski.duz[no]; });
+    var e = eski.ek || {}, ek = {};
+    if (e.sefer && e.sefer.length) ek.sefer = e.sefer.slice(); if (e.merkez && Object.keys(e.merkez).length) ek.merkez = Object.assign({}, e.merkez);
+    if (ek.sefer || ek.merkez) yeni.ek = ek;
     return yeni;
   };
 
@@ -412,11 +415,14 @@
     var ekRef = (K.ek && K.ek.sefer) || null;   // cihazda eklenen seferler değişince (ya da kitap yenilenip taşınınca) dizin yeniden kurulur
     if (K._dz && K._dz.n === K.is.length && K._dz.ek === ekRef) return K._dz;
     if (!Object.prototype.hasOwnProperty.call(K, '_dz')) Object.defineProperty(K, '_dz', { value: null, enumerable: false, writable: true, configurable: true });
-    var d = { n: K.is.length, ek: ekRef, is: new Map(), merkez: new Map(), merkezTam: new Map(), sefer: new Map(), kurye: new Map(), kisi: new Map(), yakin: new Map() };
-    K.is.forEach(function (r, i) { if (!d.is.has(r[0])) d.is.set(r[0], i); var pk = kisiAnk(r[2], r[1]); if (pk) { var L = d.kisi.get(pk); if (L) L.push(i); else d.kisi.set(pk, [i]); } });
+    var d = { n: K.is.length, ek: ekRef, is: new Map(), merkez: new Map(), merkezTam: new Map(), merkezSik: new Map(), sefer: new Map(), kurye: new Map(), yakin: new Map(), coz: new Map(), mliste: {} };
+    K.is.forEach(function (r, i) { if (!d.is.has(r[0])) d.is.set(r[0], i); });
     // Excel’deki DÜŞEYARA gibi: aynı ad birden çok satırdaysa ilki geçerlidir. Merkezde önce satır sonlarıyla birebir aynı ad aranır
     // (kitapta aynı merkez bir satırlı ve iki satırlı adla ayrı ayrı yazılı olabilir), sonra boşlukları sadeleşmiş ad.
     K.merkez.forEach(function (m) { var t = DT.fold(m.ad), a = ank(m.ad); if (t && !d.merkezTam.has(t)) d.merkezTam.set(t, m); if (a && !d.merkez.has(a)) d.merkez.set(a, m); });
+    // uygulamadan gelen (tek satırlı ya da kısa) adlar için: aynı ad rehberde birden çok kez varsa iş listesinde en çok kullanılan yazım (güncel satır)
+    var kul = new Map(), sikSay = new Map(); K.is.forEach(function (r) { [r[4], r[5]].forEach(function (v) { if (v) { var t = DT.fold(v); kul.set(t, (kul.get(t) || 0) + 1); } }); });
+    K.merkez.forEach(function (m) { var a = ank(m.ad), n = kul.get(DT.fold(m.ad)) || 0; if (a && (!d.merkezSik.has(a) || n > sikSay.get(a))) { d.merkezSik.set(a, m); sikSay.set(a, n); } });
     // seferde ilk dolu satır geçerlidir: yalnız adı yazılı (saatleri boş) satır, aynı kodun dolu satırının önüne geçmez
     var dolu = function (s) { return !!(s.kalkis && s.varis && s.nereden && s.nereye); };
     K.sefer.forEach(function (s) { var a = seferAnk(s.kod); if (a && (!d.sefer.has(a) || (!dolu(d.sefer.get(a)) && dolu(s)))) d.sefer.set(a, s); });
@@ -426,8 +432,11 @@
     K._dz = d;
     return d;
   }
-  // aynı bağışçı ve hasta: bağışçı numarasının ilk 12 rakamı (js/tckn.js › TK.no) ve hasta numarası
-  function kisiAnk(donor, hasta) { var d = S(donor).replace(/\D/g, ''), h = ank(hasta).replace(/\s+/g, ''); return d.length >= 12 && h ? d.slice(0, 12) + '|' + h : ''; }
+  // bağışçı anahtarı: bağışçı numarasının ilk 12 rakamı (js/tckn.js › TK.no) · hasta anahtarı: boşluksuz, büyük harf
+  function donorAnk(v) { var d = S(v).replace(/\D/g, ''); return d.length >= 12 ? d.slice(0, 12) : ''; }
+  var hastaAnk = function (v) { return ank(v).replace(/\s+/g, ''); };
+  // aynı hasta mı: yazım aynı ya da rakamları aynı (sondaki harf bir yerde yazılmamış olabilir); biri boşsa ayrım yapılamaz
+  function hastaAyni(x, y) { var a = hastaAnk(x), b = hastaAnk(y); if (!a || !b || a === b) return true; var p = a.replace(/\D/g, ''), q = b.replace(/\D/g, ''); return p.length >= 4 && p === q; }
   KBL.isNo = function (K, no) { var i = dizin(K).is.get(bos(no)); return i == null ? -1 : i; };
   KBL.is = function (K, i) { var r = K.is[i]; if (!r) return null; var o = { i: i }; IS_ALAN.forEach(function (a, j) { o[a] = r[j]; }); return o; };
   KBL.merkezBul = function (K, ad) { var d = dizin(K); return d.merkezTam.get(DT.fold(satirli(ad))) || d.merkez.get(ank(ad)) || null; };
@@ -464,13 +473,6 @@
   };
   KBL.seferSil = function (K, kod) { if (!K.ek || !K.ek.sefer) return false; var n = K.ek.sefer.length; K.ek.sefer = K.ek.sefer.filter(function (x) { return seferAnk(x.kod) !== seferAnk(kod); }); K._dz = null; return K.ek.sefer.length < n; };
   KBL.seferEkMi = function (K, kod) { return !!(K.ek && K.ek.sefer && K.ek.sefer.some(function (x) { return seferAnk(x.kod) === seferAnk(kod); })); };
-  /** bağışçı ve hasta numarasıyla iş emri (uygulamadaki iş emri kaydından belgeye geçiş); birden çoksa tarihi en yakın olan · -1: yok */
-  KBL.isBul = function (K, donor, hasta, tarih) {
-    var L = dizin(K).kisi.get(kisiAnk(donor, hasta)); if (!L) return -1;
-    var en = L[L.length - 1], fark = Infinity;
-    if (tarih != null) L.forEach(function (i) { var t = K.is[i][6]; if (t != null && Math.abs(t - tarih) <= fark) { fark = Math.abs(t - tarih); en = i; } });
-    return en;
-  };
   /** [from, to] aralığında toplaması olan iş emirleri (tarih, sonra Takip No sırasıyla) · aynı Takip No iki satırdaysa ilki */
   KBL.aralik = function (K, from, to) {
     var L = [], d = dizin(K); K.is.forEach(function (r, i) { if (r[6] != null && r[6] >= from && r[6] <= to && d.is.get(r[0]) === i) L.push(i); });
@@ -485,22 +487,140 @@
     return lim ? out.slice(0, lim) : out;
   };
 
-  /* ---------------- uygulamadaki iş emri kaydıyla bağ (Koordinasyon Mihmandarlık tablosu, js/koor-tablo.js) ---------------- */
-  /** tablonun kayıtlarından dizin: bağışçı + hasta → [kayıt] */
-  KBL.atamaDizin = function (KT, T) {
-    var d = new Map();
-    for (var i = 0; i < T.n; i++) { var k = kisiAnk(KT.alan(T, i, 'barkod'), KT.alan(T, i, 'hasta')); if (!k) continue; var L = d.get(k); if (L) L.push(i); else d.set(k, [i]); }
-    return d;
+  /* ---------------- uygulamadaki iş emri kaydı (Koordinasyon Mihmandarlık tablosu, js/koor-tablo.js) ----------------
+   * Kitabın iş listesi ileri haftaları içermeyebilir: iş emri önce uygulamada planlanır ve kuryesi atanır, kitaba sonra yazılır. Bu yüzden belge iki
+   * kaynaktan kurulur: iş listesindeki satır (varsa) ve uygulamadaki kayıt. Listede karşılığı olmayan kaydın belgesi doğrudan kayıttan dolar;
+   * anahtarı “~” ile başlar (düzeltmeleri bu anahtarla saklanır). Kitap yenilenip satırı gelince belge o satıra bağlanır, düzeltmeler taşınır. */
+  KBL.kayitMi = function (no) { return S(no).charAt(0) === '~'; };
+  /** uygulamadaki kayıt → { i, anahtar, kurye, kurye2, tast, top, donor, hasta, yontem, cesit, tm, tmIl, nm, nmIl, vas, durum } */
+  KBL.kayit = function (KT, T, i, bugun) {
+    var a = function (k) { return KT.alan(T, i, k); }, st = function (k) { return bos(a(k)); }, g = function (k) { return gunNo(a(k)); }, rt = g('rtop'), t2 = g('top2');
+    var tm0 = st('tm'), tm = st('gtm') || st('rtm') || tm0, d = KT.durum(T, i, bugun), k = d && d[2];
+    return { i: i, anahtar: '~' + S(a('barkod')).replace(/\D/g, '') + '~' + S(g('talep') != null ? g('talep') : '') + '~' + hastaAnk(st('hasta')), kurye: st('kurye'), kurye2: st('kurye2'), tast: g('tast'), top: t2 != null ? t2 : rt != null ? rt : g('top'),
+      donor: st('barkod'), hasta: st('hasta'), yontem: st('yontem'), cesit: st('cesit'), tm: tm, tmIl: ank(tm) === ank(tm0) ? st('tmIl') : '', nm: st('nm'), nmIl: st('nmIl'), vas: st('vasita'),
+      durum: k === 'teslim' ? 'teslim' : k === 'olumsuz' ? 'iptal' : d && /ertelendi/.test(kat(d[0])) ? 'ertele' : '' };
   };
-  /** iş emrinin uygulamadaki kaydı: { i, kurye, kurye2, tast } · tarihi en yakın kayıt; 10 günden uzaksa aynı bağışçının başka sürecidir (null) */
-  KBL.atama = function (KT, T, dz, is) {
-    var L = dz.get(kisiAnk(is.donor, is.hasta)); if (!L) return null;
-    var tar = function (i) { var a = function (k) { return gunNo(KT.alan(T, i, k)); }; return a('tast') != null ? a('tast') : a('top2') != null ? a('top2') : a('rtop') != null ? a('rtop') : a('top'); };
-    var en = -1, fark = Infinity;
-    L.forEach(function (i) { var t = tar(i), f = is.tarih != null && t != null ? Math.abs(t - is.tarih) : 5; if (f < fark) { fark = f; en = i; } });
-    if (en < 0 || fark > 10) return null;
-    var st = function (k) { return bos(KT.alan(T, en, k)); };
-    return { i: en, kurye: st('kurye'), kurye2: st('kurye2'), tast: gunNo(KT.alan(T, en, 'tast')) };
+  /** iş listesi satırları ile uygulamadaki kayıtların bağı: aynı bağışçı, tarihi en yakın olanlar birbirine (her satır en çok bir kayda) bağlanır.
+   *  10 günden uzak tarih aynı bağışçının başka sürecidir. Tarihi olmayan satır ya da kayıt yalnız süren işlerle ve aynı hastayla eşleşir.
+   *  → { T, KT, bugun, l2a: Map(satır → kayıt), a2l: Map(kayıt → satır), anahtar: Map(~anahtar → kayıt), kayit(i) } */
+  KBL.bag = function (K, KT, T, bugun) {
+    var d = dizin(K), L = new Map(), P = [], B = { T: T, KT: KT, bugun: bugun, l2a: new Map(), a2l: new Map(), anahtar: new Map() }, on = new Map();
+    B.kayit = function (i) { var r = on.get(i); if (!r) { r = KBL.kayit(KT, T, i, bugun); on.set(i, r); } return r; };
+    K.is.forEach(function (r, i) { var k = donorAnk(r[2]); if (!k || d.is.get(r[0]) !== i) return; var q = L.get(k); if (q) q.push(i); else L.set(k, [i]); });
+    for (var i = 0; i < T.n; i++) {
+      var a = B.kayit(i), k = donorAnk(a.donor), q = k && L.get(k);
+      if (!B.anahtar.has(a.anahtar)) B.anahtar.set(a.anahtar, i);
+      if (!q) continue;
+      var elle = K.duz && K.duz[a.anahtar] && K.duz[a.anahtar].alan ? bos(K.duz[a.anahtar].alan.no) : '', ta = a.tast != null ? a.tast : a.top;
+      q.forEach(function (l) {
+        var r = K.is[l], tl = r[6], ayni = hastaAyni(r[1], a.hasta), f;
+        if (elle && r[0] === elle) f = -1;   // Takip No elle yazılmış: kesin bağ
+        else if (tl != null && ta != null) { f = Math.abs(tl - ta); if (f > 10) return; if (!ayni) f += 20; }
+        else { if (!ayni || a.durum || r[10]) return; f = 5; }
+        P.push([f, l, i]);
+      });
+    }
+    P.sort(function (x, y) { return x[0] - y[0] || y[1] - x[1] || y[2] - x[2]; });
+    P.forEach(function (x) { if (B.l2a.has(x[1]) || B.a2l.has(x[2])) return; B.l2a.set(x[1], x[2]); B.a2l.set(x[2], x[1]); });
+    return B;
+  };
+  /** kayda (~) yazılmış düzeltmeler, kayıt iş listesindeki satıra bağlanınca satırın Takip No’suna taşınır (satırda yazılı olan korunur) · → taşınan sayısı */
+  KBL.duzBirlestir = function (K, bag) {
+    var n = 0;
+    Object.keys(K.duz || {}).forEach(function (key) {
+      if (!KBL.kayitMi(key)) return;
+      var a = bag.anahtar.get(key), l = a == null ? null : bag.a2l.get(a); if (l == null) return;
+      var d = K.duz[key], no = K.is[l][0], elle = d.alan && d.alan.no, alan = Object.assign({}, d.alan || {}), h = K.duz[no] || { sec: {}, alan: {} }; delete alan.no;
+      if (!Object.keys(d.sec || {}).length && !Object.keys(alan).length) return;
+      K.duz[no] = { sec: Object.assign({}, d.sec || {}, h.sec || {}), alan: Object.assign(alan, h.alan || {}), z: Date.now() };
+      if (elle) K.duz[key] = { sec: {}, alan: { no: elle } }; else delete K.duz[key];   // elle yazılan numara bağın kendisidir, durur
+      n++;
+    });
+    return n;
+  };
+  /** [bas, bit] haftasının belgeleri nereden: { liste: [satır], kayit: [listede karşılığı olmayan kayıt] } · uygulamadaki planlamanın (Haftalık planlayıcı)
+   *  bütün taşımaları, iş listesinin tarihli satırları ve tarihi elle verilmiş belgeler. Kesin gün belgeden (B.gun) çıkar. */
+  KBL.haftaIs = function (K, bag, bas, bit) {
+    var L = new Set(KBL.aralik(K, bas - 10, bit + 10)), A = new Set();
+    if (bag) bag.KT.mihTasimalar(bag.T, bas, bit).forEach(function (x) { var l = bag.a2l.get(x.i); if (l != null) L.add(l); else A.add(x.i); });
+    Object.keys(K.duz || {}).forEach(function (key) {
+      var g = K.duz[key].sec && K.duz[key].sec.tarih; if (g == null || +g < bas || +g > bit) return;
+      if (!KBL.kayitMi(key)) { var i = KBL.isNo(K, key); if (i >= 0) L.add(i); return; }
+      var a = bag ? bag.anahtar.get(key) : null; if (a == null) return;
+      var l = bag.a2l.get(a); if (l != null) L.add(l); else A.add(a);
+    });
+    return { liste: Array.from(L), kayit: Array.from(A) };
+  };
+  /** listede karşılığı olmayan kayıtlarda arama (KBL.ara gibi; yeni tarih üstte) */
+  KBL.araKayit = function (K, bag, q) {
+    var t = kat(q).split(' ').filter(Boolean), out = []; if (!bag || kat(q).replace(/\s/g, '').length < 3) return out;
+    for (var i = 0; i < bag.T.n; i++) {
+      if (bag.a2l.has(i)) continue;
+      var a = bag.kayit(i), d = K.duz && K.duz[a.anahtar], m = kat([d && d.alan && d.alan.no, a.donor, a.hasta, a.kurye, a.kurye2, a.tm, a.nm].join(' '));
+      if (t.every(function (x) { return m.indexOf(x) >= 0; })) out.push(i);
+    }
+    var g = function (i) { var a = bag.kayit(i); return a.tast != null ? a.tast : a.top || 0; };
+    return out.sort(function (x, y) { return g(y) - g(x) || y - x; });
+  };
+  /** Takip No başka bir belgede mi: kullanılıyorsa neden (yazı), değilse '' · aynı bağışçının satırı ve yalnız numarası ayrılmış satır kullanılabilir */
+  KBL.noDolu = function (K, no, anahtar, donor) {
+    var i = KBL.isNo(K, no), r = i >= 0 ? K.is[i] : null;
+    if (r && r[0] !== anahtar && !bosSatir(r) && donorAnk(r[2]) !== donorAnk(donor)) return 'Bu numara iş listesinde başka bir bağışçının iş emri';
+    var b = Object.keys(K.duz || {}).some(function (k) { return k !== anahtar && K.duz[k].alan && ank(K.duz[k].alan.no) === ank(no); });
+    return b ? 'Bu numara başka bir belgeye yazılmış' : '';
+  };
+  /** uygulamadaki YÖNTEM ve TALEP ÇEŞİDİ → belgedeki ürün adı; kitabın kendi yazımıyla (iş listesinde en çok geçen karşılığı) */
+  KBL.urunAd = function (K, yontem, cesit) {
+    var f = kat([yontem, cesit].join(' ')), tur = /\bdli\b|lenfosit/.test(f) ? [/\bdli\b|lenfosit/, 'DLI'] : /kemik/.test(f) ? [/kemik/, 'Kemik İliği'] : /perifer|aferez/.test(f) ? [/perifer/, 'Periferik Kök Hücre'] : null;
+    if (!tur) return '';
+    var d = dizin(K); if (!d.urun) { d.urun = {}; K.is.forEach(function (r) { if (r[3]) d.urun[r[3]] = (d.urun[r[3]] || 0) + 1; }); }
+    return Object.keys(d.urun).filter(function (u) { return tur[0].test(kat(u)); }).sort(function (x, y) { return d.urun[y] - d.urun[x]; })[0] || tur[1];
+  };
+
+  /* ---------------- merkez adını rehberde bulma ----------------
+   * Uygulamadaki tabloda merkez adı rehberdekinden kısa ya da başka yazılmış olabilir. Yanlış adres kabul edilemez: ad ancak ayırt edici bütün kelimeleri
+   * rehberde tek bir merkezde geçiyorsa kendiliğinden eşlenir (ve bilgi olarak yazılır); birden çok merkez uyuyorsa (erişkin / pediatrik gibi) adaylar
+   * gösterilir, kullanıcı bir kez seçer, seçim ad için saklanır (K.ek.merkez). */
+  var GENEL = {}, YUMUSAK = { SEHIR: 1, ERISKIN: 1, PEDIATRIK: 1, COCUK: 1, YETISKIN: 1 };
+  ('TURKOK TOPLAMA AFEREZ TERAPOTIK MERKEZI MERKEZ HKHNM HKNM HASTANESI HASTANELERI HASTANE UNIVERSITESI UNIVERSITE UNIV TIP FAKULTESI FAKULTE FAK OZEL VE SAGLIK UYGULAMA ARASTIRMA EGITIM KEMIK ILIGI NAKIL NAKLI UNITESI UNITE KOK HUCRE HEMATOPOETIK ' +
+    'TC SB SBU DR PROF VAKFI HOSPITAL').split(' ').forEach(function (x) { GENEL[x] = 1; });
+  function sozler(ad) { var o = { s: [], y: [] }; ank(ad).split(/[^A-Z0-9]+/).forEach(function (w) { if (w.length < 2 || GENEL[w]) return; var L = YUMUSAK[w] ? o.y : o.s; if (L.indexOf(w) < 0) L.push(w); }); return o; }
+  var toplamaMi = function (ad) { return /toplama|aferez/.test(kat(ad)); };
+  /** rehberdeki merkezler · tip: 'tm' toplama, 'nm' nakil · aynı ad bir kez */
+  KBL.merkezListe = function (K, tip) {
+    var d = dizin(K); if (d.mliste[tip]) return d.mliste[tip];
+    var L = []; d.merkezSik.forEach(function (m) { if (toplamaMi(m.ad) !== (tip === 'tm')) return; L.push({ m: m, z: sozler(m.ad), yer: sozler([m.il, m.ilce].join(' ')).s }); });
+    return (d.mliste[tip] = L);
+  };
+  KBL.merkezAnahtar = function (tip, ad) { return tip + '|' + ank(ad); };
+  /** uygulamadan: ad uygulamadaki tablodan geliyor (iş listesindeki adda Excel’in DÜŞEYARA’sı gibi birebir satır aranır)
+   *  → { m: merkez | null, yol: 'tam' | 'secim' | 'yakin' | '', aday: [merkez] } */
+  KBL.merkezCoz = function (K, ad, tip, il, uygulamadan) {
+    if (yokMu(ad)) return { m: null, yol: '', aday: [] };
+    var d = dizin(K), m = uygulamadan ? d.merkezSik.get(ank(ad)) : KBL.merkezBul(K, ad); if (m) return { m: m, yol: 'tam', aday: [] };
+    var sec = K.ek && K.ek.merkez && K.ek.merkez[KBL.merkezAnahtar(tip, ad)]; if (sec && (m = d.merkezSik.get(ank(sec)))) return { m: m, yol: 'secim', aday: [] };
+    var key = tip + '|' + ank(ad) + '|' + ank(il); if (d.coz.has(key)) return d.coz.get(key);
+    var q = sozler(ad), hepsi = KBL.merkezListe(K, tip), var_ = function (L, w) { return L.indexOf(w) >= 0; }, alt = function (x, y) { return x.every(function (w) { return var_(y, w); }); };
+    // il ve erişkin / pediatrik çelişmesin
+    var L = hepsi.filter(function (x) { return !(il && x.m.il && ank(x.m.il) !== ank(il)) && !(var_(q.y, 'ERISKIN') && var_(x.z.y, 'PEDIATRIK')) && !(var_(q.y, 'PEDIATRIK') && var_(x.z.y, 'ERISKIN')); });
+    var S0 = q.s.length && !/yurt/.test(kat(ad)) ? L.filter(function (x) { return alt(q.s, x.z.s.concat(x.yer)) && q.s.some(function (w) { return var_(x.z.s, w); }); }) : [], S1;
+    if (S0.length > 1 && (S1 = S0.filter(function (x) { return alt(x.z.s, q.s.concat(x.yer)); })).length) S0 = S1;
+    if (S0.length > 1 && (S1 = S0.filter(function (x) { return x.z.y.length === q.y.length && alt(x.z.y, q.y); })).length) S0 = S1;
+    var r = { m: null, yol: '', aday: [] };
+    if (S0.length === 1) { r.m = S0[0].m; r.yol = 'yakin'; }
+    else if (S0.length) r.aday = S0.slice(0, 8).map(function (x) { return x.m; });
+    else if (!/yurt/.test(kat(ad))) {
+      var sik = {}; hepsi.forEach(function (x) { x.z.s.forEach(function (w) { sik[w] = (sik[w] || 0) + 1; }); });
+      r.aday = L.map(function (x) { var p = 0; q.s.forEach(function (w) { if (var_(x.z.s, w)) p += Math.log(1 + hepsi.length / sik[w]); else if (var_(x.yer, w)) p += 0.6; }); q.y.forEach(function (w) { if (var_(x.z.y, w)) p += 0.3; }); if (p || il) p += il && ank(x.m.il) === ank(il) ? 0.5 : 0; return { m: x.m, p: p }; })
+        .filter(function (x) { return x.p >= 0.5; }).sort(function (x, y) { return y.p - x.p || (x.m.ad < y.m.ad ? -1 : 1); }).slice(0, 6).map(function (x) { return x.m; });
+    }
+    d.coz.set(key, r); return r;
+  };
+  /** ad → rehberdeki merkez seçimi (hedef boşsa seçim kalkar) */
+  KBL.merkezSec = function (K, tip, ad, hedef) {
+    if (!K.ek) K.ek = {}; if (!K.ek.merkez) K.ek.merkez = {};
+    var k = KBL.merkezAnahtar(tip, ad), once = K.ek.merkez[k] || ''; if (once === S(hedef)) return false;
+    if (hedef) K.ek.merkez[k] = S(hedef); else delete K.ek.merkez[k]; return true;
   };
 
   /* ---------------- belge: alanların kendiliğinden doldurulması ---------------- */
@@ -518,12 +638,20 @@
     var gor = {};
     return out.sort(function (x, y) { return x.bekleme - y.bekleme; }).map(function (x) { return x.s; }).filter(function (s) { var a = seferAnk(s.kod); if (gor[a]) return false; gor[a] = 1; return true; });
   };
+  /** toplama merkezinin ilinden nakil merkezinin iline giden seferler (sefer seçilmemişse gösterilir, kendiliğinden seçilmez); toplama saatinden sonra kalkan üstte */
+  KBL.ilkAdaylar = function (K, tmIl, nmIl, saat, yalnizUcak) {
+    var a = ank(tmIl), b = ank(nmIl), s0 = saatDk(saat), gor = {}; if (!a || !b || a === b) return [];
+    return K.sefer.concat((K.ek && K.ek.sefer) || []).filter(function (s) {
+      var k = seferAnk(s.kod); if (!k || gor[k] || !s.nereden || !s.nereye || !s.kalkis || (yalnizUcak && KBL.seferTur(s) !== 'ucak') || sehirAnk(s.nereden) !== a || sehirAnk(s.nereye) !== b) return false;
+      gor[k] = 1; return true;
+    }).sort(function (x, y) { var p = saatDk(x.kalkis), q = saatDk(y.kalkis), e = s0 == null ? 0 : (p < s0) - (q < s0); return e || p - q; });
+  };
   var AYAK = ['f', 'k', 'kt', 'vt', 'n', 'y', 'ks', 'vs'];
   /** ALAN: elle düzeltilebilen alanlar, bölümleriyle (düzeltme ekranı için) · [anahtar, etiket]
    *  AYAK_ALAN: bir ayağın (seferin) bilgileri; düzeltmesi seçimlerde durur (sec.a1, sec.a2, sec.u1), ana ve yedek seçenek birlikte değişir */
   var merkezAlan = function (on) { return [[on + 'Ad', 'Merkezin adı'], [on + 'Adres', 'Adres'], [on + 'Ilce', 'İlçe'], [on + 'Il', 'İl'], [on + 'Kisi', 'İletişim kişisi'], [on + 'Tel', 'Telefon']]; };
   KBL.ALAN = {
-    urun: [['urun', 'Hücresel ürün'], ['kosul', 'Taşıma koşulu'], ['donor', 'TÜRKÖK donör numarası'], ['hasta', 'TÜRKÖK hasta numarası'], ['saat', 'Toplama saati'], ['canta', 'Taşıma çantası']],
+    urun: [['no', 'Belge numarası (Takip No)'], ['urun', 'Hücresel ürün'], ['kosul', 'Taşıma koşulu'], ['donor', 'TÜRKÖK donör numarası'], ['hasta', 'TÜRKÖK hasta numarası'], ['saat', 'Toplama saati'], ['canta', 'Taşıma çantası']],
     kurye: [['kAd', 'Adı'], ['kSoyad', 'Soyadı'], ['kGsm', 'Telefon (GSM)'], ['kTc', 'Kimlik numarası'], ['kUyruk', 'Uyruk kodu'], ['kLisan', 'Lisan'], ['sofor', 'Araç şoförü']],
     tm: merkezAlan('tm'), nm: merkezAlan('nm'),
     konaklama: [['otel', 'Otel'], ['otelTel', 'Otel telefonu'], ['otelAdres', 'Otel adresi'], ['giris', 'Giriş tarihi'], ['cikis', 'Çıkış tarihi']],
@@ -541,13 +669,18 @@
    *  o.sec: seçimler { kurye, ilk (devir teslimde ürünü toplama merkezinden alan ilk kurye), tarih, kod1, kod2, uKod, uOnce, yedek ('ertesi' | 'yok'),
    *          a1, a2, u1: ayağın elle düzeltilen bilgileri { firma, kod, nereden, nereye, kalkis, varis } }
    *  o.alan: elle düzeltilen öbür alanlar { anahtar: değer } · ikisi de verilmezse kaynakta saklanan (K.duz[Takip No])
-   *  o.atama: uygulamadaki iş emri kaydından { kurye, kurye2, tast } (js/koor-tablo.js) · varsa kurye ve taşıma tarihi oradan gelir
-   *  → { i, no, is, durum (iş listesindeki durum: 'iptal' | 'ertele' | 'teslim' | ''), alan, hesap (düzeltmeden önceki değerler), sec, duzeltme, uyari: [{ k, y, s: 2 eksik | 1 bilgi }], eksik, kurye, kuryeAd, ilkAd, devir, gun, tur1, tur2,
+   *  o.atama: uygulamadaki iş emri kaydı (KBL.kayit) · varsa kurye ve taşıma tarihi oradan gelir, iş listesinde boş olan bilgiyi o doldurur
+   *  i < 0: iş listesinde satırı olmayan iş emri; belge yalnız kayıttan (o.atama) dolar
+   *  → { i, anahtar (Takip No ya da ~kayıt: düzeltmelerin ve sayfanın anahtarı), no, sanal, is, atama, durum ('iptal' | 'ertele' | 'teslim' | ''), durumYer ('liste' | 'uygulama'), merkez: { tm, nm } (KBL.merkezCoz), aday1, alan, hesap (düzeltmeden önceki değerler), sec, duzeltme, uyari: [{ k, y, s: 2 eksik | 1 bilgi }], eksik, kurye, kuryeAd, ilkAd, devir, gun, tur1, tur2,
    *      kod1, kod2, aday2, ayak: { a1, a2, u1 }, rehberde, otoKurye, otoGun (seçim yapılmasaydı gelecek kurye ve tarih) } */
   KBL.belge = function (K, i, o) {
     o = o || {};
-    var is = KBL.is(K, i); if (!is) return null;
-    var F = K.form || {}, D0 = (K.duz && K.duz[is.no]) || {}, sec = o.sec || D0.sec || {}, duz = o.alan || D0.alan || {}, at = o.atama || null, a = {}, uy = [], bil = {};
+    var bil = {}, at = o.atama || null, sanal = !(i >= 0), is = sanal ? (at ? { i: -1, no: '', hasta: '', donor: '', urun: '', tm: '', nm: '', tarih: null, guz: '', vas: at.vas || '', kurye: '', durum: '' } : null) : KBL.is(K, i); if (!is) return null;
+    if (at) {   // iş listesinde yazılmamış bilgi uygulamadaki kayıttan
+      ['hasta', 'donor', 'tm', 'nm'].forEach(function (k) { if (!is[k] && at[k]) { is[k] = at[k]; bil[k] = true; } });
+      if (!is.urun) is.urun = KBL.urunAd(K, at.yontem, at.cesit); if (!is.vas && at.vas && KBL.karaMi(at.vas)) is.vas = at.vas;
+    }
+    var anahtar = sanal ? at.anahtar : is.no, F = K.form || {}, D0 = (K.duz && K.duz[anahtar]) || {}, sec = o.sec || D0.sec || {}, duz = o.alan || D0.alan || {}, a = {}, uy = [];
     var secili = function (k) { return sec[k] != null && sec[k] !== ''; }, uyar = function (k, y, s) { uy.push({ k: k, y: y, s: s || 2 }); };
 
     // kurye: seçilen › uygulamadaki atama › iş listesi. İki kurye atanmışsa belge teslim edenin (2. kurye) adınadır, ilk kurye şoför yazılır
@@ -563,15 +696,17 @@
     a.sofor = devir ? KBL.adYaz(ilkAd) : (kr && kr.sofor) || F.sofor || '';
 
     // ürün ve toplama
-    var gun = secili('tarih') ? +sec.tarih : at && at.tast != null ? at.tast : is.tarih, saat = saatOku(duz.saat) || F.saat || '';
+    var otoGun = at && at.tast != null ? at.tast : is.tarih != null ? is.tarih : at && at.top != null ? at.top : null, gun = secili('tarih') ? +sec.tarih : otoGun, saat = saatOku(duz.saat) || F.saat || '';
     a.no = is.no; a.urun = is.urun; a.kosul = F.kosul || ''; a.donor = is.donor; a.hasta = is.hasta; a.tarih = KBL.uzunTarih(gun); a.saat = F.saat || ''; a.canta = F.canta || '';
 
     // merkezler
-    var tm = KBL.merkezBul(K, is.tm), nm = KBL.merkezBul(K, is.nm);
-    [['tm', is.tm, tm], ['nm', is.nm, nm]].forEach(function (x) {
-      var m = x[2] || {}; a[x[0] + 'Ad'] = x[1]; a[x[0] + 'Adres'] = S(m.adres); a[x[0] + 'Ilce'] = S(m.ilce); a[x[0] + 'Il'] = S(m.il); a[x[0] + 'Kisi'] = S(m.kisi); a[x[0] + 'Tel'] = m.tel ? KBL.gsm(m.tel) : '';
+    var ilk_ = function (v) { return at && !yokMu(v) && !/yurt/.test(kat(v)) ? bos(v) : ''; }, atTm = at && ank(at.tm) === ank(is.tm) ? ilk_(at.tmIl) : '', atNm = at && ank(at.nm) === ank(is.nm) ? ilk_(at.nmIl) : '';
+    var cz = { tm: KBL.merkezCoz(K, is.tm, 'tm', atTm, bil.tm), nm: KBL.merkezCoz(K, is.nm, 'nm', atNm, bil.nm) }, tm = cz.tm.m, nm = cz.nm.m;
+    [['tm', is.tm, tm, atTm], ['nm', is.nm, nm, atNm]].forEach(function (x) {
+      var m = x[2] || {}; a[x[0] + 'Ad'] = x[2] && (cz[x[0]].yol !== 'tam' || bil[x[0]]) ? S(m.ad) : x[1]; a[x[0] + 'Adres'] = S(m.adres); a[x[0] + 'Ilce'] = S(m.ilce); a[x[0] + 'Il'] = S(m.il) || (x[2] ? '' : x[3]); a[x[0] + 'Kisi'] = S(m.kisi); a[x[0] + 'Tel'] = m.tel ? KBL.gsm(m.tel) : '';
     });
-    var guz = bos(is.guz), gp = KBL.guzergah(guz), tmIl = (tm && tm.il) || (gp ? gp[0] : ''), nmIl = (nm && nm.il) || (gp && !/yurt/.test(kat(gp[1])) ? gp[1] : '');
+    var guz = bos(is.guz), gp = KBL.guzergah(guz), tmIl = (tm && tm.il) || (gp ? gp[0] : '') || atTm, nmIl = (nm && nm.il) || (gp && !/yurt/.test(kat(gp[1])) ? gp[1] : '') || atNm;
+    if (!guz && tmIl && nmIl) { guz = KBL.baslik(tmIl) + ' - ' + KBL.baslik(nmIl); gp = KBL.guzergah(guz); }   // güzergâh yazılmamış: merkezlerin illerinden
 
     // bir ayağın alanları; tarihler: aynı gün içinde önceki varıştan erken kalkan ayak ertesi güne kayar, gece yarısını geçen varış ertesi gündür
     function ayak(on, s, g, onc) {
@@ -603,12 +738,12 @@
     // aynı ildeyse taşıma şehir içidir, karayoludur
     var vas = bos(is.vas), kara = KBL.karaMi(vas), kodVar = UCUS.test(vas) || TREN.test(vas) || !!KBL.seferBul(K, vas);
     if (!vas && gp && ank(gp[0]) === ank(gp[1])) { kara = true; bil.sehirIci = true; }
-    if (kara && !guz && tmIl && nmIl) guz = KBL.baslik(tmIl) + ' - ' + KBL.baslik(nmIl);
     var kod1 = sec.kod1 != null ? bos(sec.kod1) : kara ? guz : kodVar ? vas : '', s1 = KBL.seferBul(K, kod1), A1 = null;
     if (s1) A1 = s1;
     else if (kod1 && (kara || /\s-\s/.test(kod1)) && !UCUS.test(kod1)) { A1 = karaAyak(kod1); bil.kara1 = true; }
     else if (kod1) A1 = { firma: '', kod: kod1, nereden: '', nereye: '', kalkis: '', varis: '' };
     A1 = ayakDuz(A1, sec.a1); if (A1 && !kod1) kod1 = bos(A1.kod);
+    var aday1 = A1 ? [] : KBL.ilkAdaylar(K, tmIl, nmIl, saat, /hava|uçak/.test(kat(vas)));
     var tur1 = A1 ? KBL.seferTur(A1) : '', kod2 = sec.kod2 != null ? bos(sec.kod2) : '', aday2 = [], ulasir = true;
     if (A1 && A1.nereye && nmIl && !/yurt/.test(kat(guz))) ulasir = sehirAnk(A1.nereye) === ank(nmIl);
     if (A1 && !ulasir && sec.kod2 == null) { aday2 = KBL.devamAdaylari(K, A1, nmIl); if (aday2.length === 1) { kod2 = aday2[0].kod; bil.oto2 = true; } }
@@ -632,8 +767,8 @@
     a.devir = '';
     if (devir) {
       var nokta = (A2 && A2.nereden) || (A1 && A1.nereye) || '';
-      a.devir = bos(is.tm) + ' toplama merkezinden tıbbi kurye ' + KBL.adYaz(ilkAd) + ' tarafından teslim alınan hücresel ürün' + (A1 && A1.kod ? ', ' + A1.kod + (tur1 === 'kara' ? ' karayolu' : ' seferi') + ' ile' : '') +
-        (nokta ? ' ' + nokta + ' noktasına getirilecek ve' : '') + ' tıbbi kurye ' + (a.kAd + ' ' + a.kSoyad).trim() + ' tarafından teslim alınarak ' + bos(is.nm) + ' nakil merkezine teslim edilecektir.';
+      a.devir = bos(a.tmAd) + ' toplama merkezinden tıbbi kurye ' + KBL.adYaz(ilkAd) + ' tarafından teslim alınan hücresel ürün' + (A1 && A1.kod ? ', ' + A1.kod + (tur1 === 'kara' ? ' karayolu' : ' seferi') + ' ile' : '') +
+        (nokta ? ' ' + nokta + ' noktasına getirilecek ve' : '') + ' tıbbi kurye ' + (a.kAd + ' ' + a.kSoyad).trim() + ' tarafından teslim alınarak ' + bos(a.nmAd) + ' nakil merkezine teslim edilecektir.';
     }
     a.otel = ''; a.otelTel = ''; a.otelAdres = ''; a.giris = ''; a.cikis = '';
 
@@ -651,18 +786,21 @@
       if (!bosMu('kTc') && root.TK && root.TK.sorun(a.kTc) && a.kUyruk === 'TR') uyar('kurye', 'Kuryenin kimlik numarası hatalı görünüyor: rakamları kontrol edin');
       if (!(kr && kr.foto)) uyar('kurye', 'Kuryenin fotoğrafı yok (kitaptaki kurye kartında resim bulunamadı)', 1);
     }
+    if (bosMu('no')) uyar('urun', 'Belge numarası (Takip No) yok: bu iş emri kitabın iş listesinde bulunamadı, numarayı yazın');
     if (gun == null) uyar('urun', 'Toplama tarihi yok');
     // numara var ama barkoda yazılamıyor (Türkçe harf ya da başka işaret: çoğu zaman yazım hatası). Barkod çizilmez; düzeltilmesi istenir.
     [['donor', 'Donör numarası'], ['hasta', 'Hasta numarası']].forEach(function (x) {
       if (bosMu(x[0])) uyar('urun', x[1] + ' yok'); else if (!KBL.code128(bos(a[x[0]]))) uyar('urun', x[1] + ' barkoda yazılamıyor: içinde Türkçe harf ya da işaret var, numarayı düzeltin');
     });
+    if (at && at.hasta && !bosMu('hasta') && !hastaAyni(at.hasta, a.hasta)) uyar('urun', 'Hasta numarası iki kaynakta farklı (uygulamada ' + at.hasta + '): doğrusunu yazın');
     if (bosMu('urun')) uyar('urun', 'Hücresel ürün yazılmamış', 1); if (bosMu('saat')) uyar('urun', 'Toplama saati yok', 1);
     [['tm', 'Toplama merkezi'], ['nm', 'Nakil merkezi']].forEach(function (x) {
       if (bosMu(x[0] + 'Ad')) uyar(x[0], x[1] + ' yazılmamış');
-      else if (bosMu(x[0] + 'Adres') && bosMu(x[0] + 'Il')) uyar(x[0], x[1] + ' rehberde yok: adres ve iletişim bulunamadı');
+      else if (bosMu(x[0] + 'Adres') && (bosMu(x[0] + 'Il') || !cz[x[0]].m)) uyar(x[0], cz[x[0]].aday.length ? x[1] + ' rehberde bu adla yok: ' + cz[x[0]].aday.length + ' yakın merkez var, doğrusunu seçin' : x[1] + ' rehberde yok: adres ve iletişim bulunamadı');
       else if (bosMu(x[0] + 'Kisi') || bosMu(x[0] + 'Tel')) uyar(x[0], x[1] + ' için iletişim kişisi ya da telefon yok', 1);
+      if (cz[x[0]].yol === 'yakin') uyar(x[0], x[1] + ' rehberdeki “' + bos(cz[x[0]].m.ad) + '” ile eşleştirildi (yazılan: ' + bos(is[x[0]]) + ')', 1);
     });
-    if (bosMu('a1f') && bosMu('a1k')) uyar('ana', vas && !kara && !kodVar ? 'Sefer kodu yok: iş listesinde “' + vas + '” yazıyor' : 'Taşıma seferi belirlenemedi: vasıta ya da güzergâh yazılmamış');
+    if (bosMu('a1f') && bosMu('a1k')) uyar('ana', (vas && !kara && !kodVar ? 'Sefer kodu yok: ' + (sanal ? 'uygulamada' : 'iş listesinde') + ' “' + vas + '” yazıyor' : 'Taşıma seferi belirlenemedi: vasıta ya da güzergâh yazılmamış') + (aday1.length ? ' · rehberde ' + aday1.length + ' sefer var, seçin' : ''));
     else {
       if (A1 && !s1 && !bil.kara1 && ['a1f', 'a1n', 'a1y', 'a1ks', 'a1vs'].some(bosMu)) uyar('ana', 'Sefer rehberde yok: ' + kod1);
       else if (['a1n', 'a1y', 'a1ks', 'a1vs'].some(bosMu)) uyar('ana', '1. ayağın ' + (bosMu('a1ks') || bosMu('a1vs') ? 'saatleri' : 'kalkış ya da varış yeri') + ' eksik' + (bil.kara1 ? ' (güzergâh rehberde yok: ' + kod1 + ')' : ''));
@@ -673,10 +811,13 @@
     if (yakinAd) uyar('kurye', 'Kurye adı rehberdeki “' + yakinAd + '” ile eşleştirildi (yazım farkı; yazılan: ' + kuryeAd + ')', 1);
     if (bil.kuryeKaynak === 'atama' && is.kurye && ank(is.kurye) !== ank(kuryeAd) && ank(is.kurye) !== ank(ilkAd)) uyar('kurye', 'Kurye uygulamadaki atamadan alındı (iş listesinde: ' + KBL.adYaz(is.kurye) + ')', 1);
     if (at && at.tast != null && is.tarih != null && at.tast !== is.tarih && !secili('tarih')) uyar('urun', 'Tarih uygulamadaki ürün taşıma tarihinden alındı (iş listesinde toplama: ' + DT.fmt(is.tarih) + ')', 1);
-    return { i: i, no: is.no, is: is, durum: is.durum || '', alan: a, hesap: hesap, sec: sec, duzeltme: dz, uyari: uy, eksik: uy.filter(function (u) { return u.s === 2; }).length, kurye: kr, kuryeAd: kuryeAd, ilkAd: ilkAd, devir: devir && !yokMu(a.devir),
+    return { i: is.i, anahtar: anahtar, no: a.no, sanal: sanal, is: is, atama: at, durum: is.durum || (at && at.durum) || '', durumYer: is.durum ? 'liste' : 'uygulama', merkez: cz, aday1: aday1, alan: a, hesap: hesap, sec: sec, duzeltme: dz, uyari: uy, eksik: uy.filter(function (u) { return u.s === 2; }).length, kurye: kr, kuryeAd: kuryeAd, ilkAd: ilkAd, devir: devir && !yokMu(a.devir),
       gun: gun, tur1: tur1, tur2: tur2, aday2: aday2, kod1: kod1, kod2: kod2, kaynak: bil.kuryeKaynak, ulasir: ulasir,
       ayak: { a1: A1, a2: A2, u1: U1 }, rehberde: { a1: !!s1, a2: !!s2, u1: !!us }, sehirIci: !!bil.sehirIci, yakinAd: yakinAd,
-      otoKurye: k1 && k2 ? k2 : k1 || k2 || bos(is.kurye), otoGun: at && at.tast != null ? at.tast : is.tarih };
+      otoKurye: k1 && k2 ? k2 : k1 || k2 || bos(is.kurye), otoGun: otoGun };
+  };
+  /** belgenin ekrandaki adı: Takip No; henüz yoksa hasta numarası */
+  KBL.belgeAd = function (B) { return bos(B.no) || (bos(B.alan.hasta) ? 'Hasta ' + bos(B.alan.hasta) : 'Numarasız belge');
   };
   /** taşımanın biçimi (liste satırında ve belgenin başında yazılır) */
   KBL.bicim = function (B) {
@@ -935,8 +1076,8 @@
     });
     var tek = Ls.length === 1 ? Ls[0] : null, gunler = Ls.map(function (B) { return B.gun; }).filter(function (g) { return g != null; }).sort(function (x, y) { return x - y; });
     var donem = tek ? (tek.gun != null ? DT.fmt(tek.gun) : '') : gunler.length ? DT.fmt(gunler[0]) + (gunler[gunler.length - 1] !== gunler[0] ? ' – ' + DT.fmt(gunler[gunler.length - 1]) : '') : '';
-    return { title: tek ? KBL.AD + ' · ' + tek.no : 'Kurye Belgeleri', period: donem, ozet: tek ? [KBL.bicim(tek), (tek.alan.kAd + ' ' + tek.alan.kSoyad).trim()].filter(Boolean).join(' · ') : Ls.length + ' belge',
-      dosya: tek ? 'Kurye_Belgesi_' + dosyaAd(tek.no) + (tek.alan.kSoyad ? '_' + dosyaAd(tek.alan.kSoyad) : '') : 'Kurye_Belgeleri' + (gunler.length ? '_' + DT.iso(gunler[0]) : ''),
+    return { title: tek ? KBL.AD + ' · ' + KBL.belgeAd(tek) : 'Kurye Belgeleri', period: donem, ozet: tek ? [KBL.bicim(tek), (tek.alan.kAd + ' ' + tek.alan.kSoyad).trim()].filter(Boolean).join(' · ') : Ls.length + ' belge',
+      dosya: tek ? 'Kurye_Belgesi_' + dosyaAd(KBL.belgeAd(tek)) + (tek.alan.kSoyad ? '_' + dosyaAd(tek.alan.kSoyad) : '') : 'Kurye_Belgeleri' + (gunler.length ? '_' + DT.iso(gunler[0]) : ''),
       belge: true, altBilgi: false, gizlilik: false, blocks: blocks, resimler: resimler, info: [], notlar: [] };
   };
   KBL.pdf = function (K, Ls) { var m = KBL.pdfModel(K, Ls); return root.PDFR.build(m).then(function (bytes) { return { m: m, bytes: bytes, ad: m.dosya + '.pdf' }; }); };

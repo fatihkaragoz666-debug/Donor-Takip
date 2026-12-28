@@ -1825,7 +1825,8 @@ kitabında elle hazırlıyordu. Kitap uygulamaya **bir kez** yüklenir (`/kt/mih
 iş listesinden, rehberden ve kurye kartından kendiliğinden dolar: ürün, barkodlar, kurye ve fotoğrafı, merkezler, uçuş ya da karayolu
 ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması’nda girilmişse oradan alınır.
 
-- Haftanın taşımaları listelenir; belge “Hazır” ya da “n eksik”tir, eksik adıyla söylenir, her alan elle düzeltilebilir (düzeltme saklanır).
+- Haftanın listesi uygulamadaki planlama ile kitabın iş listesinin birleşimidir: kitapta henüz olmayan (gelecek hafta) iş emrinin belgesi de çıkar.
+- Belge “Hazır” ya da “n eksik”tir, eksik adıyla söylenir, her alan elle düzeltilebilir (düzeltme saklanır).
 - Çıktı PDF’tir: tek belge ya da haftanın hazır belgeleri tek dosyada; yerleşim formun kendi ölçülerinden, barkod Code 128 (yazı tipi istemez).
 - Kaynak yalnız cihazda durur (yedeğe, Power BI’a, veritabanına girmez); kimlik numarası yalnız belgenin üstünde yazar.
 - Yalnız Koordinasyon Birimi ve Koordinasyon Mihmandarlık rollerinde. Ayrıntı, kurallar ve doğrulama: [docs/kurye-belgesi.md](docs/kurye-belgesi.md).

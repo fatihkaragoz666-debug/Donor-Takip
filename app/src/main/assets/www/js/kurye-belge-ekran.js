@@ -15,7 +15,7 @@
   root.KuryeBelgeEkran = function (A) {
     var KBL = root.KBL, DT = root.DT, h = A.h, num = A.num, I = A.I, E = {};
     var YOL = '/kt/mih/belge', ENCOK = 80 * 1024 * 1024;
-    var D = null, U = { q: '', hafta: null, buyuk: false, lim: 30 }, araT = 0, atDz = null, atT = null, atV = -1, ozetOn = null;
+    var D = null, U = { q: '', hafta: null, buyuk: false, lim: 30 }, araT = 0, bg = null, bgV = -1, bgK = null, ozetOn = null;
     var S = function (v) { return v == null ? '' : String(v); }, bos = function (v) { return S(v).replace(/\s+/g, ' ').trim(); };
     E.AD = KBL.AD; E.YOL = YOL;
 
@@ -30,24 +30,35 @@
       }).catch(function (e) { D = { durum: 'hata', ileti: (e && e.message) || 'Kaynak açılamadı' }; })
         .then(function () { ozetOn = null; if (A.sayfada() || A.masada()) A.render(); });
     }
-    var duzKaydet = function () { ozetOn = null; return A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function (e) { A.toast('Düzeltme saklanamadı: ' + ((e && e.message) || 'depo hatası')); }); };
+    var duzKaydet = function () { ozetOn = null; bg = null; return A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function (e) { A.toast('Düzeltme saklanamadı: ' + ((e && e.message) || 'depo hatası')); }); };
     E.durum = function () { return D ? { durum: D.durum, is: D.K ? D.K.is.length : 0, kurye: D.K ? D.K.kurye.length : 0, say: D.K ? D.K.say : null, dosya: D.K ? D.K.dosya : '', duz: D.K ? Object.keys(D.K.duz || {}).length : 0 } : { durum: 'acilmadi' }; };
 
-    /* ---------------- uygulamadaki atama, belge, hafta ---------------- */
-    function atamaAl(is) {
-      var m = A.mih(); if (!m || !m.T || !m.KT) return null;
-      var v = m.T._ ? m.T._.v : 0;
-      if (atT !== m.T || atV !== v) { atDz = KBL.atamaDizin(m.KT, m.T); atT = m.T; atV = v; ozetOn = null; }
-      return KBL.atama(m.KT, m.T, atDz, is);
+    /* ---------------- uygulamadaki iş emirleri, belge, hafta ---------------- */
+    // iş listesi ile uygulamadaki kayıtların bağı; tablo, kaynak ya da gün değişince yeniden kurulur
+    function bagAl() {
+      var m = A.mih(); if (!m || !m.T || !m.KT || !D || !D.K) return null;
+      var v = m.T._ ? m.T._.v : 0, t = A.bugun();
+      if (bg && bg.T === m.T && bgV === v && bgK === D.K && bg.bugun === t) return bg;
+      bg = KBL.bag(D.K, m.KT, m.T, t); bgV = v; bgK = D.K; ozetOn = null;
+      // kitap yenilenip satırı gelen iş emri: kayda yazılmış düzeltmeler Takip No’suna taşınır
+      if (KBL.duzBirlestir(D.K, bg)) A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function () { /* sonraki kayıtta yazılır */ });
+      return bg;
     }
-    function belge(i) { var K = D.K, is = KBL.is(K, i); return is ? KBL.belge(K, i, { atama: atamaAl(is) }) : null; }
-    // haftanın belgeleri: taşıma günü (uygulamadaki atamada tarih varsa o) haftaya düşen iş emirleri. Hiçbir iş emri gizlenmez: iş listesinde
-    // iptal edilmiş ya da ertelenmiş görünenler gününün sonunda üstü çizili yazılır; onlar ve ürünü teslim edilmiş olanlar eksik sayılmaz, toplu PDF’e girmez.
+    function belge(i) { var b = bagAl(), a = b ? b.l2a.get(i) : null; return KBL.belge(D.K, i, { atama: a != null ? b.kayit(a) : null }); }
+    function kayitBelge(a) { return KBL.belge(D.K, -1, { atama: bagAl().kayit(a) }); }
+    // sayfanın anahtarından belge: Takip No ya da ~kayıt (listede satırı varsa o satırın belgesi) · yoksa null
+    function belgeBul(x) {
+      if (!KBL.kayitMi(x)) { var i = KBL.isNo(D.K, x); return i < 0 ? null : belge(i); }
+      var b = bagAl(), a = b ? b.anahtar.get(x) : null; if (a == null) return null;
+      var l = b.a2l.get(a); return l != null ? belge(l) : kayitBelge(a);
+    }
+    // haftanın belgeleri: uygulamadaki planlamanın bütün taşımaları ve iş listesinin satırları (KBL.haftaIs). Hiçbir iş emri gizlenmez: iptal edilmiş ya da
+    // ertelenmiş görünenler gününün sonunda üstü çizili yazılır; onlar ve ürünü teslim edilmiş olanlar eksik sayılmaz, toplu PDF’e girmez.
     var durmus = function (B) { return B.durum === 'iptal' || B.durum === 'ertele'; }, bitti = function (B) { return B.durum === 'teslim'; }, bekleyen = function (B) { return !B.durum; };
     function haftaListe(bas) {
-      var out = [];
-      KBL.aralik(D.K, bas - 10, bas + 16).forEach(function (i) { var B = belge(i); if (B && B.gun != null && B.gun >= bas && B.gun <= bas + 6) out.push(B); });
-      return out.sort(function (x, y) { return x.gun - y.gun || durmus(x) - durmus(y) || (x.no < y.no ? -1 : 1); });
+      var q = KBL.haftaIs(D.K, bagAl(), bas, bas + 6), ad = KBL.belgeAd;
+      return q.liste.map(belge).concat(q.kayit.map(kayitBelge)).filter(function (B) { return B && B.gun != null && B.gun >= bas && B.gun <= bas + 6; })
+        .sort(function (x, y) { return x.gun - y.gun || durmus(x) - durmus(y) || (x.sanal ? 1 : 0) - (y.sanal ? 1 : 0) || (ad(x) < ad(y) ? -1 : 1); });
     }
     function durumPill(B) {
       if (B.durum === 'iptal') return ['İptal', 'p-red']; if (B.durum === 'ertele') return ['Ertelendi', 'p-grey']; if (bitti(B)) return ['Teslim edildi', 'p-grey'];
@@ -62,12 +73,16 @@
       var L = haftaListe(bas).filter(bekleyen), o = { var: true, hafta: L.length, hazir: L.filter(function (B) { return !B.eksik; }).length, eksik: L.filter(function (B) { return B.eksik; }).length };
       ozetOn = { bas: bas, v: v, o: o }; return o;
     };
-    /** uygulamadaki iş emri kaydının (bağışçı ve hasta numarası, tarih) iş listesindeki Takip No’su; kaynak yoksa null, bulunamazsa '' */
-    E.takipNo = function (donor, hasta, tarih) {
+    /** uygulamadaki iş emri kaydının (satır no) belgesi: { anahtar, no, eksik, durum, kurye } · { yok: true } kaynak yüklenmemiş · null: kaynak açılıyor */
+    E.atamaBelge = function (i) {
       if (!D) { depodanAc(); return null; }
-      if (D.durum !== 'var') return null;
-      var i = KBL.isBul(D.K, donor, hasta, tarih); return i < 0 ? '' : D.K.is[i][0];
+      if (D.durum === 'yukleniyor') return null;
+      if (D.durum !== 'var') return { yok: true };
+      var b = bagAl(); if (!b) return null;
+      var l = b.a2l.get(i), B = l != null ? belge(l) : kayitBelge(i), p = durumPill(B);
+      return { anahtar: B.anahtar, no: B.no, eksik: B.eksik, durum: p[0], cls: p[1], kurye: B.kuryeAd };
     };
+    E.yolu = function (anahtar) { return YOL + '/' + encodeURIComponent(anahtar); };
 
     /* ---------------- ortak parçalar ---------------- */
     var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
@@ -75,7 +90,7 @@
     var zamanYazi = function (ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return ms ? p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() : ''; };
     function satirHtml(B) {
       var a = B.alan, p = durumPill(B), kurye = (a.kAd + ' ' + a.kSoyad).trim(), sefer = [B.kod1, B.kod2].filter(Boolean).join(' + ');
-      return '<a class="item' + (durmus(B) ? ' kbdur' : '') + '" data-act="goto" data-h="' + YOL + '/' + encodeURIComponent(B.no) + '"><div class="t1"><span class="name">' + h(B.no) + '</span><span class="pillx ' + p[1] + '">' + h(p[0]) + '</span></div>' +
+      return '<a class="item' + (durmus(B) ? ' kbdur' : '') + '" data-act="goto" data-h="' + E.yolu(B.anahtar) + '"><div class="t1"><span class="name">' + h(KBL.belgeAd(B)) + '</span><span class="pillx ' + p[1] + '">' + h(p[0]) + '</span></div>' +
         '<div class="t2 ellipsis">' + h(kisa(a.tmAd) || 'Toplama merkezi yok') + ' → ' + h(kisa(a.nmAd) || 'nakil merkezi yok') + '</div>' +
         '<div class="t2 ellipsis">' + h([B.gun != null ? DT.fmt(B.gun) : 'tarih yok', kurye || 'kurye yok', KBL.bicim(B), sefer].filter(Boolean).join(' · ')) + '</div></a>';
     }
@@ -92,21 +107,22 @@
     function listeIc() {
       var K = D.K, t = A.bugun(), q = U.q.trim(), o = '';
       if (q) {
-        var R = KBL.ara(K, q);
+        var R = KBL.araKayit(K, bagAl(), q).map(function (a) { return function () { return kayitBelge(a); }; }).concat(KBL.ara(K, q).map(function (i) { return function () { return belge(i); }; }));
         if (!R.length) return '<div class="card pad">' + A.bos(q.replace(/\s/g, '').length < 3 ? 'En az üç harf ya da rakam yazın' : 'İş emri bulunamadı', 'Takip No, donör ya da hasta numarası, kurye ya da merkez adıyla arayın.') + '</div>';
-        o = '<div class="summary">' + num(R.length) + ' iş emri</div><div class="card list">' + R.slice(0, U.lim).map(function (i) { return satirHtml(belge(i)); }).join('') + '</div>';
+        o = '<div class="summary">' + num(R.length) + ' iş emri</div><div class="card list">' + R.slice(0, U.lim).map(function (f) { return satirHtml(f()); }).join('') + '</div>';
         if (R.length > U.lim) o += '<button class="btn block" data-act="kbDaha">Daha fazla göster (' + num(R.length - U.lim) + ')</button>';
         return o;
       }
-      var buHafta = DT.weekStart(t), bas = U.hafta != null ? U.hafta : buHafta, L = haftaListe(bas), bek = L.filter(bekleyen), hazir = bek.filter(function (B) { return !B.eksik; }).length, teslim = L.filter(bitti).length, duran = L.filter(durmus).length, a = DT.parts(bas), b = DT.parts(bas + 6);
+      var buHafta = DT.weekStart(t), bas = U.hafta != null ? U.hafta : buHafta, L = haftaListe(bas), bek = L.filter(bekleyen), hazir = bek.filter(function (B) { return !B.eksik; }).length, teslim = L.filter(bitti).length, duran = L.filter(durmus).length, yalniz = L.filter(function (B) { return B.sanal && !durmus(B); }).length, a = DT.parts(bas), b = DT.parts(bas + 6);
       o = '<div class="datebar"><button class="icon" data-act="kbHafta" data-v="-7" aria-label="Önceki hafta">' + I.left + '</button><div class="inp center">' + a.d + ' ' + DT.AYLAR[a.m - 1] + ' – ' + b.d + ' ' + DT.AYLAR[b.m - 1] + ' ' + b.y +
         '</div><button class="icon" data-act="kbHafta" data-v="7" aria-label="Sonraki hafta">' + I.right + '</button></div>' + (bas !== buHafta ? '<button class="btn sm block" data-act="kbHafta" data-v="0" style="margin-bottom:8px">● Bu hafta</button>' : '');
-      if (!L.length) return o + '<div class="card pad">' + A.bos('Bu hafta ürün taşıma yok', 'İş listesinde toplama tarihi bu haftaya düşen iş emri bulunamadı. Başka bir iş emri için yukarıdan arayın.') + '</div>';
+      if (!L.length) return o + '<div class="card pad">' + A.bos('Bu hafta ürün taşıma yok', bagAl() ? 'Bu haftaya düşen ürün taşıma ne uygulamadaki planlamada ne de kitabın iş listesinde var.' : 'Kitabın iş listesinde bu haftaya düşen iş emri yok. Uygulamadaki iş emri tablosu yüklü değil: Mihmandarlık masasından yükleyince planladığınız taşımalar da burada görünür.') + '</div>';
       var kuryesiz = bek.filter(function (B) { return !B.kuryeAd && !B.alan.kAd; }).length, eksikli = bek.length - hazir - kuryesiz;
       o += '<div class="summary">' + (L.length - duran) + ' ürün taşıma' + (teslim ? ' · ' + teslim + ' teslim edildi' : '') + (bek.length ? ' · ' + hazir + ' belge hazır' : '') + (eksikli ? ' · ' + eksikli + ' belgede eksik var' : '') + (kuryesiz ? ' · ' + kuryesiz + ' taşımada kurye yok' : '') +
         (duran ? ' · ' + duran + ' iptal ya da ertelenmiş' : '') + '</div>' +
         (hazir ? '<button class="btn pri block" data-act="kbToplu" style="margin-bottom:10px">' + I.doc + 'Hazır ' + hazir + ' belgeyi tek PDF yap</button>' : '') +
-        (duran ? '<div class="small muted" style="margin:0 4px 10px">İş listesinde iptal edilmiş ya da ertelenmiş görünen iş emirleri üstü çizili yazılır; eksik sayılmaz ve toplu PDF’e girmez.</div>' : '');
+        (duran ? '<div class="small muted" style="margin:0 4px 10px">İş listesinde iptal edilmiş ya da ertelenmiş görünen iş emirleri üstü çizili yazılır; eksik sayılmaz ve toplu PDF’e girmez.</div>' : '') +
+        (yalniz ? '<div class="small muted" style="margin:0 4px 10px">' + yalniz + ' taşıma yalnız uygulamada planlı, kitabın iş listesinde yok. Belgesi uygulamadaki kayıttan dolar; Takip No’sunu siz yazarsınız.</div>' : '');
       for (var g = 0; g < 7; g++) {
         var gun = bas + g, G = L.filter(function (B) { return B.gun === gun; });
         if (!G.length) continue;
@@ -119,7 +135,7 @@
       var html = k.on + '<div class="search kbara">' + I.search + '<input class="inp" id="kbq" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="İş emri ara" ' +
         'placeholder="Takip No, donör ya da hasta no, kurye, merkez" value="' + h(U.q) + '"></div><div id="kbliste">' + listeIc() + '</div>' +
         '<div class="kbkaynak"><span class="grow small muted">' + h(K.dosya || 'Çalışma kitabı') + (K.zaman ? ' · ' + zamanYazi(K.zaman) + ' tarihinde yüklendi' : '') + '</span><button class="btn sm" data-act="kbKaynak">' + I.doc + 'Kaynak</button></div>' +
-        '<div class="note">Belge, iş listesindeki iş emrinden ve rehberden kendiliğinden dolar; kurye ve taşıma tarihi uygulamadaki Kurye Ataması’nda girilmişse oradan alınır. “Hazır” belgede eksik yoktur. ' +
+        '<div class="note">Listede uygulamada planlanan bütün ürün taşımalar ve kitabın iş listesi birlikte durur. Belge iş emrinden ve rehberden kendiliğinden dolar; kurye ve taşıma tarihi Kurye Ataması’nda girilmişse oradan alınır. “Hazır” belgede eksik yoktur. ' +
         'Kitabı güncelledikçe yeniden yükleyin: yaptığınız düzeltmeler iş emrinde kalır.</div>' + k.son;
       return { title: KBL.AD, html: html, after: function () { if (k.sonra) k.sonra(); bagla(); } };
     }
@@ -133,30 +149,31 @@
     /* ---------------- belge sayfası ---------------- */
     var BOLUM = [['kurye', 'Kurye'], ['urun', 'Ürün ve toplama'], ['ulasim', 'Toplama merkezine ulaşım'], ['ana', 'Taşıma seferleri'], ['merkez', 'Merkezler'], ['konaklama', 'Konaklama'], ['devir', 'Devir teslim']];
     function scrBelge(no) {
-      var K = D.K, i = KBL.isNo(K, no), k;
-      if (i < 0) { k = A.kabuk('İş emri bulunamadı'); return { title: KBL.AD, back: true, html: k.on + '<div class="card pad">' + A.bos('“' + no + '” iş listesinde yok', 'Kitap yenilenmiş olabilir; listeye dönüp arayın.') + '</div>' + k.son, after: k.sonra }; }
-      var B = belge(i), a = B.alan, p = durumPill(B), eksik = B.uyari.filter(function (u) { return u.s === 2; }), bilgi = B.uyari.filter(function (u) { return u.s === 1; }), dz = duzSay(B);
-      k = A.kabuk(B.no + ' · ' + (B.gun != null ? DT.fmt(B.gun) : 'tarih yok'));
-      var html = k.on + '<div class="card pad"><div class="kth"><h2>' + h(B.no) + '</h2><span class="pillx ' + p[1] + '">' + h(p[0]) + '</span></div>' +
+      var K = D.K, B = belgeBul(no), k;
+      if (!B) { k = A.kabuk('İş emri bulunamadı'); return { title: KBL.AD, back: true, html: k.on + '<div class="card pad">' + A.bos(KBL.kayitMi(no) ? 'İş emri uygulamada bulunamadı' : '“' + no + '” iş listesinde yok', 'Tablo ya da kitap yenilenmiş olabilir; listeye dönüp arayın.') + '</div>' + k.son, after: k.sonra }; }
+      var a = B.alan, ad = KBL.belgeAd(B), p = durumPill(B), eksik = B.uyari.filter(function (u) { return u.s === 2; }), bilgi = B.uyari.filter(function (u) { return u.s === 1; }), dz = duzSay(B);
+      k = A.kabuk(ad + ' · ' + (B.gun != null ? DT.fmt(B.gun) : 'tarih yok'));
+      var html = k.on + '<div class="card pad"><div class="kth"><h2>' + h(ad) + '</h2><span class="pillx ' + p[1] + '">' + h(p[0]) + '</span></div>' +
         sr('Taşıma', [B.gun != null ? KBL.uzunTarih(B.gun) : '', KBL.bicim(B), [B.kod1, B.kod2].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')) + sr('Toplama merkezi', bos(S(a.tmAd).replace(/\n/g, ' '))) + sr('Nakil merkezi', bos(S(a.nmAd).replace(/\n/g, ' '))) +
         sr('Kurye', [(a.kAd + ' ' + a.kSoyad).trim(), B.devir ? 'ilk kurye: ' + KBL.adYaz(B.ilkAd) : '', B.kaynak === 'atama' ? 'uygulamadaki atamadan' : B.kaynak === 'liste' ? 'iş listesinden' : B.kaynak === 'secim' ? 'elle seçildi' : ''].filter(Boolean).join(' · ')) +
-        (B.durum ? '<div class="issues" style="margin-top:10px"><b>' + (B.durum === 'iptal' ? 'İş listesinde bu iş emri iptal görünüyor' : B.durum === 'ertele' ? 'İş listesinde bu iş emri ertelenmiş görünüyor' : 'İş listesinde ürün teslim edilmiş görünüyor') + '</b>Belge yine de hazırlanabilir.</div>' : '') +
-        (eksik.length ? '<div class="issues" style="margin-top:10px"><b>' + eksik.length + ' eksik var</b><ul class="kbuy">' + eksik.map(function (u) { return '<li><button type="button" class="kbuyb" data-act="kbBolum" data-v="' + bolumAd(u.k) + '" data-no="' + h(B.no) + '">' + h(u.y) + '</button></li>'; }).join('') + '</ul></div>' : '') +
+        (B.durum ? '<div class="issues" style="margin-top:10px"><b>' + (B.durumYer === 'liste' ? 'İş listesinde' : 'Uygulamada') + (B.durum === 'iptal' ? ' bu iş emri iptal görünüyor' : B.durum === 'ertele' ? ' bu iş emri ertelenmiş görünüyor' : ' ürün teslim edilmiş görünüyor') + '</b>Belge yine de hazırlanabilir.</div>' : '') +
+        (eksik.length ? '<div class="issues" style="margin-top:10px"><b>' + eksik.length + ' eksik var</b><ul class="kbuy">' + eksik.map(function (u) { return '<li><button type="button" class="kbuyb" data-act="kbBolum" data-v="' + bolumAd(u.k) + '" data-no="' + h(B.anahtar) + '">' + h(u.y) + '</button></li>'; }).join('') + '</ul></div>' : '') +
+        (B.sanal ? '<div class="small muted" style="margin-top:8px">Bu iş emri kitabın iş listesinde yok; belge uygulamadaki kayıttan dolduruldu.</div>' : '') +
         (bilgi.length ? '<ul class="kbbil small muted">' + bilgi.map(function (u) { return '<li>' + h(u.y) + '</li>'; }).join('') + '</ul>' : '') +
-        '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="kbPdf" data-no="' + h(B.no) + '">' + I.doc + (eksik.length ? 'Eksiğiyle PDF yap' : 'PDF yap') + '</button>' +
+        '<div class="btns" style="margin-top:12px"><button class="btn pri" data-act="kbPdf" data-no="' + h(B.anahtar) + '">' + I.doc + (eksik.length ? 'Eksiğiyle PDF yap' : 'PDF yap') + '</button>' +
         '<button class="btn" data-act="kbBuyut">' + I.search + (U.buyuk ? 'Küçült' : 'Büyüt') + '</button></div></div>' +
-        '<div class="kbon' + (U.buyuk ? ' buyuk' : '') + '" id="kbon">' + KBL.svg(KBL.cizim(B, K), KBL.UZUN + ' ' + B.no) + '</div>' +
+        '<div class="kbon' + (U.buyuk ? ' buyuk' : '') + '" id="kbon">' + KBL.svg(KBL.cizim(B, K), KBL.UZUN + ' ' + ad) + '</div>' +
         '<div class="sec-title">Belgeyi düzelt</div><div class="card list">' + BOLUM.map(function (b) {
           var n = dz[b[0]] || 0, uy = eksik.filter(function (u) { return bolumAd(u.k) === b[0]; }).length;
-          return '<button type="button" class="item kbbol" data-act="kbBolum" data-v="' + b[0] + '" data-no="' + h(B.no) + '"><div class="t1"><span class="name">' + b[1] + '</span>' + (uy ? '<span class="pillx p-or">' + uy + ' eksik</span>' : n ? '<span class="pillx p-pri">' + n + ' düzeltme</span>' : '') + '</div><div class="t2 ellipsis">' + h(bolumOzet(b[0], B)) + '</div></button>';
+          return '<button type="button" class="item kbbol" data-act="kbBolum" data-v="' + b[0] + '" data-no="' + h(B.anahtar) + '"><div class="t1"><span class="name">' + b[1] + '</span>' + (uy ? '<span class="pillx p-or">' + uy + ' eksik</span>' : n ? '<span class="pillx p-pri">' + n + ' düzeltme</span>' : '') + '</div><div class="t2 ellipsis">' + h(bolumOzet(b[0], B)) + '</div></button>';
         }).join('') + '</div>' +
-        (dz.top ? '<div class="btns"><button class="btn danger" data-act="kbSifirla" data-no="' + h(B.no) + '">Düzeltmeleri kaldır (' + dz.top + ')</button></div>' : '') +
+        (dz.top ? '<div class="btns"><button class="btn danger" data-act="kbSifirla" data-no="' + h(B.anahtar) + '">Düzeltmeleri kaldır (' + dz.top + ')</button></div>' : '') +
         '<div class="note">Boş bırakılan alan kitaptan kendiliğinden dolar; düzeltmeler yalnız bu iş emrinde ve bu cihazda kalır. Önizlemedeki yazı tipi PDF’tekinden az farklı görünebilir; ölçüler aynıdır.</div>' + k.son;
       return { title: KBL.AD, back: true, html: html, after: k.sonra };
     }
     var bolumAd = function (k) { return k === 'tm' || k === 'nm' ? 'merkez' : k; };
     function duzSay(B) {
-      var d = (D.K.duz && D.K.duz[B.no]) || { sec: {}, alan: {} }, o = { top: 0 }, ekle = function (b) { o[b] = (o[b] || 0) + 1; o.top++; };
+      var d = (D.K.duz && D.K.duz[B.anahtar]) || { sec: {}, alan: {} }, o = { top: 0 }, ekle = function (b) { o[b] = (o[b] || 0) + 1; o.top++; };
       var SB = { kurye: 'kurye', ilk: 'devir', tarih: 'urun', kod1: 'ana', kod2: 'ana', yedek: 'ana', a1: 'ana', a2: 'ana', uKod: 'ulasim', uOnce: 'ulasim', u1: 'ulasim' };
       Object.keys(d.sec || {}).forEach(function (k) { if (SB[k] && !(k === 'uOnce' && d.sec.uKod == null)) ekle(SB[k]); });
       B.duzeltme.forEach(function (k) { ekle(/^k[A-Z]|^sofor$/.test(k) ? 'kurye' : /^(tm|nm)/.test(k) ? 'merkez' : /^(otel|giris|cikis)/.test(k) ? 'konaklama' : k === 'devir' ? 'devir' : 'urun'); });
@@ -190,23 +207,33 @@
       var bulundu = false, ic = D.K.kurye.map(function (k) { var ad = KBL.kuryeAd(k), on = !!secili && KBL.ank(secili) === KBL.ank(ad); if (on) bulundu = true; return '<option value="' + h(ad) + '"' + (on ? ' selected' : '') + '>' + h(ad) + (k.tc && k.gsm ? '' : ' · bilgisi eksik') + '</option>'; }).join('');
       return '<div class="field"><label for="' + id + '">' + h(etiket) + '</label><select class="inp" id="' + id + '" name="' + id + '"><option value="">' + h(bosYazi) + '</option>' + ic + (secili && !bulundu ? '<option selected value="' + h(secili) + '">' + h(secili) + ' · rehberde yok</option>' : '') + '</select></div>';
     };
+    // merkez adı rehberde birebir yoksa: hangi merkez olduğu bir kez seçilir, aynı ad sonraki belgelerde kendiliğinden bulunur
+    function merkezSecim(tip, B) {
+      var c = B.merkez[tip], ad = bos(B.is[tip]); if (!ad || c.yol === 'tam') return '';
+      var L = KBL.merkezListe(D.K, tip).map(function (x) { return x.m; }).sort(function (x, y) { return bos(x.ad).localeCompare(bos(y.ad), 'tr'); }), sec = c.yol === 'secim' ? KBL.ank(c.m.ad) : '';
+      var opt = function (m) { return '<option value="' + h(bos(m.ad)) + '"' + (KBL.ank(m.ad) === sec ? ' selected' : '') + '>' + h(bos(m.ad)) + '</option>'; };
+      return '<div class="field"><label for="kbm_' + tip + '">Rehberdeki merkez</label><select class="inp" id="kbm_' + tip + '" name="kbm_' + tip + '"><option value="">' + (c.yol === 'yakin' ? 'Kendiliğinden: ' + h(bos(c.m.ad)) : '— seçin —') + '</option>' +
+        (c.aday.length ? '<optgroup label="Yakın merkezler">' + c.aday.map(opt).join('') + '</optgroup>' : '') + '<optgroup label="Rehberdeki bütün merkezler">' + L.filter(function (m) { return c.aday.indexOf(m) < 0; }).map(opt).join('') + '</optgroup></select>' +
+        '<div class="hint">Yazılan ad: “' + h(ad) + '”. Seçiminiz bu ad için saklanır; adres ve iletişim rehberden dolar.</div></div>';
+    }
     function bolumSheet(no, b) {
-      var K = D.K, i = KBL.isNo(K, no); if (i < 0) return;
-      var B = belge(i), d0 = (K.duz && K.duz[no]) || {}, sec = Object.assign({}, d0.sec || {}), duz = Object.assign({}, d0.alan || {}), is = B.is, ic = '', ad = BOLUM.filter(function (x) { return x[0] === b; })[0];
+      var K = D.K, B = belgeBul(no); if (!B) return; no = B.anahtar;
+      var d0 = (K.duz && K.duz[no]) || {}, sec = Object.assign({}, d0.sec || {}), duz = Object.assign({}, d0.alan || {}), is = B.is, ic = '', ad = BOLUM.filter(function (x) { return x[0] === b; })[0];
       if (!ad) return;
       if (b === 'kurye') {
         ic = kuryeSec('kbs_kurye', 'Belgenin kuryesi', sec.kurye || '', 'Kendiliğinden: ' + (B.otoKurye ? KBL.adYaz(B.otoKurye) : 'atanmamış')) +
           '<div class="hint">Boş bırakılırsa uygulamadaki Kurye Ataması’ndan, orada yoksa iş listesinden alınır. Telefon, kimlik numarası ve fotoğraf kitaptaki kurye kartından gelir.</div>' + alanlarHtml(KBL.ALAN.kurye, B, duz);
       } else if (b === 'urun') {
-        ic = alanGir('kbs_tarih', 'Toplama (taşıma) tarihi', sec.tarih != null && sec.tarih !== '' ? DT.iso(+sec.tarih) : '', '', { tip: 'date' }) + '<div class="hint">Boş bırakılırsa: ' + (B.otoGun != null ? DT.fmt(B.otoGun) : 'iş listesinde tarih yok') + '</div>' + alanlarHtml(KBL.ALAN.urun, B, duz);
+        ic = alanGir('kbs_tarih', 'Toplama (taşıma) tarihi', sec.tarih != null && sec.tarih !== '' ? DT.iso(+sec.tarih) : '', '', { tip: 'date' }) + '<div class="hint">Boş bırakılırsa: ' + (B.otoGun != null ? DT.fmt(B.otoGun) : 'tarih yazılmamış') + '</div>' + alanlarHtml(KBL.ALAN.urun, B, duz);
       } else if (b === 'ulasim') {
         ic = '<div class="hint" style="margin-bottom:8px">Kendiliğinden: kurumun aracıyla, formdaki saatlerle. Kurye toplama merkezinin iline uçak ya da trenle gidecekse seferin kodunu yazın.</div>' +
           alanGir('kbs_uKod', 'Gidiş seferi (kod ya da güzergâh)', sec.uKod || '', 'yok · kurumun aracı', { liste: 'kbsefer' }) +
           '<div class="field"><label class="kbchk"><input type="checkbox" name="kbs_uOnce"' + (sec.uKod != null && +sec.uOnce === 0 ? '' : ' checked') + '> Sefer toplamadan bir gün önce</label></div>' + ayakHtml('u1', 'Gidişin bilgilerini elle yaz', B, sec);
       } else if (b === 'ana') {
         var bek = function (s) { var v = B.ayak.a1 && /^(\d\d):(\d\d)$/.exec(B.ayak.a1.varis || ''), k2 = /^(\d\d):(\d\d)$/.exec(s.kalkis || ''); if (!v || !k2) return ''; var dk = ((+k2[1] * 60 + +k2[2]) - (+v[1] * 60 + +v[2]) + 1440) % 1440; return ' · bekleme ' + (dk >= 60 ? Math.floor(dk / 60) + ' sa ' : '') + (dk % 60) + ' dk'; };
-        ic = '<div class="hint" style="margin-bottom:8px">İş listesinde: ' + h([is.vas || 'vasıta yazılmamış', is.guz || 'güzergâh yazılmamış'].join(' · ')) + '</div>' +
+        ic = '<div class="hint" style="margin-bottom:8px">' + (B.sanal ? 'Uygulamada' : 'İş listesinde') + ': ' + h([is.vas || 'vasıta yazılmamış', is.guz || 'güzergâh yazılmamış'].join(' · ')) + '</div>' +
           alanGir('kbs_kod1', '1. ayak · sefer kodu ya da güzergâh', sec.kod1 != null ? sec.kod1 : '', B.kod1 || 'yok', { liste: 'kbsefer' }) + ayakHtml('a1', '1. ayağın bilgilerini elle yaz' + (B.ayak.a1 && !B.rehberde.a1 ? ' (rehberde yok)' : ''), B, sec) +
+          (B.aday1.length ? '<div class="hint">Rehberde ' + h(KBL.baslik(B.alan.tmIl)) + ' → ' + h(KBL.baslik(B.alan.nmIl)) + ' seferleri; biletlenen sefere dokunun:</div><div class="chips kbaday">' + B.aday1.slice(0, 12).map(function (s) { return '<button type="button" class="chip" data-act="kbAday" data-g="kbs_kod1" data-v="' + h(s.kod) + '">' + h(s.kod + ' · ' + s.kalkis + '–' + s.varis) + '</button>'; }).join('') + '</div>' : '') +
           alanGir('kbs_kod2', '2. ayak · aktarma ya da devam seferi', sec.kod2 != null ? sec.kod2 || 'yok' : '', B.kod2 || 'yok', { liste: 'kbsefer' }) +
           (B.kod2 && sec.kod2 == null ? '<div class="hint">Kendiliğinden seçilen devam seferini kaldırmak için “yok” yazın.</div>' : '') +
           (B.aday2.length ? '<div class="hint">Rehberdeki adaylar (' + h(KBL.sehir(B.ayak.a1.nereye)) + ' → ' + h(KBL.baslik(B.alan.nmIl)) + '):</div><div class="chips kbaday">' + B.aday2.slice(0, 8).map(function (s) { return '<button type="button" class="chip" data-act="kbAday" data-v="' + h(s.kod) + '">' + h(s.kod + (s.kalkis ? ' · ' + s.kalkis + '–' + s.varis : '') + bek(s)) + '</button>'; }).join('') + '</div>' : '') +
@@ -214,14 +241,14 @@
           '<div class="field"><label for="kbs_yedek">Yedek seçenek</label><select class="inp" id="kbs_yedek" name="kbs_yedek"><option value="">Ertesi gün, aynı seferler</option><option value="yok"' + (sec.yedek === 'yok' ? ' selected' : '') + '>Yok</option></select></div>' +
           '<div class="field"><label class="kbchk"><input type="checkbox" name="kbs_rehber" checked> Elle yazdığım seferi bu cihazdaki rehbere de kaydet (sonraki belgelerde kendiliğinden gelir)</label></div>';
       } else if (b === 'merkez') {
-        ic = '<div class="formsec">Toplama merkezi</div>' + alanlarHtml(KBL.ALAN.tm, B, duz) + '<div class="formsec">Nakil merkezi</div>' + alanlarHtml(KBL.ALAN.nm, B, duz);
+        ic = '<div class="formsec">Toplama merkezi</div>' + merkezSecim('tm', B) + alanlarHtml(KBL.ALAN.tm, B, duz) + '<div class="formsec">Nakil merkezi</div>' + merkezSecim('nm', B) + alanlarHtml(KBL.ALAN.nm, B, duz);
       } else if (b === 'konaklama') ic = alanlarHtml(KBL.ALAN.konaklama, B, duz);
       else {
         ic = kuryeSec('kbs_ilk', 'Ürünü toplama merkezinden alan ilk kurye', sec.ilk != null ? sec.ilk : B.ilkAd, 'Yok · belgenin kuryesi kendisi alır') +
           '<div class="hint">İlk kurye seçilirse belgede şoför olarak yazılır ve yedek seçeneğin yerinde devir teslim notu yer alır.</div>' +
           '<div class="field"><label for="kba_devir">Devir teslim notu</label><textarea class="inp" id="kba_devir" name="kba_devir" rows="5" placeholder="' + h(B.hesap.devir || 'İlk kurye seçilince kendiliğinden yazılır') + '">' + h(duz.devir != null ? duz.devir : '') + '</textarea></div>';
       }
-      A.sheet('<h3>' + h(ad[1]) + '</h3><div class="sub">' + h(no) + ' · boş bırakılan alan kitaptan kendiliğinden dolar (soluk yazı o değerdir)</div>' +
+      A.sheet('<h3>' + h(ad[1]) + '</h3><div class="sub">' + h(KBL.belgeAd(B)) + ' · boş bırakılan alan kitaptan kendiliğinden dolar (soluk yazı o değerdir)</div>' +
         '<form id="kbf" autocomplete="off">' + ic + '<datalist id="kbsefer">' + seferSecenek() + '</datalist>' +
         '<div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="closeSheet">Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div></form>');
       var f = A.el('#kbf'); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); bolumKaydet(no, b, f, B); });
@@ -247,6 +274,7 @@
           alanYaz(KBL.ALAN.kurye);
         }
       } else if (b === 'urun') {
+        var nv = al('kba_no'), dolu = nv && nv !== B.hesap.no ? KBL.noDolu(K, nv, no, B.alan.donor) : ''; if (dolu) { A.toast(dolu); return; }
         var tv = al('kbs_tarih'), g = tv ? DT.fromIso(tv) : null;
         if (tv && g == null) { A.toast('Tarih okunamadı'); return; }
         if (g == null) delete sec.tarih; else sec.tarih = g;
@@ -267,11 +295,17 @@
         o1 = ayakYaz('a1'); o2 = ayakYaz('a2');
         if (f.elements.kbs_rehber && f.elements.kbs_rehber.checked) {
           // elle tamamlanan sefer cihazdaki rehbere: kod ve bütün bilgileri olan ayak
-          var Y = KBL.belge(K, B.i, { sec: sec, alan: duz, atama: atamaAl(B.is) }), eklendi = [];
+          var Y = KBL.belge(K, B.i, { sec: sec, alan: duz, atama: B.atama }), eklendi = [];
           [['a1', o1], ['a2', o2]].forEach(function (x) { var s = Y.ayak[x[0]]; if (Object.keys(x[1]).length && s && s.kod && s.nereden && s.nereye && s.kalkis && s.varis && KBL.seferEkle(K, s)) { eklendi.push(s.kod); delete sec[x[0]]; } });
           if (eklendi.length) A.olay('Kurye belgesi rehberine sefer eklendi', eklendi.join(', '));
         }
-      } else if (b === 'merkez') alanYaz(KBL.ALAN.tm.concat(KBL.ALAN.nm));
+      } else if (b === 'merkez') {
+        ['tm', 'nm'].forEach(function (tip) {
+          var v = al('kbm_' + tip); if (v == null || !KBL.merkezSec(K, tip, B.is[tip], v)) return;
+          KBL.ALAN[tip].forEach(function (q) { delete duz[q[0]]; var el = f.elements['kba_' + q[0]]; if (el) el.value = ''; });   // başka merkez seçildi: öncekine yazılan düzeltmeler kalkar
+        });
+        alanYaz(KBL.ALAN.tm.concat(KBL.ALAN.nm));
+      }
       else if (b === 'konaklama') alanYaz(KBL.ALAN.konaklama);
       else { var ilk = al('kbs_ilk'); if (KBL.ank(ilk) === KBL.ank(B.kuryeAd) && ilk) { A.toast('İlk kurye ile belgenin kuryesi aynı kişi olamaz'); return; } sec.ilk = ilk; if (ilk === '' && !(d0.sec && d0.sec.ilk != null) && !B.ilkAd) delete sec.ilk; alanYaz(KBL.ALAN.devir); }
       KBL.duzYaz(K, no, sec, duz);
@@ -285,7 +319,7 @@
       setTimeout(function () {
         KBL.pdf(D.K, Ls).then(function (r) {
           A.busy(false);
-          A.olay(Ls.length > 1 ? 'Kurye belgeleri üretildi' : 'Kurye belgesi üretildi', Ls.length > 1 ? Ls.length + ' belge · ' + r.m.period : Ls[0].no + ' · ' + KBL.bicim(Ls[0]));
+          A.olay(Ls.length > 1 ? 'Kurye belgeleri üretildi' : 'Kurye belgesi üretildi', Ls.length > 1 ? Ls.length + ' belge · ' + r.m.period : (Ls[0].no || 'numarasız belge') + ' · ' + KBL.bicim(Ls[0]));
           A.pdfSonuc(r.m, r.bytes, r.ad);
           if (sonra) sonra();
         }).catch(function (e) { A.busy(false); A.toast('Belge hazırlanamadı: ' + ((e && e.message) || e)); });
@@ -308,10 +342,11 @@
       return L.length ? '<div class="issues" style="margin-top:10px"><b>Kitapta eksik var</b>' + L.map(h).join('<br>') + '</div>' : '';
     }
     function kaynakSheet() {
-      var K = D.K, ek = (K.ek && K.ek.sefer) || [], dz = Object.keys(K.duz || {}).length;
+      var K = D.K, ek = (K.ek && K.ek.sefer) || [], mk = (K.ek && K.ek.merkez) || {}, dz = Object.keys(K.duz || {}).length;
       A.sheet('<h3>' + I.doc + 'Kaynak</h3><div class="sub">' + h(K.dosya || 'Çalışma kitabı') + (K.zaman ? ' · ' + zamanYazi(K.zaman) + ' tarihinde yüklendi' : '') + '</div>' + ozetSatir(K) +
         sr('Düzeltme', dz ? num(dz) + ' iş emrinde elle düzeltme var' : '') + eksikNot(K) +
         (ek.length ? '<div class="formsec">Bu cihazda eklenen seferler</div>' + ek.map(function (s) { return '<div class="ktsr"><span>' + h(s.kod) + '</span><b>' + h([s.kalkis && s.kalkis + '–' + s.varis, s.firma].filter(Boolean).join(' · ')) + ' <button type="button" class="btn sm" data-act="kbSeferSil" data-v="' + h(s.kod) + '" aria-label="' + h(s.kod) + ' seferini sil">Sil</button></b></div>'; }).join('') : '') +
+        (Object.keys(mk).length ? '<div class="formsec">Seçtiğiniz merkezler</div>' + Object.keys(mk).map(function (x) { return '<div class="ktsr"><span>' + h(x.slice(3)) + '</span><b>' + h(mk[x]) + ' <button type="button" class="btn sm" data-act="kbMerkezSil" data-v="' + h(x) + '" aria-label="' + h(x.slice(3)) + ' eşlemesini sil">Sil</button></b></div>'; }).join('') : '') +
         '<div class="small muted" style="margin:10px 0 12px">Kaynak yalnız bu cihazda durur. İş listesi ya da rehber değişince kitabı yeniden yükleyin: düzeltmeler ve eklediğiniz seferler korunur.</div>' +
         '<div class="btns">' + (A.oniz() ? '' : '<button class="btn" data-act="kbSec">' + I.up + 'Kitabı yeniden yükle</button><button class="btn danger" data-act="kbKaldir">Kaynağı kaldır</button>') + '<button class="btn pri" data-act="closeSheet">Kapat</button></div>');
     }
@@ -327,7 +362,7 @@
       A.busy(true, 'Çalışma kitabı okunuyor…');
       return KBL.oku(buf, { dosya: ad, ilerleme: function (y) { A.busy(true, y); } }).then(function (K) {
         A.busy(false);
-        var eski = D && D.durum === 'var' ? D.K : null, tasinan = eski ? Object.keys(eski.duz || {}).filter(function (no) { return KBL.isNo(K, no) >= 0; }).length : 0;
+        var eski = D && D.durum === 'var' ? D.K : null, tasinan = eski ? Object.keys(eski.duz || {}).filter(function (no) { return KBL.kayitMi(no) || KBL.isNo(K, no) >= 0; }).length : 0;
         A.sheet('<h3>' + I.doc + 'Kitap okundu</h3><div class="sub">Kaydedince kurye belgeleri bu kitaptan kendiliğinden dolar.</div>' + sr('Dosya', ad) + ozetSatir(K) + eksikNot(K) +
           (eski ? '<div class="issues" style="margin-top:10px"><b>Şimdiki kaynağın yerine geçer</b>' + h(eski.dosya || 'önceki kitap') + (tasinan ? ' · ' + tasinan + ' iş emrindeki düzeltmeler korunur' : '') + '</div>' : '') +
           '<div class="btns" style="margin-top:12px"><button class="btn" data-act="closeSheet">Vazgeç</button><button class="btn pri" id="kbKaydet">Kaynağı kaydet</button></div>');
@@ -370,19 +405,20 @@
       kbHafta: function (el) { var v = +el.dataset.v, t = A.bugun(); U.hafta = v === 0 ? null : (U.hafta != null ? U.hafta : DT.weekStart(t)) + v; if (U.hafta === DT.weekStart(t)) U.hafta = null; yenile(); },
       kbBuyut: function () { U.buyuk = !U.buyuk; var e = A.el('#kbon'); if (e) e.classList.toggle('buyuk', U.buyuk); A.render(); },
       kbBolum: function (el) { bolumSheet(el.dataset.no, el.dataset.v); },
-      kbAday: function (el) { var g = A.el('#kbs_kod2'); if (g) { g.value = el.dataset.v; g.focus(); } },
-      kbPdf: function (el) { var i = KBL.isNo(D.K, el.dataset.no); if (i >= 0) pdfYap([belge(i)]); },
+      kbAday: function (el) { var g = A.el('#' + (el.dataset.g || 'kbs_kod2')); if (g) { g.value = el.dataset.v; g.focus(); } },
+      kbPdf: function (el) { var B = belgeBul(el.dataset.no); if (B) pdfYap([B]); },
       kbToplu: function () {
         var bas = U.hafta != null ? U.hafta : DT.weekStart(A.bugun()), L = haftaListe(bas).filter(function (B) { return bekleyen(B) && !B.eksik; });
         if (!L.length) { A.toast('Bu hafta hazır belge yok'); return; }
         pdfYap(L);
       },
       kbSifirla: function (el) {
-        var no = el.dataset.no;
-        A.onay('Düzeltmeler kaldırılsın mı?', no + ' iş emrine elle yazdıklarınız silinir; belge yeniden kitaptan dolar.', 'Düzeltmeleri kaldır', true, function () {
+        var no = el.dataset.no, B = belgeBul(no); if (!B) return;
+        A.onay('Düzeltmeler kaldırılsın mı?', KBL.belgeAd(B) + ' iş emrine elle yazdıklarınız silinir; belge yeniden kitaptan dolar.', 'Düzeltmeleri kaldır', true, function () {
           KBL.duzYaz(D.K, no, {}, {}); duzKaydet().then(function () { A.toast('Düzeltmeler kaldırıldı'); A.render(); });
         });
       },
+      kbMerkezSil: function (el) { var mk = D.K.ek && D.K.ek.merkez; if (!mk || !mk[el.dataset.v]) return; delete mk[el.dataset.v]; duzKaydet().then(function () { A.toast('Merkez eşlemesi silindi'); kaynakSheet(); A.render(); }); },
       kbSeferSil: function (el) { if (KBL.seferSil(D.K, el.dataset.v)) duzKaydet().then(function () { A.toast('Sefer rehberden silindi'); kaynakSheet(); A.render(); }); },
       kbKaldir: function () {
         A.onay('Kaynak kaldırılsın mı?', 'İş listesi, rehber, kurye bilgileri ve fotoğraflar bu cihazdan silinir; düzeltmeleriniz de silinir. Excel dosyanıza ve uygulamadaki kayıtlara dokunulmaz.', 'Kaynağı kaldır', true, function () {

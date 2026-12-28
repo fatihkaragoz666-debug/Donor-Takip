@@ -37,6 +37,20 @@ Sayfalar adlarıyla ya da sıralarıyla değil **başlıklarıyla** bulunur; yı
 Kodda yalnız formun kendi etiketleri vardır (“Adı First Name :” gibi). Adres, telefon, ad, e-posta, logo ve fotoğrafın tamamı
 kullanıcının kitabından gelir; bölge, il ya da hastane adı koda yazılmaz (`bolge-yazi` testi bu modülü de tarar).
 
+## İki kaynak: kitabın iş listesi ve uygulamadaki planlama
+
+Birim ileri haftaları önce uygulamada planlar (Kurye Ataması), kitaba sonra yazar; yüklenen kitap da o günün kopyasıdır. Bu yüzden haftanın
+listesi ikisinin birleşimidir (`KBL.haftaIs`): Haftalık planlayıcıdaki bütün ürün taşımalar, iş listesinin tarihli satırları ve tarihi elle verilenler.
+
+- **Bağ** (`KBL.bag`): satır ile kayıt aynı bağışçı ve en yakın tarihle bağlanır; 10 günden uzak tarih başka süreçtir. Hasta numarası iki kaynakta
+  farklıysa eksik olarak söylenir. Bağlanan iş emri bir kez listelenir; satırda boş olan bilgi (merkez, ürün, vasıta, tarih) kayıttan dolar.
+- **Yalnız uygulamada olan iş emri**: belge doğrudan kayıttan dolar. Takip No’yu uygulama üretmez (numara talep formundan gelir), kullanıcı yazar; başka
+  bağışçının numarası kabul edilmez. Vasıta “Havayolu” ise iki il arasındaki rehber seferleri gösterilir, **kendiliğinden seçilmez**.
+- **Kitap yenilenip satırı gelince** belge o satıra bağlanır; yazılmış düzeltmeler Takip No’suna taşınır (`KBL.duzBirlestir`).
+- **Merkez adı** (`KBL.merkezCoz`): uygulamadaki ad kısa yazılmış olabilir. Ayırt edici bütün kelimeleri tek bir merkezde geçiyorsa eşlenir ve bilgi olarak
+  yazılır; birden çok merkez uyuyorsa (erişkin / pediatrik gibi) adaylar gösterilir, seçim o ad için saklanır.
+- Belgeye geçiş: haftalık planlayıcıda kuryesi atanmış taşımanın yanındaki düğme (rengi belgenin durumu) ve Kurye Ataması sayfası.
+
 ## Alanlar nasıl dolar
 
 - **İş emri** Takip No ile bulunur (aynı numara iki satırdaysa ilki; Excel’deki DÜŞEYARA gibi).
@@ -84,6 +98,9 @@ SVG’sidir; yazıların genişliği PDF’tekiyle aynı tutulur. Dosya adı `Ku
 - **Barkod, bağımsız yolla (Python)**: simge tablosu ReportLab’in Code 128 tablosuyla aynı (0–106). Kitaptaki numaralar ve üretilmiş
   dizilerden 6.980’i uygulamanın çubuk diziliminden bağımsız bir çözücüyle geri okundu: hepsi doğru (denetim simgesi mod 103 dahil).
   PDF 600 dpi’ye çevrilip çubuklar görüntüden ölçülerek de çözüldü; modül genişliği 0,28–0,30 mm.
+- **Yalnız uygulamada planlı iş emri**: gerçek kitapta bir haftanın 25 iş emri listeden çıkarılıp uygulama tablosu biçiminde yazıldı: 25’i de listelendi;
+  kurye, ürün, tarih ve merkez alanlarının tamamı kitaptan dolan belgeyle aynı. Merkez adları rehberdeki 155 merkezin beş ayrı kısaltmasıyla
+  (775 yazım) sınandı: yanlış eşleme yok. Birimin gerçek URUN_TASIMA tablosu bu ortamda yoktu; oradaki yazımlar sınanamadı.
 - **Tarihler**: gün adları ve ertesi güne dönüş testte JavaScript `Date` ile ayrıca hesaplanır.
 - **Sınanamayanlar**: barkodun el tipi okuyucuyla kâğıttan okunması; yazıcı çıktısı; gerçek telefonda ve Windows’ta elle deneme
   (tarayıcı testi aynı sayfaları Chromium’da çalıştırır). Harfli numara (ASCII dışı) barkoda yazılamaz: yazı olarak basılır, eksik sayılır.

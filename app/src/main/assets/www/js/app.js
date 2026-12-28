@@ -10442,7 +10442,7 @@
         var k1 = a(e.i, 'kurye'), k2 = a(e.i, 'kurye2'), yok = !k1 && !k2, etiket = yok ? 'Ata' : k1 && k2 ? ktKisaAd(k1) + ' / ' + ktKisaAd(k2) : ktKisaAd(k1 || k2);
         [k1, k2].forEach(function (k) { if (k) persSay[k] = (persSay[k] || 0) + 1; }); if (yok) persSay['—'] = (persSay['—'] || 0) + 1;
         R.push({ g: 6, i: e.i, pill: PLAN_RENK[6][0], cls: PLAN_RENK[6][1], ad: [a(e.i, 'tm') || a(e.i, 'tmIl') || a(e.i, 'ad'), a(e.i, 'nm') || a(e.i, 'nmIl')].filter(Boolean).join(' → ') + (e.tarihli ? '' : ' · tarih girilmemiş'),
-          kim: '<button class="ktwho' + (yok ? ' none' : '') + '" data-act="goto" data-h="/kt/' + tur + '/ata/' + e.i + '" aria-label="Personel ata: ' + h(a(e.i, 'ad') || a(e.i, 'barkod')) + '">' + h(etiket) + '</button>', bitti: e.teslim });
+          kim: '<button class="ktwho' + (yok ? ' none' : '') + '" data-act="goto" data-h="/kt/' + tur + '/ata/' + e.i + '" aria-label="Personel ata: ' + h(a(e.i, 'ad') || a(e.i, 'barkod')) + '">' + h(etiket) + '</button>' + (yok ? '' : ktPlanBelge(e.i)), bitti: e.teslim });
       });
       return R.sort(function (x, y) { return x.g - y.g || x.i - y.i; });
     };
@@ -10506,7 +10506,7 @@
     var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
     var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
       sr('Toplama', [top != null ? DT.fmt(top) + (t2 != null ? ' ve ' + DT.fmt(t2) : '') : '', st('tm'), st('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [st('nm'), st('nmIl')].filter(Boolean).join(' · ')) + sr('Yöntem', KT.basHarf(st('yontem'))) +
-      '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + '/kart/' + i + '">Donör kartını aç</button>' + ktAtaBelge(T, i, oneri) + '</div>' +
+      '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + '/kart/' + i + '">Donör kartını aç</button>' + ktAtaBelge(i) + '</div>' +
       '<form id="ktata" autocomplete="off"><div class="card pad"><div class="formsec">Ürün taşıma ataması</div>' +
       (KT.C(T, 'tast') >= 0 ? '<div class="field"><label for="kta_tast">ÜRÜN TAŞIMA TARİHİ</label><input class="inp" type="date" id="kta_tast" name="tast" value="' + (oneri != null ? DT.iso(oneri) : '') + '">' + (tast == null && oneri != null ? '<div class="hint">Toplama tarihinden önerildi; kaydedince tabloya yazılır.</div>' : '') + '</div>' : '') +
       (KT.C(T, 'kurye') >= 0 ? '<div class="field"><label for="kta_kurye">1. KURYE</label>' + sec('kurye', st('kurye')) + '</div>' : '') +
@@ -12726,7 +12726,7 @@
     h: h, num: num, I: I, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, el: $, olay: dkOlay, bos: emptyBox,
     busy: function (on, yazi) { busy(on, yazi, true); }, render: function () { render(true); }, git: function (yol, yerine) { go(yol, yerine); }, bugun: function () { return today; }, oniz: function () { return !!ONIZ; },
     sayfada: function () { var p = route(); return p[0] === 'kt' && p[1] === 'mih' && p[2] === 'belge'; },
-    masada: function () { var p = route(); return p[0] === 'kt' && p[1] === 'mih' && (!p[2] || p[2] === 'ata'); },   // masadaki düğmenin sayısı ve atama ekranındaki belge düğmesi kaynak açılınca çizilir
+    masada: function () { var p = route(); return p[0] === 'kt' && p[1] === 'mih' && (!p[2] || p[2] === 'ata' || p[2] === 'plan'); },   // masadaki düğmenin sayısı, atama ekranı ve planlayıcıdaki belge düğmeleri kaynak açılınca çizilir
     kabuk: function (alt) { var sb = KB_IS.mih.belge; return { on: kbBas('mih', 'belge', h(alt), 'belge') + '<div class="kepad kb">', son: '</div></div>', sonra: function () { keTon(sb.renk); } }; },
     mih: function () { return ktAcik('mih') && ktHazir.mih === 2 && ktT.mih ? { KT: KT, T: ktT.mih } : null; },   // uygulamadaki iş emri kayıtları: kurye ataması ve taşıma tarihi oradan alınır
     sec: function () { pickFile('kuryeBelge'); },
@@ -12735,13 +12735,17 @@
     duzOku: function () { return kbHam('kuryeBelgeDuz', false); }, duzYaz: function (v) { return kbHam('kuryeBelgeDuz', true, v); },
     sil: function () { return Promise.all([kbHam('kuryeBelge', 'sil'), kbHam('kuryeBelgeDuz', 'sil')]); }
   }) : null;
-  // atama ekranından kurye belgesine: iş emri, belge kaynağındaki iş listesinde bağışçı ve hasta numarasıyla bulunur
-  function ktAtaBelge(T, i, gun) {
+  // atama ekranından kurye belgesine: iş emri kitabın iş listesinde olsun olmasın belgesi vardır (listede yoksa uygulamadaki kayıttan dolar)
+  function ktAtaBelge(i) {
     if (!KBE) return '';
-    var no = KBE.takipNo(KT.alan(T, i, 'barkod'), KT.alan(T, i, 'hasta'), gun);
-    if (no == null) return '';
-    return no ? '<button class="btn block" style="margin-top:8px" data-act="goto" data-h="/kt/mih/belge/' + encodeURIComponent(no) + '">' + I.doc + 'Kurye belgesi · ' + h(no) + '</button>'
-      : '<div class="hint" style="margin-top:8px">Bu iş emri kurye belgesinin iş listesinde bulunamadı (donör ve hasta numarasıyla arandı).</div>';
+    var b = KBE.atamaBelge(i); if (!b) return '';   // kaynak açılıyor: açılınca sayfa yeniden çizilir
+    if (b.yok) return '<button class="btn block" style="margin-top:8px" data-act="goto" data-h="/kt/mih/belge">' + I.doc + 'Kurye belgesi için çalışma kitabını yükleyin</button>';
+    return '<button class="btn block" style="margin-top:8px" data-act="goto" data-h="' + KBE.yolu(b.anahtar) + '">' + I.doc + (b.no ? 'Kurye belgesi · ' + h(b.no) : 'Kurye belgesi oluştur') + ' <span class="pillx ' + b.cls + '">' + h(b.durum) + '</span></button>';
+  }
+  // haftalık planlayıcıda, kuryesi atanmış taşımanın yanında belge düğmesi
+  function ktPlanBelge(i) {
+    var b = KBE ? KBE.atamaBelge(i) : null; if (!b || b.yok) return '';
+    return '<button class="ktbelge ' + b.cls + '" data-act="goto" data-h="' + KBE.yolu(b.anahtar) + '" aria-label="Kurye belgesi: ' + h(b.durum) + '" title="Kurye belgesi: ' + h(b.durum) + '">' + I.doc + '</button>';
   }
   var PGKM = window.PgKimlik && window.PG ? window.PgKimlik({
     h: h, num: num, I: I, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, olay: dkOlay, el: $, sr: pgSr, zaman: pgZaman, hataYazi: pgHataYazi, hata: pgHataGoster, pg: pgUi, bag: pgBag, model: pgModel,
