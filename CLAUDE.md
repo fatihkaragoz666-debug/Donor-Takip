@@ -52,8 +52,8 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, postgres-arayuz, postgres-bolge-arayuz.
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, bolge-yazi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, bolge-yazi-arayuz, postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.
 - Tarayıcı testlerinin tamamını GitHub Actions zaten çalıştırır; burada yalnız ilgili olanı çalıştır.
@@ -72,6 +72,9 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 - Telefon uygulamasının internet izni yoktur ve eklenmez.
 - T.C. Kimlik No’nun kendisi SQL metnine, olay ve hata iletisine, günlüğe ve test çıktısına yazılmaz (yalnız sayı); Power BI’a ve bölge bildirimine girmez.
 - Kullanıcının verisi silinmez: önce geri dönüş noktası, sonra onay.
+- Uygulamayı 18 bölge kullanır: bölge adı, kodu (OABKM), ili (Ankara) ya da hastanesi yazıya elle yazılmaz ve dosya yüklenirken kurulan
+  tabloya konmaz. Yazı kullanılırken üretilir: `DT.ilAd()`, `DT.ilDe()`, `DT.ilIciAd()`, `ES.bagliAd()` … (ayrıntı `docs/bolge-yazi.md`;
+  `bolge-yazi` ve `bolge-yazi-arayuz` testleri başka bölgede bütün sayfaları ve raporları tarar).
 - Hesap değiştiyse sonucu bağımsız bir yolla (Python) doğrula. Sınanamayanı açıkça söyle.
 
 ## README

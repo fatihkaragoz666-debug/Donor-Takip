@@ -217,6 +217,11 @@
   function route() { return (location.hash || '#/').slice(1).split('?')[0].split('/').filter(Boolean); }
   function yolCoz(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
   function hastaYol(hk) { return '/hasta/' + encodeURIComponent(DT.hkAnahtar(hk)); }
+  /* Yazılarda hastane adı: uygulama Orta Anadolu’da doğdu, başka bölgede o bölgenin hastaneleri yazı olarak kalmamalı (tests/bolge-yazi*.test.js).
+     onkKural: 20 kg kuralı (aşı 3 gün) adında ONKOLOJİ geçen hastaneye bağlıdır (logic.js: x.onk); bölgenin listesinde böyle bir hastane yoksa
+     kural hiç çalışmaz, kuralı anlatan cümle de gösterilmez. ornekHastane: ipucu ve kılavuzdaki örnek ad bölgenin kendi listesinden alınır. */
+  function onkKural() { return ((state && state.lists && state.lists.hastane) || []).some(function (e) { return DT.has(e && e.ad, 'ONKOLOJ'); }); }
+  function ornekHastane(liste) { var Ls = (state && state.lists && state.lists[liste || 'hastane']) || [], e = Ls[0]; return e ? S(e.ad != null ? e.ad : e) : ''; }
   function go(hash, replace) {
     if (replace) location.replace('#' + hash); else location.hash = hash;
   }
@@ -2113,7 +2118,7 @@
       '<div class="grid2">' + dt('sk', 'Sağlık kontrolü tarihi', d.sk) + sel('yontem', 'Yöntemi', listOptions(L.yontem, d.yontem)) + '</div>' +
       sel('hastane', 'Hastane', listOptions(L.hastane.map(function (e) { return e.ad; }), d.hastane)) +
       '<div class="field"><label>Açıklama</label><textarea class="inp" name="aciklama" rows="3">' + h(d.aciklama) + '</textarea>' +
-      '<div class="hint">“iptal”, “ertelendi”, “red”, “vazgeçti”, “hasta ex” yazılan donörün süreci durur. ONKOLOJİ’de “18 kg” gibi 20 kg ve altı kilo yazılırsa aşı 3 gün önce başlar.</div></div>' +
+      '<div class="hint">“iptal”, “ertelendi”, “red”, “vazgeçti”, “hasta ex” yazılan donörün süreci durur.' + (onkKural() ? ' ONKOLOJİ’de “18 kg” gibi 20 kg ve altı kilo yazılırsa aşı 3 gün önce başlar.' : '') + '</div></div>' +
       '<div class="field" id="durTarihF"' + (byId[d.id] && byId[d.id].stopped ? '' : ' hidden') + '><label>Süreç durma tarihi (sisteme giriş)</label><div class="inp ro" id="durTarihY"></div>' +
       '<div class="hint">Durum sisteme girildiği gün (sistem tarihi) yazılır, elle değiştirilmez. DASHBOARD › İptal · Red · Erteleme istatistiğinde ve donör geçmişinde kullanılır.</div></div>' +
       dt('top', 'Kök hücre toplama tarihi', d.top) +
@@ -3908,7 +3913,7 @@
     ['Sekmeli sayfalar', 'Aynı işin sayfaları tek başlıkta toplandı; sayfanın üstünde bölümün başlıkları, altında başlığın sekmeleri durur. PLANLAMA › Haftalık (Program, Plan); ' +
       'TAKİP › Aşama Takibi (Sağlık Kontrolü, Aşı, Toplama, Ek Konsültasyon, IDM) ve Ürün Taşıma (Bekleyen, Kayıtlar); DONÖR KAYIT VE ARŞİV › Kartlar (Donör, Hasta), ' +
       'Haftalık Kapanış (Kapanış, Görev Kayıtları) ve Kalite ve Doğrulama (Veri Denetimi, Değişiklik Kaydı, Hesap Doğrulama). Kılavuz ve Listeler Ayarlar’dadır. Sayfaların adresleri ve içerikleri değişmedi.'],
-    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır; görevleri TAKİP › Son İzlem Takip’te.'],
+    ['Yeni donör eklemek', 'MİHMANDARLIK sayfasındaki YENİ DONÖR EKLE ya da Donör Kayıt’taki + düğmesine dokunun. Toplama tarihini yazınca aşı başlama tarihi 4 gün öncesi olur' + (onkKural() ? '; ONKOLOJİ’de AÇIKLAMA’ya 20 kg ya da altı bir kilo yazılırsa (ör. “18 kg”) 3 gün öncesi olur ve aşı 3 gün sürer' : '') + ' (toplama günü aşı yazılmaz). Farklı tarih gerekirse “Elle tarih” seçin. KEMİK İLİĞİ’nde aşı yoktur. Son izlem toplamadan 20 gün sonradır; görevleri TAKİP › Son İzlem Takip’te.'],
     ['PDF’ten donör ekle', 'MİHMANDARLIK sayfasındaki ya da Donör Kayıt’taki “PDF’ten donör ekle” ile TÜRKÖK Hücresel Ürün Toplama / Taşıma Hizmeti Organizasyon Talebi PDF’ini seçin. Hasta kodu, donör numarası, ad soyad, telefon, ilçe/il, sağlık kontrolü ve toplama tarihleri, yöntem, hastane (toplama merkezinden) ve nakil merkezi okunur. Hasta kodu zaten kayıtlıysa mevcut kayıt güncellenir; değişen alanlar gösterilir. Kaydetmeden önce kontrol edin.'],
     ['Mailden iptal / red / erteleme', 'Outlook’ta mailin metnini seçin; açılan menüde Donör Takip’e (ya da Paylaş › Donör Takip’e) dokunun. Menüde yoksa metni kopyalayıp Donör Kayıt’taki “Mailden iptal / erteleme” ile yapıştırın. Uygulama hasta kodu, donör numarası ya da ad soyaddan donörü, mailden de durumu (iptal, red, ertelendi, vazgeçti, hasta ex) bulur; siz onaylayınca açıklamaya yalnızca anahtar kelimeyi (İPTAL, RED, ERTELENDİ, VAZGEÇTİ, HASTA EX) ekler; mail metni kopyalanmaz. İsterseniz ek not yazabilirsiniz. Donör sayfasındaki “İptal / red / erteleme ekle” ile elle de eklenebilir. Ertelenen donörün yeni talebi gelince açıklamadaki notu silin.'],
     ['Donör harcama', 'MALİ İŞLER bölümünde (donör harcaması) üç sayfa var: Harcama Kayıtları, Donör Harcama ve Yemek Kartı; harcama istatistikleri DASHBOARD › Harcama’dadır. Harcama Kayıtları: harcama satırları; “Harcama ekle” ile donör, tarih, tutar ve harcama türü (uçak bileti, otobüs bileti, konaklama, yemek, akaryakıt…) girilir; kategori, ulaşım türü ve muhasebe kalemi türden kendiliğinden gelir. Konaklamada refakatçi ve gece sayısı da yazılır. Donör sayfasında da o donörün harcamaları ve “Harcama ekle” vardır. “Excel’den al” Donor_Harcama_Dashboard tablosundaki Harcama Detay satırlarını donörlere (hasta kodu ve donör no ile) bağlayarak yükler. Harcama Dashboard, Excel’deki dashboard’un bölümlerini gösterir: özet, yıllara ve kategoriye göre, ulaşım türü, refakatçi, durum, en yüksek 10 donör, şehir içi (ikamet ili ' + DT.ilAd() + ') / şehir dışı, iller, aylık ve yıl karşılaştırma (seçilen yıl ile önceki yılın aynı dönemi). Donör Harcama, donör başına toplamları listeler. Üstteki indirme düğmesi Donör Harcama ve Harcama Detay sayfalı bir Excel verir.'],
@@ -3921,7 +3926,7 @@
       'Donöre bağlanmamış harcama satırları sayılmaz. Dashboard’daki ve Harcama Dashboard’daki DLİ kartında seçilen yılın kısa özeti vardır.'],
     ['WhatsApp’ta güncel tablo', 'Ayarlar › WhatsApp’ta güncel tablo’dan “Günlük hatırlatma”yı açın; hafta içi (tatiller hariç) ya da her gün ve saati seçin. O saatte gelen bildirime dokununca tablo uygulamadaki güncel bilgilerle hazırlanır ve WhatsApp açılır; Gönder’e siz basarsınız. Sabah gönderilen tablo varsayılan olarak sade tablodur: Ana Sayfa’da yalnız PLANLAMA (Takvim, Çalışma Programı, Haftalık Plan), TAKİP (bütün takip sayfaları) ve DONÖR KAYIT VE ARŞİV (Donör Kayıt, Donör Raporu) düğmeleri vardır; görünen sayfaların kullanmadığı hesaplar ve boş satırlar atılır, öteki sayfalar gizlenir; böylece tablo tam tablonun beşte biri kadardır ve hızlı açılır. Sade tabloda donör listesinin altında yeni donör için yalnız birkaç düzine satırlık hesap yeri vardır; asıl kayıt uygulamadan yapılır. İlk sade gönderimde tablo bir kez hazırlanır (biraz sürer). Bütün sayfaları içeren tam tablo (Excel tablonuzun aynısı) “Şimdi gönder › Tam tablo” ile istediğiniz an gelir; sabah da tam tablo istenirse “Sabah gönderilen tablo”dan seçilir. Excel’den içe aktardığınız dosya şablon olarak saklanır; yoksa bir kez “Excel şablonunu seç” ile seçin. Donör Kayıt, personel seçimleri, ek görevler, ek konsültasyon, ajanda, görev ve taşıma kayıtları, listeler ve kapanış tarihi güncellenir; Excel açılınca formüller yeniden hesaplanır. Personel seçimleri göreve bağlıdır: Haftalık Program’da hafta değiştirince her görevin kişisi PROGRAMDA sütununda görünür (seçilenler koyu yeşil), başka haftanın satırına geçmez; PERSONEL ▼ sütunu Excel’de elle seçim içindir. İlk gönderimde Excel şablonu bir kez güncellenir (toplama gününe düşen aşı günü kaldırılır), bu biraz sürebilir. “Şimdi gönder” ile istediğiniz an (sade ya da tam), Donör Raporu sayfasından da (tam) gönderebilirsiniz.'],
     ['Outlook', 'Outlook’ta gelen PDF (Organizasyon Talebi) ya da Excel ekine dokunup Paylaş › Donör Takip seçin: PDF’ten yeni donör formu açılır, Excel dosyası içe aktarılır. Çalışma Programı’ndaki “Outlook ile e-posta gönder” programı, Donör Raporu’ndaki “Outlook ile gönder” raporu Excel eki olarak yeni bir e-postaya koyar. Outlook kurulu değilse telefonun e-posta seçicisi açılır.'],
-    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün; 20 kg ve altı ONKOLOJİ donöründe 3 gün; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ONKOLOJİ-AVRUPA); merkez ilindeki nakil merkezleri (BAŞLIK ' + upperTR(DT.ilAd()) + ') başlık yerine NAKİL MERKEZİ adıyla yazar (ör. BİLKENT ERİŞKİN-GAZİ ÜNİVERSİTESİ). KEMİK İLİĞİ olan ve hastanesi Listeler › Yatış hastaneleri’nde (ör. BİLKENT PEDİATRİ) olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
+    ['Otomatik görevler', 'Sağlık kontrolü tarihinde SAĞLIK KONTROLÜ; aşı başlama tarihinden toplamadan önceki güne kadar AŞI (en çok 4 gün: 1.–4. gün' + (onkKural() ? '; 20 kg ve altı ONKOLOJİ donöründe 3 gün' : '') + '; toplama günü aşı yazılmaz; sabah-akşam hastanelerinde sabah ve akşam ayrı); toplama tarihinde TOPLAMA ve ürünün gideceği yer HASTANE-BAŞLIK biçiminde (ör. ' + (ornekHastane() || 'HASTANE') + '-AVRUPA); merkez ilindeki nakil merkezleri (BAŞLIK ' + upperTR(DT.ilAd()) + ') başlık yerine NAKİL MERKEZİ adıyla yazar (ör. ' + (ornekHastane() || 'HASTANE') + '-NAKİL MERKEZİNİN ADI). KEMİK İLİĞİ olan ve hastanesi Listeler › Yatış hastaneleri’nde' + (ornekHastane('yatis') ? ' (ör. ' + ornekHastane('yatis') + ')' : '') + ' olan donörde toplamadan bir gün önce HASTANE YATIŞ oluşur.'],
     ['Şehir dışında aşı', 'Donör aşıları kendi ilinde yaptıracaksa aşı başlamadan önce donör formunda Aşı yeri › “Şehir dışında (kendi ilinde)” seçin. Altında aşı dozları tarihleriyle listelenir; işaretli olanlar şehir dışında yapılır. ' +
       'Varsayılan: aşı günlerinin hepsi; sabah-akşam hastanelerinde (Listeler › Sabah-akşam aşı hastaneleri) toplamadan önceki akşamın aşısı ve toplama günü aşısı işaretli gelmez, çünkü donör o akşam merkez ilindedir (' + DT.ilAd() + '). Kutucuklara dokunarak değiştirebilirsiniz. ' +
       'Şehir dışındaki dozlar sağlık kontrolüne bakan personele gider: Çalışma Programı’nda onun altında günde tek satır “AŞI TAKİP” yazılır (yazı Ayarlar › Listeler’den değiştirilebilir); ' + DT.ilDe() + ' yapılan dozlar her zamanki gibi ilgilenen personelde. ' +
@@ -3947,7 +3952,7 @@
       'İstatistik: DASHBOARD › Son İzlem (son izlem tarihine göre dönem; yapılma oranları, zamanında görüşme, son izlemden kaç gün sonra paylaşıldığı, takip eden personel, hastane, bekleyen görevler, donör listesi; PDF ve Excel; Raporlar’da da var). İşaretler bu telefonda saklanır, yedekle taşınır.'],
     ['Personel atama', 'Her görevin yanındaki personel düğmesine dokunup kişi seçin. Seçim Takvim, Haftalık Program, Çalışma Programı, takip listeleri ve Dashboard’a yansır. “Varsayılan” seçilirse Donör Kayıt’taki İLGİLENEN PERSONEL (ürün taşımada TAŞIYAN PERSONEL) kullanılır.'],
     ['Ürün taşımada diğer bölge personeli', 'Ürün taşıma görevinin personel düğmesinde (ya da donör formunda “Diğer bölge personeli” › Seç) taşıyan bizim personelimizin yanında diğer bölgelerin personeli de seçilir; birden çok kişi seçilebilir, listede olmayan ad yazılabilir. ' +
-      'Taşımanın gittiği bölge en üstte açık gelir. Çalışma Programı’nda taşıma satırı taşıyan personelin altına yazılır ve “ÜRÜN TAŞIMA” yazısından sonra bölge personeli gelir (ör. SUAT altında “BİLKENT ERİŞKİN-ANTALYA ÜRÜN TAŞIMA ERGÜN DÖNMEZ”); taşıyanı atanmamış taşıma en altta kalır. ' +
+      'Taşımanın gittiği bölge en üstte açık gelir. Çalışma Programı’nda taşıma satırı taşıyan personelin altına yazılır ve “ÜRÜN TAŞIMA” yazısından sonra bölge personeli gelir (ör. taşıyan personelin adının altında “HASTANE-ANTALYA ÜRÜN TAŞIMA” ve ardından Antalya personelinin adı); taşıyanı atanmamış taşıma en altta kalır. ' +
       'Bölge listesi Ayarlar › Listeler › Diğer bölge personeli’nden değiştirilir. İkinci telefon Gelen programı al ile taşıyanı ve bölge personelini birlikte alır (iki telefon da 1.0.55 ve sonrası olmalı).'],
     ['Takvim', 'Ay ay görünüm. Renkler: mavi sağlık kontrolü, turuncu aşı, yeşil toplama, koyu yeşil ürün taşıma, mor hastane yatış, pembe son izlem (görüşme, son izlem, sonuç paylaşımı · evrak arşivi); kırmızı zemin resmi tatil. Bir güne dokununca o günün görevleri altta listelenir.'],
     ['Çalışma Programı', 'Seçilen günün (varsayılan yarın) programını WhatsApp metni olarak hazırlar: başlık, her personelin adı ve altında görevleri (ürün taşıma taşıyan personelin altında, ardından diğer bölge personeli), NOTLAR, taşıyanı atanmamış ürün taşıma satırları, kargo satırı (yurt dışı nakil merkezli donörün sağlık kontrolü varsa), hafta içi sabit satırlar ve İYİ ÇALIŞMALAR. WhatsApp düğmesi metni doğrudan paylaşır.'],
@@ -5062,7 +5067,7 @@
       (yeni ? '' : esDonorBag(r) + npKayitKart(r) + npIlListe() + trEkKart(BK_TR_ES, r.tr)) + '<form id="esform" autocomplete="off"><div class="card pad">' +
       '<div class="formsec">Bağışçı</div>' +
       txt('unit', 'Bağışçı Unit No', r.unit, ' autocapitalize="characters" placeholder="T00…"') + '<div class="esbag" id="esUnitUy" hidden></div>' + txt('ad', 'Bağışçının adı soyadı', r.ad) +
-      '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', ES.KOD + ' Bağlıları', ES.KBM, r.kbm) + '</div>' +
+      '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', ES.bagliAd(), ES.KBM, r.kbm) + '</div>' +
       sel('gvm', 'Bağışta bulunulan GVM', ES.GVM, r.gvm) +
       KB.formHtml(r, { kapali: !!ONIZ }) +
       '<div class="formsec">Devir</div>' +
@@ -5419,7 +5424,7 @@
         return '<label class="' + (on ? 'on' : '') + '"><input type="radio" name="' + name + '" value="' + h(x) + '"' + (on ? ' checked' : '') + '>' + h(x) + '</label>';
       }).join('') + '</div>';
     };
-    var il = function (k, ad) { return '<div class="field"><label for="np_' + k + '">' + ad + '</label><input class="inp" id="np_' + k + '" name="' + k + '" list="npIller" autocapitalize="characters" autocomplete="off" value="' + h(S(p[k])) + '" placeholder="ANKARA"></div>'; };
+    var il = function (k, ad) { return '<div class="field"><label for="np_' + k + '">' + ad + '</label><input class="inp" id="np_' + k + '" name="' + k + '" list="npIller" autocapitalize="characters" autocomplete="off" value="' + h(S(p[k])) + '" placeholder="' + h(DT.MERKEZ.il || 'İL') + '"></div>'; };
     openSheet('<h3>' + (kip === 'duzen' ? 'Nakil planı satırını düzenle' : kip === 'kopya' ? 'Nakil planı · kopyadan yeni satır' : 'Nakil planı satırı ekle') + '</h3><div class="sub">' + h(npAd(r)) + '</div>' +
       '<form id="npform" autocomplete="off"><div class="field"><label id="npYapanL">İşlem yapan</label>' + secim('yapan', ES.NP_YAPAN, p.yapan).replace('<div class="radios">', '<div class="radios" role="radiogroup" aria-labelledby="npYapanL">') + '</div>' +
       '<div class="grid2">' + tarih('muayene', 'Muayene tarihi') + tarih('m1', '1. muayene tarihi') + '</div><div class="grid2">' + tarih('m2', '2. muayene tarihi') + tarih('m3', '3. muayene tarihi') + '</div>' +
@@ -7616,7 +7621,7 @@
     } else if (k === 'nasil') {
       b = ['Nasıl çalışır?', '#0B6B74', IK.history, 'Aşı, son izlem ve görevlerin kendiliğinden oluşması', function () {
         return '<div class="card pad small" style="line-height:1.55">' +
-          'Toplama tarihi girilince aşı 4 gün önce (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer) başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
+          'Toplama tarihi girilince aşı 4 gün önce' + (onkKural() ? ' (ONKOLOJİ’de 20 kg ve altı için 3 gün önce; o donörde aşı 3 gün sürer)' : '') + ' başlar; toplama günü aşı yazılmaz; kemik iliğinde aşı yoktur. Son izlem toplamadan 20 gün sonradır: 10 gün önce donörle görüşme, sonra sonucun hastane ile paylaşılması ve evrak arşivi Son İzlem Takip’te işaretlenir. ' +
           'Sağlık kontrolü, aşı (1.–4. gün; sabah-akşam hastanelerinde iki ayrı görev), toplama, ürün taşıma ve yatış hastanelerinde (Listeler) kemik iliği için hastane yatış görevleri kendiliğinden oluşur. ' +
           'Açıklamaya iptal, erteleme, red, vazgeç ya da hasta ex yazılan donör tüm plan ve listelerden çıkar. Görevlere kişi atamak için görevin yanındaki personel düğmesine dokunun.</div>' +
           '<button class="btn block" data-act="goto" data-h="/arsiv/kilavuz" style="margin-top:4px">' + IK.book + 'Kılavuz: sayfaların kullanım açıklamaları</button>';
@@ -7632,13 +7637,13 @@
     };
     var html = '<div class="page flush">' + groupSeg('arsiv', '/ayarlar/listeler') + '<form id="lform"><div class="card pad">' +
       ta('personel', 'Personel', L.personel, 'Her satıra bir kişi. Çalışma Programı’ndaki sıra bu sıradır.') +
-      ta('hastane', 'Hastane | Programdaki adı', L.hastane.map(function (e) { return e.ad + (e.prog ? ' | ' + e.prog : ''); }), 'ör. ONKOLOJİ | ONKOLOJİ HASTANESİ') +
+      ta('hastane', 'Hastane | Programdaki adı', L.hastane.map(function (e) { return e.ad + (e.prog ? ' | ' + e.prog : ''); }), 'ör. ŞEHİR | ŞEHİR HASTANESİ') +
       ta('yontem', 'Yöntem', L.yontem) + ta('ulasim', 'Ulaşım türü', L.ulasim) + ta('konaklama', 'Konaklama', L.konaklama) +
       ta('asiCift', 'Sabah-akşam aşı hastaneleri', L.asiCift, 'Bu hastanelerde aşı sabah ve akşam iki ayrı görev olur.') +
       ta('tatiller', 'Resmi tatiller (GG.AA.YYYY | Ad)', L.tatiller.slice().sort(function (a, b) { return a.tarih - b.tarih; }).map(function (t) { return DT.fmt(t.tarih) + ' | ' + t.ad; }), 'Adında “arife” geçen günler yarım gün sayılır (sabit satırlar yazılır).') +
       ta('tasAnahtar', 'Nakil merkezi anahtar kelimesi | Şehir', L.tasAnahtar.map(function (e) { return e.kelime + ' | ' + e.sehir; }), 'Ürün taşıma uyarısı için şehir. Listede en altta eşleşen kelime geçerlidir.') +
-      ta('basAnahtar', 'Başlık anahtar kelimesi | Başlık', L.basAnahtar.map(function (e) { return e.kelime + ' | ' + e.baslik; }), 'Takvim ve programdaki “HASTANE-BAŞLIK” satırı için (ör. AVRUPA). Başlığı ANKARA olan merkezler nakil merkezi adıyla yazar.') +
-      ta('bolgePersonel', 'Diğer bölge personeli (ürün taşıma)', DT.bolgePersSatirlari(L), 'Her satıra bir bölge: “Antalya: TARIK KAYOZ, REZAN HAN VE ERGÜN DÖNMEZ”. Ürün taşımada seçilir; programda “ÜRÜN TAŞIMA” yazısından sonra yazılır.') +
+      ta('basAnahtar', 'Başlık anahtar kelimesi | Başlık', L.basAnahtar.map(function (e) { return e.kelime + ' | ' + e.baslik; }), 'Takvim ve programdaki “HASTANE-BAŞLIK” satırı için (ör. AVRUPA). Başlığı merkez ili' + (DT.MERKEZ.il ? ' (' + DT.MERKEZ.il + ')' : '') + ' olan merkezler nakil merkezi adıyla yazar.') +
+      ta('bolgePersonel', 'Diğer bölge personeli (ürün taşıma)', DT.bolgePersSatirlari(L), 'Her satıra bir bölge: “Antalya: AD SOYAD, AD SOYAD VE AD SOYAD”. Ürün taşımada seçilir; programda “ÜRÜN TAŞIMA” yazısından sonra yazılır.') +
       '<div class="formsec">Programdaki yazılışlar</div>' +
       DT.PROG_KEYS.map(function (k) { return '<div class="field"><label>' + h(k[1]) + '</label><input class="inp" name="prog_' + k[0] + '" value="' + h(L.prog[k[0]] || '') + '"></div>'; }).join('') +
       '</div><button class="btn pri block">Kaydet</button></form></div>';
@@ -12903,9 +12908,9 @@
       '<div class="field"><label for="mf_ad">Merkezin adı</label><input class="inp" id="mf_ad" name="ad" value="' + h(v.ad) + '"></div>' +
       '<div class="field"><label for="mf_birim">Birim</label><input class="inp" id="mf_birim" name="birim" value="' + h(v.birim) + '"></div>' +
       '<div class="field"><label for="mf_ilce">Merkez ilinin ilçeleri</label><textarea class="inp" id="mf_ilce" name="ilceler" rows="3">' + h(v.ilceler.join(', ')) + '</textarea>' +
-      '<div class="hint">Harcamada yalnız ilçe yazılan ikamet (ör. KEÇİÖREN) merkez ili sayılır. Virgülle ayırın.</div></div>' +
+      '<div class="hint">Harcamada yalnız ilçe yazılan ikamet' + (v.ilceler.length ? ' (ör. ' + h(v.ilceler[0]) + ')' : '') + ' merkez ili sayılır. Virgülle ayırın.</div></div>' +
       '<div class="field"><label for="mf_kbm">Bağlı kan bağış merkezleri (KBM)</label><textarea class="inp" id="mf_kbm" name="kbm" rows="3">' + h(v.kbm.join('\n')) + '</textarea>' +
-      '<div class="hint">Her satıra bir KBM, eşleşme tablosundaki yazılışıyla (ör. Ankara KBM).</div></div>' +
+      '<div class="hint">Her satıra bir KBM, eşleşme tablosundaki yazılışıyla' + (v.kbm.length ? ' (ör. ' + h(v.kbm[0]) + ')' : '') + '.</div></div>' +
       (bos ? '<label class="opt" style="padding:6px 2px" id="mf_temizS"' + (v.gvm === 'Orta Anadolu GVM' ? ' hidden' : '') + '><input type="checkbox" name="temizle" checked><span>Hastane listesini boşalt' +
         '<div class="s">Varsayılan liste Orta Anadolu BKM’nin hastaneleridir (ONKOLOJİ, BİLKENT, ETLİK). Kendi hastanelerinizi Ayarlar › Listeler’den girin.</div></span></label>' : '') +
       '<div class="hint" style="margin-top:6px">Şehir içi / dışı hesapları (aşı yeri, uyarı günleri, harcama konumu) merkez iline göre yapılır. Merkez ayarı yedeğe girer.</div>' +
@@ -13858,7 +13863,9 @@
     document.documentElement.style.setProperty('--sab', (bottom || 0) + 'px');
   };
   window.handleBack = function () { return closeSheet(); };
-  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, kriter: function () { return KRE ? KRE.durum() : null; }, replaceState: function (s, m) { replaceState(s, m || ''); },
+  window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, kriter: function () { return KRE ? KRE.durum() : null; },
+    raporModel: function (tur, ayr) { return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData }, { tur: tur, from: null, to: null, ayrinti: !!ayr, filtre: {} }); },
+    replaceState: function (s, m) { replaceState(s, m || ''); },
     commit: function () { commit(); },   // testler: ekrandaki veriyi kaydeder (kaydedilemeyen değişiklik ve güvenli açılış denetimleri)
     degisiklik: function () { return dkOku(); },   // değişiklik kaydı satırları (bilgisayar öz-testi okur)
     otoYedek: function (zorla) { return otoYedekDene(!!zorla); },   // otomatik yedek (bilgisayar öz-testi ve veri güvenliği testi)

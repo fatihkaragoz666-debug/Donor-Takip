@@ -23,8 +23,10 @@
     ES.BIZIM = m.gvm || ES.BIZIM;
     ES.KOD = m.kod || ES.KOD;
     ES.BOLGE = ES.GVM.filter(function (g) { return g !== ES.BIZIM; });
-    ES.ALANLAR.forEach(function (a) { if (a[0] === 'kbm') a[1] = ES.KOD + ' Bağlıları'; });
+    ES.ALANLAR.forEach(function (a) { if (a[0] === 'kbm') a[1] = ES.bagliAd(); });
   };
+  /** bağlı kan bağış merkezleri sütununun adı: “OABKM Bağlıları”, başka bölgede o bölgenin koduyla. Yazı her kullanımda buradan alınır. */
+  ES.bagliAd = function () { return ES.KOD + ' Bağlıları'; };
   ES.CINSIYET = ['Erkek', 'Kadın'];
   ES.DEVIR = ['Devir Yok', 'Devreden GVM', 'Devir Yapılan GVM'];
   ES.ALIM = ['Ekip', 'Sabit'];
@@ -38,7 +40,7 @@
   ES.NEDEN_INAKTIVASYON = ['Tıbbi Red', 'Tutuklu ve Hükümlüler', 'Ulaşılamadı', 'Vefat', 'Yaş Sınırının Dolması', 'Yurt Dışı Öğrenim, İş, İkamet'];
   ES.ORAN = ['10\\10', '9\\10', '8\\8', '7\\8'];
   ES.ALANLAR = [ // [alan, başlık (Excel sütunu)]
-    ['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['cins', 'Cinsiyet'], ['gvm', 'Bağışta Bulunulan GVM'], ['kbm', 'OABKM Bağlıları'], ['devir', 'Devir Durumu'],
+    ['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['cins', 'Cinsiyet'], ['gvm', 'Bağışta Bulunulan GVM'], ['kbm', ES.bagliAd()], ['devir', 'Devir Durumu'],
     ['devreden', 'Devreden KHBM'], ['devirYapilan', 'Devir Yapılan KHBM'], ['alim', 'Kök Hücre Alım Yeri'], ['oran', 'Eşleşme Oranı'], ['yas', 'Hasta Yaş'], ['tur', 'Hasta Türü'],
     ['talep', 'Talep Tarihi'], ['devirT', 'Devir Tarihi'], ['numune', 'Konfirmasyon Numunesi Alındı / Alınmadı Tarihi'], ['nDurum', 'Konfirmasyon Numunesi Durum'], ['durum', 'Durum'],
     ['neden', 'Vazgeçme / İnaktivasyon Nedenleri'], ['pers', 'İlgilenen Personel'], ['not', 'Notlar'],
@@ -605,8 +607,12 @@
     if (!ES.bos(r.tip) && ES.tipNo(r) < 0) o.push('tip listede yok: “' + S(r.tip).trim() + '”');
     return o;
   };
-  ES.KONTROLLER = [
-    ['kbm', 'Talep tarihi olan ama KBM (' + ES.KOD + ' Bağlıları) seçilmemiş / listede olmayan eşleşme', ES.KOD + ' Bağlıları’ndan KBM seçin'],
+  /* Kuralların yazıları kullanılırken üretilir. Eskiden dosya yüklenirken bir kez kurulan bir listeydi (ES.KONTROLLER): bölgenin kodu o anda
+   * henüz varsayılan (OABKM) olduğundan başka bölgelerde de “OABKM Bağlıları” yazıyordu (1.0.121’de düzeltildi). */
+  ES.kontroller = function () {
+    var bag = ES.bagliAd();
+    return [
+    ['kbm', 'Talep tarihi olan ama KBM (' + bag + ') seçilmemiş / listede olmayan eşleşme', bag + '’ndan KBM seçin'],
     ['cins', 'Cinsiyeti boş ya da “Erkek” / “Kadın” dışında yazılmış eşleşme', 'Cinsiyeti listeden seçin'],
     ['tur', 'Hasta Türü seçilmemiş eşleşme', 'Hasta Türü’nü listeden seçin'],
     ['metin', 'Talep ya da numune tarihi tarih değil, metin olarak yazılmış kayıt', 'Tarihi yeniden girin'],
@@ -616,7 +622,8 @@
       'Randevu, numune ve DTL teslim tarihini, numune durumunu, donör sürecini ve tipini kontrol edin'],
     ['cift', 'Aynı bağışçı aynı talep tarihiyle birden çok kez girilmiş kayıt (çift kayıt)',
       'Kayıtları karşılaştırıp fazla olanı silin; iki ayrı hasta içinse ikisine de Hasta Kodu yazın']
-  ];
+    ];
+  };
   ES.kontrol = function (data, today) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), bas = DT.serial(Y[0] || DT.year(today), 1, 1), son = DT.serial(DT.year(today) + 1, 1, 1);
     var aralik = function (r) { return isNum(r.talep) && r.talep >= bas && r.talep < son && !eqx(r.devir, 'Devir Yapılan GVM'); };
@@ -632,7 +639,7 @@
       surec: function (r) { return ES.surecSorun(r, today).length > 0; },
       cift: function (r) { return !!(sira[r.id] && sira[r.id].cift); }
     };
-    return ES.KONTROLLER.map(function (k) { var list = K.filter(fn[k[0]]); return { k: k[0], ad: k[1], ne: k[2], n: list.length, list: list }; });
+    return ES.kontroller().map(function (k) { var list = K.filter(fn[k[0]]); return { k: k[0], ad: k[1], ne: k[2], n: list.length, list: list }; });
   };
 
   /* ---------------- Excel'den yeniden alırken donör süreci, tipi, görüş ve nakil planlarının korunması ----------------

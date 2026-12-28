@@ -17,7 +17,7 @@
     ['yemek', 'Yemek kartı raporu', 'Yemek kartı yüklemeleri: sağlık kontrolü, aşı + toplama, toplama süreci ve donör bazında'],
     ['mesai', 'Personel mesai raporu', 'Fazla mesai, resmi tatil, hafta sonu, yemek hakkı, izin ve görevlendirme; personel bazında ve gün gün'],
     ['gunici', 'Gün içi takip raporu', 'Aşı ve sağlık kontrolü saatine uyum, gecikmeler; toplama, sağlık kontrolü ve taşıma süreleri; personel, hastane ve donör bazında'],
-    ['asidis', 'Şehir dışı aşı raporu', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip personeli, Ankara’da yapılan dozlar, teyit; donör listesi'],
+    ['asidis', 'Şehir dışı aşı raporu', 'Aşıyı kendi ilinde olan donörler: il, hastane, takip personeli, merkez ilinde yapılan dozlar, teyit; donör listesi'],
     ['sonizlem', 'Son izlem raporu', 'Son izlem görevleri: donör ile görüşme, sonucun hastane ile paylaşımı, evrak arşivi; personel, hastane, bekleyenler'],
     ['dli', 'DLİ ödeme raporu', 'DLİ bağışçılarına ödemeler: ulaşım, konaklama, yemek ve yemek kartı; bağışçı bazında, diğer bağışçılarla karşılaştırma'],
     ['surec', 'Donör süreci raporu', 'Eşleşmeden evrak arşivine: aşamalara göre donörler, aşamalar arası süreler, donör ve eşleşme listesi'],
@@ -230,7 +230,7 @@
       rows: hs.map(function (r) { var y = cnt(r.a, function (x) { return x.durum === 'Toplama yapıldı'; }), s = cnt(r.a, function (x) { return x.stopped; }); return [r.ad, r.a.length, cnt(r.a, skYap), cnt(r.a, topGer), cnt(r.a, topPlan), r.a.length - y - s, s]; }),
       tot: ['Toplam', list.length, cnt(list, skYap), cnt(list, topGer), cnt(list, topPlan), list.length - yap - dur, dur] }));
     var ys = grup('yontem', c.state.lists.yontem || []);
-    var ik = [['Ankara içi', 1], ['Ankara dışı', 0], ['İkamet girilmemiş', '']].map(function (e) { var a = list.filter(function (x) { return x.ankara === e[1]; }); return [e[0], a.length, cnt(a, skYap), cnt(a, topGer)]; }).filter(function (r) { return r[1]; });
+    var ik = [[DT.ilIciAd(), 1], [DT.ilDisiAd(), 0], ['İkamet girilmemiş', '']].map(function (e) { var a = list.filter(function (x) { return x.ankara === e[1]; }); return [e[0], a.length, cnt(a, skYap), cnt(a, topGer)]; }).filter(function (r) { return r[1]; });
     B.push(ROW(T({ title: 'Yöntem', cols: [col('Yöntem'), col('Donör', 'int'), col('Toplama gerç.', 'intz'), col('Süreç durdu', 'intz')],
       rows: ys.map(function (r) { return [r.ad, r.a.length, cnt(r.a, topGer), cnt(r.a, function (x) { return x.stopped; })]; }) }),
     T({ title: 'İkamet', cols: [col('İkamet'), col('Donör', 'int'), col('SK yapılan', 'intz'), col('Toplama gerç.', 'intz')], rows: ik })));
@@ -264,7 +264,7 @@
       var nd = enCok(durumlar.filter(function (r) { return /durdu/.test(r[0]); }));
       if (nd) bul.push(BUL('Süreci duran ' + dur + ' donörün en sık nedeni: ' + nd[0].replace('Süreç durdu · ', '') + ' (' + nd[1] + ').', 'uyari'));
       var ikD = list.filter(function (x) { return x.ankara === 0; }).length;
-      if (ikD) bul.push(BUL('Ankara dışından gelen donör: ' + ikD + ' (' + yz(ikD, list.length) + ').'));
+      if (ikD) bul.push(BUL(DT.ilAd() + ' dışından gelen donör: ' + ikD + ' (' + yz(ikD, list.length) + ').'));
       var ydG = list.filter(function (x) { return x.yd === 1 && topGer(x); }).length;
       if (ydG) bul.push(BUL('Yurt dışı nakil merkezine giden toplama: ' + ydG + ' (' + yz(ydG, cnt(list, topGer)) + ').'));
     }
@@ -333,7 +333,7 @@
     }).filter(function (r) { return r[2]; });
     var il = {}; rows.forEach(function (q) { if (!q.x) return; var k = q.x.h.il || '(boş)'; var r = il[k] || (il[k] = { ad: k, dn: {}, t: 0, n: 0 }); r.dn[q.x.d.id] = 1; r.t += q.tutar; r.n++; });
     var iller = Object.keys(il).map(function (k) { var r = il[k]; var nd = Object.keys(r.dn).length; return [r.ad, nd, r.n, r.t, div(r.t, nd)]; }).sort(function (a, b) { return b[3] - a[3]; });
-    B.push(H('Şehir içi / şehir dışı ve iller', 'ikamet ili Ankara olan donör şehir içi sayılır'));
+    B.push(H('Şehir içi / şehir dışı ve iller', 'ikamet ili ' + DT.ilAd() + ' olan donör şehir içi sayılır'));
     B.push(T({ cols: [col('Konum'), col('Donör', 'int'), col('Kalem', 'int'), col('Tutar', 'tl'), col('Donör başı', 'tl'), col('Pay', 'pct')], rows: kon }));
     var ilCols = [col('İl'), col('Donör', 'int'), col('Tutar', 'tl'), col('Donör başı', 'tl')], ilRow = function (r) { return [r[0], r[1], r[3], r[4]]; };
     var ilKisa = iller.slice(0, 15).map(ilRow);
@@ -567,10 +567,10 @@
     return { landscape: false, info: [], blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Yüklemeler', n: rows.length },
       ozet: 'Toplam ' + fmt(top, 'tl') + ' · ' + rows.length + ' yükleme · ' + dl.length + ' donör · ' + YK.ASAMA.map(function (a) {
         var ta = sum(rows, function (q) { return q.asama === a ? q.tutar : 0; }), ank = a === 'Toplama süreci' ? YK.ikametDagilim(rows.filter(function (q) { return q.asama === a; })).filter(function (g) { return g.k === 'ank'; })[0] : null;
-        return a + ' ' + fmt(ta, 'tl0') + (ank ? ' (Ankara içi ' + fmt(ank.t, 'tl0') + ')' : '');
+        return a + ' ' + fmt(ta, 'tl0') + (ank ? ' (' + DT.ilIciAd() + ' ' + fmt(ank.t, 'tl0') + ')' : '');
       }).join(' · '),
       not: 'Aşama, yükleme tarihinin donörün tarihlerine göre bulunur: sağlık kontrolünden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde yükleme varsa “Aşı + toplama”, yalnızca toplama günlerinde ise “Toplama süreci”. Uymayanlar “Diğer”dir; aşama yükleme listesinden elle değiştirilebilir. ' +
-        'Toplama süreci ikamete göre ayrılır: Ankara içi ve Ankara dışı (aşıyı Ankara’da yapmayan: kemik iliği, aşı kendi ilinde); ikameti Ankara geçen donör Ankara içi sayılır.' };
+        'Toplama süreci ikamete göre ayrılır: ' + DT.ilIciAd() + ' ve ' + DT.ilDisiAd() + ' (aşıyı ' + DT.ilDe() + ' yapmayan: kemik iliği, aşı kendi ilinde); ikametinde ' + DT.ilAd() + ' geçen donör ' + DT.ilIciAd() + ' sayılır.' };
   }
 
   /* ================= 4 · DASHBOARD ÖZETİ ================= */
@@ -603,8 +603,8 @@
     B.push(H('Toplama ve süreç'));
     B.push(ROW(T({ title: 'Toplama gerçekleşme', cols: [col('Durum'), col('Donör', 'int')], rows: [['Gerçekleşen', R.topGer], ['Planlanan', R.topPlan], ['İptal · hasta ex', R.iptal], ['Erteleme', R.ertele], ['Red', R.red], ['Vazgeçme', R.vazgec]],
       tot: ['Gerçekleşme oranı', R.oran == null ? '–' : fmt(R.oran, 'pct')] }),
-    T({ title: 'Şehir içi / şehir dışı', cols: [col('İkamet'), col('Sağlık kontrolü', 'int'), col('Toplama', 'int')], rows: [['Ankara içi', R.skAnk, R.topAnk], ['Ankara dışı', R.skDis, R.topDis]],
-      note: 'İkametinde “Ankara” geçen donör şehir içi sayılır.' })));
+    T({ title: 'Şehir içi / şehir dışı', cols: [col('İkamet'), col('Sağlık kontrolü', 'int'), col('Toplama', 'int')], rows: [[DT.ilIciAd(), R.skAnk, R.topAnk], [DT.ilDisiAd(), R.skDis, R.topDis]],
+      note: 'İkametinde “' + DT.ilAd() + '” geçen donör şehir içi sayılır.' })));
     var nt = sum(R.nedenler, function (n) { return n.n; }), nk = R.nakil;
     B.push(ROW(T({ title: 'Süreç durma nedenleri', cols: [col('Neden'), col('Donör', 'int'), col('Pay', 'pct')], rows: R.nedenler.filter(function (n) { return n.n; }).map(function (n) { return [n.ad, n.n, div(n.n, nt)]; }), tot: ['Toplam', nt, nt ? 1 : null], empty: 'Süreci duran donör yok' }),
       T({ title: 'Nakil merkezi', cols: [col('Nakil merkezi'), col('Gerçekleşen', 'int'), col('Planlanan', 'int')], rows: [['Yurt içi', nk.yiGer, nk.yiPlan], ['Yurt dışı', nk.ydGer, nk.ydPlan], ['Girilmemiş', nk.yokGer, nk.yokPlan]].filter(function (r) { return r[1] || r[2]; }),
@@ -821,7 +821,7 @@
     B.push(H('Ürün taşıma', TS.n + ' taşıma · ürün alındı–teslim edildi · yurt dışı hariç'));
     B.push({ type: 'kpis', per: 4, items: [{ v: TS.teslim, f: 'int', l: 'Teslim edildi', c: GI_RENK.tas }, { v: R.tasIc.sureOrt, f: 'sure', l: 'Ort. yolda · şehir içi', c: '#1E6B3A' },
       { v: R.tasDis.sureOrt, f: 'sure', l: 'Ort. yolda · şehir dışı', c: '#A3262A' }, { v: TS.bekOrt, f: 'sure', l: 'Toplama bitti → ürün alındı', c: '#D99A2B' }] });
-    B.push(T({ title: 'Şehir içi / dışı', cols: tasCols(''), rows: [tasRow(Object.assign({}, R.tasIc, { ad: 'Şehir içi (Ankara)' })), tasRow(Object.assign({}, R.tasDis, { ad: 'Şehir dışı' }))],
+    B.push(T({ title: 'Şehir içi / dışı', cols: tasCols(''), rows: [tasRow(Object.assign({}, R.tasIc, { ad: 'Şehir içi (' + DT.ilAd() + ')' })), tasRow(Object.assign({}, R.tasDis, { ad: 'Şehir dışı' }))],
       tot: tasRow(Object.assign({}, TS, { ad: 'Toplam' })), note: 'Bekleme: toplamanın bitişinden ürünün alınmasına kadar geçen süre.' }));
     B.push(T({ title: 'Nakil merkezine göre', cols: tasCols('Nakil merkezi'), rows: R.tasYer.map(tasRow), empty: 'Bu dönemde ürün taşıma yok' }));
     B.push(T({ title: 'Taşıyana göre', cols: tasCols('Personel'), rows: R.tasPers.map(tasRow), empty: 'Bu dönemde ürün taşıma yok' }));
@@ -862,6 +862,8 @@
   /* ================= 8 · ŞEHİR DIŞINDA AŞI ================= */
   // Dönem: aşı başlangıç tarihi. Şehir dışı: donör formunda Aşı yeri › Şehir dışında seçilen donörler ve seçilen dozlar.
   var AD_RENK = '#B3261E';
+  // sabah-akşam aşı yapılan hastaneler bölgenin kendi listesinden yazılır (Ayarlar › Listeler); liste boşsa ad yazılmaz
+  function ciftHastane(c) { var L = (c && c.state && c.state.lists && c.state.lists.asiCift) || []; return L.length ? ' (' + L.join(', ') + ')' : ''; }
   function asiDisRaporu(c, o) {
     var B = [], IT = c.state.isTakip || {}, today = c.today;
     // dönemde aşıya başlayan, süreci durmayan, aşısı olan (periferik) donörler
@@ -885,8 +887,8 @@
     var ilSay = Object.keys(iller).length;
     B.push({ type: 'kpis', per: 4, items: [
       { v: R.length, f: 'int', l: 'Şehir dışında aşılanan donör', c: AD_RENK }, { v: div(R.length, asili.length), f: 'pct', l: 'Aşı yapılan donörler içinde', c: '#5B3A8C' },
-      { v: div(disAD, ankDis.length), f: 'pct', l: 'Ankara dışından gelenler içinde', c: '#2F6FB0' }, { v: ilSay, f: 'int', l: 'İl', c: '#0E7C86' },
-      { v: disN, f: 'int', l: 'Şehir dışında yapılan doz', c: AD_RENK }, { v: ankN, f: 'int', l: 'Bu donörlerin Ankara’daki dozu', c: NAVY },
+      { v: div(disAD, ankDis.length), f: 'pct', l: DT.ilAd() + ' dışından gelenler içinde', c: '#2F6FB0' }, { v: ilSay, f: 'int', l: 'İl', c: '#0E7C86' },
+      { v: disN, f: 'int', l: 'Şehir dışında yapılan doz', c: AD_RENK }, { v: ankN, f: 'int', l: 'Bu donörlerin ' + DT.ilDeki() + ' dozu', c: NAVY },
       { v: gunN, f: 'int', l: 'Şehir dışında geçen aşı günü', c: '#D99A2B' }, { v: div(teyN, gecN), f: 'pct', l: 'Teyit edilen doz (gün içi)', c: '#15803d', y: 1 }] });
     if (!R.length) B.push(NOTE('Bu dönemde şehir dışında aşılanan donör yok. Donör formunda Aşı yeri › “Şehir dışında” seçilen donörler burada sayılır; geçmiş donörler de işaretlenebilir.'));
     // dönemlere göre (aşı başlangıcı)
@@ -910,14 +912,14 @@
       });
       return order.map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || b.dis - a.dis || S(a.ad).localeCompare(S(b.ad), 'tr'); });
     };
-    var cols = function (bas) { return [col(bas), col('Donör', 'int'), col('Şehir dışı doz', 'int'), col('Ankara’da doz', 'intz'), col('Şehir dışı gün', 'int'), col('Teyit edilen', 'intz'), col('Teyit %', 'pct')]; };
+    var cols = function (bas) { return [col(bas), col('Donör', 'int'), col('Şehir dışı doz', 'int'), col(DT.ilDe() + ' doz', 'intz'), col('Şehir dışı gün', 'int'), col('Teyit edilen', 'intz'), col('Teyit %', 'pct')]; };
     var row = function (g) { return [g.ad, g.n, g.dis, g.ank, g.gun, g.teyit, div(g.teyit, g.gecmis)]; };
     var tot = row({ ad: 'Toplam', n: R.length, dis: disN, ank: ankN, gun: gunN, teyit: teyN, gecmis: gecN });
     if (R.length) {
       B.push(H('İl ve hastane', R.length + ' donör · ' + ilSay + ' il'));
       B.push(T({ title: 'İle göre (ikamet)', cols: cols('İl'), rows: grup(function (r) { return r.il; }).map(row), tot: tot }));
       B.push(T({ title: 'Toplama hastanesine göre', cols: cols('Hastane'), rows: grup(function (r) { return S(r.x.d.hastane) || 'Belirtilmemiş'; }).map(row), tot: tot,
-        note: 'Sabah-akşam aşı yapılan hastanelerde (Bilkent, Etlik) toplamadan önceki akşamın aşısı ve toplama günü aşısı Ankara’da yapılır.' }));
+        note: 'Sabah-akşam aşı yapılan hastanelerde' + ciftHastane(c) + ' toplamadan önceki akşamın aşısı ve toplama günü aşısı ' + DT.ilDe() + ' yapılır.' }));
       B.push(H('Aşı takip', 'sağlık kontrolüne bakan personel'));
       B.push(T({ title: 'Takip personeline göre', cols: cols('Personel'), rows: grup(function (r) { return r.takip; }).map(row), tot: tot,
         note: 'Teyit: Gün İçi Takip’te “Yapıldı” işaretlenen şehir dışı dozlar; bugünden sonraki dozlar teyit oranına katılmaz.' }));
@@ -925,27 +927,27 @@
     // donör listesi (Excel’de ayrı sayfa; PDF’te isteğe bağlı)
     B.push(Object.assign(H('Donörler', R.length + ' donör'), { pdf: o.ayrinti, xlsx: false }));
     B.push(T({ sheet: 'Donörler', cols: [col('Hasta kodu'), col('Donör'), col('İl'), col('Hastane'), col('Aşı başlangıcı', 'date', { a: 'c' }), col('Toplama', 'date', { a: 'c' }),
-      col('Şehir dışındaki dozlar'), col('Şehir dışı doz', 'int'), col('Ankara’da doz', 'intz'), col('Takip personeli'), col('Teyit'), col('Durum')], xw: [12, 22, 14, 20, 12, 11, 34, 10, 10, 18, 8, 22],
+      col('Şehir dışındaki dozlar'), col('Şehir dışı doz', 'int'), col(DT.ilDe() + ' doz', 'intz'), col('Takip personeli'), col('Teyit'), col('Durum')], xw: [12, 22, 14, 20, 12, 11, 34, 10, 10, 18, 8, 22],
       rows: R.map(function (r) { var x = r.x, d = x.d; return [S(d.hk), S(d.ad), r.il, S(d.hastane), x.asi, d.top, DT.asiDisYazi(x), r.dis, r.ank, r.takip, r.gecmis ? r.teyit + '/' + r.gecmis : '–', x.durum]; }),
       pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde şehir dışında aşılanan donör yok' }));
     var not = 'Dönem: aşı başlangıç tarihine göre. Şehir dışı: donör formunda Aşı yeri › Şehir dışında seçilen donörler ve seçilen dozlar. ' +
-      'Ankara’da doz: bu donörlerin Ankara’da yapılan dozları (Bilkent ve Etlik’te toplamadan önceki akşam, toplama günü). Şehir dışı gün: şehir dışında doz yapılan gün. ' +
-      'Aşı yapılan donör: dönemde aşıya başlayan, süreci durmayan (iptal, erteleme, red, vazgeçme) periferik donörler; Ankara dışından gelen: ikameti Ankara dışında olanlar.';
+      DT.ilDe() + ' doz: bu donörlerin ' + DT.ilDe() + ' yapılan dozları (sabah-akşam aşı yapılan hastanelerde toplamadan önceki akşam ve toplama günü). Şehir dışı gün: şehir dışında doz yapılan gün. ' +
+      'Aşı yapılan donör: dönemde aşıya başlayan, süreci durmayan (iptal, erteleme, red, vazgeçme) periferik donörler; ' + DT.ilAd() + ' dışından gelen: ikameti ' + DT.ilAd() + ' dışında olanlar.';
     // yönetici özeti
     var ilR = {}; R.forEach(function (r) { ilR[r.il] = (ilR[r.il] || 0) + 1; });
     var ilL = Object.keys(ilR).map(function (k) { return [k, ilR[k]]; });
     var dash = [DONUT('İllere göre (ikamet)', ilkN(ilL, 7), 'int', { v: R.length, f: 'int', l: 'donör' })];
     dash.push(ROW(ORAN('Oranlar', [{ l: 'Aşı yapılan donörler içinde', v: div(R.length, asili.length), c: AD_RENK, alt: R.length + ' / ' + asili.length },
-      { l: 'Ankara dışından gelenler içinde', v: div(disAD, ankDis.length), c: '#2F6FB0', alt: disAD + ' / ' + ankDis.length },
+      { l: DT.ilAd() + ' dışından gelenler içinde', v: div(disAD, ankDis.length), c: '#2F6FB0', alt: disAD + ' / ' + ankDis.length },
       { l: 'Şehir dışında yapılan doz', v: div(disN, disN + ankN), c: '#D99A2B', alt: disN + ' / ' + (disN + ankN) },
       { l: 'Teyit edilen doz (gün içi)', v: div(teyN, gecN), c: '#15803d', alt: teyN + ' / ' + gecN }].filter(function (r) { return r.v != null; })),
       dd.length ? LINE(dl.baslik + ' · şehir dışında aşılanan', dl, [{ name: 'Şehir dışında', color: AD_RENK, values: dd.map(function (a) { return a.s; }) }]) : null));
     var bul = [];
     if (R.length) {
-      bul.push(BUL(R.length + ' donör şehir dışında aşılandı: aşı yapılan donörlerin ' + yz(R.length, asili.length) + ', Ankara dışından gelenlerin ' + yz(disAD, ankDis.length) + '.'));
+      bul.push(BUL(R.length + ' donör şehir dışında aşılandı: aşı yapılan donörlerin ' + yz(R.length, asili.length) + ', ' + DT.ilAd() + ' dışından gelenlerin ' + yz(disAD, ankDis.length) + '.'));
       var iT = enCok(ilL);
       if (iT) bul.push(BUL('En çok il: ' + iT[0] + ' (' + iT[1] + ' donör); toplam ' + ilSay + ' il.'));
-      bul.push(BUL('Şehir dışında ' + disN + ' doz, ' + gunN + ' aşı günü; bu donörlerin Ankara’da yapılan dozu ' + ankN + '.'));
+      bul.push(BUL('Şehir dışında ' + disN + ' doz, ' + gunN + ' aşı günü; bu donörlerin ' + DT.ilDe() + ' yapılan dozu ' + ankN + '.'));
       if (gecN) bul.push(BUL('Geçmiş şehir dışı dozların ' + yz(teyN, gecN) + ' gün içi takipte teyit edildi (' + teyN + ' / ' + gecN + ').', div(teyN, gecN) >= 0.8 ? 'iyi' : 'uyari'));
     }
     return { landscape: true, info: [], blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Donör listesi', n: R.length },
@@ -1179,7 +1181,7 @@
       var tot = hrow({ ad: 'Toplam', n: DD.length, ul: ulas(dli), kon: katT(dli, 'Konaklama'), t: top });
       B.push(T({ title: 'Toplama hastanesine göre', cols: hcols('Hastane'), rows: grup(function (x) { return xtrim(x.d.hastane) || 'Belirtilmemiş'; }).map(hrow), tot: tot }));
       B.push(T({ title: 'İkamete göre', cols: hcols('İkamet'), rows: grup(function (x) { return x.h ? x.h.konum + (x.h.konum === 'Şehir Dışı' && x.h.il ? ' · ' + x.h.il : '') : 'Belirtilmemiş'; }).map(hrow), tot: tot,
-        note: 'Şehir içi: ikameti Ankara olan bağışçı.' }));
+        note: 'Şehir içi: ikameti ' + DT.ilAd() + ' olan bağışçı.' }));
     }
     // bağışçı listesi ve ödeme satırları (Excel’de ayrı sayfa; PDF’te isteğe bağlı)
     var ilkBagis = function (x) {
@@ -1747,7 +1749,7 @@
       rows: sG.map(function (g) { return [g.ad, g.n, g.mk, g.tp, g.oran]; }), tot: ['Toplam', n, mk, nT, oran], empty: 'Dönemde kayıt yok' }));
     B.push(T({ title: 'En az 2 donörün süreci duran nakil merkezleri', cols: [col('Nakil merkezi'), col('Süreci duran', 'int'), col('Nakil merkezi kaynaklı', 'intz'), col('Toplama gerçekleşen', 'intz'), col('Durma oranı', 'pct')],
       rows: mGk.map(function (g) { return [g.ad, g.n, g.mk, g.tp, g.oran]; }), empty: 'Dönemde süreci duran donör yok' }));
-    var yG = grup(function (x) { return xtrim(x.d.yontem) || 'Belirtilmemiş'; }), iG = grup(function (x) { return x.ankara === 1 ? 'Ankara' : x.ankara === 0 ? 'Ankara dışı' : 'Girilmemiş'; });
+    var yG = grup(function (x) { return xtrim(x.d.yontem) || 'Belirtilmemiş'; }), iG = grup(function (x) { return x.ankara === 1 ? DT.ilAd() : x.ankara === 0 ? DT.ilDisiAd() : 'Girilmemiş'; });
     B.push(H('Yöntem ve ikamet'));
     var oranT = function (title, bas, G) { return T({ title: title, cols: [col(bas), col('Süreci duran', 'intz'), col('Toplama gerçekleşen', 'intz'), col('Durma oranı', 'pct')], rows: G.map(function (g) { return [g.ad, g.n, g.tp, g.oran]; }), tot: ['Toplam', n, nT, oran] }); };
     B.push(ROW(oranT('Yöntem', 'Yöntem', yG), oranT('İkamet', 'İkamet', iG)));

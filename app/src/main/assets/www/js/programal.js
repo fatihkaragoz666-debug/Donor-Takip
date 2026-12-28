@@ -388,7 +388,7 @@
     if (serbest.length) bolumler.unshift({ kim: null, notlar: true, satirlar: serbest, serbest: true });
     return { tarih: tarih ? tarih.s : null, gunUyumsuz: !!(tarih && tarih.uyumsuz), bolumler: bolumler, tasima: tasima, baslik: bas >= 0, son: son >= 0 };
   };
-  // "ONKOLOJİ-AVRUPA ÜRÜN TAŞIMA (KEREM)" → { onEk, kim } · "… ÜRÜN TAŞIMA ERGÜN DÖNMEZ" → { onEk, bolgePers }
+  // "HASTANE-AVRUPA ÜRÜN TAŞIMA (PERSONEL)" → { onEk, kim } · "… ÜRÜN TAŞIMA AD SOYAD" → { onEk, bolgePers }
   // rest: ifadeden sonraki yazı (parantez dahil), paren: sondaki parantezin içi
   function tasimaAyir(t, c) {
     var n = norm(t), toks = n.split(' ');
@@ -514,7 +514,7 @@
       sec.forEach(function (g) { if (ekle(x, g, kim, t)) atama[atama.length - 1].takip = true; });
       if (!dis.length) takipSonra.push({ x: x, t: sec[0], kim: kim, satir: t });
       if (!x.asiDisVar && !asiDis.some(function (a) { return a.x === x; })) {
-        asiDis.push({ id: 'ad' + x.d.id, x: x, ad: x.d.ad, islem: 'Aşı yeri', eski: 'Ankara’da', yeni: 'Şehir dışında (aşı takip)', satir: t });
+        asiDis.push({ id: 'ad' + x.d.id, x: x, ad: x.d.ad, islem: 'Aşı yeri', eski: DT.ilDe(), yeni: 'Şehir dışında (aşı takip)', satir: t });
       }
       return true;
     }

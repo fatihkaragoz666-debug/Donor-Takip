@@ -73,6 +73,19 @@ kendi cihazındadır.
   ekranları (`#/turkiye`, merkezler, eşleşme, mali, veri) ve birleşik `DonorTakip_Turkiye_PowerBI.xlsx` (anahtarlar `KOD:` ile önlenir).
 - Varsayılan listelerde kişi adı yoktur (personel, diğer bölge personeli); her merkez kendi listesini girer.
 
+### Bölgeye göre yazılar (1.0.121)
+
+Her bölge ekranlarında ve raporlarında kendi kodunu, ilini ve hastanelerini görür. Düzeltilen hata: Eşleşme › Veri Kontrolü başka
+bölgelerde de “OABKM Bağlıları” yazıyordu (yazı dosya yüklenirken, bölge henüz okunmadan bir kez kuruluyordu); PDF ve Excel raporları
+başka bölgede de “Ankara içi”, “Ankara’da doz” diyordu.
+
+- Bölge adı, kodu, ili ya da hastanesi yazıya elle yazılmaz; kullanılırken üretilir: `DT.ilAd()`, `DT.ilDe()`, `DT.ilDen()`, `DT.ilDeki()`,
+  `DT.ilIciAd()`, `DT.ilDisiAd()`, `ES.bagliAd()`, `YK.ikametEtiket()`; hastane adları bölgenin kendi listesinden.
+- Dosya yüklenirken kurulan tabloya bölge yazısı konmaz (`ES.KONTROLLER` → `ES.kontroller()`).
+
+Ayrıntı ve bilerek bırakılanlar: [docs/bolge-yazi.md](docs/bolge-yazi.md). Testler: `tests/bolge-yazi.test.js` (18 bölge, bütün raporlar,
+kaynak kod), `tests/bolge-yazi-arayuz.test.js` (gerçek tarayıcı: başka bölgede bütün sayfalar, raporlar, yeniden açılış, bilgisayar).
+
 ## T.C. Kimlik No merkez veritabanında: bölgeler görür (veritabanı modeli 3)
 
 Bölge veriyi merkez veritabanından alınca eşleşme kayıtlarına T.C. Kimlik No da gelir (dosyayla kurulan bölgede zaten geliyordu). Numara
@@ -915,7 +928,7 @@ taşıma ve kargo satırları, hafta içi sabit satırlar (Listeler › Program 
 İYİ ÇALIŞMALAR.
 
 - **Ürün taşıma** (1.0.55): taşıyan personel listedeyse satır onun başlığının altındadır, “ÜRÜN TAŞIMA”dan sonra diğer bölge
-  personeli gelir: `SUAT` / `BİLKENT ERİŞKİN-ANTALYA ÜRÜN TAŞIMA ERGÜN DÖNMEZ` (iki kişi “A VE B”, üç ve fazlası “A, B VE C”).
+  personeli gelir: `PERSONEL` / `HASTANE-ANTALYA ÜRÜN TAŞIMA AD SOYAD` (iki kişi “A VE B”, üç ve fazlası “A, B VE C”).
   Taşıyanı olmayan taşıma eskisi gibi en alttadır; taşıyan listede yoksa adı sonda parantez içindedir.
 
 - **Hafta içi** (Pazartesi–Cuma, tam gün tatil değil; arife hafta içi sayılır) **OABKM** (sabit satır 1) başlığının altında:
@@ -1056,7 +1069,7 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
   aktarımdan kalıp artık programda olmayan notlar silinmek üzere önerilir. Kullanıcının kendi notlarına dokunulmaz.
 - Ürün taşıma satırı personel başlığının altındaysa (1.0.55+; boş satırdan sonra değil, elle yazılmışsa adın hemen altında boş
   satır olabilir) taşıyan o kişidir ve sonraki ad(lar) diğer bölge personelidir; okuma bölümün sonuna atlamaz. En alttaki eski
-  biçim (`… ÜRÜN TAŞIMA (KEREM)`) değişmeden okunur. Diğer bölge personeli farklıysa “Diğer bölge personeli” bölümünde önerilir
+  biçim (`… ÜRÜN TAŞIMA (PERSONEL)`) değişmeden okunur. Diğer bölge personeli farklıysa “Diğer bölge personeli” bölümünde önerilir
   (bölümün içindeki adsız satır “kaldırılır”; en alttaki adsız satır bu telefondakine dokunmaz). İki telefon da 1.0.55+ olmalı.
 
 ## Ürün taşımada diğer bölge personeli
@@ -1067,7 +1080,7 @@ Programı başka bir telefon hazırlıyorsa, o telefonun WhatsApp’la gönderdi
   birden çok kişi, listede olmayan ad; Kaydet ile) ya da donör formunda **Diğer bölge personeli (ürün taşıma) › Seç**.
   Taşımanın gittiği bölge (nakil merkezinin başlığı, Listeler › Başlık anahtar kelimesi) en üstte ve açık gelir.
 - Liste: Ayarlar › Listeler › **Diğer bölge personeli** (`lists.bolgePersonel = [{ bolge, ad: [] }]`), her satıra bir bölge:
-  `Antalya: TARIK KAYOZ, REZAN HAN VE ERGÜN DÖNMEZ` (`DT.bolgePersSatirlari` / `DT.bolgePersOku`). Varsayılan 15 bölge, 60 kişi.
+  `Antalya: AD SOYAD, AD SOYAD VE AD SOYAD` (`DT.bolgePersSatirlari` / `DT.bolgePersOku`). Varsayılan liste boştur; her merkez kendi listesini girer.
 - Görünür: Çalışma Programı (yukarıda), görev kartı, donör bilgileri, TAKİP › Ürün Taşıma, donör sürecindeki ürün taşıma adımı.
 - Excel’de yoktur: Excel’den içe aktarmada liste ve donörlerdeki seçim telefondakinden korunur (yeni kayıtlara bağlanır);
   yedekten yüklemede yedektekiler geçerlidir. `tests/bolgepers.js` ve `tests/ui33.js` sınar.
@@ -1500,6 +1513,8 @@ derleme durur, sürüm yayımlanmaz. Bütün testler uydurma veri kullanır; ger
   düzende tablolar, düz yazı), Türkçe arama. PDF’ler testin içinde üretilir (`tests/kriter-ornek.js`); korumalı örnekler `tests/kriter-sifreli.js`.
 - `node tests/kriter-arayuz.test.js` — gerçek tarayıcıda uçtan uca “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri”: düğmenin yeri, geri çevrilen
   dosyalar, yükleme, arama ve yanıt, belgeyi değiştirme / paylaşma / kaldırma, roller, Chromium’un ürettiği PDF, bilgisayar.
+- `node tests/bolge-yazi.test.js` ve `node tests/bolge-yazi-arayuz.test.js` — bölgeye göre yazılar: başka bölgede Orta Anadolu’nun adı, ili ya da
+  hastanesi yazı olarak kalmaz (18 bölge, bütün raporlar, bütün sayfalar). Uydurma bölge verisi `tests/bolge-ornek.js` (1.0.121).
 - `node tests/pg-istemci.test.js` — PostgreSQL istemcisi (`masaustu/pg.js`), gerçek sunucuda: SCRAM / MD5 / parolasız, TLS kipleri, sorgu ve
   hata alanları, COPY (200 bin satır, bozuk veri), ulaşılamayan sunucu, kopan bağlantı, sayfa köprüsü (1.0.110).
 - `node tests/postgres.test.js` — PostgreSQL modeli (`js/postgres.js`), gerçek sunucuda: sözlükten model, kurulum ve içerik özeti,

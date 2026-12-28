@@ -192,6 +192,12 @@ function denet(ad, kosul, ayrinti) {
     const esN = await p.evaluate(() => { const m = document.querySelector('#view').innerText; return { metin: m.slice(0, 400) }; });
     await ekran(p, 'b2_onizleme_eslesme');
     for (const h of ['#/es/kayitlar', '#/es/kontrol', '#/donorler', '#/kartlar', '#/hastalar', '#/takip/surec', '#/g/harcama', '#/dashboard', '#/plan/takvim', '#/ayarlar', '#/ayarlar/merkez', '#/ayarlar/listeler', '#/gm', '#/turkiye']) { await git(p, h); }
+    // Eşleşme › Veri Kontrolü: kuralın yazısı girilen bölgenin koduyla gelir (1.0.121’den önce her bölgede “OABKM Bağlıları” yazıyordu)
+    await git(p, '#/es/kontrol'); await bekle(p, 300);
+    const vk = await p.evaluate(() => ({ metin: document.querySelector('#view').innerText, kural: document.querySelectorAll('.eskon').length, sutun: ES.bagliAd() }));
+    denet('Eşleşme › Veri Kontrolü girilen bölgenin koduyla yazar (“' + KOD + ' Bağlıları”); Orta Anadolu’nun kodu kalmaz',
+      KOD !== 'OABKM' && vk.kural === 8 && vk.sutun === KOD + ' Bağlıları' && vk.metin.indexOf('KBM (' + KOD + ' Bağlıları) seçilmemiş') >= 0 && vk.metin.indexOf(KOD + ' Bağlıları’ndan KBM seçin') >= 0 && !/OABKM Bağlıları/.test(vk.metin), vk.metin.slice(0, 260));
+    await ekran(p, 'b2_onizleme_veri_kontrolu');
     await git(p, '#/kartlar'); await bekle(p, 300); await ekran(p, 'b3_onizleme_kartlar');
     const hataVar = await p.evaluate(() => /Bir hata oluştu/.test(document.querySelector('#view').innerText));
     denet('bölgenin sayfaları (eşleşme, kontrol, donör kayıt, kartlar, süreç, harcama, dashboard, ayarlar) hatasız açılır', !hataVar && !sayfaHata.length, sayfaHata.slice(0, 3));

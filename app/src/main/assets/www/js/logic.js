@@ -161,6 +161,12 @@
     return S(ad) + '’' + d + e + (tur === 'den' ? 'n' : '');
   };
   DT.ilDe = function () { return DT.ilEk(DT.ilAd(), 'de'); };
+  /** merkez iline göre hazır yazılar: “Ankara’dan”, “Ankara’daki”, “Ankara içi”, “Ankara dışı”. Ekran ve rapor yazıları ili buradan alır;
+   *  il adı yazıya elle yazılmaz ve dosya yüklenirken sabitlenmez (başka bölgede yanlış kalır: tests/bolge-yazi.test.js). */
+  DT.ilDen = function () { return DT.ilEk(DT.ilAd(), 'den'); };
+  DT.ilDeki = function () { return DT.ilDe() + 'ki'; };
+  DT.ilIciAd = function () { return DT.ilAd() + ' içi'; };
+  DT.ilDisiAd = function () { return DT.ilAd() + ' dışı'; };
   DT.ilAd = function () { return DT.MERKEZ.il ? ilBaslik(DT.MERKEZ.il) : 'Merkez ili'; };
   /** ikamet merkez ilinde mi (eskiden: ikamette “ankara” geçiyor mu). İl girilmemişse hiçbiri içeride sayılmaz. */
   DT.ilIci = function (ikamet) { return !!DT.MERKEZ.il && has(ikamet, DT.MERKEZ.il); };
@@ -207,8 +213,8 @@
     return S(h);
   };
   /* ---------------- diğer bölge personeli (ürün taşıma) ----------------
-   * d.bolgePers: programdaki yazılışıyla ad(lar): "ERGÜN DÖNMEZ", "A VE B", "A, B VE C".
-   * Liste: L.bolgePersonel = [{ bolge: 'Antalya', ad: ['TARIK KAYOZ', …] }, …] */
+   * d.bolgePers: programdaki yazılışıyla ad(lar): "AD SOYAD", "A VE B", "A, B VE C".
+   * Liste: L.bolgePersonel = [{ bolge: 'Antalya', ad: ['AD SOYAD', …] }, …] */
   DT.bolgePersDizi = function (v) {
     return S(v).split(/\s*,\s*|\s+ve\s+/i).map(function (z) { return xtrim(z).replace(/^ve\s+/i, ''); }).filter(Boolean);
   };
@@ -1547,7 +1553,7 @@
       else {
         var ic = DT.sehirIci(x.sehir);
         r.tur = ic ? 'Ürün taşıma – şehir içi' : 'Ürün taşıma – şehir dışı';
-        r.nereden = S(d.hastane); r.nereye = S(d.bolge); r.yon = ic ? DT.ilAd() + ' içi' : DT.ilAd() + '’dan çıkış'; r.sehir = x.sehir || 'Diğer';
+        r.nereden = S(d.hastane); r.nereye = S(d.bolge); r.yon = ic ? DT.ilIciAd() : DT.ilDen() + ' çıkış'; r.sehir = x.sehir || 'Diğer';
         r.yontem = ic ? 'Şehir içi' : (has(d.aciklama, 'kurye') ? 'Kurye karşılama / teslim' : 'Bizzat gitti');
       }
       out.push(r);
