@@ -57,6 +57,8 @@ jobs:
         run: node tests/kriter.test.js
       - name: Kurye belgesi testleri (kaynak kitap, kendiliğinden dolan alanlar, taşıma biçimleri, barkod, PDF)
         run: node tests/kurye-belge.test.js
+      - name: Haftalık ürün taşıma tablosu testleri (satırlar, il ve yaka, sayım, PDF, Excel)
+        run: node tests/tasima-plani.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)
         run: node tests/bolge-yazi.test.js
       - name: PostgreSQL (testler için; koşucuda yoksa kurulur)

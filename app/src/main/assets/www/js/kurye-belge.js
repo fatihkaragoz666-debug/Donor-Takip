@@ -492,12 +492,12 @@
    * kaynaktan kurulur: iş listesindeki satır (varsa) ve uygulamadaki kayıt. Listede karşılığı olmayan kaydın belgesi doğrudan kayıttan dolar;
    * anahtarı “~” ile başlar (düzeltmeleri bu anahtarla saklanır). Kitap yenilenip satırı gelince belge o satıra bağlanır, düzeltmeler taşınır. */
   KBL.kayitMi = function (no) { return S(no).charAt(0) === '~'; };
-  /** uygulamadaki kayıt → { i, anahtar, kurye, kurye2, tast, top, donor, hasta, yontem, cesit, tm, tmIl, nm, nmIl, vas, durum } */
+  /** uygulamadaki kayıt → { i, anahtar, kurye, kurye2, tast, top, donor, hasta, yontem, cesit, yurt, tm, tmIl, nm, nmIl, vas, toplandi, durum } */
   KBL.kayit = function (KT, T, i, bugun) {
     var a = function (k) { return KT.alan(T, i, k); }, st = function (k) { return bos(a(k)); }, g = function (k) { return gunNo(a(k)); }, rt = g('rtop'), t2 = g('top2');
     var tm0 = st('tm'), tm = st('gtm') || st('rtm') || tm0, d = KT.durum(T, i, bugun), k = d && d[2];
     return { i: i, anahtar: '~' + S(a('barkod')).replace(/\D/g, '') + '~' + S(g('talep') != null ? g('talep') : '') + '~' + hastaAnk(st('hasta')), kurye: st('kurye'), kurye2: st('kurye2'), tast: g('tast'), top: t2 != null ? t2 : rt != null ? rt : g('top'),
-      donor: st('barkod'), hasta: st('hasta'), yontem: st('yontem'), cesit: st('cesit'), tm: tm, tmIl: ank(tm) === ank(tm0) ? st('tmIl') : '', nm: st('nm'), nmIl: st('nmIl'), vas: st('vasita'),
+      donor: st('barkod'), hasta: st('hasta'), yontem: st('yontem'), cesit: st('cesit'), yurt: st('yurt'), toplandi: !!st('toplandi'), tm: tm, tmIl: ank(tm) === ank(tm0) ? st('tmIl') : '', nm: st('nm'), nmIl: st('nmIl'), vas: st('vasita'),
       durum: k === 'teslim' ? 'teslim' : k === 'olumsuz' ? 'iptal' : d && /ertelendi/.test(kat(d[0])) ? 'ertele' : '' };
   };
   /** iş listesi satırları ile uygulamadaki kayıtların bağı: aynı bağışçı, tarihi en yakın olanlar birbirine (her satır en çok bir kayda) bağlanır.
@@ -813,9 +813,11 @@
     if (at && at.tast != null && is.tarih != null && at.tast !== is.tarih && !secili('tarih')) uyar('urun', 'Tarih uygulamadaki ürün taşıma tarihinden alındı (iş listesinde toplama: ' + DT.fmt(is.tarih) + ')', 1);
     return { i: is.i, anahtar: anahtar, no: a.no, sanal: sanal, is: is, atama: at, durum: is.durum || (at && at.durum) || '', durumYer: is.durum ? 'liste' : 'uygulama', merkez: cz, aday1: aday1, alan: a, hesap: hesap, sec: sec, duzeltme: dz, uyari: uy, eksik: uy.filter(function (u) { return u.s === 2; }).length, kurye: kr, kuryeAd: kuryeAd, ilkAd: ilkAd, devir: devir && !yokMu(a.devir),
       gun: gun, tur1: tur1, tur2: tur2, aday2: aday2, kod1: kod1, kod2: kod2, kaynak: bil.kuryeKaynak, ulasir: ulasir,
-      ayak: { a1: A1, a2: A2, u1: U1 }, rehberde: { a1: !!s1, a2: !!s2, u1: !!us }, sehirIci: !!bil.sehirIci, yakinAd: yakinAd,
+      ayak: { a1: A1, a2: A2, u1: U1 }, rehberde: { a1: !!s1, a2: !!s2, u1: !!us }, sehirIci: !!bil.sehirIci, yurtDisi: yurtDisi(a.nmAd) || yurtDisi(is.nm) || !!(at && yurtDisi(at.yurt)), yakinAd: yakinAd,
       otoKurye: k1 && k2 ? k2 : k1 || k2 || bos(is.kurye), otoGun: otoGun };
   };
+  // ürün yurt dışına gidiyor (nakil merkezi “YURT DIŞI (…)” ya da kaydın YURT İÇİ/DIŞI sütunu): çoğunlukla karşı tarafın kuryesi taşır, kurye atanmaz
+  var yurtDisi = function (v) { return /\bYURT\s?DISI/.test(ank(v)); };
   /** belgenin ekrandaki adı: Takip No; henüz yoksa hasta numarası */
   KBL.belgeAd = function (B) { return bos(B.no) || (bos(B.alan.hasta) ? 'Hasta ' + bos(B.alan.hasta) : 'Numarasız belge');
   };

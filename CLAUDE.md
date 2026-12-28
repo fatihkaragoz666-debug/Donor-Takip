@@ -31,6 +31,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Genel PDF okuyucu (yazı, konum, tablo çizgileri); korumalı PDF’i boş şifreyle açma | `pdf-oku.js`; `pdf-sifre.js` |
 | TÜRKÖK Bağışçı Kabul ve Ret Kriterleri: belgeyi maddelere ayırma ve Türkçe arama; ekranı; ayrıntı `docs/kriter-arama.md` | `kriter.js`; `kriter-ekran.js` |
 | Kurye belgesi (Hücresel Ürün Taşıma Belgesi): Organizasyon Talebi kitabını okuma, doldurma, çizim, barkod, PDF; ekranı; ayrıntı `docs/kurye-belgesi.md` | `kurye-belge.js`; `kurye-belge-ekran.js` |
+| Haftalık ürün taşıma tablosu (Planlama › Taşıma tablosu): satırlar, sayım, PDF, Excel, ekran; ayrıntı `docs/tasima-plani.md` | `tasima-plani.js` |
 | Excel okuma / yazma, kullanıcının şablonunu doldurma | `xlsx-io.js`, `xlsx-tablo.js` |
 | Excel’den veri al, içe aktarma kapısı | `veri-al.js`, `ice-aktar.js` |
 | Veri denetimi, değişiklik kaydı, hesap öz-testi | `denetim.js` |
@@ -53,7 +54,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, bolge-yazi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, bolge-yazi. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
 - Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, postgres-arayuz,
   postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`

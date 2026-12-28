@@ -191,7 +191,7 @@ module.exports = function (DT, X, bolgeAd) {
     'TOPLAMA (AFEREZ) MERKEZİ', 'TOPLAMA (AFEREZ) MERKEZİ İLİ', 'SK TARİHİ', 'SK GİDİLDİ Mİ?', 'SAĞLIK DEĞERLENDİRME SONUCU', 'ÜRÜN TOPLAMA TARİHİ', 'ÜRÜN TOPLAMA ERTELEME/İPTAL', 'REVİZE ÜRÜN TOPLAMA TARİHİ', 'İKİNCİ GÜN ÜRÜN TOPLAMA TARİHİ',
     'ÜRÜN TAŞIMA PLANI YAPILDI', 'ÜRÜN TAŞIMA TARİHİ', 'BÖLGE ADI', '1. KURYE', '2. KURYE (TESLİM EDEN)', 'NAKİL MERKEZİ İLİ', 'TESLİM NAKİL MERKEZİ', 'TOPLAMA DURUMU', 'TESLİM TARİHİ', 'TESLİM DURUMU', 'VASITA', 'NOTLAR'];
   var bl = (bolgeAd || 'UYDURMA BÖLGE') + ' KHBM';
-  var mihSatir = function (n, donor, hasta, top, tast, k1, k2, o) { o = o || {}; return [n, donor, 1, 'UYDURMA BAĞIŞÇI ADI ' + n, hasta, 'YURT İÇİ', 'PERİFERİK', 'UYDURMA İL', top - 40, 'TÜM SÜREÇ', bl, o.tm || 'UYDURMA AFEREZ MERKEZİ', o.tmIl || 'UYDURMA İL', top - 30, 'EVET', 'UYGUN', top, '', '', '', tast ? 'EVET' : '', tast || '', '', k1, k2, o.nmIl || 'UYDURMA İL', o.nm || 'UYDURMA NAKİL MERKEZİ', '', '', '', o.vas || 'HAVAYOLU', '']; };
+  var mihSatir = function (n, donor, hasta, top, tast, k1, k2, o) { o = o || {}; return [n, donor, 1, 'UYDURMA BAĞIŞÇI ADI ' + n, hasta, o.yurt || 'YURT İÇİ', 'PERİFERİK', 'UYDURMA İL', top - 40, 'TÜM SÜREÇ', bl, o.tm || 'UYDURMA AFEREZ MERKEZİ', o.tmIl || 'UYDURMA İL', top - 30, 'EVET', 'UYGUN', top, '', '', '', tast ? 'EVET' : '', tast || '', '', k1, k2, o.nmIl || 'UYDURMA İL', o.nm || 'UYDURMA NAKİL MERKEZİ', '', '', '', o.vas || 'HAVAYOLU', '']; };
   V.MIH = [
     mihSatir(1, 'T00900000001818', 'XX10018P', G(2026, 12, 30), G(2026, 12, 31), 'DENEME KURYE İKİ', ''),          // kurye ve taşıma tarihi uygulamadan
     mihSatir(2, 'T00900000001919', 'XX10019P', G(2026, 12, 30), G(2026, 12, 30), 'DENEME KURYE BİR', 'DENEME KURYE İKİ'),   // iki kurye: devir teslim
@@ -202,7 +202,8 @@ module.exports = function (DT, X, bolgeAd) {
     mihSatir(6, 'T00900000008888', 'XX18888P', G(2027, 1, 6), G(2027, 1, 6), 'DENEME KURYE BİR', '', { tm: 'KUZEYKENT TERAPÖTİK AFEREZ MERKEZİ', tmIl: 'KUZEYKENT', nm: 'GÜNEYKENT HASTANESİ', nmIl: 'GÜNEYKENT' }),
     // gelecek hafta, karayolu, merkez adları rehberdeki gibi ama tek satır: Takip No yazılınca hazır
     mihSatir(7, 'T00900000009999', 'XX19999P', G(2027, 1, 7), G(2027, 1, 7), 'DENEME KURYE İKİ', '', { tm: 'ÖRNEK KUZEYKENT TOPLAMA (AFEREZ) MERKEZİ', tmIl: 'KUZEYKENT', nm: 'ÖRNEK BATIKENT ÜNİVERSİTESİ HASTANESİ PEDİATRİK HKHNM', nmIl: 'BATIKENT', vas: 'KARAYOLU' }),
-    mihSatir(8, 'T00900000006666', 'XX16666P', G(2027, 1, 8), '', '', '')                                            // gelecek hafta toplaması var, kurye atanmamış
+    mihSatir(8, 'T00900000006666', 'XX16666P', G(2027, 1, 8), '', '', ''),                                           // gelecek hafta toplaması var, kurye atanmamış
+    mihSatir(9, 'T00900000005555', 'XX18999P', G(2027, 1, 6), '', '', '', { yurt: 'YURT DIŞI', nm: 'YURT DIŞI (ÖRNEK ÜLKE)', nmIl: 'YURT DIŞI', tm: 'ÖRNEK KUZEYKENT TOPLAMA (AFEREZ) MERKEZİ', tmIl: 'KUZEYKENT' })   // yurt dışına: kurye atanmaz, eksik sayılmaz
   ];
   var liste = [['', '', '', '', '', '', 'DENEME KURYE BİR', bl], ['', '', '', '', '', '', 'DENEME KURYE İKİ', bl], ['', '', '', '', '', '', 'YALNIZ REHBERDE OLAN', bl], ['', '', '', '', '', '', 'FOTOĞRAFSIZ ÜÇ', bl]];
   var mih = X.buildXlsx([{ name: 'URUN_TASIMA', cols: MH.map(function () { return 14; }), rows: [MH].concat(V.MIH) }, { name: 'LİSTE', cols: [10], rows: liste }]);

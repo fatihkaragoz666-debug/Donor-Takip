@@ -330,7 +330,7 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     console.log('E2. Gelecek hafta: yalnız uygulamada planlı taşımalar');
     await git(p, '#/kt/mih/belge'); await p.click('[data-act=kbHafta][data-v="7"]'); await bekle(p, 350);
     L = await satirlar(p); t = await metin(p, '#kbliste');
-    denet('kurye atanmış iş emri gelecek haftanın belge listesinde (kitapta olmasa da); kitaptaki de durur', L.length === 4 && L.map((x) => x.no + ':' + x.d).join() === 'UT-26-0015:' + L[0].d + ',Hasta XX18888P:2 eksik,Hasta XX19999P:1 eksik,Hasta XX16666P:Kurye atanmamış' && /3 taşıma yalnız uygulamada planlı/.test(t), [L.map((x) => x.no + ':' + x.d), t.slice(0, 300)]);
+    denet('kurye atanmış iş emri gelecek haftanın belge listesinde (kitapta olmasa da); kitaptaki de durur', L.length === 5 && L.map((x) => x.no + ':' + x.d).join() === 'UT-26-0015:' + L[0].d + ',Hasta XX18888P:2 eksik,Hasta XX18999P:Yurt dışı,Hasta XX19999P:1 eksik,Hasta XX16666P:Kurye atanmamış' && /4 taşıma yalnız uygulamada planlı/.test(t) && /1 taşımada kurye yok · 1 yurt dışı/.test(t), [L.map((x) => x.no + ':' + x.d), t.slice(0, 300)]);
     denet('liste: adsız düğme, etiketsiz alan yok', (await erisim(p)).length === 0, await erisim(p));
     await ekran(p, 'kb_gelecek_hafta');
     await p.evaluate(() => Array.from(document.querySelectorAll('#kbliste .item')).filter((x) => /XX18888P/.test(x.textContent))[0].click()); await p.waitForSelector('.kbon svg'); await bekle(p, 300);
@@ -358,7 +358,7 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     // kurye atanınca hemen listede ve planlayıcıda
     await git(p, '#/kt/mih/ata/7'); await p.selectOption('#kta_kurye', 'DENEME KURYE İKİ'); await p.click('#ktata button[type=submit]'); await toastBekle(p, 'Atama kaydedildi'); await bekle(p, 500);
     await git(p, '#/kt/mih/belge'); L = await satirlar(p);
-    denet('atama kaydedilince belge gelecek haftanın listesinde kuryesiyle', L.length === 4 && /Deneme Kurye İKİ/.test(L[3].alt[1]) && L[3].d !== 'Kurye atanmamış', L[3]);
+    denet('atama kaydedilince belge gelecek haftanın listesinde kuryesiyle', L.length === 5 && /Deneme Kurye İKİ/.test(L[4].alt[1]) && L[4].d !== 'Kurye atanmamış', L[4]);
     await git(p, '#/kt/mih/plan'); await p.evaluate(() => { const b = document.querySelector('[data-act=ktHafta][data-v="7"]') || document.querySelector('[data-act=ktHafta][aria-label*="onraki"]'); if (b) b.click(); }); await bekle(p, 500);
     const pl = await p.evaluate(() => Array.from(document.querySelectorAll('.ktdefter .ktbelge')).map((x) => x.getAttribute('aria-label') + ' ' + decodeURIComponent(x.getAttribute('data-h'))));
     denet('haftalık planlayıcıda kuryesi atanmış her taşımanın yanında belge düğmesi (durumuyla)', pl.length === 3 && /^Kurye belgesi: Hazır \/kt\/mih\/belge\/~/.test(pl[0]), pl);
@@ -369,13 +369,38 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     denet('arama yalnız uygulamada olan iş emrini de bulur (yazılan Takip No’suyla)', L.length === 1 && L[0].no === 'UT-27-0001', L);
     await p.fill('#kbq', ''); await bekle(p, 350); await p.click('[data-act=kbHafta][data-v="0"]'); await bekle(p, 300);
 
+    /* ============ E3. Planlama › Taşıma tablosu (js/tasima-plani.js) ============ */
+    console.log('E3. Planlama › Taşıma tablosu');
+    await git(p, '#/kt/mih/plan'); await p.click('[data-act=ktAtaKip][data-v=tab]'); await bekle(p, 400);
+    const tablo = (q) => q.evaluate(() => ({ bas: Array.from(document.querySelectorAll('.uttab:not(.utoz) th')).map((x) => x.textContent), R: Array.from(document.querySelectorAll('.uttab:not(.utoz) tbody tr')).map((r) => Array.from(r.children).map((c) => c.innerText.trim())), hafta: Array.from(document.querySelectorAll('.utph .chip')).map((x) => x.textContent), ozet: Array.from(document.querySelectorAll('.utoz tbody tr')).map((r) => Array.from(r.children).map((c) => c.textContent).join('|')), si: document.querySelectorAll('.uttab:not(.utoz) td.utsi').length }));
+    let U = await tablo(p);
+    denet('seçili hafta gelecek hafta: tablo planlamadan kendiliğinden dolu; sütunlar birimin tablosundaki sırayla', U.bas.join('|') === '#|HASTA KODU|BARKOD NUMARASI|YÖNTEM|TOPLAMA MERKEZİ|TM İL|NAKİL MERKEZİ|NM İL|TARİH|Şİ/ŞD|PERSONEL|ULAŞIM ARACI|DURUM' && U.R.length === 5 && U.R.map((r) => r[1]).join() === 'XX10015P,XX18999P,XX18888P,XX19999P,XX16666P', [U.bas, U.R.map((r) => r[1])]);
+    denet('satır: merkezler rehberdeki adıyla, iller, şehir dışı, personel, uçuş', U.R[2].join('|') === '3|XX18888P|T00900000008888|Periferik Kök Hücre|ÖRNEK KUZEYKENT TOPLAMA (AFEREZ) MERKEZİ|KUZEYKENT|ÖRNEK GÜNEYKENT HASTANESİ ERİŞKİN HKHNM|GÜNEYKENT|06.01.2027|ŞD|Deneme Kurye BİR|ZZ1001 16:00–17:10|Personel atandı', U.R[2]);
+    denet('yurt dışı: il ve Şİ/ŞD boş, personel istenmez', U.R[1][7] === '' && U.R[1][9] === '' && U.R[1][10] === '' && U.R[1][12] === 'Yurt dışı', U.R[1]);
+    denet('planlanan haftalar kendiliğinden listelenir', U.hafta.length >= 2 && /^28 Ara – 3 Oca · \d+$/.test(U.hafta[0]) && U.hafta[1] === '4 Oca – 10 Oca · 5', U.hafta);
+    denet('sayım tablosu: yurt içi ve yurt dışı toplamı', /\|4\|1$/.test(U.ozet[U.ozet.length - 1]), U.ozet);
+    denet('tablo: adsız düğme, etiketsiz alan, yana taşma yok', (await erisim(p)).length === 0 && await p.evaluate(() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth + 1; }), await erisim(p));
+    await ekran(p, 'ut_telefon');
+    pdf = await pdfAl(p, '[data-act=utPdf]');
+    denet('PDF: yatay A4, tek sayfa, tablo ve sayım okunur; adı tarihle', pdf.ad === 'Urun_Tasima_Plani_04-01-2027_10-01-2027.pdf' && pdf.R.sayfa.length === 1 && Math.round(pdf.R.sayfa[0].w) === 842 && ['HAFTALIK ÜRÜN TAŞIMA PLANI', '4 – 10 Ocak 2027', 'T00900000008888', 'Deneme Kurye BİR', 'ZZ1001 16:00–17:10', 'Genel toplam', 'Kişisel veri içerir'].every((x) => pdf.yazi[0].indexOf(x) >= 0), [pdf.ad, pdf.yazi[0].slice(0, 300)]);
+    if (EKRAN) fs.writeFileSync(path.join(EKRAN, 'ut_ornek.pdf'), pdf.bayt);
+    await pencereKapat(p).catch(() => {});
+    pdf = await pdfAl(p, '[data-act=utPdf][data-v=hepsi]');
+    denet('planlanan haftaların hepsi tek PDF’te, her hafta yeni sayfada', pdf.R.sayfa.length >= 3 && /28 Aralık 2026 – 3 Ocak 2027/.test(pdf.yazi[0]) && pdf.yazi.some((y) => /4 – 10 Ocak 2027/.test(y)) && !pdf.yazi.some((y) => y.length < 120), pdf.yazi.map((y) => y.slice(0, 70)));
+    await pencereKapat(p).catch(() => {});
+    await p.click('.uttab .utpk.none, .uttab .utpk'); await bekle(p, 450);
+    denet('personele dokununca atama ya da belge açılır', /^#\/kt\/mih\/(ata|belge)\//.test(await p.evaluate(() => location.hash)), await p.evaluate(() => location.hash));
+    await git(p, '#/kt/mih/plan'); await p.click('.utph .chip'); await bekle(p, 400); U = await tablo(p);
+    denet('hafta düğmesine dokununca o haftanın tablosu; iptal ve ertelenen iş emri girmez, sayısı yazılır; Şİ renkli', U.R.length === 20 && !U.R.some((r) => r[1] === 'XX10021P' || r[1] === 'XX10022P') && U.si > 0 && /ertelenmiş 2 iş emri tabloya alınmadı/.test(await metin(p)), [U.R.length, U.si]);
+    await p.click('[data-act=ktAtaKip][data-v=tas]'); await bekle(p, 300);
+
     // kitap Mihmandarlık’ın dosya düğmesinden seçilirse de tanınır
     await git(p, '#/kt/mih/dosya');
     await dosyaSec(p, '[data-act=gmAl]', [D_KITAP], 'Kitap okundu');
     denet('kitap “Excel dosyası” düğmesinden seçilse de kurye belgesi kaynağı olarak tanınır (iş emri tablosu yerine geçmez)', /Kaydedince kurye belgeleri bu kitaptan/.test(await pencere(p)));
     await pencereKapat(p);
     await git(p, '#/kt/mih/kayitlar');
-    denet('iş emri tablosu yerinde', /8 kayıt/.test(await metin(p)), (await metin(p)).slice(0, 160));
+    denet('iş emri tablosu yerinde', /9 kayıt/.test(await metin(p)), (await metin(p)).slice(0, 160));
 
     /* ============ F. Roller ============ */
     console.log('F. Roller');
@@ -403,12 +428,15 @@ const bos = (t) => String(t).replace(/\s+/g, ' ').trim();
     await dosyaSec(m, '[data-act=gmAl]', [D_MIH]); await toastBekle(m, 'Alındı'); await bekle(m, 900);
     await git(m, '#/kt/mih/ata/5'); await bekle(m, 400);
     denet('kitap henüz yüklenmemişse atama ekranı bunu söyler (düğme kaybolmaz)', /Kurye belgesi için çalışma kitabını yükleyin/.test(await metin(m)) && !!(await m.$('.btn[data-h="/kt/mih/belge"]')), (await metin(m)).slice(0, 300));
+    await git(m, '#/kt/mih/plan'); await m.click('[data-act=ktAtaKip][data-v=tab]'); await bekle(m, 400); await m.click('[data-act=ktHafta][data-v="7"]'); await bekle(m, 400);
+    denet('kitap yüklenmeden de tablo uygulamadaki planlamadan dolar', (await m.evaluate(() => Array.from(document.querySelectorAll('.uttab:not(.utoz) tbody tr')).map((r) => r.children[1].innerText + ' ' + r.children[5].innerText + '-' + r.children[7].innerText + ' ' + r.children[9].innerText).join('|'))) === 'XX18999P KUZEYKENT- |XX18888P KUZEYKENT-GÜNEYKENT ŞD|XX19999P KUZEYKENT-BATIKENT ŞD|XX16666P UYDURMA İL-UYDURMA İL Şİ', await m.evaluate(() => Array.from(document.querySelectorAll('.uttab:not(.utoz) tbody tr')).map((r) => r.innerText).join('|')));
     await git(m, '#/kt/mih/belge');
     await dosyaSec(m, '[data-act=kbSec]', D_KITAP, 'Kitap okundu'); await kaynakKaydet(m);
     L = await satirlar(m);
     denet('bilgisayarda liste', L.length === 22 && !!(await m.$('.seg.sub button.on[data-h="/kt/mih/belge"]')));
     await ekran(m, 'kb_pc_liste');
-    await m.click('[data-act=kbHafta][data-v="7"]'); await bekle(m, 350); denet('bilgisayarda gelecek hafta: uygulamada planlananlar listede', (await satirlar(m)).length === 4); await ekran(m, 'kb_pc_gelecek');
+    await m.click('[data-act=kbHafta][data-v="7"]'); await bekle(m, 350); denet('bilgisayarda gelecek hafta: uygulamada planlananlar listede', (await satirlar(m)).length === 5); await ekran(m, 'kb_pc_gelecek');
+    await git(m, '#/kt/mih/plan'); await bekle(m, 400); denet('bilgisayarda taşıma tablosu', (await m.evaluate(() => document.querySelectorAll('.uttab:not(.utoz) tbody tr').length)) === 5); await ekran(m, 'ut_pc');
     await belgeAc(m, 'UT-26-0001'); B = await belgeDurum(m);
     const olcu = await m.evaluate(() => { const s = document.querySelector('.kbon svg').getBoundingClientRect(), k = document.querySelector('.kbon').getBoundingClientRect(); return { w: Math.round(s.width), kw: Math.round(k.width), oran: s.height / s.width }; });
     denet('bilgisayarda belge: önizleme A4 oranında, en çok 860 punto genişlikte ortalı', B.d === 'Hazır' && B.resim === 3 && olcu.w <= 860 && olcu.w > 600 && Math.abs(olcu.oran - 841.89 / 595.28) < 0.01, olcu);

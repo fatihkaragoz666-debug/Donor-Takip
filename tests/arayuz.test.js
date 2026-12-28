@@ -235,7 +235,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     });
     if (!(kt.dugme === '/kt/es,/kt/mih,/kt/mali,/kt/arsiv,/gm,/gm/bolgeler,/gm/kaynak,/gm/kurulum' && kt.masa === '4,15,1,18,2' && kt.aktif > 0 && kt.aktif + kt.arsivN === 216 && kt.ozet === kt.aktif && kt.oge === Math.min(60, kt.aktif) && /^\/kt\/mih\/kart\/\d+$/.test(kt.ilk) && kt.arama === kt.aramaB && kt.arsivOzet === kt.arsivN &&
         kt.gun === 7 && kt.ay === 42 && kt.haftaya === 7 && kt.bek === 4 && kt.adim === 7 &&
-        kt.planSekme === 'Planlayıcı,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
+        kt.planSekme === 'Planlayıcı,Taşıma tablosu,Personel' && kt.defter === 7 && kt.ozetTablo === 2 && kt.per === 11 && kt.perGrup >= 2 && kt.ataSecenek === 12 && kt.ataGrup >= 2 && kt.atandi === 'UYDURMA PERSONEL A' && kt.atamaGorev === 1 && kt.atamaYol === '#/kt/mih/plan' && /^\/kt\/mih\/kayit\/5\/\d+$/.test(kt.bolumYol) && kt.alan === kt.sutun && kt.deg.deg === 1 && kt.deg.yeni === 0 && kt.yaziyor === 'UYDURMA DÜZELTME' && kt.bosHata && kt.bant && kt.rozet))
       sonuc.hatalar.push(k.ad + ' Koordinasyon kayıt tabloları: ' + JSON.stringify(kt));
     // birim istatistikleri (1.0.114): her kartın kendi yıl ve ay seçimi yalnız o kartı, sayfanınki bütün kartları değiştirir; grafik / tablo, bölge, rapor
     rota = '(birim istatistikleri)';

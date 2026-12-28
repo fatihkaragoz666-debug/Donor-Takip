@@ -1907,6 +1907,29 @@ table.t.kitb tr.sec td { font-weight: 750; } table.t.kitb tr.sec td:first-child 
 @media (hover: hover) { .krmb:hover, .krsatir:hover { background: var(--g-soft); } }
 
 /* ---- Koordinasyon · Mihmandarlık › Kurye Belgesi (js/kurye-belge-ekran.js) ---- */
+/* Planlama › Taşıma tablosu (js/tasima-plani.js): birimin haftalık Excel tablosu; dar ekranda yana kayar, sıra ve hasta kodu yerinde durur */
+.utph { margin: 0 0 8px; }
+.utkap { overflow-x: auto; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; }
+.uttab { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1180px; font-size: 12.5px; }
+.uttab th { background: var(--pri); color: #fff; font-size: 11px; text-align: left; padding: 8px 7px; white-space: nowrap; border-right: 1px solid #4a628a; }
+.uttab td { padding: 7px; border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); font-weight: 600; vertical-align: middle; background: var(--card); }
+.uttab td:last-child, .uttab th:last-child { border-right: 0; } .uttab td:last-child { font-weight: 500; color: var(--ink-2); }
+.uttab .ort { text-align: center; }
+.uttab td.utsi { background: #F8CBA6; color: #6B2C00; text-align: center; }
+.uttab tr.utgun td { border-top: 2px solid var(--ink); }
+.uttab tr.utbitti td { color: var(--ink-3); }
+.uttab:not(.utoz) td:first-child, .uttab:not(.utoz) th:first-child { position: sticky; left: 0; z-index: 1; min-width: 30px; width: 30px; }
+.uttab:not(.utoz) td:nth-child(2), .uttab:not(.utoz) th:nth-child(2) { position: sticky; left: 30px; z-index: 1; white-space: nowrap; }
+.uttab td:nth-child(9) { white-space: nowrap; }
+.utpk { font: inherit; font-weight: 700; text-align: left; color: var(--pri); background: none; border: 0; padding: 4px 0; min-height: 30px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.utpk.none { color: var(--red); }
+.uttab.utoz { min-width: 0; width: auto; } .uttab.utoz td, .uttab.utoz th { min-width: 34px; } .uttab.utoz td:first-child { white-space: nowrap; } .uttab.utoz tr.uttop td { background: #E8EDF3; font-weight: 700; color: var(--ink); } .uttab.utoz td:last-child { color: var(--ink); font-weight: 600; }
+@media (min-width: 1000px) {   /* bilgisayar: 13 sütunun tamamı ekrana sığar */
+  .page.ut { padding-left: 0; padding-right: 0; }
+  .page.ut > .btn.block { margin-left: 0; margin-right: 0; width: auto; display: inline-flex; }
+  .uttab { min-width: 1000px; font-size: 11.5px; } .uttab th { font-size: 10px; padding: 7px 5px; white-space: normal; } .uttab td { padding: 6px 5px; }
+  .uttab.utoz th { white-space: nowrap; } .uttab td:nth-child(3) { white-space: nowrap; }
+}
 /* haftalık planlayıcıda kuryesi atanmış taşımanın belge düğmesi (rengi belgenin durumu) */
 .ktbelge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; padding: 0; border: 1px solid var(--line-2); border-radius: 9px; cursor: pointer; }
 .ktbelge svg { width: 17px; height: 17px; }

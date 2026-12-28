@@ -10478,9 +10478,10 @@
     }).join('');
   }
   function ktAtamaHtml(tur) {
-    var T = ktT[tur], kip = ui.ktAtaKip === 'per' ? 'per' : 'tas', bas = ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today);
-    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['tas', 'Planlayıcı'], ['per', 'Personel']].map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktAtaKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
-      (kip === 'tas' ? ktBolgeSec() : '<div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Personel ya da bölge ara…" value="' + h(ui.ktPerAra || '') + '" data-ui="ktPerAra" aria-label="Personel ara"></div>') + '</div>';
+    var T = ktT[tur], kip = ui.ktAtaKip === 'per' ? 'per' : ui.ktAtaKip === 'tab' && UTE ? 'tab' : 'tas', bas = ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today);
+    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['tas', 'Planlayıcı']].concat(UTE ? [['tab', 'Taşıma tablosu']] : [], [['per', 'Personel']]).map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktAtaKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      (kip === 'tas' ? ktBolgeSec() : kip === 'tab' ? '' : '<div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Personel ya da bölge ara…" value="' + h(ui.ktPerAra || '') + '" data-ui="ktPerAra" aria-label="Personel ara"></div>') + '</div>';
+    if (kip === 'tab') return o + '<div class="page ut">' + UTE.html(bas) + '</div>';
     if (kip === 'per') return o + '<div class="page">' + ktHaftaCubuk(bas) + '</div><div id="ktper">' + ktPersonelListe(T, tur, bas) + '</div>';
     return o + '<div class="page ktdefter">' + ktHaftaCubuk(bas) + '<button class="btn sm' + (ui.ktPlanYalniz ? ' pri' : '') + '" data-act="ktPlanYalniz" style="margin-bottom:8px">' + (ui.ktPlanYalniz ? '✓ ' : '') + 'Yalnız ürün taşıma</button>' + ktDefterHtml(T, tur, bas) + '</div>';
   }
@@ -12735,6 +12736,21 @@
     duzOku: function () { return kbHam('kuryeBelgeDuz', false); }, duzYaz: function (v) { return kbHam('kuryeBelgeDuz', true, v); },
     sil: function () { return Promise.all([kbHam('kuryeBelge', 'sil'), kbHam('kuryeBelgeDuz', 'sil')]); }
   }) : null;
+  /* ---------------- Koordinasyon · Mihmandarlık › Planlama › Taşıma tablosu (js/tasima-plani.js) ---------------- */
+  var UTE = window.UTP && KBE ? window.UTP.Ekran({
+    h: h, num: num, I: I, toast: toast, bugun: function () { return today; }, haftaCubuk: function (bas) { return ktHaftaCubuk(bas); },
+    haftaSec: function (bas) { ui.ktHafta = bas === DT.weekStart(today) ? null : bas; render(true); },
+    planBelgeler: function (a, b) { return KBE.planBelgeler(a, b); }, belgeYolu: function (k) { return KBE.durum().durum === 'var' ? KBE.yolu(k) : ''; },
+    uret: function (bicim, m, sayfalar) {
+      busy(true, (bicim === 'pdf' ? 'PDF' : 'Excel') + ' hazırlanıyor…');
+      setTimeout(function () {
+        (bicim === 'pdf' ? window.PDFR.build(m) : XLSXIO.buildXlsxZ(sayfalar)).then(function (bytes) {
+          busy(false); rpSonuc = { m: m, bytes: bytes, bicim: bicim, name: m.dosya + (bicim === 'pdf' ? '.pdf' : '.xlsx'), mime: bicim === 'pdf' ? 'application/pdf' : XLSX_MIME };
+          dkOlay('Haftalık ürün taşıma planı üretildi', (bicim === 'pdf' ? 'PDF' : 'Excel') + ' · ' + m.period + ' · ' + m.ozet); rpSheet();
+        }).catch(function (e) { busy(false); console.error(e); toast('Tablo hazırlanamadı: ' + (e && e.message)); });
+      }, 40);
+    }
+  }) : null;
   // atama ekranından kurye belgesine: iş emri kitabın iş listesinde olsun olmasın belgesi vardır (listede yoksa uygulamadaki kayıttan dolar)
   function ktAtaBelge(i) {
     if (!KBE) return '';
@@ -13667,6 +13683,7 @@
   Object.assign(ACT, VK_ACT);
   if (KRE) Object.assign(ACT, KRE.ACT);
   if (KBE) Object.assign(ACT, KBE.ACT);
+  if (UTE) Object.assign(ACT, UTE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
     rolSec: function (el) {

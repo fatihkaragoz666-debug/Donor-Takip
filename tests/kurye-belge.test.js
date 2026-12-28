@@ -217,7 +217,7 @@ test('uygulamadaki iş emri kaydı: kurye ve taşıma tarihi atamadan; iki kurye
 
 test('yalnız uygulamada planlı iş emri (kitabın iş listesinde yok): haftanın listesine girer, belgesi kayıttan dolar', function () {
   var b = bag(), bas = DT.weekStart(DT.serial(2027, 1, 4)), q = KBL.haftaIs(K, b, bas, bas + 6);
-  assert.deepStrictEqual(q.kayit, [5, 6, 7], 'gelecek haftanın atanmış ve atanmamış taşımaları'); assert.ok(q.liste.map(function (i) { return K.is[i][0]; }).indexOf('UT-26-0015') >= 0, 'iş listesindeki de durur');
+  assert.deepStrictEqual(q.kayit, [5, 8, 6, 7], 'gelecek haftanın atanmış ve atanmamış taşımaları'); assert.ok(q.liste.map(function (i) { return K.is[i][0]; }).indexOf('UT-26-0015') >= 0, 'iş listesindeki de durur');
   assert.deepStrictEqual(KBL.haftaIs(K, b, bas - 7, bas - 1).kayit, [4]); assert.deepStrictEqual(KBL.haftaIs(K, null, bas, bas + 6).kayit, [], 'tablo yüklü değilse yalnız kitap');
   var B = sanal(5), a = B.alan, M = V.MERKEZ;
   assert.deepStrictEqual([B.sanal, B.no, B.i, KBL.kayitMi(B.anahtar), B.gun, a.tarih, a.urun, a.donor, a.hasta, a.kSoyad, a.kGsm, B.kaynak], [true, '', -1, true, DT.serial(2027, 1, 6), uzun(2027, 1, 6), 'Periferik Kök Hücre', 'T00900000008888', 'XX18888P', 'BİR', '90 500 000 00 01', 'atama']);
@@ -231,6 +231,7 @@ test('yalnız uygulamada planlı iş emri (kitabın iş listesinde yok): haftan�
   // karayolu: güzergâh merkezlerin illerinden kurulur, saatler rehberden; tek eksik numara
   var R = sanal(6); assert.deepStrictEqual([eksikler(R).length, KBL.bicim(R), R.kod1, R.merkez.nm.yol, R.alan.nmAd], [1, 'Karayolu', 'Kuzeykent - Batıkent', 'tam', M[4][0]]);
   var Y = sanal(7); assert.ok(Y.gun === DT.serial(2027, 1, 8) && eksikler(Y).indexOf('Kurye atanmamış') >= 0, 'taşıma tarihi yoksa toplama günü');
+  assert.deepStrictEqual([sanal(8).yurtDisi, sanal(5).yurtDisi, sanal(8).alan.nmIl], [true, false, ''], 'yurt dışı');
   assert.deepStrictEqual(KBL.araKayit(K, b, 'xx18888'), [5]); assert.deepStrictEqual(KBL.araKayit(K, b, 'XX10018P'), [], 'iş listesinde satırı olan kayıt ayrıca listelenmez');
 });
 

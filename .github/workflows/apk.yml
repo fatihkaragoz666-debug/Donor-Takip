@@ -54,6 +54,7 @@ jobs:
           node tests/veri-kaynagi.test.js
           node tests/kriter.test.js
           node tests/kurye-belge.test.js
+          node tests/tasima-plani.test.js
           node tests/bolge-yazi.test.js
           node tests/pg-istemci.test.js
           node tests/postgres.test.js

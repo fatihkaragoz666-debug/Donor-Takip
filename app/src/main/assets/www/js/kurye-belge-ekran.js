@@ -35,17 +35,20 @@
 
     /* ---------------- uygulamadaki iş emirleri, belge, hafta ---------------- */
     // iş listesi ile uygulamadaki kayıtların bağı; tablo, kaynak ya da gün değişince yeniden kurulur
+    // kitap yüklenmemişse yerine boş kaynak: taşıma tablosu yalnız uygulamadaki planlamadan dolar
+    var BOS = { surum: KBL.SURUM, form: {}, logo: {}, merkez: [], sefer: [], kurye: [], is: [], duz: {} };
+    var kay = function () { return D && D.durum === 'var' ? D.K : BOS; };
     function bagAl() {
-      var m = A.mih(); if (!m || !m.T || !m.KT || !D || !D.K) return null;
+      var m = A.mih(), K = kay(); if (!m || !m.T || !m.KT) return null;
       var v = m.T._ ? m.T._.v : 0, t = A.bugun();
-      if (bg && bg.T === m.T && bgV === v && bgK === D.K && bg.bugun === t) return bg;
-      bg = KBL.bag(D.K, m.KT, m.T, t); bgV = v; bgK = D.K; ozetOn = null;
+      if (bg && bg.T === m.T && bgV === v && bgK === K && bg.bugun === t) return bg;
+      bg = KBL.bag(K, m.KT, m.T, t); bgV = v; bgK = K; ozetOn = null;
       // kitap yenilenip satırı gelen iş emri: kayda yazılmış düzeltmeler Takip No’suna taşınır
-      if (KBL.duzBirlestir(D.K, bg)) A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function () { /* sonraki kayıtta yazılır */ });
+      if (K !== BOS && KBL.duzBirlestir(K, bg)) A.duzYaz({ duz: D.K.duz || {}, ek: D.K.ek || null }).catch(function () { /* sonraki kayıtta yazılır */ });
       return bg;
     }
-    function belge(i) { var b = bagAl(), a = b ? b.l2a.get(i) : null; return KBL.belge(D.K, i, { atama: a != null ? b.kayit(a) : null }); }
-    function kayitBelge(a) { return KBL.belge(D.K, -1, { atama: bagAl().kayit(a) }); }
+    function belge(i) { var b = bagAl(), a = b ? b.l2a.get(i) : null; return KBL.belge(kay(), i, { atama: a != null ? b.kayit(a) : null }); }
+    function kayitBelge(a) { return KBL.belge(kay(), -1, { atama: bagAl().kayit(a) }); }
     // sayfanın anahtarından belge: Takip No ya da ~kayıt (listede satırı varsa o satırın belgesi) · yoksa null
     function belgeBul(x) {
       if (!KBL.kayitMi(x)) { var i = KBL.isNo(D.K, x); return i < 0 ? null : belge(i); }
@@ -54,14 +57,15 @@
     }
     // haftanın belgeleri: uygulamadaki planlamanın bütün taşımaları ve iş listesinin satırları (KBL.haftaIs). Hiçbir iş emri gizlenmez: iptal edilmiş ya da
     // ertelenmiş görünenler gününün sonunda üstü çizili yazılır; onlar ve ürünü teslim edilmiş olanlar eksik sayılmaz, toplu PDF’e girmez.
-    var durmus = function (B) { return B.durum === 'iptal' || B.durum === 'ertele'; }, bitti = function (B) { return B.durum === 'teslim'; }, bekleyen = function (B) { return !B.durum; };
+    var durmus = function (B) { return B.durum === 'iptal' || B.durum === 'ertele'; }, bitti = function (B) { return B.durum === 'teslim'; }, karsi = function (B) { return !B.durum && B.yurtDisi && !B.kuryeAd && !B.alan.kAd; }, bekleyen = function (B) { return !B.durum && !karsi(B); };   // karsi: yurt dışına, kurye atanmamış (karşı tarafın kuryesi taşır): eksik sayılmaz
+    function aralikBelge(bas, bit) { var q = KBL.haftaIs(kay(), bagAl(), bas, bit); return q.liste.map(belge).concat(q.kayit.map(kayitBelge)).filter(function (B) { return B && B.gun != null && B.gun >= bas && B.gun <= bit; }); }
     function haftaListe(bas) {
-      var q = KBL.haftaIs(D.K, bagAl(), bas, bas + 6), ad = KBL.belgeAd;
-      return q.liste.map(belge).concat(q.kayit.map(kayitBelge)).filter(function (B) { return B && B.gun != null && B.gun >= bas && B.gun <= bas + 6; })
+      var ad = KBL.belgeAd;
+      return aralikBelge(bas, bas + 6)
         .sort(function (x, y) { return x.gun - y.gun || durmus(x) - durmus(y) || (x.sanal ? 1 : 0) - (y.sanal ? 1 : 0) || (ad(x) < ad(y) ? -1 : 1); });
     }
     function durumPill(B) {
-      if (B.durum === 'iptal') return ['İptal', 'p-red']; if (B.durum === 'ertele') return ['Ertelendi', 'p-grey']; if (bitti(B)) return ['Teslim edildi', 'p-grey'];
+      if (B.durum === 'iptal') return ['İptal', 'p-red']; if (B.durum === 'ertele') return ['Ertelendi', 'p-grey']; if (bitti(B)) return ['Teslim edildi', 'p-grey']; if (karsi(B)) return ['Yurt dışı', 'p-grey'];
       return B.eksik ? (!B.kuryeAd && !B.alan.kAd ? ['Kurye atanmamış', 'p-grey'] : [B.eksik + ' eksik', 'p-or']) : ['Hazır', 'p-top'];
     }
     /** masadaki düğmenin canlı sayıları: { var, hafta, hazir, eksik } · kaynak henüz açılmadıysa null (açılınca masa yeniden çizilir) */
@@ -81,6 +85,15 @@
       var b = bagAl(); if (!b) return null;
       var l = b.a2l.get(i), B = l != null ? belge(l) : kayitBelge(i), p = durumPill(B);
       return { anahtar: B.anahtar, no: B.no, eksik: B.eksik, durum: p[0], cls: p[1], kurye: B.kuryeAd };
+    };
+    /** Planlama › Taşıma tablosu (js/tasima-plani.js): [bas, bit] aralığındaki belgeler { L, kitap: kaynak yüklü mü } · null: kaynak açılıyor. Aynı aralık, bağ ve kaynak
+     *  değişmedikçe yeniden hesaplanmaz. */
+    var planOn = {};
+    E.planBelgeler = function (bas, bit) {
+      if (!D) { depodanAc(); return null; } if (D.durum === 'yukleniyor') return null;
+      var b = bagAl(), k = bas + '-' + bit, o = planOn[k], K = kay();
+      if (o && b && o.b === b && o.K === K) return o.s;
+      var s = { L: aralikBelge(bas, bit), kitap: K !== BOS }; if (Object.keys(planOn).length > 8) planOn = {}; planOn[k] = { b: b, K: K, s: s }; return s;
     };
     E.yolu = function (anahtar) { return YOL + '/' + encodeURIComponent(anahtar); };
 
@@ -113,13 +126,13 @@
         if (R.length > U.lim) o += '<button class="btn block" data-act="kbDaha">Daha fazla göster (' + num(R.length - U.lim) + ')</button>';
         return o;
       }
-      var buHafta = DT.weekStart(t), bas = U.hafta != null ? U.hafta : buHafta, L = haftaListe(bas), bek = L.filter(bekleyen), hazir = bek.filter(function (B) { return !B.eksik; }).length, teslim = L.filter(bitti).length, duran = L.filter(durmus).length, yalniz = L.filter(function (B) { return B.sanal && !durmus(B); }).length, a = DT.parts(bas), b = DT.parts(bas + 6);
+      var buHafta = DT.weekStart(t), bas = U.hafta != null ? U.hafta : buHafta, L = haftaListe(bas), bek = L.filter(bekleyen), hazir = bek.filter(function (B) { return !B.eksik; }).length, teslim = L.filter(bitti).length, duran = L.filter(durmus).length, disari = L.filter(karsi).length, yalniz = L.filter(function (B) { return B.sanal && !durmus(B); }).length, a = DT.parts(bas), b = DT.parts(bas + 6);
       o = '<div class="datebar"><button class="icon" data-act="kbHafta" data-v="-7" aria-label="Önceki hafta">' + I.left + '</button><div class="inp center">' + a.d + ' ' + DT.AYLAR[a.m - 1] + ' – ' + b.d + ' ' + DT.AYLAR[b.m - 1] + ' ' + b.y +
         '</div><button class="icon" data-act="kbHafta" data-v="7" aria-label="Sonraki hafta">' + I.right + '</button></div>' + (bas !== buHafta ? '<button class="btn sm block" data-act="kbHafta" data-v="0" style="margin-bottom:8px">● Bu hafta</button>' : '');
       if (!L.length) return o + '<div class="card pad">' + A.bos('Bu hafta ürün taşıma yok', bagAl() ? 'Bu haftaya düşen ürün taşıma ne uygulamadaki planlamada ne de kitabın iş listesinde var.' : 'Kitabın iş listesinde bu haftaya düşen iş emri yok. Uygulamadaki iş emri tablosu yüklü değil: Mihmandarlık masasından yükleyince planladığınız taşımalar da burada görünür.') + '</div>';
       var kuryesiz = bek.filter(function (B) { return !B.kuryeAd && !B.alan.kAd; }).length, eksikli = bek.length - hazir - kuryesiz;
       o += '<div class="summary">' + (L.length - duran) + ' ürün taşıma' + (teslim ? ' · ' + teslim + ' teslim edildi' : '') + (bek.length ? ' · ' + hazir + ' belge hazır' : '') + (eksikli ? ' · ' + eksikli + ' belgede eksik var' : '') + (kuryesiz ? ' · ' + kuryesiz + ' taşımada kurye yok' : '') +
-        (duran ? ' · ' + duran + ' iptal ya da ertelenmiş' : '') + '</div>' +
+        (disari ? ' · ' + disari + ' yurt dışı' : '') + (duran ? ' · ' + duran + ' iptal ya da ertelenmiş' : '') + '</div>' +
         (hazir ? '<button class="btn pri block" data-act="kbToplu" style="margin-bottom:10px">' + I.doc + 'Hazır ' + hazir + ' belgeyi tek PDF yap</button>' : '') +
         (duran ? '<div class="small muted" style="margin:0 4px 10px">İş listesinde iptal edilmiş ya da ertelenmiş görünen iş emirleri üstü çizili yazılır; eksik sayılmaz ve toplu PDF’e girmez.</div>' : '') +
         (yalniz ? '<div class="small muted" style="margin:0 4px 10px">' + yalniz + ' taşıma yalnız uygulamada planlı, kitabın iş listesinde yok. Belgesi uygulamadaki kayıttan dolar; Takip No’sunu siz yazarsınız.</div>' : '');

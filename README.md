@@ -1832,6 +1832,14 @@ ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması�
 - Yalnız Koordinasyon Birimi ve Koordinasyon Mihmandarlık rollerinde. Ayrıntı, kurallar ve doğrulama: [docs/kurye-belgesi.md](docs/kurye-belgesi.md).
 - Test: `node tests/kurye-belge.test.js`; ekranlar `tests/kurye-belge-arayuz.test.js`.
 
+## Haftalık ürün taşıma tablosu (Planlama)
+
+Koordinasyon Mihmandarlık’ın her hafta elle hazırladığı taşıma tablosu planlamadan kendiliğinden dolar: `/kt/mih/plan` › “Taşıma tablosu”.
+
+- Sütunlar birimin tablosundaki sırayla; altında gün × toplama ili sayımı (ŞD / Şİ, yurt dışı ayrı). Planlanan bütün haftalar düğme olarak listelenir.
+- Haftanın PDF’i ve Excel’i; planlanan bütün haftalar tek PDF’te. Personele dokununca atama açılır.
+- İstanbul’un iki yakası ayrı yazılır, yakalar arası ŞD’dir. Ayrıntı: [docs/tasima-plani.md](docs/tasima-plani.md). Test: `node tests/tasima-plani.test.js`.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -1863,6 +1871,7 @@ ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması�
   - `js/pdf-oku.js`, `js/pdf-sifre.js` — genel PDF okuyucu (yazı, konum, tablo çizgileri) ve korumalı PDF’in boş şifreyle açılması
   - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
+  - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, il sayımı, PDF, Excel ve Planlama’daki görünümü
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor
     yazı tipinin (`js/pdf-font.js`) lisansı
