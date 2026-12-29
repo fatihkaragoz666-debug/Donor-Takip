@@ -2790,7 +2790,7 @@
     openSheet('<h3>' + (isNew ? 'Ek görev ekle' : 'Ek görevi düzenle') + '</h3><form id="ekform">' +
       '<div class="field"><label>Tarih</label><input class="inp" type="date" name="tarih" value="' + DT.iso(e.tarih) + '" required></div>' +
       '<div class="field"><label>Personel</label><select class="inp" name="personel">' + persOptions(e.personel, '— atanmamış —') + '</select></div>' +
-      '<div class="field"><label>Hasta kodu</label><input class="inp" name="hastaKodu" list="hkodlar" value="' + h(e.hastaKodu) + '" autocapitalize="characters" placeholder="ör. KK37754P"><datalist id="hkodlar">' +
+      '<div class="field"><label>Hasta kodu</label><input class="inp" name="hastaKodu" list="hkodlar" value="' + h(e.hastaKodu) + '" autocapitalize="characters" placeholder="ör. AB12345C"><datalist id="hkodlar">' +
       codes.map(function (d) { return '<option value="' + h(d.hk) + '">' + h(d.ad) + '</option>'; }).join('') + '</datalist><div class="hint">Donör kaydında varsa ad, telefon ve hastane programa kendiliğinden yazılır.</div></div>' +
       '<div class="field"><label>İşlem</label><input class="inp" name="islem" value="' + h(e.islem) + '" placeholder="ör. ' + h(state.lists.prog.EkKons || 'EK KONSÜLTASYON') + '" autocapitalize="characters"></div>' +
       '<div class="btns">' + (isNew ? '<button type="button" class="btn" data-act="closeSheet">Vazgeç</button>' : '<button type="button" class="btn danger" id="ekDel">Sil</button>') + '<button class="btn pri">Kaydet</button></div></form>');
@@ -5079,7 +5079,7 @@
       tarih('devirT', 'Devir tarihi') +
       '<div class="formsec">Eşleşme</div>' +
       '<div class="grid2">' + tarih('talep', 'Talep tarihi') + '<div class="field"><label>Eşleşme oranı</label><input class="inp" name="oran" list="esOran" value="' + h(esV(r.oran)) + '" placeholder="10\\10"><datalist id="esOran">' + ES.ORAN.map(function (o) { return '<option value="' + h(o) + '">'; }).join('') + '</datalist></div></div>' +
-      '<div class="field"><label for="esHasta">Hasta kodu</label><input class="inp" id="esHasta" name="hasta" value="' + h(ES.hastaYaz(r.hasta)) + '" autocapitalize="characters" autocomplete="off" placeholder="ör. KK37754P">' +
+      '<div class="field"><label for="esHasta">Hasta kodu</label><input class="inp" id="esHasta" name="hasta" value="' + h(ES.hastaYaz(r.hasta)) + '" autocapitalize="characters" autocomplete="off" placeholder="ör. AB12345C">' +
       '<div class="hint">Eşleşmenin yapıldığı hastanın TÜRKÖK kodu. Aynı hastaya gelen eşleşmeler bu kodla birlikte gösterilir. TC kimlik numarası yazmayın.</div></div>' +
       '<div class="esbag" id="esHastaUy" hidden></div>' +
       '<div class="grid2">' + sel('alim', 'Kök hücre alım yeri', ES.ALIM, r.alim) + sel('yas', 'Hasta yaş', ES.YAS, r.yas) + '</div>' +

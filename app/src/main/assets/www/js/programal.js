@@ -162,7 +162,7 @@
   function donorSatiriMi(t) { return kodluMu(t) || /\(\s*0?\s*5\d\d[\d\s]{6,}/.test(S(t)) || /\(\s*[^()]*-\s*[A-ZÇĞİÖŞÜ][^()]*\/[^()]*\)/.test(S(t)); }
 
   /* ---------------- kopyalanan metin → satırlar ---------------- */
-  // WhatsApp'ta kopyalanan mesajın öneki: "[17:05, 03.12.2026] Fatih Karagöz: " (iOS: "[3.12.2026 17:05:12] Ad: ")
+  // WhatsApp'ta kopyalanan mesajın öneki: "[17:05, 03.12.2026] Ad Soyad: " (iOS: "[3.12.2026 17:05:12] Ad: ")
   var RE_ONEK = /^\[(?=[^\]]*\d{1,2}[:.]\d{2})(?=[^\]]*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})[^\]]{6,40}\]\s*(?:[^:\n]{1,40}?:\s*)?/;
   PA.metinSatirlari = function (metin) {
     var out = [], bos = false;
