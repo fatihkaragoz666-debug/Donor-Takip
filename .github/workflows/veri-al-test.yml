@@ -61,6 +61,8 @@ jobs:
         run: node tests/tasima-plani.test.js
       - name: Uçuş bilgisi testleri (şirket, kod, rehber, belge ve tabloya geçiş)
         run: node tests/ucus.test.js
+      - name: Tekrar toplama ve DLİ testleri (hangi süreç, aşısız DLİ, tarihe göre eşleme)
+        run: node tests/toplama.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)
         run: node tests/bolge-yazi.test.js
       - name: Mesai koruması testleri (Değişiklik Kaydı’ndan geri kurma, eksik bulma, büyük azalma eşiği)

@@ -289,6 +289,11 @@
     // BM / Bone Marrow / Kemik İliği → KEMİK İLİĞİ · PBSC / Periferik → PERİFERİK
     if (/(^|[^a-zçğıöşü])bm([^a-zçğıöşü]|$)|bone\s*marrow|kemik/.test(yt)) f.yontem = pick('kemik') || 'KEMİK İLİĞİ';
     else if (/perifer|pbsc|pksh/.test(yt)) f.yontem = pick('perifer') || 'PERİFERİK';
+    // DLI / Donör Lenfosit İnfüzyonu → DLİ. Satırda başka bir yöntem de yazıyorsa (ör. “Periferik (DLI)”) DLİ geçerlidir ve denetlenmesi istenir
+    if (DT.yontemTur(yt.replace(/kemik|kem/g, ' ')) === 'dli') {
+      if (f.yontem) warn.push('Yöntem satırında DLİ ile birlikte başka bir yöntem de yazıyor: Yöntemi’ni denetleyin.');
+      f.yontem = yl.filter(function (z) { return DT.yontemTur(z) === 'dli'; })[0] || DT.YONTEM_DLI;
+    }
     // toplama merkezi → hastane
     var iM = idx(/Ürün Toplama Merkezi/i);
     if (iM >= 0 && next(iM)) {

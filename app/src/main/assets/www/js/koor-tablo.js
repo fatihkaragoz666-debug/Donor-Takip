@@ -376,7 +376,10 @@
     var k = fold(KT.alan(T, i, 'kisi')), f = S(KT.alan(T, i, 'fonk')).trim();
     return [f ? basHarf(f) : 'Fonksiyon yok', fold(f).indexOf('kazan') >= 0 ? 'p-pri' : fold(f).indexOf('mihman') >= 0 ? 'p-top' : 'p-mk', /ba[gğ][iı][sş][cç][iı]/.test(k) ? 'bagisci' : 'personel'];
   }
-  function basHarf(s) { return S(s).toLocaleLowerCase('tr-TR').replace(/(^|[\s\/(–-])(\S)/g, function (a, b, c) { return b + c.toLocaleUpperCase('tr-TR'); }); }
+  function basHarf(s) {
+    return S(s).toLocaleLowerCase('tr-TR').replace(/(^|[\s\/(–-])(\S)/g, function (a, b, c) { return b + c.toLocaleUpperCase('tr-TR'); })
+      .replace(/(^|[\s\/(–-])Dl[ıi](?=$|[\s\/)–-])/g, '$1DLİ');   // kısaltma: kaynakta “DLI” yazar
+  }
   KT.basHarf = basHarf;
   /** [ad, pill sınıfı, kategori] */
   KT.durum = function (T, i, today) { return T.tur === 'es' ? esDurum(T, i) : T.tur === 'mih' ? mihDurum(T, i, today) : maliDurum(T, i); };

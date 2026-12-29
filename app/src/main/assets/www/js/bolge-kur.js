@@ -161,12 +161,13 @@
       var top = gun(a('rtop')), revize = top != null; if (top == null) top = gun(a('top'));
       d.sk = sk; d.top = top;
       var yf = fold(st('yontem'));
-      d.yontem = /kem|ili[gğ]/.test(yf) ? 'KEMİK İLİĞİ' : /per|pkh|aferez|kök/.test(yf) ? 'PERİFERİK' : up(st('yontem'));
+      var dliY = DT.yontemTur(yf) === 'dli';
+      d.yontem = dliY ? DT.YONTEM_DLI : /kem|ili[gğ]/.test(yf) ? 'KEMİK İLİĞİ' : /per|pkh|aferez|kök/.test(yf) ? 'PERİFERİK' : up(st('yontem'));
       d.hastane = up(st('tm')); if (d.hastane) hs[d.hastane] = (hs[d.hastane] || 0) + 1;
       var yd = /d[iı][sş]/.test(fold(st('yurt'))), nmAd = up(st('nm')), nmIl = up(st('nmIl'));
       d.bolge = yd ? 'YURT DIŞI' + (nmAd ? ' (' + nmAd + ')' : ' NAKİL MERKEZİ') : nmAd ? nmAd + (nmIl && !DT.has(nmAd, nmIl) ? ' ' + nmIl : '') : '';
       if (d.bolge && !yd && nmIl) nm[d.bolge] = nmIl;
-      var g = gun(a('gcsf')); if (g != null) d.asiManual = g;
+      var g = gun(a('gcsf')); if (g != null && !dliY) d.asiManual = g;   // DLİ toplamada aşı yoktur
       // taşıyan: bölgenin kendi personeli “Taşıyan personel”e, başka bölgenin personeli “Diğer bölge personeli”ne
       var kbi = G.bolgeIdx(st('kBolge')), own = [], other = [];
       [up(st('kurye')), up(st('kurye2'))].forEach(function (kr, j) {
@@ -347,7 +348,8 @@
   }
 
   /* ================= 6. BÖLGE CİHAZINDA: ÖNİZLEME ve UYGULAMA ================= */
-  // donör süreci eşleştirme (bire bir): donör no + hasta kodu › ad soyad + hasta kodu › (hasta kodu birinde yoksa) donör no + aynı tarih
+  // donör süreci eşleştirme (bire bir): donör no + hasta kodu › ad soyad + hasta kodu › (hasta kodu birinde yoksa) donör no + aynı tarih.
+  // Aynı donörün aynı hastaya 2., 3. toplaması ve DLİ’si ayrı süreçtir (1.0.128): önce tarihi tutan eşlenir, kesin ayrı toplama (TPL.ayri) eşlenmez
   function donorEsle(eski, yeni) {
     var kul = {}, es = {}, cift = [], no = function (d) { return DT.noAnahtar(d.dno) || bk(d.dno); }, hk = function (d) { return DT.hkAnahtar(d.hk); };
     var adim = [
@@ -358,17 +360,15 @@
     adim.forEach(function (ad) {
       var dizin = {};
       eski.forEach(function (o) { if (kul[o.id]) return; var k = ad[0](o); if (k) (dizin[k] = dizin[k] || []).push(o); });
-      yeni.forEach(function (d, i) {
-        if (es[i]) return;
-        var k = ad[0](d); if (!k || !dizin[k]) return;
-        var c = dizin[k].filter(function (o) { return !kul[o.id] && (!ad[1] || ad[1](o, d)); });
-        if (c.length > 1) { var t = c.filter(function (o) { return o.sk === d.sk && o.top === d.top; }); if (t.length) c = t; }
-        if (!c[0]) return;
-        kul[c[0].id] = 1; es[i] = 1; cift.push([c[0], d]);
+      var grup = {}, sira = new Map();
+      yeni.forEach(function (d, i) { if (es[i]) return; var k = ad[0](d); if (!k || !dizin[k]) return; sira.set(d, i); (grup[k] = grup[k] || []).push(d); });
+      Object.keys(grup).forEach(function (k) {
+        root.TPL.eslestir(dizin[k], grup[k], true, ad[1]).forEach(function (c) { kul[c[0].id] = 1; es[sira.get(c[1])] = 1; cift.push(c); });
       });
     });
     return { cift: cift, yeniler: yeni.filter(function (d, i) { return !es[i]; }) };
   }
+  BK.donorEsle = donorEsle;
   /** var olan donör sürecinde paketten dolacak alanlar: yalnız cihazda boş, pakette dolu olanlar (1.0.108).
    *  Türkiye tablosunda sonradan yazılan sağlık kontrolü ve toplama tarihi, yöntem, toplama merkezi, nakil merkezi bölgeye böyle ulaşır.
    *  G-CSF başlangıcı doldurulmaz: bölgede boşsa uygulama aşı takvimini toplama tarihinden kendi kurar; elle girilen tarih bölgenin kararıdır.
@@ -714,7 +714,7 @@
       var Y = { var: true, turkiye: Dn.donors.length, bolge: bD.length, ortak: DE.cift.length, yakin: 0, yalnizTurkiye: [], yalnizBolge: [], bolgede: [], celiski: [], gun: [], turkiyede: 0, turkiyedeL: [] };
       var gor = function (d) {
         var f = DT.durmaBayrak(S(d.aciklama));
-        return { durdu: !f.stopped ? '' : f.iptal ? 'İptal' : f.red ? 'Red' : f.vazgec ? 'Vazgeçti' : 'Ertelendi', sk: d.sk, top: d.top, asiManual: d.asiManual, yontem: d.yontem, hastane: d.hastane };
+        return { durdu: !f.stopped ? '' : f.iptal ? 'İptal' : f.red ? 'Red' : f.vazgec ? 'Vazgeçti' : 'Ertelendi', sk: d.sk, top: d.top, asiManual: DT.yontemTur(d.yontem) === 'dli' ? null : d.asiManual, yontem: DT.yontemAd(d.yontem), hastane: d.hastane };
       };
       DE.cift.forEach(function (c) {
         eslD.add(c[0]);

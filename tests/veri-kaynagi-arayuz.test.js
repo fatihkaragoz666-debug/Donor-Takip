@@ -34,7 +34,7 @@ const XLSX_TIP = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 
 // uydurma veri kaynağı ve beklenen sayılar (uygulamanın kendi modülleriyle, tarayıcı dışında üretilir)
 global.window = global;
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
+['defaults', 'logic', 'toplama', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
 const DT = global.DT, X = global.XLSXIO, KT = global.KT, VK = global.VK;
 const VKOrnek = require('./vk-ornek.js'), GUN = DT.serial(2026, 12, 22), O = VKOrnek(DT, X, { bugun: GUN }), B = O.b, Md = B.model;
 const TR = Buffer.from(O.turkiye()), BILGI = O.bilgi();

@@ -1405,7 +1405,7 @@ Testi: `tests/veri-guvenligi.test.js` 9. bölüm (telefon ve bilgisayar biçimin
 
 ## DLİ ödemeleri
 
-DLİ bağışçısı: AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıt (`x.dli`). DASHBOARD › DLİ Ödemeleri (ve Raporlar › DLİ ödeme
+DLİ bağışçısı: yöntemi DLİ olan ya da AÇIKLAMA’da ayrı kelime olarak DLİ geçen kayıt (`x.dli`). DASHBOARD › DLİ Ödemeleri (ve Raporlar › DLİ ödeme
 raporu; `dliRaporu`) bu kayıtlara bağlı ödemeleri sayar: harcama satırları (`hrows`) ve yemek kartı yüklemeleri (`yrows`),
 dönem ödeme tarihine göre (`RP.dliOdemeler`). Göstergeler: toplam, ödeme yapılan bağışçı, bağışçı başına, bütün ödemeler
 içindeki pay, ulaşım (akaryakıt / otopark dahil), konaklama, yemek + yemek kartı, diğer bağışçılarda bağışçı başına.
@@ -1855,6 +1855,17 @@ sanıyor, yazdığı saat de çıkışta atılıyordu.
   kişi-günler eklenir, şimdiki kayıtlar değişmez. Saat hiç yokken cihazda eski kayıt bulunursa Personel Mesai’de kart çıkar.
 - Ayrıntı ve kurallar: [docs/mesai-koruma.md](docs/mesai-koruma.md). Test: `tests/mesai-koruma.test.js`, `tests/mesai-koruma-arayuz.test.js`.
 
+## Tekrar toplama ve DLİ (1.0.128)
+
+Bir donörün her toplaması ayrı süreçtir. İkinci toplama aynı hastaya yapıldığı için hasta kodu da donör numarası da aynıdır; form artık eski
+kaydın üzerine yazmaz.
+
+- Organizasyon Talebi PDF’i kayıtlı donöre aitse “form hangi toplamanın?” sorulur; öneri tarihten, yöntemden, hastadan ve sürecin durumundan çıkar.
+- Donör sayfasında ve kartında **Yeni toplama süreci**; listelerde “2. toplama”, “3. toplama”.
+- Toplama yöntemi **DLİ**: aşı planlanmaz. Açıklamasında DLİ yazan eski kayıtları Veri Denetimi bulur, tek dokunuşla düzeltir.
+- Excel, bölge paketi ve mutabakat aynı donörün süreçlerini tarihe göre eşler; Türkiye’de açılan 2. toplama bölgeye yeni süreç olarak gelir.
+- Kurallar: [docs/toplama.md](docs/toplama.md). Test: `tests/toplama.test.js`, `tests/toplama-arayuz.test.js`.
+
 ## Dosya yapısı
 
 - `app/src/main/assets/www/` — uygulamanın kendisi (HTML/CSS/JavaScript)
@@ -1888,6 +1899,7 @@ sanıyor, yazdığı saat de çıkışta atılıyordu.
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
   - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, il sayımı, PDF, Excel ve Planlama’daki görünümü
   - `js/ucus.js` — Personel ataması’nda havayolu şirketi, uçuş kodu, havalimanları ve saatler
+  - `js/toplama.js` — tekrar toplama: gelen form hangi süreç, aynı donörün süreçlerini tarihe göre eşleme
   - `js/mesai-koruma.js` — mesai koruması: Koordinasyon görünümünde açıklama, kendi bölgesine geçiş, büyük azalma denetimi, kayıtları geri getirme
   - `js/app.js` — ekranlar
   - `css/app.css`, `fonts/` — görünüm (renk / ölçü değişkenleri) ve DT Arayuz yazı tipi; `fonts/OFL.txt` hem bunun hem PDF’teki DT Rapor

@@ -7,7 +7,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'toplama', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, ES = global.ES, HR = global.HR, IA = global.IA, BK = global.BK, TK = global.TK;
 var BUGUN = DT.serial(2026, 12, 22), O = require('./tr-ornek.js')(DT, X, BUGUN), B = O.b, VARS = global.DT_DEFAULT_LISTS;
 var EGE = 1, OA = 16;   // sınanan bölge: Batı Akdeniz (uydurma tabloda kaydı bol); DT.MERKEZLER sırası. Değişkenin adı tarihseldir.

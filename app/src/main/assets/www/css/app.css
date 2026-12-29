@@ -1975,3 +1975,14 @@ details.kbay > .field:first-of-type { margin-top: 6px; }
 #onizbant.kendi { background: #DDF3E4; color: #0E4A2B; border-bottom-color: #9CCFAE; }
 #onizbant.kendi i { color: #1F5C3A; }
 #onizbant.kendi .btn { background: #0E4A2B; border-color: #0E4A2B; color: #fff; }
+
+/* Tekrar toplama (1.0.128): form hangi sürecin */
+.tplkutu { margin-top: 10px; padding: 10px 12px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: #F6F9FC; }
+.tplkutu > .small { margin: 3px 0 8px; }
+.tplsec { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 10px 12px; border: 1.5px solid var(--line-2); border-radius: 11px; background: #fff; color: #17264A; font: inherit; cursor: pointer; }
+.tplsec b { display: block; font-size: 14px; }
+.tplsec span { display: block; margin-top: 2px; font-size: 12.5px; color: #4A5568; }
+.tplsec.on { border-color: #B3122E; background: #FCF3F5; box-shadow: inset 4px 0 0 #B3122E; }
+.tplsec:focus-visible { outline: 3px solid #2F6FB0; outline-offset: 2px; }
+#yonCalc { margin: -4px 0 12px; line-height: 1.5; }
+#yonCalc .btn { margin-top: 6px; }

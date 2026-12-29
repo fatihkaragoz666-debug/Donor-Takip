@@ -202,7 +202,7 @@
     ['EkKons', 'EK KONSÜLTASYON'], ['Sabit1', 'HAFTA İÇİ SABİT SATIR 1'], ['Sabit2', 'HAFTA İÇİ SABİT SATIR 2'],
     ['AsiSabah', 'AŞI · SABAH (sabah-akşam hastaneleri)'], ['AsiAksam', 'AŞI · AKŞAM (sabah-akşam hastaneleri)'],
     ['AsiSabahAksam', 'AŞI · SABAH-AKŞAM (hafta sonu, aynı kişide tek satır)'],
-    ['AsiTakip', 'AŞI TAKİP (şehir dışında aşılanan donör, günde tek satır)']
+    ['AsiTakip', 'AŞI TAKİP (şehir dışında aşılanan donör, günde tek satır)'], ['TopDli', 'TOPLAMA (DLİ)']
   ];
   DT.PROG_KEYS_EXCEL = 13;   // Excel’in Listeler sayfasında W3:W15 (Prog_ adları); sonrakiler yalnız uygulamada
   DT.hospProg = function (L, h) {
@@ -274,7 +274,7 @@
     // süreçleridir; süreç başına (sağlık kontrolü, yoksa toplama) göre sıralanır: x.kisiSira / x.kisiN
     var X = state.donors.map(function (d, i) {
       var x = deriveOne(d, i, ctx);
-      x.kisiN = 0; x.kisiSira = 0;
+      x.kisiN = 0; x.kisiSira = 0; x.topSira = 0;
       return x;
     });
     DT.kisiBagla(X);
@@ -318,11 +318,13 @@
       L.forEach(function (x) { if (x.noK) no[x.noK] = 1; if (!kod && DT.kisiKod(x.d)) kod = DT.kisiKod(x.d); });
       var NL = Object.keys(no).sort(), key = NL.length ? 'n:' + NL[0] : kod ? 'k:' + kod : 'd:' + L[0].d.id;
       L.sort(DT.kisiSirala);
+      var topN = 0;
       L.forEach(function (x, n) {
         x.kisiK = key; x.noCakisma = NL.length > 1;
         x.noAdFarkli = !!(x.noK && Object.keys(noAd[x.noK] || {}).length > 1);
         x.noYazim = !!(x.noK && Object.keys(noYaz[x.noK] || {}).length > 1);   // aynı numara (ilk 12 rakam) kayıtlarda farklı yazılmış
         x.kisiN = L.length > 1 ? L.length : 0; x.kisiSira = L.length > 1 ? n + 1 : 0;
+        x.topSira = x.stopped ? 0 : ++topN;   // kaçıncı toplama: süreci durmuş (toplanmamış) kayıtlar sayılmaz
       });
     });
     // aynı ad soyad başka kişide (başka numarayla) ve her kayıtta karar yoksa uyarı
@@ -344,6 +346,11 @@
   DT.kisiSirala = function (a, b) {
     var ta = a.d.sk != null ? a.d.sk : a.d.top, tb = b.d.sk != null ? b.d.sk : b.d.top;
     return (ta == null ? 9e9 : ta) - (tb == null ? 9e9 : tb) || (a.d.top == null ? 9e9 : a.d.top) - (b.d.top == null ? 9e9 : b.d.top) || a.i - b.i;
+  };
+  // sürecin adı: “2. toplama”; duran süreçte ya da arada duran süreç varsa “3. süreç · 2. toplama”. Tek süreçli donörde boş
+  DT.surecAd = function (x) {
+    if (!(x.kisiN > 1)) return '';
+    return !x.topSira ? x.kisiSira + '. süreç' : x.topSira === x.kisiSira ? x.topSira + '. toplama' : x.kisiSira + '. süreç · ' + x.topSira + '. toplama';
   };
   // K[i]: i. kaydın kişi numarası (aynı numara → aynı kişi). Eski bir kod, onu taşıyan ilk kaydın kişisinde kalır (her kişiye tek kod,
   // her kod tek kişiye); kodu olmayan kişiye yeni kod verilir. Dönüş: kodu değişen kayıt sayısı.
@@ -490,16 +497,35 @@
     r.stopped = r.iptal || r.ertele || r.red || r.vazgec;
     return r;
   };
+  /* ---- toplama yöntemi (1.0.128) ----
+   * kem: kemik iliği · per: periferik · dli: DLİ (donör lenfosit infüzyonu) toplaması · '': girilmemiş · diger. Türkiye kaynağında ve formlarda
+   * “DLI” yazılır; uygulamada tek yazılış “DLİ”dir. DLİ toplamada aşı (G-CSF) yapılmaz. */
+  DT.YONTEM_DLI = 'DLİ';
+  DT.yontemTur = function (v) {
+    var f = fold(xtrim(v));
+    if (!f) return '';
+    if (f.indexOf('kem') >= 0) return 'kem';
+    if (/(^|[^a-zçğöşü])dli([^a-zçğöşü]|$)|lenfosit|lymphocyte/.test(f)) return 'dli';
+    return /perifer|pbsc|pkh|pksh|aferez/.test(f) ? 'per' : 'diger';
+  };
+  DT.yontemAd = function (v) { return DT.yontemTur(v) === 'dli' ? DT.YONTEM_DLI : S(v); };
+  // yöntem listesinde DLİ yoksa eklenir (eski kurulumlar ve Excel’in Listeler sayfası) · dönüş: eklendi mi
+  DT.yontemListe = function (L) {
+    if (!L) return false;
+    L.yontem = Array.isArray(L.yontem) ? L.yontem : [];
+    if (L.yontem.some(function (y) { return DT.yontemTur(y) === 'dli'; })) return false;
+    L.yontem.push(DT.YONTEM_DLI); return true;
+  };
   function deriveOne(d, i, c) {
     var L = c.L, today = c.today;
     var x = { i: i, idx: i + 1, d: d };
     var ac = S(d.aciklama), fb = DT.durmaBayrak(ac);
     x.hastaEx = fb.hastaEx; x.iptal = fb.iptal; x.ertele = fb.ertele; x.red = fb.red; x.vazgec = fb.vazgec; x.stopped = fb.stopped;
-    x.kem = has(d.yontem, 'kem');
+    x.yt = DT.yontemTur(d.yontem); x.kem = x.yt === 'kem'; x.dliY = x.yt === 'dli';
     x.kg = DT.parseKg(ac);
     x.onk = has(d.hastane, 'ONKOLOJ');
     x.asiYok = false;
-    if (d.asiManual === 'YOK') { x.asi = null; x.asiYok = true; }
+    if (x.dliY || d.asiManual === 'YOK') { x.asi = null; x.asiYok = true; }   // DLİ toplamada aşı yoktur: elle yazılmış tarih de sayılmaz
     else if (d.asiManual != null) x.asi = d.asiManual;
     else if (d.top == null) x.asi = null;
     else if (x.kem) { x.asi = null; x.asiYok = true; }
@@ -545,7 +571,8 @@
         x.ulke = xtrim(mid.substr(0, k - 1)).split('USA').join('AMERİKA');
       }
     }
-    x.dli = has(' ' + ac.replace(/[-\/]/g, ' '), ' DLİ', ' DLI', ' dli');
+    x.dliSoz = has(' ' + ac.replace(/[-\/]/g, ' '), ' DLİ', ' DLI', ' dli');   // açıklamada ayrı kelime olarak DLİ (1.0.128’den önceki kayıt biçimi)
+    x.dli = x.dliY || x.dliSoz;
     x.skYapilmadi = has(ac, 'kontrol') && has(ac, 'yapılmad', 'YAPILMAD', 'yapilmad');
 
     // KONTROL sütunu
@@ -677,7 +704,7 @@
         for (var n = 0; n < x.asiGun; n++) T(2 + n, x.asi + n, dis[2 + n] ? takipAd(n + 1, false) : 'AŞI (' + (n + 1) + '. gün)' + (x.sabahAksam ? ' · SABAH' : ''), 2, 0, 5, asiEk({ gun: n + 1 }, 2 + n));
       }
       if (d.top != null) {
-        T(6, d.top, 'TOPLAMA', 3, 0, x.kem ? 1 : 2);
+        T(6, d.top, x.dliY ? 'DLİ TOPLAMA' : 'TOPLAMA', 3, 0, x.kem ? 1 : 2);
         if (S(d.bolge) !== '') T(7, d.top, S(d.hastane) + '-' + x.baslik, 3, 1, x.kem ? 1 : 2, { yd: x.yd === 1 });
         if (x.kem && DT.yatisMi(state.lists, d.hastane)) T(8, d.top - 1, 'HASTANE YATIŞ', 3, 2, 3);
       }
@@ -952,7 +979,7 @@
     if (x.kem) {
       if (yatis) { hzVar = true; hzSon = d.top - 1; adim('hz', 'Hastane yatış', d.top - 1, dz(d.top - 1), 'kemik iliği'); }
       else adim('hz', 'Aşı yok', null, 'yok', 'kemik iliği');
-    } else if (x.asiYok) adim('hz', 'Aşı yok', null, 'yok', 'formda “aşı yok” seçili');
+    } else if (x.asiYok) adim('hz', 'Aşı yok', null, 'yok', x.dliY ? 'DLİ toplama' : 'formda “aşı yok” seçili');
     else if (x.asi != null && x.asiGun > 0) {
       hzVar = true; hzSon = x.asi + x.asiGun - 1;
       adim('hz', 'Aşı', x.asi, t > hzSon ? 'tamam' : t >= x.asi ? 'suruyor' : 'ileri',
@@ -1129,7 +1156,7 @@
     if (slot === 1) return S(P.SK);
     if (slot >= 2 && slot <= 5) return S(x.sabahAksam ? P.AsiSabah : P.Asi);
     if (slot >= 9) return S(P.AsiAksam);
-    if (slot === 6) return S(x.kem ? P.TopKem : P.TopPer);
+    if (slot === 6) return x.dliY ? xtrim(P.TopDli) || 'DLİ TOPLAMA' : S(x.kem ? P.TopKem : P.TopPer);
     if (slot === 8) return S(P.Yat);
     return S(P.Tasima);
   };

@@ -48,6 +48,7 @@
     ['dnoBicim', 'donor', 'uyari', 'Donör numarası biçimi', 'Donör numarası bir harf ve 14 rakamdır. Yanlış yazılan numara süreci donörün öteki süreçlerinden ve eşleşme kaydından ayırır.'],
     ['dnoBos', 'donor', 'uyari', 'Donör numarası yok', 'Numara kişiyi belirler: girilmezse süreç donörün öteki süreçleriyle ve eşleşme kaydıyla birleşmez.'],
     ['ayniAd', 'donor', 'bilgi', 'Aynı ad soyad başka donör numarasıyla', 'Numara kişiye özel olduğu için farklı kişiler sayılır. Numara yanlış yazılmışsa düzeltin; farklı kişilerse donör sayfasında “Kayıtları gör › Farklı kişiler” deyin, uyarı kalkar.'],
+    ['dliYontem', 'donor', 'uyari', 'Açıklamada DLİ yazıyor, yöntem DLİ değil', 'DLİ toplamada aşı yapılmaz; yöntem DLİ yapılmazsa aşı planlanabilir ve toplama periferik sayılır.'],
     ['skEksik', 'takip', 'uyari', 'Toplama yapılmış, sağlık kontrolü tarihi yok', 'Süreç aşamaları ve sağlık kontrolü → toplama süresi hesaplanamaz.'],
     ['takili', 'takip', 'uyari', 'Süreç ilerlemiyor', 'Sağlık kontrolünün üzerinden ' + VD.TAKILI + ' günden uzun süre geçmiş, toplama tarihi ve durum yok: süreç durduysa açıklamaya yazın, sürüyorsa tarihi girin.'],
     ['izlem', 'takip', 'uyari', 'Son izlem işi gecikmiş', 'Donörle görüşme işaretlenmemiş ya da sonuç paylaşımı / evrak arşivi son izlemden ' + DT.IZLEM_GEC + ' günden uzun süredir bekliyor.'],
@@ -113,6 +114,7 @@
       var k = fold(xtrim(d.dno)).replace(/\s+/g, '');
       if (k.length >= 6 && !x.stopped && !x.dli && (d.top == null || d.top >= t)) (acik[k] = acik[k] || []).push(x);
       if (x.stopped) return;
+      if (x.dliSoz && !x.dliY && !x.kem) ekle('dliYontem', et(x), 'yöntem ' + (xtrim(d.yontem) || 'girilmemiş') + (d.top != null ? ' · toplama ' + DT.fmt(d.top) : '') + (x.asi != null ? ' · aşı ' + DT.fmt(x.asi) : ''), gd(x), d.id);
       if (d.top != null && d.top <= t && d.sk == null) ekle('skEksik', et(x), 'toplama ' + DT.fmt(d.top), gd(x), d.id);
       if (d.top == null && d.sk != null && d.sk < t - VD.TAKILI) ekle('takili', et(x), 'sağlık kontrolü ' + DT.fmt(d.sk) + ' · ' + (t - d.sk) + ' gün önce', gd(x), d.id);
       if (x.sonIzlem != null && x.sonIzlem < t && DT.izlemTakipte(st, x)) {

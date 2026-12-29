@@ -68,7 +68,7 @@
       kisiler: kisiler, kisiK: kisiler.map(key),
       islem: [   // uzun ifadeler önce
         ['ASI_SA', ifade(['AsiSabahAksam'])], ['ASI_S', ifade(['AsiSabah'])], ['ASI_A', ifade(['AsiAksam'])], ['ASI_T', ifade(['AsiTakip']).concat(['ASI TAKIP'])],
-        ['TOP', ifade(['TopPer', 'TopKem'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
+        ['TOP', ifade(['TopPer', 'TopKem', 'TopDli']).concat(['DLI TOPLAMA'])], ['SK', ifade(['SK']).concat(['SAGLIK KONTROLU'])],
         ['YAT', ifade(['Yat'])], ['EKK', ifade(['EkKons'])], ['ASI', ifade(['Asi'])]
       ],
       tasima: ifade(['Tasima']), kargo: ifade(['KargoTK', 'KargoAse']),
@@ -435,6 +435,7 @@
     if (t.slot >= 2 && t.slot <= 5) return 'Aşı ' + (t.slot - 1) + '. gün' + (x.sabahAksam ? ' · sabah' : '') + dis;
     if (t.slot >= 9) return 'Aşı ' + (t.slot - 8) + '. gün · akşam' + dis;
     if (t.slot === 6 && x.kem) return 'Kemik iliği toplama';
+    if (t.slot === 6 && x.dliY) return 'DLİ toplama';
     return TUR_AD[t.slot] || 'Görev';
   }
   // ekli satırın (ek görev) işlemi: donör satırının hastane adından ya da kapanan parantezden sonrası

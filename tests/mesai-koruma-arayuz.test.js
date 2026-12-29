@@ -35,7 +35,7 @@ const BUGUN = '2026-12-28', EKRAN = process.env.DT_EKRAN || '';
 
 // uydurma Türkiye tabloları (Koordinasyon’un “Bölgeye gir” diyebilmesi için)
 global.window = global;
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
+['defaults', 'logic', 'toplama', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
 const DT = global.DT;
 const T = DT.serial(2026, 12, 28), O = require('./tr-ornek.js')(DT, global.XLSXIO, T);
 const b64 = (u8) => Buffer.from(u8).toString('base64');

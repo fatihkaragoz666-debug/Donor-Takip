@@ -1095,7 +1095,7 @@
   };
 
   /* ================= 10 · DLİ ÖDEMELERİ ================= */
-  // DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt (x.dli). Ödeme: MALİ İŞLER’deki harcama satırları
+  // DLİ bağışçısı: yöntemi DLİ olan ya da AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt (x.dli). Ödeme: MALİ İŞLER’deki harcama satırları
   // ve yemek kartı yüklemeleri; dönem ödeme tarihine göre. Donöre bağlanmamış satırlar DLİ olup olmadığı bilinmediği için sayılmaz.
   var DLI_RENK = '#0E7C86';
   RP.DLI_KAT = ['Ulaşım', 'Konaklama', 'Yemek', 'Akaryakıt / Otopark', 'Diğer', 'Yemek kartı'];
@@ -1139,7 +1139,7 @@
       { v: ulas(dli), f: 'tl0', l: 'Ulaşım (akaryakıt, otopark dahil)', c: '#2F6FB0' }, { v: katT(dli, 'Konaklama'), f: 'tl0', l: 'Konaklama', c: '#A3262A' },
       { v: yem(dli), f: 'tl0', l: 'Yemek ve yemek kartı', c: '#D99A2B' }, { v: div(topD, DG.length), f: 'tl0', l: 'Diğer bağışçılarda bağışçı başına', c: '#8a8f98' }] });
     var katR = [], dl = [], dd = [];
-    if (!dli.length) B.push(NOTE('Bu dönemde DLİ bağışçısına ödeme yok. DLİ bağışçısı: donör kaydının AÇIKLAMA’sında DLİ yazan kayıt; ödemeler MALİ İŞLER’deki harcama satırları ve yemek kartı yüklemeleridir.'));
+    if (!dli.length) B.push(NOTE('Bu dönemde DLİ bağışçısına ödeme yok. DLİ bağışçısı: yöntemi DLİ olan ya da AÇIKLAMA’sında DLİ yazan kayıt; ödemeler MALİ İŞLER’deki harcama satırları ve yemek kartı yüklemeleridir.'));
     if (dli.length) {
       // ödeme türü
       katR = RP.DLI_KAT.map(function (k) { var a = dli.filter(function (p) { return p.kat === k; }), t = sum(a, tut), n = nd(a); return [k, t, div(t, top), a.length, n, div(t, n)]; })
@@ -1200,7 +1200,7 @@
       xw: [11, 22, 12, 12, 26, 40, 12], rows: dli.map(function (p) { return [p.tarih, S(p.x.d.ad), S(p.x.d.hk), p.kaynak, p.kalem, p.not, p.tutar]; }),
       tot: ['', 'Toplam', '', '', '', '', top], pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde DLİ bağışçısına ödeme yok' }));
     var info = bagsiz.length ? ['Donöre bağlanmamış ' + bagsiz.length + ' ödeme satırı sayılmadı (' + fmt(sum(bagsiz, tut), 'tl') + ').'] : [];
-    var not = 'DLİ bağışçısı: donör kaydının AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt. Ödeme: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ' +
+    var not = 'DLİ bağışçısı: yöntemi DLİ olan ya da AÇIKLAMA’sında ayrı kelime olarak DLİ geçen kayıt. Ödeme: MALİ İŞLER’deki harcama satırları (ulaşım, konaklama, yemek, akaryakıt / otopark, diğer) ' +
       've yemek kartı yüklemeleri; dönem ödeme tarihine göre. Ulaşıma akaryakıt ve otopark da katılır. Diğer: DLİ olmayan bağışçılar.';
     // yönetici özeti
     var dash = [DONUT('Ödeme türüne göre', katR.map(function (r) { return [r[0], r[1], DLI_KAT_RENK[r[0]]]; }), 'tl0', { v: top, f: 'tl0', l: 'toplam' })];

@@ -35,7 +35,7 @@ const TIP = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html'
 const BUGUN = '2026-12-22', EKRAN = process.env.DT_EKRAN || '', BOY = +process.env.DT_EKRAN_BOY || 820;   // DT_EKRAN_BOY: ekran görüntüsü için pencere yüksekliği
 
 global.window = global;
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
+['defaults', 'logic', 'toplama', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'postgres'].forEach((f) => require(path.join(WWW, 'js', f + '.js')));
 const DT = global.DT, X = global.XLSXIO, VK = global.VK, BK = global.BK, PG = global.PG, KT = global.KT;
 // yayımlanmış 1.0.110 sürümünün model üreticisi: sahadaki (model 1) kurulum bununla yapılır
 require('./eski/postgres-1.0.110.js'); const PG1 = global.PG; global.PG = PG;

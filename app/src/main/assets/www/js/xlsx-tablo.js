@@ -109,7 +109,7 @@
   Changes.prototype.set = function (r, c, sp, overF) {
     var cell = this.cur[r] && this.cur[r][c];
     if (cell && cell.f && sp.t !== 'f' && !overF) return;   // formül hücresinin üstüne yazılmaz
-    if (same(cell, sp)) return;
+    if (!sp.zorla && same(cell, sp)) return;
     (this.ch[r] = this.ch[r] || {})[c] = sp; this.n++;
   };
 
@@ -227,7 +227,7 @@
       if (!col) return null;
       for (var i = 0; i < rows.length; i++) {
         var rr = rows[i]; if (rr <= headRow) continue;
-        var c = cur[rr][col]; if (c && c.f) { var f = rawFormula(xml, X.colName(col) + rr); if (f) return { r0: rr, f: f }; }
+        var c = cur[rr][col]; if (c && c.f) { var f = rawFormula(xml, X.colName(col) + rr); if (f && !/^IF\([A-Z]+\d+="","","Aşı yok"\)$/.test(f)) return { r0: rr, f: f }; }   // DLİ satırının “Aşı yok” formülü öbür satırlara örnek olmaz
       }
       return null;
     };
@@ -236,6 +236,10 @@
       if (!ref) return null;
       if (r === ref.r0) return ref.f;
       return ref.f.replace(/([A-Z]{1,3}\$?)(\d+)(?!\d)/g, function (m, c, n) { n = +n; return n === ref.r0 ? c + r : n === ref.r0 - off ? c + (r - off) : m; });
+    };
+    var dliFormul = function (f, r) {
+      var y = cols.yontem ? X.colName(cols.yontem) + r : '', k = f && y ? f.replace(new RegExp('ISNUMBER\\(SEARCH\\("kem",(\\$?' + X.colName(cols.yontem || 1) + '\\$?' + r + ')\\)\\)(?!,LEFT)'), 'OR(ISNUMBER(SEARCH("kem",$1)),LEFT($1,2)="DL")') : '';
+      return k && k !== f ? k : /,LEFT\([^)]*\)="DL"\)/.test(f || '') ? f : 'IF(' + X.colName(cols.top) + r + '="","","Aşı yok")';
     };
     var TEXT = ['hk', 'dno', 'ad', 'tel', 'ikamet', 'yontem', 'hastane', 'aciklama', 'bolge', 'personel', 'ulasim', 'konaklama', 'tasiyan'];
     var DATES = ['sk', 'top', 'idmBas', 'idmBit'];
@@ -246,6 +250,12 @@
       if (cols.idm) chg.set(rn, cols.idm, d && d.idm ? txt('✓') : E);
       if (cols.asi) {
         if (d && d.asiManual === 'YOK') chg.set(rn, cols.asi, txt('Aşı yok'), true);
+        // DLİ toplama: şablonun aşı formülü yalnız kemik iliğini “Aşı yok” sayar; bu satırda koşula DLİ de eklenir. Yöntem sonradan değişirse
+        // formül yine doğru çalışır, geri okununca elle girilmiş sayılmaz
+        else if (d && d.top != null && DT.yontemTur(d.yontem) === 'dli') {
+          var fd = dliFormul(gen(refJ, rn), rn), ref = X.colName(cols.asi) + rn;
+          if (rawFormula(xml, ref) !== fd) chg.set(rn, cols.asi, { t: 'f', f: fd, zorla: true }, true);
+        }
         else if (d && typeof d.asiManual === 'number') chg.set(rn, cols.asi, num(d.asiManual), true);
         else { var fj = gen(refJ, rn); if (fj) chg.set(rn, cols.asi, { t: 'f', f: fj }, true); }
       }

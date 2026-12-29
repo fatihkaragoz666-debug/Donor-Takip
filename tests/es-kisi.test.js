@@ -3,7 +3,7 @@
  * Çalıştırma: node tests/es-kisi.test.js · yalnız uydurma veri. */
 var assert = require('assert'), path = require('path'), W = path.join(__dirname, '../app/src/main/assets/www/js');
 globalThis.window = globalThis;
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'profil', 'powerbi']
+['defaults', 'logic', 'toplama', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'yemekkart', 'il-ilce', 'es-kisi', 'eslesme', 'mesai', 'denetim', 'ice-aktar', 'gm', 'koor-tablo', 'koor-es', 'koor-mih', 'koor-mali', 'bolge-kur', 'veri-kaynagi', 'profil', 'powerbi']
   .forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = globalThis.DT, ES = globalThis.ES, KB = globalThis.KB, IL = globalThis.IL, VD = globalThis.VD, BK = globalThis.BK, PB = globalThis.PB, DP = globalThis.DP, X = globalThis.XLSXIO;
 var BUGUN = DT.serial(2026, 12, 22), n = 0, kuyruk = Promise.resolve();

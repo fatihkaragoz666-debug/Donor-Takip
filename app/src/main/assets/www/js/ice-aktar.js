@@ -65,13 +65,11 @@
     adimlar.forEach(function (ad) {
       var anah = ad[0], kos = ad[1], dizin = {};
       eski.forEach(function (o) { if (kul[o.id]) return; var k = anah(o); if (k) (dizin[k] = dizin[k] || []).push(o); });
-      yeni.forEach(function (d, i) {
-        if (es[i]) return;
-        var k = anah(d); if (!k || !dizin[k]) return;
-        var c = dizin[k].filter(function (o) { return !kul[o.id] && (!kos || kos(o, d)); });
-        if (c.length > 1) { var b = c.filter(function (o) { return o.sk === d.sk && o.top === d.top; }); if (b.length) c = b; }
-        var o = c[0]; if (!o) return;
-        kul[o.id] = 1; es[i] = 1; cift.push([o, d]);
+      // aynı donörün birden çok süreci (2. toplama, DLİ …) varsa dosyadaki sıraya değil tarihe bakılır (1.0.128)
+      var grup = {}, sira = new Map();
+      yeni.forEach(function (d, i) { if (es[i]) return; var k = anah(d); if (!k || !dizin[k]) return; sira.set(d, i); (grup[k] = grup[k] || []).push(d); });
+      Object.keys(grup).forEach(function (k) {
+        root.TPL.eslestir(dizin[k], grup[k], false, kos).forEach(function (c) { kul[c[0].id] = 1; es[sira.get(c[1])] = 1; cift.push(c); });
       });
     });
     return { cift: cift, yeniler: yeni.filter(function (d, i) { return !es[i]; }), cikanlar: eski.filter(function (o) { return !kul[o.id]; }) };
@@ -87,6 +85,7 @@
     if (a[2] === 't' && typeof v === 'number') return DT.fmt(v);
     return tr(v);
   };
+  function asiDliAyni(o, d) { return [o, d].every(function (z) { return DT.yontemTur(z.yontem) === 'dli' && (z.asiManual == null || z.asiManual === 'YOK'); }); }
   IA.fark = function (eski, yeni) {
     var e = IA.esle(eski, yeni), R = { yeni: e.yeniler, cikan: e.cikanlar, degisen: [], ayni: 0, bosalan: 0, alanSay: {}, bosAlanSay: {} };
     e.cift.forEach(function (p) {
@@ -94,6 +93,7 @@
       IA.ALANLAR.forEach(function (a) {
         var x = IA.deger(a, o[a[0]]), y = IA.deger(a, d[a[0]]);
         if (x === y) return;
+        if (a[0] === 'asiManual' && asiDliAyni(o, d)) return;   // DLİ’de aşı zaten yoktur: “Aşı yok” yazılı olması fark değildir
         var bos = x !== '' && y === '';
         f.push({ k: a[0], ad: a[1], eski: IA.goster(a, o[a[0]]), yeni: IA.goster(a, d[a[0]]), bos: bos });
         R.alanSay[a[0]] = (R.alanSay[a[0]] || 0) + 1;

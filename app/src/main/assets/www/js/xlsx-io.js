@@ -418,6 +418,7 @@
         var g = function (k) { return cols[k] ? row[cols[k]] : null; };
         ['hk', 'dno', 'ad', 'tel', 'ikamet', 'yontem', 'hastane', 'aciklama', 'bolge', 'personel', 'ulasim', 'konaklama', 'tasiyan']
           .forEach(function (k) { d[k] = cellText(g(k)); if (d[k]) any = true; });
+        d.yontem = DT.yontemAd(d.yontem);
         Object.keys(DATE_FIELDS).forEach(function (k) { d[k] = cellDate(g(k)); if (d[k] != null) any = true; });
         var asi = g('asi'), son = g('sonIzlem'), idm = g('idm');
         if (asi && !asi.f && typeof asi.v === 'number') { d.asiManual = Math.floor(asi.v); any = true; }
@@ -460,6 +461,7 @@
         var ag = col(X.colIndex('Z'), 3, 14); it.forEach(function (t, i) { if (ag[i] && cellText(ag[i])) DT.ANA_GRUP[t] = cellText(ag[i]); });
         var w = col(X.colIndex('W'), 3, 15);
         DT.PROG_KEYS.forEach(function (pk, i) { if (w[i] && w[i].v != null) L.prog[pk[0]] = cellText(w[i]); });
+        DT.yontemListe(L);   // Excel’in listesinde DLİ yoksa eklenir
         report.lists = true;
       }
 

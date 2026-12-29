@@ -8,7 +8,7 @@ var path = require('path');
 var fs = require('fs');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'xlsx-io', 'denetim', 'ice-aktar', 'harcama'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'toplama', 'xlsx-io', 'denetim', 'ice-aktar', 'harcama'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, IA = global.IA, VD = global.VD;
 var BUGUN = DT.serial(2026, 12, 22);
 var KOK = path.join(__dirname, '..');
