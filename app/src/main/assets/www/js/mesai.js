@@ -5,12 +5,15 @@
  *  - Mola: hafta içi günün toplam süresinden düşülür: 3,5 saatin altı yok, 3,5–7,5 saat 30 dk, 7,5 saatten uzun 1 saat.
  *    Hafta sonu mola düşülmez.
  *  - Zorunlu saat: hafta içi iş günü 8 saat, arife 4 saat; hafta sonu ve resmi tatil 0. İzin günü zorunludan düşülür.
+ *  - Zorunlu saat yalnız SAATİ GİRİLMİŞ iş gününde sayılır (g.hes). Saati girilmemiş gün “girilmemiş” diye ayrıca gösterilir; ne zorunluya
+ *    ne fazla mesaiye girer. (1.0.129’dan önce böyle bir gün 8 saat borç sayılıyor, o ayın fazla mesaisini siliyordu.)
  *  - Fazla mesai = en çok(0, resmi tatil dışındaki net − zorunlu) + resmi tatilde çalışılan net saatin tamamı.
+ *  - Mesai karşılığı izin (iz.t = 'karsilik'): zorunludan düşülmez, o ayın fazla mesaisinden düşülür (g.kars).
+ *    Eksiğin neyi kapattığı ayardır (mesai.fzKural): 'ay' bütün ay birlikte, 'hafta' hafta hafta, 'gun' gün gün. Ayrıntı: docs/mesai-hesabi.md
  *  - Yemek: günlük net (hafta sonu toplam süre) 3,5 saat ve üstü 1, 10 saat ve üstü 2; resmi tatilde ve şehir dışı
  *    görevlendirmede 0.
  *  - 12 saat dinlenme: günün ilk girişi ile önceki günün son çıkışı arası. Haftalık 48 saat sınırı.
- *  - Takip başlangıcından önceki günler ve saat girilen son günden sonrası zorunlu saate girmez (Excel'deki Ms_SonGiris);
- *    bugün kendisi için henüz yazılmadıysa bugün de girmez.
+ *  - Takip başlangıcından önceki günler hesaba girmez. Saat girilen son günden sonrası ve henüz yazılmamış bugün “girilmemiş” sayılmaz.
  *  - Aylık hesap kullanıcının ay dönemleriyle yapılır: kural (donemGun: 1 = takvim ayı, 20 = ayın 20'si – ertesi ayın 19'u;
  *    donemAd: ay adını dönemin başladığı 'bas' ya da bittiği 'bit' ay verir) ve aya özel tarihler (aylar['2026-11'] = {bas, bit}).
  */
@@ -20,10 +23,16 @@
   var S = DT.S, fold = DT.fold;
 
   MS.VARSAYILAN_PERSONEL = ['AHMET', 'BERKAY', 'ÖMER', 'HASGÜL', 'SUAT', 'KEREM'];
-  MS.IZIN = [['yillik', 'Yıllık izin'], ['rapor', 'Raporlu'], ['mazeret', 'Mazeret izni'], ['idari', 'İdari izin'], ['diger', 'Diğer izin']];
+  MS.IZIN = [['yillik', 'Yıllık izin'], ['rapor', 'Raporlu'], ['mazeret', 'Mazeret izni'], ['idari', 'İdari izin'], ['karsilik', 'Mesai karşılığı izin'], ['diger', 'Diğer izin']];
   MS.GOREV_TURU = ['Ürün taşıma', 'Donör ziyareti', 'Eğitim / toplantı', 'Diğer'];
   MS.GUN3 = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   MS.MAX_ARALIK = 4;
+  /** fazla mesai kuralı: eksik kalan saat hangi fazlayı kapatır */
+  MS.FZ_KURAL = [
+    ['ay', 'Ayın bütünü', 'Ayın bütün günleri birlikte hesaplanır: kısa çalışılan günün eksiği o ayın fazlasından düşülür.'],
+    ['hafta', 'Hafta hafta', 'Her hafta ayrı hesaplanıp toplanır: eksik yalnız kendi haftasının fazlasından düşülür.'],
+    ['gun', 'Gün gün', 'Her gün ayrı hesaplanıp toplanır: kısa çalışılan gün başka günün fazlasını azaltmaz.']];
+  MS.fzKural = function (m) { for (var i = 0; i < MS.FZ_KURAL.length; i++) if (m && MS.FZ_KURAL[i][0] === m.fzKural) return MS.FZ_KURAL[i]; return MS.FZ_KURAL[0]; };
 
   MS.izinAd = function (t) { for (var i = 0; i < MS.IZIN.length; i++) if (MS.IZIN[i][0] === t) return MS.IZIN[i][1]; return 'İzin'; };
 
@@ -32,7 +41,7 @@
     var L = (lists && lists.personel) || [];
     var p = MS.VARSAYILAN_PERSONEL.filter(function (n) { return L.some(function (x) { return DT.eqi(x, n); }); });
     if (!p.length) p = L.slice(0, 6);
-    return { v: 1, personel: p, bas: null, std: [480, 1020], donemGun: 20, donemAd: 'bas', aylar: {}, ust: 48, gun: {}, gorev: [] };
+    return { v: 1, personel: p, bas: null, std: [480, 1020], donemGun: 20, donemAd: 'bas', aylar: {}, fzKural: 'ay', ust: 48, gun: {}, gorev: [] };
   };
   MS.hazirla = function (state) {
     var m = state.mesai;
@@ -42,6 +51,7 @@
     if (!Array.isArray(m.std) || m.std.length !== 2) m.std = y.std;
     if (!m.donemGun) m.donemGun = 20;
     if (m.donemAd !== 'bit') m.donemAd = 'bas';
+    m.fzKural = MS.fzKural(m)[0];
     if (!m.aylar || typeof m.aylar !== 'object' || Array.isArray(m.aylar)) m.aylar = {};
     if (!m.harita || typeof m.harita !== 'object' || Array.isArray(m.harita)) m.harita = {};
     if (!m.ust) m.ust = 48;
@@ -90,7 +100,7 @@
     Object.keys(m.gun).forEach(function (k) {
       var s = +k, g = m.gun[k];
       if (m.bas == null && MS.dolu(g) && (bas == null || s < bas)) bas = s;
-      // saat girilen son gün (bugünle sınırlı): bitmemiş ay / dönemde zorunlu saat bu güne kadar sayılır
+      // saat girilen son gün (bugünle sınırlı): bitmemiş ay / dönemde “girilmemiş” günler bu güne kadar aranır
       if (s <= t && (son == null || s > son)) for (var p in g) if (g[p] && g[p].a && g[p].a.length) { son = s; break; }
     });
     return { m: m, hol: hol, gorev: gorev, bas: bas, son: son, today: t, L: state.lists };
@@ -122,7 +132,9 @@
   };
 
   /* ---------------- bir günün hesabı ---------------- */
-  /** dakika cinsinden: brut, mola, net, yemek, zorunlu; uyarılar: cakisma, eksikSaat */
+  /** dakika cinsinden: brut, mola, net, yemek; zor: günün zorunlu saati (izin düşülmüş), hes: bunun hesaba gireni (saat girilmediyse 0),
+   *  kars: mesai karşılığı izin (fazla mesaiden düşülecek);
+   *  bos: saati girilmemiş iş günü ('gir': girilmemiş, 'gorev': şehir dışı görev günü); uyarılar: cakisma, eksikGiris */
   MS.gun = function (ctx, s, p, rec) {
     if (rec === undefined) rec = MS.kayit(ctx, s, p);
     var hs = MS.hs(s), tat = MS.tatil(ctx, s), gor = MS.gorevde(ctx, s, p);
@@ -143,14 +155,16 @@
     var net = brut - mola;
     var temel = hs ? brut : net;
     var yemek = (tat && tat.tur === 'tam') || gor ? 0 : temel >= 600 ? 2 : temel >= 210 ? 1 : 0;
-    var zor = MS.zorunluGun(ctx, s), izinDus = 0;
+    var zor = MS.zorunluGun(ctx, s), izinDus = 0, kars = 0;
     if (rec && rec.iz && zor) {
       var sa = rec.iz.s != null && rec.iz.s !== '' ? Math.round(+rec.iz.s * 60) : null;
       izinDus = sa == null || isNaN(sa) ? zor : Math.min(zor, Math.max(0, sa));
+      if (rec.iz.t === 'karsilik') { kars = izinDus; izinDus = 0; }
     }
+    var kalan = zor - izinDus, bos = !sirali.length && kalan - kars > 0 ? (gor ? 'gorev' : 'gir') : '';
     return {
       s: s, p: p, rec: rec, hs: hs, tatil: tat, gorev: gor, izin: rec && rec.iz ? rec.iz : null, not: rec ? S(rec.n) : '',
-      brut: brut, mola: mola, net: net, yemek: yemek, zorTam: zor, zor: zor - izinDus, ara: ara,
+      brut: brut, mola: mola, net: net, yemek: yemek, zorTam: zor, zor: kalan, hes: bos ? 0 : kalan, kars: bos ? 0 : kars, bos: bos, ara: ara,
       ilk: ilk, son: son, cakisma: cakisma, eksikGiris: eksik, aralik: sirali,
       tatilNet: tat && tat.tur === 'tam' ? net : 0
     };
@@ -170,22 +184,54 @@
     if (ctx.bas != null) a = Math.max(a, ctx.bas);
     return a <= b ? { from: a, to: b } : null;
   };
-  /** her personel için dönem toplamları (dakika). opt.kirp=false: bugüne / başlangıca kırpma */
+  /** Fazla mesai iki basamakta kapanır. Küme: içindeki günlerin eksiği ve fazlası birbirini kapatır (ayar: ay, hafta, gün).
+   *  Blok: ay; mesai karşılığı izin kendi ayının fazlasından düşülür. Uzun aralık (45 günden fazla) ay dönemlerine bölünür; böylece
+   *  yılın toplamı ayların toplamıdır. → function (gün) → [blok, küme] */
+  MS.UZUN = 45;
+  MS.kume = function (m, from, to) {
+    var k = MS.fzKural(m)[0], A = to - from + 1 > MS.UZUN ? MS.aylarArasi(m, from, to) : null, i = 0;
+    return function (s) {
+      var blok = 0;
+      if (A) {
+        if (i >= A.length || s < A[i].from || s > A[i].to) for (i = 0; i < A.length; i++) if (s >= A[i].from && s <= A[i].to) break;
+        blok = i < A.length ? A[i].k : 'bosluk';
+      }
+      return [blok, k === 'gun' ? s : k === 'hafta' ? DT.weekStart(s) : 0];
+    };
+  };
+  /** günün hesabını satıra ekler: zorunlu yalnız saat girilen günde (g.hes) */
+  function gunEkle(r, B, yer, g) {
+    var fark = g.net - g.tatilNet - (g.hes - g.kars), b = B[yer[0]] || (B[yer[0]] = { tatil: 0, kars: 0, k: {} });
+    r.brut += g.brut; r.mola += g.mola; r.net += g.net; r.netTatil += g.tatilNet; r.zor += g.hes; r.yemek += g.yemek; r.kars += g.kars;
+    b.k[yer[1]] = (b.k[yer[1]] || 0) + fark; b.tatil += g.tatilNet; b.kars += g.kars;
+    if (fark > 0) r.gunFazla += fark; else r.gunEksik -= fark;
+    if (g.hes > 0) r.isGun++;
+  }
+  /** blokların toplamı → r.fazla (tatil mesaisi dahil), r.eksik */
+  function kapat(r, B) {
+    r.netNormal = r.net - r.netTatil; r.fazla = 0; r.eksik = 0;
+    for (var a in B) {
+      var b = B[a], fz = b.tatil, ek = 0;
+      for (var k in b.k) { if (b.k[k] > 0) fz += b.k[k]; else ek -= b.k[k]; }
+      var dus = Math.min(fz, b.kars);
+      r.fazla += fz - dus; r.eksik += ek + b.kars - dus;
+    }
+    return r;
+  }
+  /** her personel için dönem toplamları (dakika). opt.kirp=false: bugüne / başlangıca kırpma
+   *  net − tatil − zorunlu = (fazla − tatil) − eksik · gunFazla / gunEksik: gün gün artı ve eksiler · bosGunler: girilmemiş iş günleri */
   MS.donem = function (ctx, from, to, opt) {
     opt = opt || {};
     var e = opt.kirp === false ? { from: from, to: to } : MS.etkin(ctx, from, to);
-    var kisiler = opt.personel || ctx.m.personel;
+    var kisiler = opt.personel || ctx.m.personel, kume = MS.kume(ctx.m, from, to);
     var out = kisiler.map(function (p) {
-      var r = { p: p, net: 0, netTatil: 0, netNormal: 0, zor: 0, fazla: 0, eksik: 0, brut: 0, mola: 0, yemek: 0, cmt: 0, paz: 0,
-        izinGun: 0, gorevGun: 0, gunN: 0, girilmemis: 0, dinlenme: 0, cakisma: 0, eksikGiris: 0, aktif: !!e, gunler: [] };
+      var r = { p: p, net: 0, netTatil: 0, netNormal: 0, zor: 0, fazla: 0, eksik: 0, kars: 0, gunFazla: 0, gunEksik: 0, brut: 0, mola: 0, yemek: 0, cmt: 0, paz: 0,
+        izinGun: 0, gorevGun: 0, gunN: 0, isGun: 0, girilmemis: 0, gorevBos: 0, bosGunler: [], gorevGunler: [], dinlenme: 0, cakisma: 0, eksikGiris: 0, aktif: !!e, gunler: [] };
       if (!e) return r;
-      var once = MS.gun(ctx, e.from - 1, p);
+      var once = MS.gun(ctx, e.from - 1, p), B = {};
       for (var s = e.from; s <= e.to; s++) {
         var g = MS.gun(ctx, s, p);
-        // bugün henüz yazılmadıysa zorunluya ve "girilmemiş"e sayılmaz (gün bitmedi)
-        var bugunBos = s === ctx.today && !g.rec && !g.gorev && opt.kirp !== false;
-        if (bugunBos) g.zor = 0;
-        r.brut += g.brut; r.mola += g.mola; r.net += g.net; r.netTatil += g.tatilNet; r.zor += g.zor; r.yemek += g.yemek;
+        gunEkle(r, B, kume(s), g);
         if (g.brut > 0) {
           r.gunN++;
           if (DT.weekday(s) === 6) r.cmt++;
@@ -193,7 +239,9 @@
         }
         if (g.izin) r.izinGun++;
         if (g.gorev) r.gorevGun++;
-        if (g.zorTam > 0 && !g.rec && !g.gorev && !bugunBos) r.girilmemis++;
+        if (g.bos === 'gorev') { r.gorevBos++; r.gorevGunler.push(s); }
+        // bugün henüz yazılmadıysa "girilmemiş"e sayılmaz (gün bitmedi)
+        else if (g.bos && !(s === ctx.today && opt.kirp !== false)) { r.girilmemis++; r.bosGunler.push(s); }
         if (g.cakisma) r.cakisma++;
         if (g.eksikGiris) r.eksikGiris++;
         var dn = MS.dinlenme(ctx, s, p, g, once);
@@ -201,39 +249,43 @@
         if (opt.gunler) r.gunler.push(g);
         once = g;
       }
-      r.netNormal = r.net - r.netTatil;
-      r.fazla = Math.max(0, r.netNormal - r.zor) + r.netTatil;
-      r.eksik = Math.max(0, r.zor - r.netNormal);
-      return r;
+      return kapat(r, B);
     });
     out.etkin = e;
     return out;
   };
+  /** Fazla mesainin dökümü: [[açıklama, dakika (işaretli)], …]; satırların toplamı r.fazla’dır (ekranda hesap adım adım görünür) */
+  MS.dokum = function (m, r) {
+    var k = MS.fzKural(m)[0], L = [['Net çalışma' + (r.netTatil ? ' (resmi tatil hariç)' : ''), r.net - r.netTatil], ['Zorunlu: saati girilen ' + r.isGun + ' iş günü', -r.zor]];
+    if (r.eksik) L.push([k === 'ay' ? 'Eksik kalan (fazla mesai 0’ın altına inmez)' : 'Kısa ' + (k === 'gun' ? 'günlerin' : 'haftaların') + ' eksiği (fazladan düşülmez)', r.eksik]);
+    if (r.netTatil) L.push(['Resmi tatilde çalışma (tamamı fazla mesai)', r.netTatil]);
+    return L;
+  };
   MS.toplam = function (rows) {
-    var t = { p: 'Toplam', net: 0, netTatil: 0, zor: 0, fazla: 0, eksik: 0, yemek: 0, cmt: 0, paz: 0, izinGun: 0, gorevGun: 0, gunN: 0, girilmemis: 0, dinlenme: 0, cakisma: 0 };
+    var t = { p: 'Toplam', net: 0, netTatil: 0, zor: 0, fazla: 0, eksik: 0, kars: 0, yemek: 0, cmt: 0, paz: 0, izinGun: 0, gorevGun: 0, gunN: 0, girilmemis: 0, gorevBos: 0, dinlenme: 0, cakisma: 0 };
     rows.forEach(function (r) { for (var k in t) if (k !== 'p') t[k] += r[k] || 0; });
     return t;
   };
 
   /* ---------------- hafta ---------------- */
-  /** haftalık tablo: her personel için 7 gün + toplamlar; zorunlu haftanın tamamı (takip başlangıcına kırpılır) */
+  /** haftalık tablo: her personel için 7 gün + toplamlar; aylık hesapla aynı kural (zorunlu yalnız saat girilen günde) */
   MS.hafta = function (ctx, ws) {
-    var bitti = ws + 6 < ctx.today;
+    var bitti = ws + 6 < ctx.today, gunGun = MS.fzKural(ctx.m)[0] === 'gun';
     return ctx.m.personel.map(function (p) {
-      var r = { p: p, gunler: [], net: 0, netTatil: 0, zor: 0, fazla: 0, eksik: 0, yemek: 0, dinlenme: 0, cakisma: 0, bitti: bitti };
-      var once = MS.gun(ctx, ws - 1, p);
+      var r = { p: p, gunler: [], net: 0, netTatil: 0, zor: 0, fazla: 0, eksik: 0, kars: 0, gunFazla: 0, gunEksik: 0, brut: 0, mola: 0, isGun: 0, yemek: 0, girilmemis: 0, gorevBos: 0, dinlenme: 0, cakisma: 0, bitti: bitti };
+      var once = MS.gun(ctx, ws - 1, p), B = {};
       for (var i = 0; i < 7; i++) {
         var s = ws + i, g = MS.gun(ctx, s, p);
-        if (ctx.bas != null && s < ctx.bas) { g.zor = 0; g.zorTam = 0; }
+        if (ctx.bas != null && s < ctx.bas) { g.zor = 0; g.zorTam = 0; g.hes = 0; g.kars = 0; g.bos = ''; }
         var dn = MS.dinlenme(ctx, s, p, g, once);
         if (dn != null && dn < 720) { g.dinlenme = dn; r.dinlenme++; }
         if (g.cakisma) r.cakisma++;
-        r.net += g.net; r.netTatil += g.tatilNet; r.zor += g.zor; r.yemek += g.yemek;
+        if (g.bos === 'gorev') r.gorevBos++;
+        else if (g.bos && s < ctx.today) r.girilmemis++;
+        gunEkle(r, B, [0, gunGun ? s : 0], g);
         r.gunler.push(g); once = g;
       }
-      var normal = r.net - r.netTatil;
-      r.fazla = Math.max(0, normal - r.zor) + r.netTatil;
-      r.eksik = Math.max(0, r.zor - normal);
+      kapat(r, B);
       r.asim = r.net > ctx.m.ust * 60;
       return r;
     });
@@ -242,6 +294,7 @@
   MS.durum = function (ctx, r) {
     var t = [];
     if (r.asim) t.push(ctx.m.ust + ' saat aşıldı');
+    if (r.girilmemis) t.push(r.girilmemis + ' gün girilmemiş');
     if (r.bitti && r.eksik > 0) t.push(MS.saat(r.eksik) + ' sa eksik');
     if (r.dinlenme) t.push(r.dinlenme + ' dinlenme');
     if (r.cakisma) t.push('çakışan saat');
@@ -316,7 +369,7 @@
     }
     var out = ctx.m.personel.map(function (p, i) {
       var v = aylar.map(function (ay) { return ay ? ay[i].fazla : null; });
-      return { p: p, ay: v, yil: v.reduce(function (t, x) { return t + (x || 0); }, 0), tatil: aylar.reduce(function (t, ay) { return t + (ay ? ay[i].netTatil : 0); }, 0) };
+      return { p: p, ay: v, bos: aylar.map(function (ay) { return ay ? ay[i].girilmemis + ay[i].gorevBos : 0; }), yil: v.reduce(function (t, x) { return t + (x || 0); }, 0), tatil: aylar.reduce(function (t, ay) { return t + (ay ? ay[i].netTatil : 0); }, 0) };
     });
     out.donemler = donemler;
     out.etkin = aylar.map(function (ay) { return ay ? ay.etkin : null; });
@@ -402,7 +455,7 @@
     if (!/mazeret|izin|rapor/.test(f)) return null;
     var sa = /(\d+(?:[.,]\d+)?)\s*(?:sa|saat)\b/.exec(f), s = sa ? +sa[1].replace(',', '.') : null;
     if (saatVar && s == null) return null;
-    var t = /rapor/.test(f) ? 'rapor' : /yillik/.test(f) ? 'yillik' : /idari/.test(f) ? 'idari' : /mazeret/.test(f) ? 'mazeret' : 'diger';
+    var t = /rapor/.test(f) ? 'rapor' : /yillik/.test(f) ? 'yillik' : /idari/.test(f) ? 'idari' : /kar[sş]ili[gğ]|serbest zaman/.test(f) ? 'karsilik' : /mazeret/.test(f) ? 'mazeret' : 'diger';
     return s != null && s > 0 && s < 24 ? { t: t, s: s } : { t: t };
   }
   MS.mesaiTablosu = function (sh, gsh) {
@@ -970,7 +1023,7 @@
     var t0 = ctx.today;
     // 1 · Mesai Takip: haftalık bloklar
     var rows = [[{ v: 'PERSONEL MESAİ TAKİP', s: 3 }], [{ v: 'Donör Takip uygulamasından · ' + DT.fmt(t0) + ' · ' + kayitN + ' kişi-gün kaydı', s: 16 }],
-      [{ v: 'Çıkış girişten önceyse ertesi gün sayılır (00:00–00:00 = 24 saat). Net: toplam süre − hafta içi mola. Fazla: haftanın net saati − zorunlu saat; resmi tatilde çalışılan saatin tamamı fazladır. Bu dosya uygulamaya yeniden alınabilir.', s: 15 }], []];
+      [{ v: 'Çıkış girişten önceyse ertesi gün sayılır (00:00–00:00 = 24 saat). Net: toplam süre − hafta içi mola. Zorunlu: saat girilen iş günü 8, arife 4 saat; saati girilmemiş gün hesaba girmez. Fazla: haftanın net saati − zorunlu saat; resmi tatilde çalışılan saatin tamamı fazladır. Bu dosya uygulamaya yeniden alınabilir.', s: 15 }], []];
     var cols = [11, 12];
     for (var d0 = 0; d0 < 7; d0++) for (var k0 = 0; k0 < K * 2; k0++) cols.push(7);
     cols = cols.concat([8, 8, 8, 8, 7, 44]);
@@ -1000,7 +1053,7 @@
             if (nt) notlar.push(MS.GUN3[di] + ': ' + nt);
           });
           var bos = !r.gunler.some(function (g) { return g.rec; });
-          row.push(bos && !r.zor ? '' : { v: sa2(r.net), s: 18 }, { v: sa2(r.zor), s: 18 }, r.fazla ? { v: sa2(r.fazla), s: 18 } : '', r.eksik ? { v: sa2(r.eksik), s: 18 } : '', r.yemek || '', notlar.join(' · '));
+          row.push(bos ? '' : { v: sa2(r.net), s: 18 }, bos ? '' : { v: sa2(r.zor), s: 18 }, r.fazla ? { v: sa2(r.fazla), s: 18 } : '', r.eksik ? { v: sa2(r.eksik), s: 18 } : '', r.yemek || '', notlar.join(' · '));
           rows.push(row);
         });
         rows.push([]);
@@ -1016,11 +1069,11 @@
         var once = MS.gun(ctx, e.from - 1, p);
         for (var s = e.from; s <= e.to; s++) {
           var g = MS.gun(ctx, s, p), dn = MS.dinlenme(ctx, s, p, g, once); once = g;
-          var bosIs = !g.rec && g.zorTam > 0 && !g.gorev && s <= t0 && (ctx.bas == null || s >= ctx.bas) && m.personel.some(function (x) { return DT.eqi(x, p); });
+          var bosIs = g.bos === 'gir' && s < t0 && (ctx.bas == null || s >= ctx.bas) && m.personel.some(function (x) { return DT.eqi(x, p); });
           if (!g.rec && !g.gorev && !bosIs) continue;
           gl.push([{ v: s, s: 1 }, DT.gun(s), p, gunTuru(ctx, s), MS.aralikYazi(g.rec) || (bosIs ? 'GİRİLMEDİ' : ''),
-            g.brut ? { v: sa2(g.brut), s: 18 } : '', g.mola || '', g.brut ? { v: sa2(g.net), s: 18 } : '', { v: sa2(g.zor), s: 18 },
-            g.tatil && g.tatil.tur === 'tam' ? '' : { v: sa2(g.net - g.zor), s: 18 }, g.tatilNet ? { v: sa2(g.tatilNet), s: 18 } : '', g.yemek || '',
+            g.brut ? { v: sa2(g.brut), s: 18 } : '', g.mola || '', g.brut ? { v: sa2(g.net), s: 18 } : '', g.bos ? '' : { v: sa2(g.hes), s: 18 },
+            g.bos || (g.tatil && g.tatil.tur === 'tam') ? '' : { v: sa2(g.net - g.hes), s: 18 }, g.tatilNet ? { v: sa2(g.tatilNet), s: 18 } : '', g.yemek || '',
             g.izin ? MS.izinAd(g.izin.t) + (g.izin.s ? ' ' + String(g.izin.s).replace('.', ',') + ' sa' : '') : '', g.gorev ? (g.gorev.tur || 'Görev') + (g.gorev.yer ? ' · ' + g.gorev.yer : '') : '',
             dn != null && dn < 720 ? { v: sa2(dn), s: 18 } : '', notDuz(g.not)]);
         }
@@ -1030,7 +1083,8 @@
     }
     // 3 · Aylık Fazla Mesai
     var ay = [[{ v: 'Aylık fazla mesai (saat)', s: 3 }], [{ v: 'Ay dönemi: ' + MS.kuralYazi(m) + (m.donemGun > 1 ? ', ay adı dönemin ' + (m.donemAd === 'bit' ? 'bittiği' : 'başladığı') + ' ay' : '') +
-      ' · içinde bulunulan ay saat girilen son güne kadar' + (ctx.son != null ? ' (' + DT.fmt(ctx.son) + ')' : '') + ' · fazla = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat', s: 16 }], []];
+      (ctx.son != null ? ' · saat girilen son gün ' + DT.fmt(ctx.son) : '') + ' · fazla = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat · hesap: ' + MS.fzKural(m)[1].toLocaleLowerCase('tr-TR') +
+      ' · saati girilmemiş gün hesaba girmez', s: 16 }], []];
     var AY3 = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
     if (gunler.length) {
       for (var y = MS.ayBul(m, gunler[0]).y; y <= MS.ayBul(m, Math.max(t0, gunler[gunler.length - 1])).y; y++) {
@@ -1041,6 +1095,7 @@
         A.forEach(function (r) { ay.push([r.p].concat(r.ay.map(function (v) { return v == null ? '' : { v: sa2(v), s: 18 }; }), [{ v: sa2(r.yil), s: 18 }, r.tatil ? { v: sa2(r.tatil), s: 18 } : ''])); });
         ay.push([{ v: 'Toplam', s: 9 }].concat(AY3.map(function (x, i) { return A.some(function (r) { return r.ay[i] != null; }) ? { v: sa2(A.reduce(function (t2, r) { return t2 + (r.ay[i] || 0); }, 0)), s: 19 } : { v: '', s: 9 }; }),
           [{ v: sa2(A.reduce(function (t2, r) { return t2 + r.yil; }, 0)), s: 19 }, { v: sa2(A.reduce(function (t2, r) { return t2 + r.tatil; }, 0)), s: 19 }]));
+        if (A.some(function (r) { return r.bos.some(Boolean); })) ay.push([{ v: 'Saati girilmemiş', s: 16 }].concat(AY3.map(function (x, i) { var n = A.reduce(function (t2, r) { return t2 + r.bos[i]; }, 0); return n ? { v: n + ' gün', s: 16 } : ''; })));
         ay.push([]);
       }
     }

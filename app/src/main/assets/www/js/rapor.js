@@ -674,6 +674,7 @@
     var R = MS.donem(ctx, o.from, o.to, { gunler: true }), Tt = MS.toplam(R), e = R.etkin, G = MS.gorevOzet(ctx, o.from, o.to);
     var B = [], info = [];
     if (e && (e.from !== o.from || e.to !== o.to)) info.push('Hesaplanan günler: ' + DT.fmt(e.from) + ' – ' + DT.fmt(e.to) + ' (takip başlangıcı ve saat girilen son günle sınırlı)');
+    if (Tt.girilmemis + Tt.gorevBos) info.push('Saati girilmemiş ' + (Tt.girilmemis + Tt.gorevBos) + ' kişi-gün hesaba girmedi (zorunlu saate de fazla mesaiye de).');
     if (!e) info.push('Bu dönemde hesaplanacak gün yok: takip başlangıcından önce ya da saat girilen son günden sonra.');
     B.push({ type: 'kpis', items: [
       { v: sa(Tt.fazla), f: 'sa', l: 'Fazla mesai (saat)', c: '#B4570B', y: -1 }, { v: sa(Tt.netTatil), f: 'sa', l: 'Resmi tatilde çalışma (saat)', c: '#A3262A' },
@@ -687,14 +688,16 @@
     if (Tt.fazla) B.push({ type: 'hbars', title: 'Fazla mesai (saat)', rows: R.map(function (r, i) { return [r.p, sa(r.fazla), PERS_RENK[i % PERS_RENK.length]]; }), f: 'sa', xlsx: false });
     if (e) {
       // 45 günden uzunsa kullanıcının ay dönemlerine (Ay tarihleri), kısaysa haftalara göre
-      var dl = e.to - e.from + 1 > 45 ? MS.aylarArasi(m, e.from, e.to).map(function (a) { return { bas: a.from, son: a.to, uzun: a.ad + ' · ' + DT.fmtShort(a.from) + '–' + DT.fmtShort(a.to) }; }) : dilimler(e.from, e.to);
-      if (e.to - e.from + 1 > 45) { dl.tur = 'ay'; dl.baslik = 'Aylara göre'; dl.sutun = 'Ay'; }
+      var aylik = e.to - e.from + 1 > MS.UZUN || (o.to - o.from + 1 > MS.UZUN && MS.aylarArasi(m, e.from, e.to).length > 1);
+      var dl = aylik ? MS.aylarArasi(m, e.from, e.to).map(function (a) { return { bas: a.from, son: a.to, uzun: a.ad + ' · ' + DT.fmtShort(a.from) + '–' + DT.fmtShort(a.to) }; }) : dilimler(e.from, e.to);
+      if (aylik) { dl.tur = 'ay'; dl.baslik = 'Aylara göre'; dl.sutun = 'Ay'; }
       if (dl.length > 1) {
         var Sx = dl.map(function (d) { return MS.donem(ctx, d.bas, d.son); });
         B.push(H(dl.baslik + ' fazla mesai', 'saat'));
         B.push(T({ cols: [col(dl.sutun)].concat(R.map(function (r) { return col(r.p, 'saz'); }), [col('Toplam', 'sa')]),
           rows: dl.map(function (d, i) { return [d.uzun].concat(Sx[i].map(function (r) { return sa(r.fazla); }), [sa(MS.toplam(Sx[i]).fazla)]); }),
-          note: 'Her ' + { hafta: 'hafta', ay: 'ay', yil: 'yıl' }[dl.tur] + ' kendi zorunlu saatiyle hesaplanır; bu yüzden toplamları dönemin fazla mesaisinden farklı olabilir.' }));
+          note: dl.tur === 'hafta' && MS.fzKural(m)[0] === 'ay' ? 'Her hafta kendi zorunlu saatiyle hesaplanır. Dönemin fazla mesaisi ayın bütünüyle hesaplandığından (kısa günün eksiği düşülür) haftaların toplamı daha yüksek çıkabilir.' :
+            'Satırların toplamı dönemin fazla mesaisidir.' }));
       }
     }
     var gl = m.gorev.filter(function (g) { return g.bas != null && g.bas >= o.from && g.bas <= o.to; }).sort(function (a, b) { return a.bas - b.bas; });
@@ -711,7 +714,7 @@
     var det = [], sira = function (p) { for (var i = 0; i < m.personel.length; i++) if (eqi(m.personel[i], p)) return i; return 99; };
     R.forEach(function (r) {
       r.gunler.forEach(function (g) {
-        var bos = !g.rec && g.zorTam > 0 && !g.gorev;
+        var bos = g.bos === 'gir' && g.s !== c.today;
         if (!g.rec && !g.gorev && !bos) return;
         var ek = [];
         if (g.izin) ek.push(root.MS.izinAd(g.izin.t) + (g.izin.s ? ' ' + String(g.izin.s).replace('.', ',') + ' sa' : ''));
@@ -720,7 +723,7 @@
         var uy = [];
         if (g.dinlenme != null) uy.push('dinlenme ' + fmt(sa(g.dinlenme), 'sa') + ' sa');
         if (g.cakisma) uy.push('çakışan saat');
-        det.push({ v: [g.s, DT.gun(g.s), r.p, root.MS.aralikYazi(g.rec) || (bos ? 'girilmedi' : ''), g.brut ? sa(g.net) : null, sa(g.zor), g.tatil && g.tatil.tur === 'tam' ? sa(g.net) : sa(g.net - g.zor), g.yemek,
+        det.push({ v: [g.s, DT.gun(g.s), r.p, root.MS.aralikYazi(g.rec) || (bos ? 'girilmedi' : ''), g.brut ? sa(g.net) : null, g.bos ? null : sa(g.hes), g.bos ? null : g.tatil && g.tatil.tur === 'tam' ? sa(g.net) : sa(g.net - g.hes), g.yemek,
           ek.join(' · '), [g.not].concat(uy).filter(Boolean).join(' · ')], muted: bos, k: sira(r.p) });
       });
     });
@@ -740,15 +743,15 @@
       if (fT) bul.push(BUL('En çok fazla mesai: ' + fT[0] + ' (' + fmt(sa(fT[1]), 'sa') + ' saat, ' + yz(fT[1], Tt.fazla) + ').'));
       if (Tt.cmt + Tt.paz) bul.push(BUL('Hafta sonu çalışılan gün: ' + (Tt.cmt + Tt.paz) + ' (cumartesi ' + Tt.cmt + ', pazar ' + Tt.paz + ').'));
       if (Tt.dinlenme) bul.push(BUL('12 saat dinlenme kuralına uymayan ' + Tt.dinlenme + ' gün var.', 'kotu'));
-      if (Tt.girilmemis) bul.push(BUL(Tt.girilmemis + ' iş günü için saat, izin ya da görev girilmemiş.', 'uyari'));
+      if (Tt.girilmemis) bul.push(BUL(Tt.girilmemis + ' iş gününün saati ya da izni girilmemiş; bu günler hesaba girmedi.', 'uyari'));
       if (Tt.eksik) bul.push(BUL('Zorunlu saatin altında kalan toplam ' + fmt(sa(Tt.eksik), 'sa') + ' saat.', 'uyari'));
     }
     return { landscape: true, info: info, blocks: B, dash: dash, bulgular: bul.slice(0, 5), ayrinti: { ad: 'Günlük kayıtlar', n: det.length },
       ozet: 'Fazla mesai ' + fmt(sa(Tt.fazla), 'sa') + ' sa' + (Tt.netTatil ? ' (resmi tatil ' + fmt(sa(Tt.netTatil), 'sa') + ' sa dahil)' : '') + ' · ' + Tt.yemek + ' yemek hakkı · ' + (Tt.cmt + Tt.paz) + ' hafta sonu günü' + (Tt.girilmemis ? ' · ' + Tt.girilmemis + ' gün girilmemiş' : ''),
-      not: 'Net: giriş–çıkış aralıklarının toplamı; hafta içi 3,5 saatin altında mola yok, 3,5–7,5 saat 30 dakika, daha uzunsa 1 saat mola düşülür; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat; izin günleri düşülür; bitmemiş dönemde saat girilen son güne kadar sayılır. ' +
+      not: 'Net: giriş–çıkış aralıklarının toplamı; hafta içi 3,5 saatin altında mola yok, 3,5–7,5 saat 30 dakika, daha uzunsa 1 saat mola düşülür; hafta sonu mola düşülmez. Zorunlu: saati girilen iş günü 8, arife 4 saat; izin düşülür. Saati girilmemiş gün ne zorunlu saate ne fazla mesaiye girer. ' +
         'Ay dönemi: ' + MS.kuralYazi(m) + (Object.keys(m.aylar || {}).length ? ' (bazı ayların tarihleri elle girildi)' : '') + '. ' +
-        'Fazla mesai = en çok(0, resmi tatil dışındaki net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat ve üstü 1, 10 saat ve üstü 2; resmi tatilde ve şehir dışı görevde yok. ' +
-        'Dinlenme: önceki günün son çıkışı ile günün ilk girişi arası 12 saatten az. Girilmemiş: saat, izin ya da görev yazılmamış iş günü.' };
+        'Fazla mesai = en çok(0, resmi tatil dışındaki net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Hesap: ' + MS.fzKural(m)[1].toLocaleLowerCase('tr-TR') + '; ' + MS.fzKural(m)[2] + ' Yemek: 3,5 saat ve üstü 1, 10 saat ve üstü 2; resmi tatilde ve şehir dışı görevde yok. ' +
+        'Dinlenme: önceki günün son çıkışı ile günün ilk girişi arası 12 saatten az. Girilmemiş: saati ya da izni yazılmamış iş günü.' };
   }
 
   /* ================= 7 · GÜN İÇİ TAKİP ================= */

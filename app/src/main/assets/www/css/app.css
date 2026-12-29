@@ -710,6 +710,14 @@ td.msdur { color: var(--red); }
 table.msaylik th.msayth { cursor: pointer; text-align: center; line-height: 1.25; }
 table.msaylik th.msayth small { display: block; font-size: 9.5px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 table.msaylik th.msayth.cur { color: #fff; box-shadow: inset 0 -3px 0 var(--altin); }
+.msbos { display: block; font-size: 10px; font-weight: 600; color: var(--red); white-space: nowrap; }
+.msdk { padding: 5px 0; gap: 10px; font-size: 13.5px; border-bottom: 1px dashed var(--line); }
+.msdk b { font-variant-numeric: tabular-nums; }
+.msdk.top { border-bottom: 0; font-weight: 700; font-size: 15px; padding-top: 8px; }
+.msdk.top b { color: var(--orange); }
+.msdkn { margin-top: 10px; }
+table.msaylik tr.tot td:not(:first-child) { text-align: center; }
+.msbosg { margin-top: 6px; flex-wrap: wrap; overflow: visible; }
 .msayuy { border-left: 4px solid var(--orange); }
 .msayts { margin: 4px 0 6px; }
 .msayt { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 6px; align-items: center; padding: 3px 0; }

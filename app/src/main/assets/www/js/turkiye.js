@@ -180,16 +180,17 @@
     var Y = okuyucu(p, 'YemekKarti');
     o.yemek = 0;
     satirlar(p, 'YemekKarti').forEach(function (r) { var t = Y(r, 'Tarih'), v = Y(r, 'Yükleme Tutarı'); if (ICINDE(t, from, to) && isNum(v)) o.yemek += v; });
-    // --- mesai: kişi başına dönem toplamı (net − zorunlu), artılar toplanır ---
+    // --- mesai: kişi başına dönem toplamı: en çok(0, tatil dışı net − zorunlu) + tatil mesaisi ---
     var MS = okuyucu(p, 'Mesai'), kisi = {};
     satirlar(p, 'Mesai').forEach(function (r) {
       var t = MS(r, 'Tarih'); if (!ICINDE(t, from, to)) return;
-      var k = S(MS(r, 'Personel')) || '?', z = kisi[k] || (kisi[k] = { net: 0, zor: 0 });
+      var k = S(MS(r, 'Personel')) || '?', z = kisi[k] || (kisi[k] = { net: 0, zor: 0, tatil: 0 });
       if (isNum(MS(r, 'Net Saat'))) z.net += MS(r, 'Net Saat');
       if (isNum(MS(r, 'Zorunlu Saat'))) z.zor += MS(r, 'Zorunlu Saat');
+      if (isNum(MS(r, 'Tatil Mesaisi Saat'))) z.tatil += MS(r, 'Tatil Mesaisi Saat');
     });
     o.personel = Object.keys(kisi).length; o.netSaat = 0; o.fazlaSaat = 0;
-    Object.keys(kisi).forEach(function (k) { var z = kisi[k]; o.netSaat += z.net; if (z.net - z.zor > 0) o.fazlaSaat += z.net - z.zor; });
+    Object.keys(kisi).forEach(function (k) { var z = kisi[k]; o.netSaat += z.net; o.fazlaSaat += Math.max(0, z.net - z.tatil - z.zor) + z.tatil; });
     o.mesaiVar = !!satirlar(p, 'Mesai').length;
     // --- iş yükü (görevler) ---
     var G = okuyucu(p, 'Gorevler');

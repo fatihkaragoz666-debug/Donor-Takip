@@ -4030,8 +4030,8 @@
     ['Donör Raporu', 'Yöneticiye göndermek için temiz kopya: DURUM sütunuyla birlikte. Süzüp “Excel’e aktar” ile .xlsx olarak kaydedebilirsiniz.'],
     ['Yemek kartı', 'MALİ İŞLER › Yemek Kartı’nda “Excel’den al” ile MetropolCard’ın Yükleme Detay Raporu Excel’ini seçin (Outlook’tan Paylaş › Donör Takip ile de olur). Her yükleme ad soyaddan (bulunamazsa telefondan) donöre bağlanır ve tarihine göre ayrılır: sağlık kontrolü tarihinden 3 gün önce – 2 gün sonra “Sağlık kontrolü”; aşı başlangıcından (kemik iliğinde toplamadan) 3 gün önce – toplamadan 3 gün sonra toplama dönemi. Toplama döneminde aşı günlerinde de yükleme varsa “Aşı + toplama”, yalnızca toplama günlerindeyse “Toplama süreci”; uymayanlar “Diğer”. Sayfada toplam yükleme, aşamalara göre tutarlar ve her aşamanın altında donörler görünür; Toplama süreci ' + DT.ilAd() + ' içi ve ' + DT.ilAd() + ' dışı (kemik iliği, aşı kendi ilinde) olarak ayrıca yazılır. Yanlış aşamayı ya da donörü Yüklemeler’de yüklemeye dokunarak değiştirin. Aynı rapor ya da çakışan dönem tekrar yüklenirse aynı yükleme iki kez girmez. TC kimlik no ve kart numarası saklanmaz (kartın son 4 hanesi hariç). Donör sayfasında da o donörün yemek kartı yüklemeleri görünür; Raporlar’da Yemek kartı raporu vardır.'],
     ['Personel Mesai', 'Ana Sayfa › PERSONEL MESAİ. Personel_Mesai_Takip.xlsx’in uygulamadaki hâli. Günlük giriş: her personelin giriş–çıkış saatleri (günde 4 aralığa kadar; “0830” ya da “8.30” yazılabilir), izin (tam gün ya da saatlik) ve not; saat yazıldıkça kaydedilir. ' +
-      'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
-      'Haftalık sayfası vardır; Aylık fazla mesai ve Dönem özeti DASHBOARD › Personel’dedir. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
+      'Kurallar Excel’deki gibidir: hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: saati girilen iş günü 8, arife 4 saat; saati girilmemiş gün hesaba girmez, “girilmemiş” diye gösterilir. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Kısa günün eksiğinin neyi kapattığı (ayın bütünü, hafta hafta, gün gün) Mesai Ayarları › Fazla mesai hesabı’ndan seçilir; “Mesai karşılığı izin” o ayın fazla mesaisinden düşülür. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme ve haftalık 48 saat kontrol edilir. ' +
+      'Haftalık sayfası vardır; Aylık fazla mesai ve Dönem özeti DASHBOARD › Personel’dedir. Aylık hesap sizin belirlediğiniz tarihlerle yapılır: Aylık fazla mesai › Ay tarihleri’nden kural (ayın 20’si – ertesi ayın 19’u gibi ya da takvim ayı) seçilir, istenen ayın tarihleri ayrıca değiştirilir. Bir hücreye dokununca o personelin ayı açılır: hesap adım adım ve hesaba girmeyen günler görünür. Dönem özeti’nden bir ay ya da istenen tarih aralığı için PDF / Excel rapor alınır. Mesai Ayarları’ndan Excel tablosu ya da WhatsApp grubunun dışa aktarılan sohbeti (“08:00-17:00” gibi mesajlar) alınır; ne yazılacağı önce gösterilir. ' +
       'Ekran görüntüsünden: WhatsApp grubunun ekran görüntüsünü alıp Paylaş › Donör Takip’e gönderin (birkaç görüntü birden de olur) ya da Mesai sayfasındaki “Ekran görüntüsü” düğmesiyle galeriden seçin. Yazı telefonda okunur, internet gerekmez. Gönderenin adı, gün ayracı (Bugün, Dün, tarih) ve “08:00-17:00” gibi saatler bulunur, önizleme açılır; günü görünmeyen mesajların günü ve tanınmayan gönderenin kim olduğu orada düzeltilir, “Seçilen … kişi-günü yaz” ile kaydedilir. Seçilen gönderen eşleşmesi sonraki alımlarda hatırlanır. ' +
       'Excel’e aktar ile alınan dosya uygulamaya yeniden alınabilir. ' +
       'Kayıtlar kaybolursa: Mesai Ayarları › Kayıtları geri getir, cihazdaki kopyaları (geri dönüş noktaları, Değişiklik Kaydı) ve seçeceğiniz yedek dosyasını tarar; yalnız eksik kişi-günleri ekler, şimdiki kayıtlara dokunmaz. ' +
@@ -6259,15 +6259,16 @@
       html += '<div class="tiles">' +
         msTile(msSa(T.fazla, '0') + ' sa', a.ayAd + ' · fazla mesai', msAyAralik(a) + (T.netTatil ? ' · tatil ' + msSa(T.netTatil) + ' sa dahil' : ''), '/mesai/aylik', T.fazla ? 'warnor' : '') +
         msTile(msSa(wf, '0') + ' sa', 'Bu hafta · fazla mesai', DT.fmtShort(ws) + ' – ' + DT.fmtShort(ws + 6), '/mesai/hafta') +
-        msTile(num(T.girilmemis), 'Girilmemiş iş günü', T.girilmemis ? 'Bu ay, kişi-gün' : 'Bu ayın günleri tam', '/mesai/gun', T.girilmemis ? 'warn' : 'ok') +
+        msTile(num(T.girilmemis), 'Girilmemiş iş günü', T.girilmemis ? 'Kişi-gün · hesaba girmez' : 'Bu ayın günleri tam', '/mesai/gun', T.girilmemis ? 'warn' : 'ok') +
         msTile(num(uy), 'Bu haftanın uyarıları', uy ? 'Dinlenme, çakışan saat, ' + m.ust + ' saat' : 'Sorun yok', '/mesai/hafta', uy ? 'warn' : 'ok') + '</div>' +
-        '<div class="small muted mssongiris">' + h(msSonYazi(c)) + (c.son != null ? ' · bitmemiş ayda zorunlu saat bu güne kadar sayılır' : '') + '</div>' +
+        '<div class="small muted mssongiris">' + h(msSonYazi(c)) + (T.girilmemis ? ' · saati girilmemiş gün hesaba girmez' : '') + '</div>' +
         '<button class="btn msana block" data-act="goto" data-h="/mesai/gun" style="margin-bottom:8px">' + I.clock + 'Bugünün saatleri · ' + h(DT.fmt(today)) + '</button>' +
         (pm ? '' : '<div class="btns" style="margin-bottom:10px"><button class="btn" data-act="msEkranSec">' + I.img + 'Ekran görüntüsü</button><button class="btn" data-act="msWaSec">' + I.wa + 'WhatsApp dosyası</button></div>');
       html += '<div class="sec-title">' + h(a.ad + ' · ' + msAyAralik(a)) + (pm ? '' : ' · personel') + '</div><div class="card list">' + R.map(function (r, i) {
         var ek = [];
         if (r.netTatil) ek.push('<span class="pillx p-or">Resmi tatil ' + msSa(r.netTatil) + ' sa</span>');
         if (r.girilmemis) ek.push('<span class="pillx p-red">' + r.girilmemis + ' gün girilmemiş</span>');
+        if (r.gorevBos) ek.push('<span class="pillx p-or">' + r.gorevBos + ' görev gününün saati yok</span>');
         if (r.dinlenme) ek.push('<span class="pillx p-red">' + r.dinlenme + ' dinlenme ihlali</span>');
         if (r.izinGun) ek.push('<span class="pillx p-grey">' + r.izinGun + ' gün izin</span>');
         if (r.gorevGun) ek.push('<span class="pillx p-sk">' + r.gorevGun + ' gün görev</span>');
@@ -6302,7 +6303,7 @@
       if (g.mola) parca.push('mola ' + (g.mola === 60 ? '1 sa' : '30 dk'));
       if (!(g.tatil && g.tatil.tur === 'tam') && (g.zor || g.net)) { var fark = g.net - g.zor; parca.push((fark >= 0 ? '+' : '−') + msSa(Math.abs(fark), '0') + ' sa'); }
       parca.push(g.yemek + ' yemek');
-    } else if (g.izin) parca.push('<b>' + h(msIzinYazi(g.izin)) + '</b>' + (g.izin.s ? '' : ' · tam gün'));
+    } else if (g.izin) parca.push('<b>' + h(msIzinYazi(g.izin)) + '</b>' + (g.izin.s ? '' : ' · tam gün') + (g.kars ? ' · fazla mesaiden ' + msSa(g.kars) + ' sa düşülür' : ''));
     else if (g.gorev) parca.push('<b>Görevlendirme</b> · saatleri yazın');
     else parca.push(g.zor ? '<span class="mseks">Girilmedi</span>' : 'Kayıt yok');
     if (g.izin && g.brut) parca.push(h(msIzinYazi(g.izin)));
@@ -6392,7 +6393,7 @@
     var tot = W.reduce(function (a, r) { a.net += r.net; a.zor += r.zor; a.fazla += r.fazla; return a; }, { net: 0, zor: 0, fazla: 0 });
     html += '<div class="card pad"><div class="tscroll"><table class="t tsticky mshafta">' + th + tb +
       '<tr class="tot"><td>Toplam</td><td colspan="7"></td><td>' + msSa(tot.net, '0') + '</td><td>' + msSa(tot.zor, '0') + '</td><td>' + msSa(tot.fazla, '–') + '</td><td></td></tr></table></div>' +
-      '<div class="note">Hücreye dokununca o günün girişi açılır. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat. ' +
+      '<div class="note">Hücreye dokununca o günün girişi açılır. Fazla mesai = en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat. Zorunlu yalnız saati girilen iş gününde sayılır; “–” girilmemiş gündür, hesaba girmez. ' +
       '<span class="lg hs">hafta sonu</span> <span class="lg tt">resmi tatil</span> <span class="lg ta">arife</span> <span class="lg uy">dinlenme / çakışma</span> G: şehir dışı görev, İz: izin</div></div>';
     var aday = MS.standartAdaylar(c, ws, ws + 6);
     if (aday.length) html += '<button class="btn block" data-act="msStdHafta">Girilmemiş ' + aday.length + ' kişi-güne ' + MS.hhmm(m.std[0]) + '–' + MS.hhmm(m.std[1]) + ' yaz</button>';
@@ -6408,6 +6409,7 @@
     var ozelVar = D.some(function (a) { return a.ozel; });
     var html = '<div class="card pad msaykural"><div class="row" style="gap:10px"><div class="grow"><div class="small muted">Ay dönemi</div><b>' + h(MS.kuralYazi(m)) + '</b>' +
       (m.donemGun > 1 ? '<div class="small muted">Ay adı dönemin ' + (m.donemAd === 'bit' ? 'bittiği' : 'başladığı') + ' ay</div>' : '') +
+      '<div class="small muted">Hesap: ' + h(MS.fzKural(m)[1].toLocaleLowerCase('tr-TR')) + '</div>' +
       (ozelVar ? '<div class="small muted">• tarihi elle değiştirilen ay</div>' : '') + '</div>' +
       (personelMi() ? '' : '<button class="btn sm" data-act="msAyTarih" data-y="' + y + '" style="flex:none">' + I.cal + 'Ay tarihleri</button>') + '</div></div>';
     html += '<div class="toolbar"><span class="grow small muted">' + h(msSonYazi(c)) + '</span><select class="inp" style="flex:none;width:100px" data-ui="msYil">' + yo + '</select></div>';
@@ -6420,10 +6422,10 @@
     else html += '<div class="card pad"><h2>Aylık fazla mesai (saat) · ' + y + '</h2><div class="tscroll"><table class="t tsticky msaylik"><tr><th>Personel</th>' +
       idx.map(function (i) { var a = D[i]; return '<th class="msayth' + (a.k === cur.k ? ' cur' : '') + '" data-act="msAyTarih" data-y="' + y + '">' + AY3[i] + (a.ozel ? ' •' : '') + '<small>' + msAyAralik(a) + '</small></th>'; }).join('') + '<th>Yıl</th></tr>' +
       A.map(function (r, pi) {
-        return '<tr><td><b>' + h(r.p) + '</b></td>' + idx.map(function (i) { var v = r.ay[i]; return '<td class="msc' + (v ? ' msfzc' : '') + '"' + (v == null ? '' : ' data-act="goto" data-h="/mesai/kisi/' + pi + '/' + y + '-' + (i + 1) + '"') + '>' + (v == null ? '' : msSa(v, '0')) + '</td>'; }).join('') + '<td><b>' + msSa(r.yil, '0') + '</b></td></tr>';
+        return '<tr><td><b>' + h(r.p) + '</b></td>' + idx.map(function (i) { var v = r.ay[i]; return '<td class="msc' + (v ? ' msfzc' : '') + '"' + (v == null ? '' : ' data-act="goto" data-h="/mesai/kisi/' + pi + '/' + y + '-' + (i + 1) + '"') + '>' + (v == null ? '' : msSa(v, '0') + (r.bos[i] ? '<small class="msbos">' + r.bos[i] + ' gün boş</small>' : '')) + '</td>'; }).join('') + '<td><b>' + msSa(r.yil, '0') + '</b></td></tr>';
       }).join('') + '<tr class="tot"><td>Toplam</td>' + idx.map(function (i) { var v = tot[i]; return '<td>' + (v == null ? '' : msSa(v, '0')) + '</td>'; }).join('') + '<td>' + msSa(A.reduce(function (t, r) { return t + r.yil; }, 0), '0') + '</td></tr></table></div>' +
       '<div class="note">Her ay, başlığında yazan tarihler arasında hesaplanır; başlığa dokununca tarihler değiştirilir. Fazla mesai = en çok(0, resmi tatil dışındaki net − o ayın zorunlu saati) + resmi tatilde çalışılan saatin tamamı. ' +
-      'Zorunlu: iş günü 8, arife 4 saat; izin günleri düşülür. İçinde bulunulan ay, saat girilen son güne kadar hesaplanır. ' + (c.bas != null ? 'Takip ' + DT.fmt(c.bas) + '’de başlıyor; öncesi hesaba girmez. ' : '') + 'Hücreye dokununca personelin o ayı açılır.</div></div>';
+      'Zorunlu: saati girilen iş günü 8, arife 4 saat; izin düşülür. <b>Boş</b>: saati girilmemiş iş günü; zorunluya da fazla mesaiye de girmez, saati yazılınca hesaba katılır. ' + (c.bas != null ? 'Takip ' + DT.fmt(c.bas) + '’de başlıyor; öncesi hesaba girmez. ' : '') + 'Hücreye dokununca personelin o ayı açılır.</div></div>';
     var uyari = MS.ayKontrol(m, y);
     if (uyari.length) html += '<div class="card pad msayuy"><b>Ay tarihlerinde boşluk / çakışma</b><div class="small" style="margin-top:4px">' + uyari.map(h).join('<br>') + '</div></div>';
     var tt = A.filter(function (r) { return r.tatil; });
@@ -6528,7 +6530,7 @@
     html += '<div class="card pad"><h2>Hafta sonu, yemek, izin</h2><div class="tscroll"><table class="t tsticky"><tr><th>Personel</th><th>Cmt</th><th>Paz</th><th>Yemek</th><th>İzin günü</th><th>Görev günü</th><th>Girilmemiş</th></tr>' +
       R.map(function (r) { return tr([h(r.p), r.cmt || '–', r.paz || '–', r.yemek || '–', r.izinGun || '–', r.gorevGun || '–', r.girilmemis ? '<span class="mseks">' + r.girilmemis + '</span>' : '–']); }).join('') +
       tr(['Toplam', T.cmt, T.paz, T.yemek, T.izinGun, T.gorevGun, T.girilmemis], 'tot') + '</table></div>' +
-      '<div class="note">Yemek: günlük net (hafta sonu toplam süre) 3,5 saat ve üstü 1, 10 saat ve üstü 2; resmi tatilde ve şehir dışı görevde yemek yok. Girilmemiş: saat, izin ya da görev yazılmamış iş günü (kişi-gün).</div></div>';
+      '<div class="note">Yemek: günlük net (hafta sonu toplam süre) 3,5 saat ve üstü 1, 10 saat ve üstü 2; resmi tatilde ve şehir dışı görevde yemek yok. Girilmemiş: saati ya da izni yazılmamış iş günü (kişi-gün); zorunlu saate de fazla mesaiye de girmez.</div></div>';
     var gt = G.reduce(function (t, r) { t.n += r.n; t.tasima += r.tasima; t.kalmali += r.kalmali; t.gece += r.gece; t.gunubirlik += r.gunubirlik; return t; }, { n: 0, tasima: 0, kalmali: 0, gece: 0, gunubirlik: 0 });
     html += '<div class="card pad"><h2>Görevlendirme</h2>' + (gt.n ? '<div class="tscroll"><table class="t tsticky"><tr><th>Personel</th><th>Görev</th><th>Ürün taşıma</th><th>Kalmalı</th><th>Gece</th><th>Günübirlik</th></tr>' +
       G.map(function (r) { return tr([h(r.p), r.n || '–', r.tasima || '–', r.kalmali || '–', r.gece || '–', r.gunubirlik || '–']); }).join('') +
@@ -6538,6 +6540,15 @@
   }
 
   /* ---- Personelin ayı ---- */
+  // Hesabın dökümü ve hesaba girmeyen günler (dokununca o günün girişi açılır)
+  function msDokumKart(c, E) {
+    var sr = function (ad, dk, cls) { return '<div class="row msdk' + (cls || '') + '"><span class="grow">' + h(ad) + '</span><b>' + (dk < 0 ? '−' : '') + msSa(Math.abs(dk), '0') + '</b></div>'; };
+    var gunler = function (L) { return '<div class="chips msbosg">' + L.map(function (s) { return '<button class="chip" data-act="goto" data-h="/mesai/gun/' + DT.iso(s) + '">' + DT.fmtShort(s) + ' ' + MS.GUN3[DT.weekday(s) - 1] + '</button>'; }).join('') + '</div>'; };
+    return '<div class="card pad"><h2>Fazla mesai nasıl hesaplandı (saat)</h2>' + MS.dokum(c.m, E).map(function (x) { return sr(x[0], x[1]); }).join('') + sr('Fazla mesai', E.fazla, ' top') +
+      '<div class="note">Hesap: ' + h(MS.fzKural(c.m)[1].toLocaleLowerCase('tr-TR')) + '. Gün gün artılar ' + msSa(E.gunFazla, '0') + ', kısa günlerin eksiği ' + msSa(E.gunEksik, '0') + ' saat' + (E.kars ? '; mesai karşılığı izin ' + msSa(E.kars) + ' saat (zorunlunun içinde)' : '') + '.</div>' +
+      (E.bosGunler.length ? '<div class="small msdkn"><b class="mseks">Saati girilmemiş ' + E.bosGunler.length + ' iş günü hesaba girmedi.</b> Dokunup saati ya da izni yazın:</div>' + gunler(E.bosGunler) : '') +
+      (E.gorevGunler.length ? '<div class="small msdkn"><b>Saati yazılmamış ' + E.gorevGunler.length + ' görev günü hesaba girmedi:</b></div>' + gunler(E.gorevGunler) : '') + '</div>';
+  }
   function scrMsKisi(i, ym) {
     var c = msCtx(), p = c.m.personel[+i];
     if (!p) return msSayfa('/mesai', 'Personel', '<div class="card pad">Personel bulunamadı.</div>', { back: true });
@@ -6549,18 +6560,19 @@
     html += '<div class="kpis"><div class="kpi"><div class="n msfzt">' + msSa(E.fazla, '0') + '</div><div class="l">Fazla mesai (saat)</div></div><div class="kpi"><div class="n">' + msSa(E.net, '0') + '</div><div class="l">Net · zorunlu ' + msSa(E.zor, '0') + '</div></div>' +
       '<div class="kpi"><div class="n' + (E.eksik ? ' red' : '') + '">' + msSa(E.eksik, '0') + '</div><div class="l">Eksik (saat)</div></div><div class="kpi"><div class="n">' + num(E.yemek) + '</div><div class="l">Yemek hakkı</div></div>' +
       '<div class="kpi"><div class="n">' + msSa(E.netTatil, '0') + '</div><div class="l">Resmi tatil (saat)</div></div><div class="kpi"><div class="n">' + num(E.cmt + E.paz) + '</div><div class="l">Hafta sonu günü</div></div></div>';
+    if (E.gunler.length) html += msDokumKart(c, E);
     if (!E.gunler.length) html += '<div class="card">' + emptyBox('Bu ayda hesaplanan gün yok', 'Takip başlangıcından önce, saat girilen son günden sonra ya da ileri tarihli bir ay.') + '</div>';
-    else if (E.gunler[E.gunler.length - 1].s < Math.min(a.to, today)) html += '<div class="small muted" style="margin:-2px 4px 8px">' + h(msSonYazi(c)) + '; sonraki günler hesaba girmedi.</div>';
-    else html += '<div class="card list">' + E.gunler.slice().reverse().map(function (g) {
+    else html += (E.gunler[E.gunler.length - 1].s < Math.min(a.to, today) ? '<div class="small muted" style="margin:-2px 4px 8px">' + h(msSonYazi(c)) + '; sonraki günler hesaba girmedi.</div>' : '') +
+      '<div class="card list">' + E.gunler.slice().reverse().map(function (g) {
       var t = g.tatil, uy = [];
       if (t) uy.push('<span class="pillx ' + (t.tur === 'tam' ? 'p-or' : 'p-asi') + '">' + h(t.ad) + '</span>');
       if (g.izin) uy.push('<span class="pillx p-grey">' + h(msIzinYazi(g.izin)) + '</span>');
       if (g.gorev) uy.push('<span class="pillx p-sk">Görev' + (g.gorev.yer ? ': ' + h(g.gorev.yer) : '') + '</span>');
       if (g.cakisma) uy.push('<span class="pillx p-red">çakışan saat</span>');
       if (g.dinlenme != null) uy.push('<span class="pillx p-red">dinlenme ' + msSa(g.dinlenme) + ' sa</span>');
-      var bos = !g.rec && g.zorTam && !g.gorev && g.s !== today;
+      var bos = g.bos && g.s !== today;
       return '<a class="item msgs' + (g.hs ? ' hs' : '') + '" data-act="goto" data-h="/mesai/gun/' + DT.iso(g.s) + '"><div class="t1"><span class="name">' + DT.fmtShort(g.s) + ' <span class="muted" style="font-weight:500">' + MS.GUN3[DT.weekday(g.s) - 1] + '</span></span>' +
-        '<span>' + (g.brut ? '<b>' + msSa(g.net) + ' sa</b>' : bos ? '<span class="mseks">girilmedi</span>' : '') + '</span></div>' +
+        '<span>' + (g.brut ? '<b>' + msSa(g.net) + ' sa</b>' : bos ? '<span class="mseks">' + (g.bos === 'gorev' ? 'görev · saati yok' : 'girilmedi') + '</span>' : '') + '</span></div>' +
         (g.rec && g.rec.a ? '<div class="t2">' + h(MS.aralikYazi(g.rec)) + (g.mola ? ' · mola ' + (g.mola === 60 ? '1 sa' : '30 dk') : '') + (g.yemek ? ' · ' + g.yemek + ' yemek' : '') + '</div>' : '') +
         (g.not ? '<div class="t2 muted">' + h(g.not) + '</div>' : '') + (uy.length ? '<div class="t3">' + uy.join('') + '</div>' : '') + '</a>';
     }).join('') + '</div>';
@@ -6613,9 +6625,11 @@
       '<div class="row msayr"><span class="small grow">Standart mesai</span><input class="inp center" style="width:84px;flex:none" inputmode="decimal" maxlength="5" data-act-change="msStd0" value="' + MS.hhmm(m.std[0]) + '"><span>–</span><input class="inp center" style="width:84px;flex:none" inputmode="decimal" maxlength="5" data-act-change="msStd1" value="' + MS.hhmm(m.std[1]) + '"></div>' +
       '<div class="row msayr"><div class="grow"><div class="small">Aylık dönem</div><div class="small muted">' + h(MS.kuralYazi(m)) + (m.donemGun > 1 ? ' · ay adı dönemin ' + (m.donemAd === 'bit' ? 'bittiği' : 'başladığı') + ' ay' : '') +
       (Object.keys(m.aylar).length ? ' · ' + Object.keys(m.aylar).length + ' ayın tarihi elle girildi' : '') + '</div></div><button class="btn sm" data-act="msAyTarih" style="flex:none">' + I.cal + 'Ay tarihleri</button></div>' +
+      '<div class="row msayr"><div class="grow"><div class="small">Fazla mesai hesabı</div><div class="small muted">' + h(MS.fzKural(m)[2]) + '</div></div><select class="inp" aria-label="Fazla mesai hesabı" style="width:136px;flex:none" data-act-change="msFzKural">' +
+      MS.FZ_KURAL.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === m.fzKural ? ' selected' : '') + '>' + h(k[1]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="row msayr"><span class="small grow">Haftalık üst sınır (saat)</span><input class="inp" type="number" aria-label="Haftalık üst sınır (saat)" min="30" max="80" style="width:80px;flex:none" data-act-change="msUst" value="' + m.ust + '"></div>' +
-      '<div class="note" style="line-height:1.5">Net saat: aralıkların toplamı; hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: iş günü 8, arife 4 saat; hafta sonu ve resmi tatil 0, izin günleri düşülür. ' +
-      'Fazla mesai: en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat. Bitmemiş ayda zorunlu saat, saat girilen son güne kadar sayılır. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme: önceki günün son çıkışı ile günün ilk girişi arası. Resmi tatiller ve arifeler Listeler’den gelir.</div></div>';
+      '<div class="note" style="line-height:1.5">Net saat: aralıkların toplamı; hafta içi mola 3,5 saatin altında yok, 3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola düşülmez. Zorunlu: saati girilen iş günü 8, arife 4 saat; hafta sonu ve resmi tatil 0, izin düşülür. Saati girilmemiş gün hesaba girmez, “girilmemiş” diye gösterilir. ' +
+      'Fazla mesai: en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saat. “Mesai karşılığı izin” zorunludan düşülmez, o ayın fazla mesaisinden düşülür. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı görevde yok. 12 saat dinlenme: önceki günün son çıkışı ile günün ilk girişi arası. Resmi tatiller ve arifeler Listeler’den gelir.</div></div>';
     html += '<div class="card pad"><h2>Veri</h2><div class="small muted" style="margin-bottom:10px">' + num(kayit) + ' kişi-gün kaydı · ' + num(m.gorev.length) + ' görevlendirme</div>' +
       '<button class="btn pri block" data-act="msExcelSec" style="margin-bottom:8px">' + I.up + 'Excel’den al (Personel_Mesai_Takip.xlsx)</button>' +
       '<button class="btn block" data-act="msEkranSec" style="margin-bottom:8px">' + I.img + 'Ekran görüntüsünden al</button>' +
@@ -6920,6 +6934,7 @@
         if (el.value === 'ozel') { var a1 = msDonemSec(msCtx()); ui.msDBas = a1.from; ui.msDBit = a1.to; }
         ui.msDhz = el.value; render(true); return true;
       }
+      case 'msFzKural': m.fzKural = el.value; MS.hazirla(state); save(); render(true); return true;
       case 'msUst': { var u = parseInt(el.value, 10); if (u >= 30 && u <= 80) { m.ust = u; save(); } else el.value = m.ust; return true; }
       case 'msWaHarita': if (ui.msWa) { ui.msWa.harita[el.dataset.k] = el.value || null; render(true); } return true;
       case 'msWaSec': if (ui.msWa) { ui.msWa.sec[el.dataset.k] = el.checked; var b = $('[data-act=msWaUygula]'); if (b) { var r = msWaSonuc(ui.msWa), n = r.satirlar.filter(function (x) { return msWaOn(ui.msWa, x); }).length; b.textContent = 'Seçilen ' + n + ' kişi-günü yaz'; b.disabled = !n; } } return true;

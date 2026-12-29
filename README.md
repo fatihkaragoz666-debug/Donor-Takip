@@ -1361,8 +1361,10 @@ Kayıt: `state.mesai.gun[tarih][PERSONEL] = { a: [[giriş, çıkış], …], iz,
 - Kurallar Excel’deki gibidir: aralık çıkışı girişten önceyse ertesi gün (00:00–00:00 = 24 saat); hafta içi mola 3,5 saatin altında yok,
   3,5–7,5 saat 30 dk, daha uzunsa 1 saat; hafta sonu mola yok. Zorunlu: iş günü 8, arife 4 saat, izin düşülür. Fazla mesai =
   en çok(0, tatil dışı net − zorunlu) + resmi tatilde çalışılan saatin tamamı. Yemek: 3,5 saat 1, 10 saat 2; resmi tatilde ve şehir dışı
-  görevde yok. 12 saat dinlenme, çakışan aralık ve haftalık 48 saat uyarısı. Takip başlangıcından önceki günler ve saat girilen
-  son günden sonrası (Excel’deki “son giriş”) zorunluya girmez; bugün kendisi için yazılmadıysa bugün de girmez.
+  görevde yok. 12 saat dinlenme, çakışan aralık ve haftalık 48 saat uyarısı.
+- Saati girilmemiş iş günü hesaba girmez (1.0.129): önceden 8 saat borç sayılıyor, ayın fazla mesaisini siliyordu. Boş günlerin sayısı tabloda,
+  tarihleri personelin ayında “Fazla mesai nasıl hesaplandı” kartındadır. Kısa günün eksiğinin neyi kapattığı (ayın bütünü, hafta hafta, gün gün)
+  Mesai Ayarları’ndan seçilir; “Mesai karşılığı izin” o ayın fazla mesaisinden düşülür. Ayrıntı: [docs/mesai-hesabi.md](docs/mesai-hesabi.md).
 - Excel’den al: “Mesai Takip” sayfasındaki haftalık bloklar (Giriş/Çıkış başlıkları, eski tek aralık + ARA düzeni de) ve
   “Görevlendirme” sayfası; yeni / değişecek / aynı sayıları önce gösterilir, dosyada olmayan günler korunur.
 - WhatsApp’tan al: grubun dışa aktarılan sohbeti (.txt ya da .zip; WhatsApp’ta Sohbeti dışa aktar › Donör Takip ile doğrudan da

@@ -120,9 +120,9 @@
     });
 
     /* --- Mesai --- */
-    var ms = tablo('Mesai', 'Mesai', 'Personelin günlük çalışma saatleri (takip başlangıcından bugüne). Fazla mesai dönem toplamıyla hesaplanır: Net Saat − Zorunlu Saat.', [
+    var ms = tablo('Mesai', 'Mesai', 'Personelin günlük çalışma saatleri (takip başlangıcından bugüne). Fazla mesai dönem toplamıyla hesaplanır: en çok(0, (Net Saat − Tatil Mesaisi Saat) − Zorunlu Saat) + Tatil Mesaisi Saat.', [
       ['Tarih', 't', ''], ['Personel', 'm', ''], ['Giriş', 'm', 'İlk giriş (SS:DD)'], ['Çıkış', 'm', 'Son çıkış (SS:DD)'], ['Brüt Saat', 'o', ''], ['Mola Saat', 'o', ''],
-      ['Net Saat', 'o', 'Molasız çalışma'], ['Zorunlu Saat', 'o', 'O gün çalışılması gereken (izin düşülmüş)'], ['Tatil Mesaisi Saat', 'o', 'Resmi tatilde çalışılan'],
+      ['Net Saat', 'o', 'Molasız çalışma'], ['Zorunlu Saat', 'o', 'O gün çalışılması gereken (izin düşülmüş); saati girilmemiş günde 0'], ['Tatil Mesaisi Saat', 'o', 'Resmi tatilde çalışılan'],
       ['İzin', 'm', 'İzin türü'], ['Görevde', 'e', 'Görevlendirme'], ['Yemek Hakkı', 's', ''], ['Kayıt Var', 'e', 'O gün saat ya da izin girildi']]);
     if (root.MS && st.mesai) {
       try {
@@ -132,7 +132,7 @@
             kisiler.forEach(function (pr) {
               var g = root.MS.gun(mc, s, pr), kayit = !!(g.rec && root.MS.kayitDolu(g.rec));
               if (!kayit && !g.zorTam && !g.gorev) return;
-              ms.satirlar.push([tarihEkle(s), pr, hhmm(g.ilk), hhmm(g.son), saat(g.brut), saat(g.mola), saat(g.net), saat(g.zor), saat(g.tatilNet),
+              ms.satirlar.push([tarihEkle(s), pr, hhmm(g.ilk), hhmm(g.son), saat(g.brut), saat(g.mola), saat(g.net), saat(g.hes), saat(g.tatilNet),
                 g.izin ? (root.MS.izinAd ? root.MS.izinAd(g.izin.t) : 'İzin') : '', evet(!!g.gorev), g.yemek || 0, evet(kayit)]);
             });
           }

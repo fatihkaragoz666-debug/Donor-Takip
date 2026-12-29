@@ -557,6 +557,13 @@
       bekle('Çakışan aralıklar fark edilir', f.cakisma, true);
       var h = g(pz, [[480, 1140]]);
       bekle('11 sa: yemek 2', h.yemek, 2);
+      // ay hesabı: girilmemiş gün fazla mesaiyi silmez; kısa günün eksiği ayın fazlasından düşülür
+      st.mesai.donemGun = 1; st.mesai.bas = pz;
+      M.yaz(st, pz, 'ÖRNEK', { a: [[480, 1200]] }); M.yaz(st, pz + 1, 'ÖRNEK', { a: [[480, 1080]] }); M.yaz(st, pz + 3, 'ÖRNEK', { a: [[480, 960]] });
+      var ay = function () { return M.donem(M.ctx(st, T + 10), pz, pz + 13)[0]; }, y = ay();
+      bekle('Ay: +3 ve +1 saat, 1 saatlik eksik; girilmemiş çarşamba hesaba girmez', [y.net, y.zor, y.fazla, y.girilmemis], [1620, 1440, 180, 1]);
+      M.yaz(st, pz + 2, 'ÖRNEK', { a: [], iz: { t: 'karsilik' } }); y = ay();
+      bekle('Mesai karşılığı izin fazla mesaiden düşülür', [y.fazla, y.eksik, y.girilmemis], [0, 300, 0]);
     });
     dene('Tarih ve biçim', function () {
       bekle('Artık gün 29.02.2028', DT.fmt(DT.serial(2028, 2, 29)), '29.02.2028');
