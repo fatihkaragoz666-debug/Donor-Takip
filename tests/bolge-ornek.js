@@ -45,7 +45,7 @@
     s.donors.forEach(function (d, i) { [d.sk, d.top - 2, d.top].forEach(function (t, j) { s.yemekKart.push({ id: 'BK' + i + j, donorId: d.id, ad: d.ad, tel: '', tarih: t, tutar: 300 + j * 50 }); }); });
     s.ajanda = [{ id: 'A1', tarih: T + 1, saat: '09:00', not: 'UYDURMA AJANDA NOTU', personel: '' }];
     s.planNotlar = [{ id: 'P1', tarih: T + 2, not: 'UYDURMA PLAN NOTU', personel: '' }];
-    // eşleşme: bölgenin kendi kayıtları; son kayıtlar Veri Kontrolü’nün sekiz kuralının her birine takılır
+    // eşleşme: bölgenin kendi kayıtları; son kayıtlar Veri Kontrolü’nün dokuz kuralının her birine takılır
     var K = [];
     for (var i = 0; i < 30; i++) {
       K.push(Object.assign(ES.yeni(), { id: 'BE' + i, no: i + 1, unit: 'T7700000' + (100 + i), ad: 'UYDURMA BAĞIŞÇI ' + (i + 1), cins: ES.CINSIYET[i % 2], gvm: ES.BIZIM, kbm: ES.KBM[i % ES.KBM.length],
@@ -57,6 +57,9 @@
     sorun(24, { kbm: '' }); sorun(26, { cins: '' }); sorun(27, { tur: '' }); sorun(23, { talepTx: 'UYDURMA TARİH' }); sorun(28, { numune: K[28].talep - 5, nDurum: 'Alındı' });
     sorun(29, { talep: T + 40, numune: null, nDurum: 'Beklemede' }); sorun(22, { surec: 'DTL Teslim Edildi', numune: null, nDurum: 'Beklemede' });
     sorun(21, { unit: K[20].unit, ad: K[20].ad, talep: K[20].talep, hasta: '' }); K[20].hasta = '';
+    // aynı bağışçıda iki kan grubu; kan grubu, doğum / düşük; red durumu (geçici, kalıcı, tıbbi)
+    K.forEach(function (r, i) { r.kb = { kan: root.KB.KAN[i % 8] }; if (r.cins === 'Kadın') { r.kb.dogum = i % 4; r.kb.dusuk = i % 2; } });
+    K.forEach(function (r, i) { if (i % 5) return; r.red = ES.RED[(i / 5) % 2]; r.redT = r.talep + 4; r.redSure = r.red === ES.RED[0] ? '3' : ''; if (i % 10) { r.durum = 'Sistem İnaktivasyonu'; r.neden = ES.TIBBI; r.redAc = 'UYDURMA GEREKÇE'; } });
     return { state: s, es: { kayitlar: K, bas: DT.year(T) - 1 }, merkez: M, il: il, disIl: disIl };
   }
   BolgeOrnek.YASAK = YASAK;

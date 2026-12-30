@@ -1131,6 +1131,19 @@ numune konfirmasyon numunesinin tarihini ve süreleri değiştirmez.
 
 Testleri: `tests/es-kisi.test.js`, `tests/veri-guvenligi.test.js` 10. bölüm.
 
+### Red durumu, kan grubu, doğum ve düşük, KHBM (1.0.130)
+
+Eşleşme kaydında her bağışçının kan grubu, kadın bağışçının doğum ve düşük sayısı, hastanın yaşı (Erişkin, Pediatrik). Sonuç vazgeçme, iptal ya da
+inaktivasyon olunca red durumu açılır: geçici ya da kalıcı, tarih, süre (ay) ve açıklama; Tıbbi Red’de geçici / kalıcı seçmek zorunludur. Kayıt hem
+sonucunda hem red durumunda görünür, toplamda bir kez sayılır.
+
+- İstatistik: Dashboard › Eşleşme › Red Durumu, Bağışçı Bilgileri, Hasta Türü ve Yaşı; Eşleşme raporu, Excel, Power BI (red durumu, bitişi).
+- Ekranda, raporda ve Excel’de GVM yerine KHBM yazar; saklanan değer değişmez, eski dosyalar da okunur.
+- Kartlarda tarihler eskiden yeniye sıralanır.
+- Kan grubu, doğum / düşük ve red açıklaması cihazda ve yedekte durur; bildirime, veritabanına ve Power BI’a yazılmaz.
+
+Ayrıntı: [docs/es-red.md](docs/es-red.md). Testleri: `tests/es-red.test.js`, `tests/es-red-arayuz.test.js`.
+
 ### T.C. Kimlik No ile kişi (1.0.116)
 
 `js/tckn.js` (TK). Bağışçının T.C. no’su Türkiye dosyalarının kimlik no sütunundan (2026 eşleşme tablosu, Mihmandarlık çalışma kitabı, veri kaynağının
@@ -1581,7 +1594,7 @@ gönderimde çalışır (sürüm yayınını durdurmaz).
 - **Excel’den yeniden yükleme:** telefondaki geçmiş eşleşen yeni kayda taşınır (ad, hasta kodu, donör no; gerekirse tarihler), Excel’in
   getirdiği farklar “Excel’den içe aktarma” olarak yazılır, Excel’de yeni olan kayda “Excel’den alındı”. Yedekten yüklemede geçmiş yedektekidir.
 - **Donör Süreci’nde durma adımı:** süreç durduysa durmanın kendisi de adımdır (durduğu aşamada; tarih, kaynak, süre, açıklama).
-- **Kartta Geçmiş:** kişinin bütün süreçlerinde her adım, en yeniden eskiye, yıllara bölünmüş: kayıtlı geçmiş, verideki tarihli adımlar
+- **Kartta Geçmiş:** kişinin bütün süreçlerinde her adım, eskiden yeniye (1.0.130), yıllara bölünmüş: kayıtlı geçmiş, verideki tarihli adımlar
   (eşleşme, sağlık kontrolü, IDM, aşı, toplama, ürün taşıma, son izlem, paylaşım ve arşiv), gün içi işaretleri (gün başına bir satır, saatleriyle),
   harcama (gün başına) ve yemek kartı yüklemeleri, ek konsültasyon ve ek görev. Excel’den gelen eski durmalar tarihi bilinmediği için “durma
   tarihi kayıtlı değil · son adımdan sonra”. Süzgeç: durum, süreç adımları, gün içi, harcama, kayıt değişiklikleri; ilk 15 satır, “Tümünü göster”.

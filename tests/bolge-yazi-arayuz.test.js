@@ -36,7 +36,9 @@ const BASLANGIC = ['/', '/bolumler', '/ayarlar', '/es/kontrol', '/es/kayitlar', 
 const BOLGELER = (process.env.DT_BOLGE || 'EBKM,DAKBKM').split(',').map((x) => x.trim()).filter(Boolean);
 
 // Orta Anadolu’ya ait adlar (bölgenin adı ve kodu, merkez ili, ilçeleri, bağlı merkezleri, hazır listesindeki hastaneler) ve uydurma veri
-const Ornek = require('./bolge-ornek.js'), YASAK = Ornek.YASAK;
+const Ornek = require('./bolge-ornek.js'), 
+  // bölge adı ekranda ve raporda KHBM ile yazılır (1.0.130); kayıtta saklanan değer GVM’lidir ve görünmemelidir
+  GVM = '(?<![A-Za-zÇĞİÖŞÜçğıöşü])GVM(?![A-Za-zÇĞİÖŞÜçğıöşü])', YASAK = Ornek.YASAK + '|' + GVM;
 const ORNEK = fs.readFileSync(path.join(__dirname, 'bolge-ornek.js'), 'utf8');
 /* İzin verilen yerler: [sayfa (yol) deseni, yazı deseni, gerekçe]. Yasak kelimenin kendisi desenin eşleştiği parçanın içinde olmalıdır;
  * aynı yazıdaki başka bir yasak kelime ayrıca değerlendirilir. Buraya yalnız veri gösteren yerler eklenir, uygulamanın cümleleri eklenmez. */
@@ -108,6 +110,7 @@ const ARAC = `window.__by = (function () {
 })();`;
 
 const izinli = (yer, b) => {
+  if (b[0].substr(b[1], b[2]) === 'GVM' && !/^\/arsiv\/degisiklik$/.test(yer)) return '';
   for (const z of IZIN) {
     if (!z[0].test(yer)) continue;
     if (String(z[1]) === '/.*/') return z[2];
@@ -139,7 +142,7 @@ const izinli = (yer, b) => {
     const A = await ac(false), p = A.p, bul = [], izin = {}, izinYazi = [];
     const say = (yer, yazilar) => yazilar.forEach((y) => { const g = izinli(yer, y); if (g) { izin[g] = (izin[g] || 0) + 1; izinYazi.push(yer + '  →  ' + y[0]); } else bul.push(yer + '  →  ' + y[0] + '   [' + y[0].substr(y[1], y[2]) + ']'); });
     const kur = await p.evaluate((k) => window.__by.kur(k), kod);
-    if (!(kur.kod === kod && kur.donor === 10 && kur.es === 30 && kur.kontrol.length === 8 && kur.kontrol.every((n) => n > 0))) hatalar.push(kod + ': uydurma bölge kurulamadı ' + JSON.stringify(kur));
+    if (!(kur.kod === kod && kur.donor === 10 && kur.es === 30 && kur.kontrol.length === 9 && kur.kontrol.every((n) => n > 0))) hatalar.push(kod + ': uydurma bölge kurulamadı ' + JSON.stringify(kur));
     // A. bütün sayfalar: ana sayfadan başlayıp ekrandaki bağlantılar izlenir; aynı biçimdeki kayıt sayfalarından (donör, kart…) ikişer tane
     const sira = BASLANGIC.slice(), gorulen = new Set(), bicim = {}; let sayfa = 0;
     while (sira.length && sayfa < 600) {
@@ -149,6 +152,10 @@ const izinli = (yer, b) => {
       sayfa++; say(yol, r.yazi);
       r.bag.forEach((x) => { if (!gorulen.has(x)) sira.push(x); });
     }
+    // seçim listeleri (yukarıdaki tarama listelere bakmaz): bölge adları KHBM ile, saklanan değer GVM ile
+    const sl = await p.evaluate(async () => { await window.__by.git('/es/kayit/BE4', '$^', 400); const f = document.querySelector('#esform'), O = [...f.querySelectorAll('option')]; return { g: O.filter((o) => /GVM/.test(o.textContent)).length, k: O.filter((o) => /KHBM/.test(o.textContent)).length, d: f.devir.value, y: [...f.querySelectorAll('[name=yas]')].map((e) => e.value) }; });
+    if (sl.g || sl.k < 40 || sl.d !== 'Devreden GVM') hatalar.push(kod + ': eşleşme formunun listelerinde KHBM yazılışı ' + JSON.stringify(sl));
+    if (sl.y.join() !== ',Erişkin,Pediatrik') hatalar.push(kod + ': hasta yaşı seçenekleri ' + sl.y.join());
     // Veri Kontrolü: bildirilen hata tam burada; kuralın yazısı bölgenin koduyla gelmeli
     const vkBak = async (pp, ad) => {
       const r = await pp.evaluate((a) => window.__by.git('/es/kontrol', a, 400), YASAK);

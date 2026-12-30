@@ -24,6 +24,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Tekrar toplama (2., 3. toplama, DLİ): gelen form hangi süreç, süreçleri tarihe göre eşleme; ayrıntı `docs/toplama.md` | `toplama.js` |
 | Eşleşme | `eslesme.js` |
 | Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
+| Red durumu (geçici, kalıcı, tıbbi), kan grubu, doğum / düşük, hasta yaşı istatistiği; sayfaları; ayrıntı `docs/es-red.md` | `es-red.js`; `es-red-ekran.js` |
 | T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna ve Power BI’a yazılmaz; veritabanında yalnız kısıtlı tabloda) | `tckn.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
@@ -57,8 +58,8 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, ucus, toplama, bolge-yazi, mesai-koruma, mesai. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz,
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz,
   postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.
@@ -84,6 +85,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 - Uygulamayı 18 bölge kullanır: bölge adı, kodu (OABKM), ili (Ankara) ya da hastanesi yazıya elle yazılmaz ve dosya yüklenirken kurulan
   tabloya konmaz. Yazı kullanılırken üretilir: `DT.ilAd()`, `DT.ilDe()`, `DT.ilIciAd()`, `ES.bagliAd()` … (ayrıntı `docs/bolge-yazi.md`;
   `bolge-yazi` ve `bolge-yazi-arayuz` testleri başka bölgede bütün sayfaları ve raporları tarar).
+- “GVM” ekranda, raporda ve Excel’de yazılmaz: `DT.khbm(v)` ile KHBM gösterilir; saklanan değer “… GVM” kalır (`docs/es-red.md`).
 - Hesap değiştiyse sonucu bağımsız bir yolla (Python) doğrula. Sınanamayanı açıkça söyle.
 
 ## README

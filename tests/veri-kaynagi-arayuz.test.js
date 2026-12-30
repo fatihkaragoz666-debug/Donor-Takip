@@ -199,13 +199,20 @@ function denet(ad, kosul, ayrinti) {
     denet('Donör Kartı: kimlik bilgileri bağışçı kartından (doğum yeri, öğrenim, meslek, kan bağışı)', dk.indexOf(dT.dogYer) >= 0 && dk.indexOf(dT.meslek) >= 0 && dk.indexOf(dT.ogr) >= 0 && dk.indexOf(DT.fmt(dT.dogT)) >= 0 && /Bilgi İşlem kaydı\s*Var/.test(dk), dk.slice(0, 400));
     denet('Donör Kartı: süreç günlüğü (eşleşme, mihmandarlık, ürün taşıma, gider) ve kaynaktaki özet', /Süreç günlüğü/.test(dk) && /Konfirmasyon numunesi/.test(dk) && /Sağlık kontrolü/.test(dk) && /Ürün teslimi/.test(dk) && /Bağışçı gideri/.test(dk) && /Kaynaktaki özet/.test(dk), dk.slice(dk.indexOf('Süreç günlüğü'), dk.indexOf('Süreç günlüğü') + 300));
     denet('Donör Kartında bağışçının T.C. kimlik no’su (yalnız kendisininki)', dT.tc && dk.indexOf('T.C. Kimlik No') >= 0 && dk.indexOf(dT.tc) >= 0 && B.tc.filter((t) => dk.indexOf(t) >= 0).length === 1, dk.slice(0, 400));
-    const gunluk = await p.evaluate(() => ({ n: document.querySelectorAll('.vkgun').length, ilk: (document.querySelector('.vkgun') || {}).innerText || '' }));
-    denet('süreç günlüğü: en yeni olay üstte (son 12 olay), gider tutarıyla', gunluk.n === 12 && /Ürün teslimi/.test(gunluk.ilk) && /₺/.test(dk), gunluk);
+    const gunluk = await p.evaluate(() => ({ n: document.querySelectorAll('.vkgun').length, son: (Array.from(document.querySelectorAll('.vkgun')).pop() || {}).innerText || '' }));
+    denet('süreç günlüğü eskiden yeniye (son 12 olay, en yeni en altta), gider tutarıyla', gunluk.n === 12 && /Ürün teslimi/.test(gunluk.son) && /₺/.test(dk), gunluk);
     await p.click('[data-act=vkGunAc]'); await bekle(p, 300);
-    const gunTam = await p.evaluate(() => ({ n: document.querySelectorAll('.vkgun').length, son: Array.from(document.querySelectorAll('.vkgun')).pop().innerText }));
-    denet('“Bütün olayları göster”: bağışçının bütün olayları, en altta eşleşme talebi', gunTam.n === 13 && /Eşleşme talebi/.test(gunTam.son), gunTam);
+    const gunTam = await p.evaluate(() => ({ n: document.querySelectorAll('.vkgun').length, ilk: document.querySelector('.vkgun').innerText }));
+    denet('“Önceki olayları da göster”: bağışçının bütün olayları, en üstte eşleşme talebi', gunTam.n === 13 && /Eşleşme talebi/.test(gunTam.ilk), gunTam);
     await ekran(p, 'vk-07-donor-karti', true);
     await p.evaluate(() => { const g = document.querySelector('.vkgun'); if (g) g.scrollIntoView({ block: 'start' }); }); await bekle(p, 200); await ekran(p, 'vk-08-surec-gunlugu');
+    // Koordinasyon kartlarında eşleşmeler eskiden yeniye (1.0.130): hastanın ya da bağışçının birden çok eşleşmesi varsa 1. eşleşme en eskisidir
+    const cokEs = await p.evaluate(() => { const T = DTApp.kt('es'), say = {}; for (let i = 0; i < T.n; i++) { const r = KE.kayit(T, i, DT.today()); if (r && r.hasta && r.talep != null) (say[r.hasta] = say[r.hasta] || new Set()).add(r.talep); } return Object.keys(say).filter((k) => say[k].size > 1)[0] || ''; });
+    if (cokEs) {
+      await git(p, '#/kt/arsiv/hasta/' + encodeURIComponent(cokEs)); await bekle(p, 600);
+      const sr = await p.evaluate(() => Array.from(document.querySelectorAll('.kebag .kekyt .kekb b')).map((e) => (e.innerText.match(/(\d{2})\.(\d{2})\.(\d{4})/) || []).slice(1).reverse().join('')).filter(Boolean));
+      denet('Koordinasyon Hasta Kartı: eşleşmeler eskiden yeniye', sr.length > 1 && sr.every((x, i) => !i || x >= sr[i - 1]), sr);
+    } else denet('Koordinasyon Hasta Kartı: birden çok eşleşmesi olan uydurma hasta bulunur', false);
     // T.C. no ile arama: Donör Kartları, Donör Sorgula ve kayıt listesi aynı kişiyi getirir
     await git(p, '#/kt/arsiv/donorler'); await bekle(p, 300); await p.fill('#kekq', dT.tc); await bekle(p, 450);
     const tl1 = await p.evaluate(() => [document.querySelectorAll('#kekl .item').length, document.querySelector('#kekl').innerText]);

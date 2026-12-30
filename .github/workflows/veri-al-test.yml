@@ -65,6 +65,8 @@ jobs:
         run: node tests/toplama.test.js
       - name: Personel mesai hesabı testleri (aylık fazla mesai, girilmemiş gün, izin, tatil, hesap kuralı)
         run: node tests/mesai.test.js
+      - name: Red durumu ve bağışçı bilgileri testleri (kan grubu, doğum ve düşük, geçici ve kalıcı red, KHBM, kart sırası)
+        run: node tests/es-red.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)
         run: node tests/bolge-yazi.test.js
       - name: Mesai koruması testleri (Değişiklik Kaydı’ndan geri kurma, eksik bulma, büyük azalma eşiği)

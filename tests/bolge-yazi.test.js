@@ -66,7 +66,7 @@ test('eşleşme: Veri Kontrolü ve “… Bağlıları” etkin bölgenin koduyl
   var bak = function (kod) {
     bolge(kod);
     var K = ES.kontrol(bos, BUGUN), kbm = K.filter(function (k) { return k.k === 'kbm'; })[0], sutun = ES.ALANLAR.filter(function (a) { return a[0] === 'kbm'; })[0][1];
-    assert.strictEqual(K.length, 8, 'sekiz kural');
+    assert.strictEqual(K.length, 9, 'dokuz kural');
     assert.strictEqual(kbm.ad, 'Talep tarihi olan ama KBM (' + kod + ' Bağlıları) seçilmemiş / listede olmayan eşleşme');
     assert.strictEqual(kbm.ne, kod + ' Bağlıları’ndan KBM seçin');
     assert.strictEqual(sutun, kod + ' Bağlıları'); assert.strictEqual(ES.bagliAd(), kod + ' Bağlıları'); assert.strictEqual(ES.KOD, kod);

@@ -1901,28 +1901,39 @@
     } else o.baslik = S(e.tur);
     return o;
   };
-  // Eşleşme tablosu kayıtlarından olaylar: talep (oran, hasta türü ve yaşı, KBM; sonuç ve nedeni, personel, not), devir, konfirmasyon numunesi.
+  // Eşleşme tablosu kayıtlarından olaylar: talep (oran, hasta türü ve yaşı, KBM; sonuç ve nedeni, personel, not), devir, randevu, konfirmasyon
+  // numunesi, ikinci numune, DTL teslimi, red (tarihi yazılmışsa).
   // E: [{ r: eşleşme kaydı, sure: bağlı olduğu süreç no (0: bağlı değil) }], id: kartın kaydı
+  /** Bölge kan merkezinin adı ekranda, raporda ve Excel’de KHBM ile yazılır (“Ege KHBM”, “Devreden KHBM”). Kayıtta saklanan değer kaynak
+   *  tablolardaki gibi GVM’lidir ve değişmez: eski kayıtlar, bölge paketleri, bildirimler ve veri kaynağı aynı değerle eşleşmeye devam eder. */
+  DT.khbm = function (v) { return S(v).replace(/(^|[^A-Za-zÇĞİÖŞÜçğıöşü])GVM(?![A-Za-zÇĞİÖŞÜçğıöşü])/g, '$1KHBM'); };
+  /** okunan değer: “Ege KHBM” → kayıtta saklanan yazılışı “Ege GVM” */
+  DT.gvm = function (v) { return S(v).replace(/(^|\s)KHBM(?=\s*$)/i, '$1GVM'); };
   var esBosMu = function (v) { var s = fold(xtrim(v)); return !s || s === 'seçiniz' || s === 'seciniz'; };
   DT.esOlaylar = function (E) {
     var L = [];
     (E || []).forEach(function (o) {
       var r = o.r, v = function (k) { return esBosMu(r[k]) ? '' : xtrim(r[k]); }, n = L.length;
       var ek = function (g, tur, baslik, ayr) { L.push({ id: o.id || '', es: r.id, sure: o.sure || 0, g: typeof g === 'number' ? g : null, kat: 'eslesme', tur: tur, baslik: baslik, ayr: ayr.filter(Boolean), esDurum: v('durum') }); };
-      var bilgi = [v('oran') ? v('oran').replace('\\', '/') + ' eşleşme' : '', v('tur'), v('yas'), v('kbm') || v('gvm'), v('alim') ? 'alım: ' + v('alim') : ''].filter(Boolean).join(' · ');
+      var bilgi = [v('oran') ? v('oran').replace('\\', '/') + ' eşleşme' : '', v('tur'), v('yas'), v('kbm') || DT.khbm(v('gvm')), v('alim') ? 'alım: ' + v('alim') : ''].filter(Boolean).join(' · ');
       var alindi = fold(v('nDurum')) === fold('Alındı');
-      var sonuc = [v('durum') ? 'sonuç: ' + v('durum') : '', v('neden') ? 'neden: ' + v('neden') : ''].filter(Boolean).join(' · ');
+      var red = root.ES ? root.ES.redYazi(r) : '', redT = typeof r.redT === 'number' ? r.redT : null;
+      var sonuc = [v('durum') ? 'sonuç: ' + v('durum') : '', v('neden') ? 'neden: ' + v('neden') : '', red && redT == null ? red.toLocaleLowerCase('tr') : ''].filter(Boolean).join(' · ');
       if (typeof r.talep === 'number') ek(r.talep, 'esTalep', 'Eşleşme talebi', [bilgi, sonuc, v('pers') ? 'personel: ' + v('pers') : '', v('not')]);
       var dv = fold(xtrim(r.devir));
-      if (dv === fold('Devreden GVM')) ek(r.devirT, 'esDevir', 'Devirle geldi', [v('devreden')]);
-      else if (dv === fold('Devir Yapılan GVM')) ek(r.devirT, 'esDevir', 'Başka merkeze devredildi', [v('devirYapilan')]);
+      if (dv === fold('Devreden GVM')) ek(r.devirT, 'esDevir', 'Devirle geldi', [DT.khbm(v('devreden'))]);
+      else if (dv === fold('Devir Yapılan GVM')) ek(r.devirT, 'esDevir', 'Başka merkeze devredildi', [DT.khbm(v('devirYapilan'))]);
+      if (typeof r.randevuT === 'number') ek(r.randevuT, 'esRandevu', 'Donör randevusu alındı', []);
       if (typeof r.numune === 'number') ek(r.numune, 'esNumune', 'Konfirmasyon numunesi' + (v('nDurum') ? ': ' + v('nDurum').toLocaleLowerCase('tr') : ''),
         [alindi && typeof r.talep === 'number' && r.numune >= r.talep ? 'talepten ' + (r.numune - r.talep) + ' gün sonra' : '']);
+      if (typeof r.num2T === 'number') ek(r.num2T, 'esNumune2', 'İkinci numune', [v('num2')]);
+      if (typeof r.dtlT === 'number') ek(r.dtlT, 'esDtl', 'DTL’ye teslim edildi', []);
+      if (redT != null && red) ek(redT, 'esRed', red, [v('neden') ? 'neden: ' + v('neden') : '', v('redAc')]);
       if (L.length === n) ek(null, 'esTalep', 'Eşleşme kaydı', [bilgi, sonuc, v('not')]);   // hiç tarihi olmayan kayıt da görünsün
     });
     return L;
   };
-  /** Donör Kartı geçmişi: kişinin bütün süreçleri (X: türetilmiş kayıtlar, ilk süreçten sona), en yeniden eskiye.
+  /** Donör Kartı geçmişi: kişinin bütün süreçleri (X: türetilmiş kayıtlar, ilk süreçten sona), eskiden yeniye; tarihi bilinmeyenler en başta.
    *  o: { es: x → eşleşme kaydı, esYuklu, esler: kişinin bütün eşleşme kayıtları [{ r, sure }] (verilirse süreçteki eşleşme adımları yerine),
    *       ek: [olay] (harcama, yemek kartı: uygulama ekler) } */
   DT.gecmisListe = function (state, X, today, o) {
@@ -1986,7 +1997,7 @@
     (o.ek || []).forEach(function (e) { L.push(e); });
     var sk = function (e) { return e.g != null ? e.g : e.sira != null ? e.sira : -1e9; };
     return L.sort(function (p, q) {
-      return sk(q) - sk(p) || (q.dk != null ? q.dk : -1) - (p.dk != null ? p.dk : -1) || (q.z || 0) - (p.z || 0) || q.sure - p.sure;
+      return sk(p) - sk(q) || (p.dk != null ? p.dk : -1) - (q.dk != null ? q.dk : -1) || (p.z || 0) - (q.z || 0) || p.sure - q.sure;
     });
   };
 

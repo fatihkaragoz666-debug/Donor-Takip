@@ -196,7 +196,7 @@ function denet(ad, kosul, ayrinti) {
     await git(p, '#/es/kontrol'); await bekle(p, 300);
     const vk = await p.evaluate(() => ({ metin: document.querySelector('#view').innerText, kural: document.querySelectorAll('.eskon').length, sutun: ES.bagliAd() }));
     denet('Eşleşme › Veri Kontrolü girilen bölgenin koduyla yazar (“' + KOD + ' Bağlıları”); Orta Anadolu’nun kodu kalmaz',
-      KOD !== 'OABKM' && vk.kural === 8 && vk.sutun === KOD + ' Bağlıları' && vk.metin.indexOf('KBM (' + KOD + ' Bağlıları) seçilmemiş') >= 0 && vk.metin.indexOf(KOD + ' Bağlıları’ndan KBM seçin') >= 0 && !/OABKM Bağlıları/.test(vk.metin), vk.metin.slice(0, 260));
+      KOD !== 'OABKM' && vk.kural === 9 && vk.sutun === KOD + ' Bağlıları' && vk.metin.indexOf('KBM (' + KOD + ' Bağlıları) seçilmemiş') >= 0 && vk.metin.indexOf(KOD + ' Bağlıları’ndan KBM seçin') >= 0 && !/OABKM Bağlıları/.test(vk.metin), vk.metin.slice(0, 260));
     await ekran(p, 'b2_onizleme_veri_kontrolu');
     await git(p, '#/kartlar'); await bekle(p, 300); await ekran(p, 'b3_onizleme_kartlar');
     const hataVar = await p.evaluate(() => /Bir hata oluştu/.test(document.querySelector('#view').innerText));

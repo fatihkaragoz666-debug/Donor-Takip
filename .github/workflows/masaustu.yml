@@ -58,6 +58,7 @@ jobs:
           node tests/ucus.test.js
           node tests/toplama.test.js
           node tests/mesai.test.js
+          node tests/es-red.test.js
           node tests/bolge-yazi.test.js
           node tests/mesai-koruma.test.js
 
@@ -80,6 +81,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-koruma-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/toplama-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-arayuz.test.js
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/es-red-arayuz.test.js
 
       # PostgreSQL: istemci (masaustu/pg.js), model ve uçtan uca testler Windows’ta da çalıştırılır (koşucuda PostgreSQL kurulu gelir).
       # Kalite kapısındaki eşleri telefon sürümünün iş akışındadır (Linux, biri geçmezse yayın durur); buradaki sonuç Windows’a özgü bir

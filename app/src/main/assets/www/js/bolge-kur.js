@@ -97,7 +97,7 @@
       r.devir = gelen ? 'Devreden GVM' : giden ? 'Devir Yapılan GVM' : 'Devir Yok';
       r.devreden = gelen ? gvmAd(gi, st('bolge')) : '';
       r.devirYapilan = giden ? gvmAd(di, st('dbolge')) : '';
-      r.alim = listeden(st('alimYeri'), ES.ALIM); r.oran = st('oran'); r.yas = listeden(st('hyas'), ES.YAS); r.tur = turAd(st('hturu'));
+      r.alim = listeden(st('alimYeri'), ES.ALIM); r.oran = st('oran'); r.yas = ES.yasAd(st('hyas')); r.tur = turAd(st('hturu'));
       r.talep = gun(a('talep')); if (r.talep == null && st('talep')) r.talepTx = st('talep');
       r.devirT = dv ? gun(a('devirT')) : null;
       var nd = numuneAd(st('ndurum')), nt = gun(a('nalim')), dtl = gun(a('nteslim')), durum = st('durum'), dtlAdim = bk(durum) === bk('DTL Teslim Edildi');
@@ -105,6 +105,9 @@
       if (giden) { r.nDurum = 'Devir'; r.numune = null; r.durum = ''; r.neden = ''; r.dtlT = null; r.surec = ''; }
       else {
         r.nDurum = nd; r.numune = nt; r.durum = sonuc; r.neden = st('neden'); r.dtlT = dtl;
+        // red durumu: sonuçla birlikte (geçici redde süre ve durum tarihi de; bitiş günü bunlardan hesaplanır)
+        r.red = ES.redAd(st('red'));
+        if (r.red) { r.redT = gun(a('dtarih')); if (r.red === ES.RED[0] && +a('gecRed') > 0) r.redSure = String(Math.round(+a('gecRed'))); }
         r.surec = alindi && (dtl != null || dtlAdim) ? 'DTL Teslim Edildi' : alindi ? 'Numune Alındı' : nd === 'Beklemede' ? 'Beklemede' : '';
       }
       r.not = st('not');
@@ -381,10 +384,10 @@
     return L;
   }
   var hrAnahtar = function (h, adOf) { return [adK(adOf(h)), h.tarih == null ? '' : h.tarih, (Math.round((+h.tutar || 0) * 100) / 100).toFixed(2), bk(h.detay)].join('|'); };
-  var ES_DOLDUR = ['ad', 'cins', 'gvm', 'kbm', 'alim', 'oran', 'yas', 'tur', 'devirT', 'numune', 'nDurum', 'durum', 'neden', 'not', 'surec', 'dtlT', 'hasta'];
+  var ES_DOLDUR = ['ad', 'cins', 'gvm', 'kbm', 'alim', 'oran', 'yas', 'tur', 'devirT', 'numune', 'nDurum', 'durum', 'neden', 'not', 'surec', 'dtlT', 'hasta', 'red', 'redT', 'redSure'];
   // bağlı alanlar: anlamı başka bir alana bağlı olan bilgi, bölgedeki kayıt o alanda paketle aynı şeyi söylüyorsa doldurulur
   //   numune tarihi, süreç adımı, DTL teslim tarihi → numune durumu · neden → sonuç (durum) · devir tarihi → devir durumu
-  var ES_BAGLI = { numune: 'nDurum', surec: 'nDurum', dtlT: 'nDurum', neden: 'durum', devirT: 'devir' }, ES_CELISKI = ['nDurum', 'durum', 'devir'], YAKIN_GUN = 31;
+  var ES_BAGLI = { numune: 'nDurum', surec: 'nDurum', dtlT: 'nDurum', neden: 'durum', devirT: 'devir', red: 'durum', redT: 'red', redSure: 'red' }, ES_CELISKI = ['nDurum', 'durum', 'devir'], YAKIN_GUN = 31;
   var esBos = function (r, k) { return root.ES.TARIH[k] ? !isNum(r[k]) : root.ES.bos(r[k]); };
   /** var olan kayıtta (o) paketten (r) dolacak alanlar: yalnız boş alanlar; bağlı alanlar yukarıdaki kurala göre */
   function esDolacak(o, r) {
@@ -592,7 +595,7 @@
    * Bildirim ad soyad içerir: yalnız Koordinasyon’a gider. Genel Müdürlüğe giden isimsiz merkez paketi (js/turkiye.js) bundan ayrıdır. */
   var BILDIRIM_ISLEM = ['overrides', 'ekGorevler', 'ekKons', 'ajanda', 'planNotlar', 'gorevKayit', 'tasimaKayit', 'kapanis', 'isTakip', 'giPlan', 'izlem', 'ilEslesme', 'yemekKart'];
   // kişi bilgileri bölgede kalır; KB yüklenmemiş olsa da silinir
-  var kisisiz = function (r) { if (!r || !r.kb) return r; var c = Object.assign({}, r); delete c.kb; return c; };
+  var kisisiz = function (r) { if (!r || (!r.kb && !r.redAc)) return r; var c = Object.assign({}, r); delete c.kb; if (c.redAc) c.redAc = ''; return c; };
   BK.bildirimAdi = function (kod, today) { return 'DonorTakip_Bildirim_' + kod + '_' + DT.iso(today) + '.json'; };
   /** bölge cihazında: durum + eşleşme verisi → bildirim paketi (bütünlük özeti BK.metin’de eklenir) · o: { surum, zaman } */
   BK.bildirim = function (state, es, o) {
@@ -646,9 +649,9 @@
   var MUT_GUN = 7;
   // [alan, ad, tür] · tür: 't' tarih · 'm' serbest yazı · 'k' kod · '' listeden değer. Bağlı alan, bağlı olduğu alandan SONRA gelmelidir.
   var MUT_ES = [['devir', 'Devir durumu', ''], ['devirT', 'Devir tarihi', 't'], ['talep', 'Talep tarihi', 't'], ['nDurum', 'Numune durumu', ''], ['numune', 'Numune tarihi', 't'], ['dtlT', 'DTL teslim tarihi', 't'],
-    ['durum', 'Sonuç', ''], ['neden', 'Neden', 'm'], ['hasta', 'Hasta kodu', 'k']];
+    ['durum', 'Sonuç', ''], ['neden', 'Neden', 'm'], ['red', 'Red durumu', ''], ['hasta', 'Hasta kodu', 'k']];
   var MUT_DONOR = [['durdu', 'Süreç durumu', ''], ['sk', 'Sağlık kontrolü', 't'], ['top', 'Toplama tarihi', 't'], ['asiManual', 'G-CSF başlangıcı', 't'], ['yontem', 'Yöntem', ''], ['hastane', 'Toplama merkezi', 'm']];
-  var MUT_BAGLI = { devirT: 'devir', numune: 'nDurum', dtlT: 'nDurum', neden: 'durum' };
+  var MUT_BAGLI = { devirT: 'devir', numune: 'nDurum', dtlT: 'nDurum', neden: 'durum', red: 'durum' };
   BK.MUT_GUN = MUT_GUN; BK.MUT_ES = MUT_ES; BK.MUT_DONOR = MUT_DONOR;
   var degerYaz = function (tur, v) { return v == null || v === '' ? '' : tur === 't' && isNum(v) ? DT.fmt(v) : S(v); };
   function alanFark(alanlar, o, t, bosMu, atla) {
@@ -688,7 +691,7 @@
       var sat = new Map(); E.kayitlar.forEach(function (r, j) { sat.set(r, E.satirlar[j]); });
       var bK = bil.eslesme.kayitlar, EE = esEsle(bK, E.kayitlar), esl = new Set(), DY = bk('Devir Yapılan GVM'), DG = bk('Devreden GVM');
       var X = { var: true, turkiye: E.kayitlar.length, bolge: bK.length, ortak: EE.cift.length, yakin: 0, yalnizTurkiye: [], yalnizBolge: [], bolgede: [], celiski: [], gun: [], turkiyede: 0 };
-      var DEVIR_ATLA = { devirT: 1, nDurum: 1, numune: 1, dtlT: 1, durum: 1, neden: 1 }, GIDEN_ATLA = { nDurum: 1, numune: 1, dtlT: 1, durum: 1, neden: 1 }, YOK_ATLA = { devirT: 1 };
+      var DEVIR_ATLA = { devirT: 1, nDurum: 1, numune: 1, dtlT: 1, durum: 1, neden: 1, red: 1 }, GIDEN_ATLA = { nDurum: 1, numune: 1, dtlT: 1, durum: 1, neden: 1, red: 1 }, YOK_ATLA = { devirT: 1 };
       EE.cift.forEach(function (c) {
         var oo = c[0], t = c[1], s0 = sat.get(t);
         esl.add(oo); if (c[2]) X.yakin++;
@@ -784,7 +787,7 @@
    *  - sonuç boş kalacaksa neden, tabloda devir olmayan satıra devir tarihi yazılmaz · kaydın tablo denetimi (KT.denetle) hata ya da uyarı veriyorsa kayıt atlanır, elle bakılır
    * BK.islePlan hiçbir şeyi değiştirmez; BK.isle KT.kaydet ile yazar: değişiklik tabloda “Excel’e yazılmadı” olarak izlenir,
    * kayıt kayıt ya da topluca geri alınabilir, Excel’e Koordinasyon yazar. Çelişkiler ve gün farkları işlenmez. */
-  var ISLE_ES = { nDurum: 'ndurum', numune: 'nalim', dtlT: 'nteslim', durum: 'durum', neden: 'neden', devirT: 'devirT', hasta: 'hasta' };
+  var ISLE_ES = { nDurum: 'ndurum', numune: 'nalim', dtlT: 'nteslim', durum: 'durum', neden: 'neden', red: 'red', devirT: 'devirT', hasta: 'hasta' };
   BK.ISLE_ES = ISLE_ES;
   var ND3 = ['Alındı', 'Alınmadı', 'Beklemede'].map(bk), ndBilinen = function (v) { return ND3.indexOf(bk(v)) >= 0; };
   var sozlukBul = function (T, c, v) { var k = bk(v), L = T.d[c] || []; for (var i = 0; i < L.length; i++) if (typeof L[i] === 'string' && bk(L[i]) === k) return L[i]; return null; };
@@ -816,9 +819,10 @@
         }
         V[c] = v; alan.push(f); if (adimYazi) adim++;
       });
-      // neden: tabloda sonuç boş kalacaksa yazılmaz
-      var cN = K.C(T, 'neden');
-      if (cN in V && cD >= 0 && !(cD in V) && hucreBos(K.al(T, i, cD))) { delete V[cN]; alan = alan.filter(function (f) { return f !== 'neden'; }); }
+      // neden ve red durumu: tabloda sonuç boş kalacaksa yazılmaz
+      [['neden', K.C(T, 'neden')], ['red', K.C(T, 'red')]].forEach(function (z) {
+        if (z[1] in V && cD >= 0 && !(cD in V) && hucreBos(K.al(T, i, cD))) { delete V[z[1]]; alan = alan.filter(function (f) { return f !== z[0]; }); }
+      });
       if (!alan.length) { if (soz) P.atlandi.sozluk++; else P.atlandi.dolu++; return; }
       var D = K.denetle(T, i, V, today);
       if (D.hata.length || D.uyari.length) { P.atlandi.denetim++; return; }
@@ -835,6 +839,7 @@
   };
   /** yalnız bölgede olan eşleşme kaydı Türkiye tablosuna eklenecekse yeni kayıt formunun hazır değerleri → { sütun: değer }
    *  Kayıt doğrudan eklenmez: Koordinasyon formu görür, tablonun denetiminden (zorunlu alan, aynı kayıt) geçerek kaydeder. */
+  var ES_redAd = function (r) { return root.ES.redDurum(r); };
   BK.turkiyeSatir = function (T, b, r) {
     var K = root.KT, G = root.GM, V = {};
     var koy = function (a, v) { var c = K.C(T, a); if (c >= 0 && v != null && v !== '' && !K.hesapMi(T, c)) V[c] = v; };
@@ -852,7 +857,7 @@
       if (ndBilinen(r.nDurum)) koy('ndurum', soz('ndurum', r.nDurum));
       if (isNum(r.numune)) koy('nalim', r.numune);
       if (isNum(r.dtlT)) koy('nteslim', r.dtlT);
-      koy('durum', soz('durum', r.durum)); koy('neden', yaz(r.neden));
+      koy('durum', soz('durum', r.durum)); koy('neden', yaz(r.neden)); koy('red', soz('red', ES_redAd(r)));
     }
     koy('hasta', hastaKod(r.hasta).hk);
     return V;

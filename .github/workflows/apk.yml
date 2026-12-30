@@ -58,6 +58,7 @@ jobs:
           node tests/ucus.test.js
           node tests/toplama.test.js
           node tests/mesai.test.js
+          node tests/es-red.test.js
           node tests/bolge-yazi.test.js
           node tests/mesai-koruma.test.js
           node tests/pg-istemci.test.js
@@ -88,6 +89,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-koruma-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/toplama-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-arayuz.test.js
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/es-red-arayuz.test.js
           # PostgreSQL (1.0.110): kurulum paketi (psql ile kurulur), doğrudan bağlantı, kurulum, veritabanına yazma, çakışma (gerçek sunucu)
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/postgres-arayuz.test.js
           # PostgreSQL · bölgeler (1.0.113): model yükseltme, bölge kullanıcıları, bölgenin verisini veritabanından alması, bildirim, mutabakat (gerçek sunucu)

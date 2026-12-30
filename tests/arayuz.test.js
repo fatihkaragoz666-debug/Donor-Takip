@@ -103,6 +103,11 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       await p.waitForTimeout(350);
       sonuc.sayfa++;
       const yer = k.ad + ' #/' + rota;
+      // bölge adı ekranda KHBM ile yazılır (1.0.130); saklanan GVM’li değer görünmez (değişiklik kaydı eski değeri de gösterir)
+      if (!/degisiklik/.test(rota)) {
+        const gvm = await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), o = []; let n; while ((n = w.nextNode())) if (/(^|[^A-Za-zÇĞİÖŞÜçğıöşü])GVM(?![A-Za-zÇĞİÖŞÜçğıöşü])/.test(n.nodeValue) && !n.parentElement.closest('script,style')) o.push(n.nodeValue.replace(/\s+/g, ' ').trim().slice(0, 90)); return o; });
+        if (gvm.length) sonuc.hatalar.push(yer + ': ekranda “GVM” × ' + gvm.length + ' · ' + gvm.slice(0, 3).join(' | '));
+      }
       if (!k.masaustu) {
         const tasma = await p.evaluate(() => {
           const v = document.getElementById('view');

@@ -37,16 +37,22 @@
     'Sistem İnaktivasyonu', 'Nakil Merkezi Red', 'Hasta Ex'];
   ES.NEDEN_VAZGECME = ['Aile Baskısı', 'Dini - Etnik Nedenler', 'Hastayı Tanıma İsteği', 'Kamuoyu Olumsuz Etkileri', 'Kişisel Vazgeçme Nedenleri', 'Maddi Beklenti',
     'Nakil Yönteminin Kabul Edilmemesi', 'Sisteme İlişkin Güvensizlik', 'Süreç Memnuniyetsizliği'];
+  /* Red durumu (1.0.130). Vazgeçen, iptal ya da inaktive edilen bağışçı aynı zamanda geçici ya da kalıcı reddedilmiştir: sonuç (durum) ile
+   * red durumu ayrı bilgilerdir, ikisi birlikte yazılır (Türkiye tablosundaki “Red Durumu” sütunu). İstatistikte kayıt bir kez sayılır. */
+  ES.RED = ['Geçici Red', 'Kalıcı Red'];
+  ES.TIBBI = 'Tıbbi Red';
+  ES.DEVAMSIZ = ['Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Sistem İnaktivasyonu', 'Bağışçı Kaynaklı İnaktivasyon'];
   ES.NEDEN_INAKTIVASYON = ['Tıbbi Red', 'Tutuklu ve Hükümlüler', 'Ulaşılamadı', 'Vefat', 'Yaş Sınırının Dolması', 'Yurt Dışı Öğrenim, İş, İkamet'];
   ES.ORAN = ['10\\10', '9\\10', '8\\8', '7\\8'];
   ES.ALANLAR = [ // [alan, başlık (Excel sütunu)]
-    ['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['cins', 'Cinsiyet'], ['gvm', 'Bağışta Bulunulan GVM'], ['kbm', ES.bagliAd()], ['devir', 'Devir Durumu'],
+    ['unit', 'Bağışçı Unit No'], ['ad', 'Bağışçının Adı-Soyadı'], ['cins', 'Cinsiyet'], ['gvm', 'Bağışta Bulunulan KHBM'], ['kbm', ES.bagliAd()], ['devir', 'Devir Durumu'],
     ['devreden', 'Devreden KHBM'], ['devirYapilan', 'Devir Yapılan KHBM'], ['alim', 'Kök Hücre Alım Yeri'], ['oran', 'Eşleşme Oranı'], ['yas', 'Hasta Yaş'], ['tur', 'Hasta Türü'],
     ['talep', 'Talep Tarihi'], ['devirT', 'Devir Tarihi'], ['numune', 'Konfirmasyon Numunesi Alındı / Alınmadı Tarihi'], ['nDurum', 'Konfirmasyon Numunesi Durum'], ['durum', 'Durum'],
     ['neden', 'Vazgeçme / İnaktivasyon Nedenleri'], ['pers', 'İlgilenen Personel'], ['not', 'Notlar'],
     ['surec', 'Donör Süreci'], ['randevuT', 'Randevu Alındı Tarihi'], ['dtlT', 'DTL Teslim Tarihi'], ['tip', 'Donör Tipi'], ['gorus', 'Görüş'], ['hasta', 'Hasta Kodu'],
-    ['numPers', 'Numune Alan Personel'], ['num2', 'İkinci Numune Nedeni'], ['num2T', 'İkinci Numune Tarihi']];
-  ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, num2T: 1 };
+    ['numPers', 'Numune Alan Personel'], ['num2', 'İkinci Numune Nedeni'], ['num2T', 'İkinci Numune Tarihi'],
+    ['red', 'Red Durumu'], ['redT', 'Red Tarihi'], ['redSure', 'Geçici Red Süresi (Ay)'], ['redAc', 'Red Açıklaması']];
+  ES.TARIH = { talep: 1, devirT: 1, numune: 1, randevuT: 1, dtlT: 1, num2T: 1, redT: 1 };
   /* Donör süreci, donör tipi ve görüş: uygulamada eklenen alanlar. Excel'de ANA TABLO'nun sonundaki (Notlar'dan sonraki) sütunlardır;
    * eski tabloda bu sütunlar yoktur, o yüzden yalnız başlığıyla bulunur (sütun sırasından tahmin edilmez).
    * Süreç dört adımdır (1.0.80'den beri Numune Alındı da var). Adımların tarihi: Donör Randevu Alındı → randevuT, Numune Alındı →
@@ -59,7 +65,7 @@
    * nedeni (ES.NUM2), num2T alındığı gün. İkinci numune konfirmasyon numunesinin tarihini ve süreleri değiştirmez.
    * Kişi bilgileri (r.kb: T.C. no, doğum tarihi, telefon, adres, boy, kilo, ilişkili kişi) js/es-kisi.js’tedir. */
   ES.NUM2 = ['Eksik Numune', 'Lipemik', 'Test Tekrarı', '2. Numune Talebi'];
-  ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus', 'hasta', 'numPers', 'num2', 'num2T'];
+  ES.EK = ['surec', 'randevuT', 'dtlT', 'tip', 'gorus', 'hasta', 'numPers', 'num2', 'num2T', 'red', 'redT', 'redSure', 'redAc'];
   var EK = {}; ES.EK.forEach(function (k) { EK[k] = 1; });
   /* Nakil planlama (TÜRKÖK’teki NAKİL PLANLAMA tablosunun karşılığı). Eşleşme kaydının planları r.nakil dizisinde durur; bir satır:
    * işlemi yapan (aferez merkezi, bakanlık, Kızılay), muayene tarihi ve 1., 2., 3. muayene tarihleri, hücre kaynağı, aferez ili ve 1. aferez ili.
@@ -99,6 +105,34 @@
   // “numune DTL’ye teslim edildi” DTL adımıdır: numune ancak ardından DTL / teslim gelmiyorsa Numune Alındı
   ES.surecAd = function (v) { return tani(v, ES.SUREC, [/^bekle/, /randevu/, /numune(?!.*(dtl|teslim))/, /dtl|teslim/]); };
   ES.tipAd = function (v) { return tani(v, ES.TIP, [/^d[uü][sş][uü]k/, /^orta/, /^y[uü]ksek/]); };
+  // hasta yaşı: “Pediatri”, “çocuk”, “yetişkin” gibi yazımlar listedeki adla eşlenir. 1.0.81–1.0.129’da listenin yerine bekleme süresi aralıkları
+  // geliyordu; o sırada seçilmiş “0,7,0–7 gün” gibi değerler yaş değildir, boş sayılır
+  ES.yasAd = function (v) {   // tabloda yaş sayı olarak yazılmışsa: 18 yaşından küçük Pediatrik, değilse Erişkin
+    var y = /^(\d{1,3})([.,]\d+)?(\s*ya[sş][ıi]?)?$/i.exec(S(v).trim()); if (y && +y[1] <= 120) return ES.YAS[+y[1] < 18 ? 1 : 0];
+    return /^\d+,(\d+|Infinity),/.test(S(v).trim()) ? '' : tani(v, ES.YAS, [/^(eri|yeti)[sş]/, /^pedi|[cç]ocuk/]);
+  };
+  ES.redAd = function (v) { return tani(v, ES.RED, [/ge[cç]ici/, /kal[iı]c[iı]/]); };
+  // kaydın red durumu: kayıtta yazılı olan; yoksa kurulum paketiyle Türkiye tablosundan gelen (r.tr)
+  ES.redDurum = function (r) { return ES.redAd(r.red) || (r.tr && !eqx(S(r.devir).trim(), 'Devir Yapılan GVM') ? ES.redAd(r.tr.red) : ''); };
+  ES.redTur = function (r) { var i = ES.RED.indexOf(ES.redDurum(r)); return i === 0 ? 'gecici' : i === 1 ? 'kalici' : ''; };
+  ES.tibbiMi = function (r) { return eqx(S(r.neden).trim(), ES.TIBBI); };
+  ES.devamsizMi = function (r) { return ES.DEVAMSIZ.some(function (d) { return eqx(S(r.durum).trim(), d); }); };
+  // red durumu yazılması beklenen kayıt: sonucu vazgeçme, iptal ya da inaktivasyon olan ya da nedeni tıbbi red olan
+  ES.redBeklenir = function (r) { return ES.devamsizMi(r) || ES.tibbiMi(r); };
+  ES.redSure = function (r) { var v = ES.redAd(r.red) ? r.redSure : ES.bos(r.redSure) && r.tr ? r.tr.gecRed : r.redSure, n = parseInt(S(v), 10); return n > 0 && n <= 600 ? n : null; };
+  ES.redTarih = function (r) { return isNum(r.redT) ? r.redT : !ES.redAd(r.red) && r.tr && isNum(r.tr.durumT) ? r.tr.durumT : null; };
+  /** geçici reddin bittiği gün: red tarihi + süre (ay); biri yoksa null */
+  ES.redBitis = function (r) {
+    var t = ES.redTarih(r), n = ES.redSure(r); if (ES.redTur(r) !== 'gecici' || t == null || n == null) return null;
+    var p = DT.parts(t), ay = p.m - 1 + n, y = p.y + Math.floor(ay / 12), m = ay % 12 + 1, son = DT.serial(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1) - 1;
+    return Math.min(DT.serial(y, m, 1) + p.d - 1, son);   // 31 Ağustos + 6 ay → ayın son günü
+  };
+  /** “Tıbbi red: geçici, 6 ay (12.06.2027’de bitiyor)” · red durumu yoksa '' */
+  ES.redYazi = function (r, uzun) {
+    var d = ES.redDurum(r), n = ES.redSure(r), b = ES.redBitis(r); if (!d) return '';
+    return (ES.tibbiMi(r) ? 'Tıbbi · ' : '') + d.toLocaleLowerCase('tr').replace(/^./, function (c) { return ES.tibbiMi(r) ? c : c.toLocaleUpperCase('tr'); }) +
+      (n != null && ES.redTur(r) === 'gecici' ? ' · ' + n + ' ay' : '') + (b != null ? ' · bitiş ' + DT.fmt(b) : '') + (uzun && !ES.bos(r.redAc) ? ' · ' + S(r.redAc).trim() : '');
+  };
   ES.num2Ad = function (v) { return tani(v, ES.NUM2, [/eksik/, /lipem/, /tekrar/, /numune|talep/]); };
   ES.surecNo = function (r) { return ES.SUREC.indexOf(ES.surecAd(r && r.surec)); };   // 0..3; -1: girilmemiş ya da listede yok
   ES.NUMUNE_ADIM = 2;   // Numune Alındı adımının sırası
@@ -202,7 +236,7 @@
       var col = {};
       Object.keys(sh[hr] || {}).forEach(function (c) {
         var t = DT.fold(X.cellText(sh[hr][c])).replace(/\s+/g, ' ').trim();
-        ES.ALANLAR.forEach(function (a) { if (col[a[0]] == null && (DT.fold(a[1]) === t || (a[0] === 'kbm' && /ba[gğ]l[iı]lar[iı]$/.test(t)))) col[a[0]] = +c; });
+        ES.ALANLAR.forEach(function (a) { if (col[a[0]] == null && (DT.fold(a[1]) === t || (a[0] === 'kbm' && /ba[gğ]l[iı]lar[iı]$/.test(t)) || (a[0] === 'gvm' && t === DT.fold('Bağışta Bulunulan GVM')))) col[a[0]] = +c; });
       });
       ES.ALANLAR.forEach(function (a, i) { if (col[a[0]] == null && !EK[a[0]]) col[a[0]] = i + 2; });   // B..U; ek alanlar yalnız başlığıyla
       var ekVar = {}; ES.EK.forEach(function (k) { ekVar[k] = col[k] != null; });
@@ -226,6 +260,8 @@
         if (!dolu || (!S(rec.unit).trim() && !S(rec.ad).trim() && rec.talep == null && !rec.talepTx && rec.numune == null && !S(rec.not).trim())) return;
         if (eqx(S(rec.pers).trim(), 'Seçiniz')) rec.pers = '';
         rec.num2 = ES.num2Ad(rec.num2); if (ES.bos(rec.numPers)) rec.numPers = '';
+        ['gvm', 'devir', 'devreden', 'devirYapilan'].forEach(function (k) { rec[k] = DT.gvm(rec[k]); });   // “Ege KHBM” → kayıtta “Ege GVM”
+        rec.yas = ES.yasAd(rec.yas); rec.red = ES.redAd(rec.red);
         rec.surec = ES.surecAd(rec.surec); rec.tip = ES.tipAd(rec.tip);
         rec.hasta = ES.hastaYaz(rec.hasta);
         if (ES.hastaSorun(rec.hasta)) { rec.hasta = ''; hastaTc++; }
@@ -621,15 +657,18 @@
     ['surec', 'Donör süreci tarihi hatalı, konfirmasyon numunesiyle uyuşmayan ya da süreci / tipi listede olmayan değerle yazılmış kayıt',
       'Randevu, numune ve DTL teslim tarihini, numune durumunu, donör sürecini ve tipini kontrol edin'],
     ['cift', 'Aynı bağışçı aynı talep tarihiyle birden çok kez girilmiş kayıt (çift kayıt)',
-      'Kayıtları karşılaştırıp fazla olanı silin; iki ayrı hasta içinse ikisine de Hasta Kodu yazın']
+      'Kayıtları karşılaştırıp fazla olanı silin; iki ayrı hasta içinse ikisine de Hasta Kodu yazın'],
+    ['kan', 'Aynı bağışçının kayıtlarında farklı kan grubu yazılmış', 'Doğru kan grubunu bütün kayıtlarına yazın']
     ];
   };
   ES.kontrol = function (data, today) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), bas = DT.serial(Y[0] || DT.year(today), 1, 1), son = DT.serial(DT.year(today) + 1, 1, 1);
     var aralik = function (r) { return isNum(r.talep) && r.talep >= bas && r.talep < son && !eqx(r.devir, 'Devir Yapılan GVM'); };
     var inList = function (v, list) { return list.some(function (x) { return low(v) === low(x); }); };
-    var sira = ES.mukerrer(data, today).sira;
+    var sira = ES.mukerrer(data, today).sira, kan = {}, kA = null;
+    if (K.some(function (r) { return r.kb && r.kb.kan; })) { kA = ES.kisiAnahtari(K); K.forEach(function (r) { var a = r.kb && r.kb.kan ? kA(r) : ''; if (a) (kan[a] = kan[a] || {})[r.kb.kan] = 1; }); }
     var fn = {
+      kan: function (r) { var a = kA && r.kb && r.kb.kan ? kA(r) : ''; return !!a && Object.keys(kan[a]).length > 1; },
       kbm: function (r) { return aralik(r) && !inList(r.kbm, ES.KBM); },
       cins: function (r) { return aralik(r) && !inList(r.cins, ES.CINSIYET); },
       tur: function (r) { return aralik(r) && !inList(r.tur, ES.TUR); },
@@ -684,7 +723,8 @@
    * önceki adımınkinden, o da yoksa talepten (bas: hangi tarihten sayıldığı). ulasan[i]: süreci girilen ve i. adıma ya da sonrasına ulaşan
    * (ulasan[0] süreci girilen). yas: açık kayıtların bekleme süresine göre dağılımı (her açık adım için bir satır). son12: bu ay dahil son
    * 12 ay (yıl süzgecinden bağımsız). */
-  ES.YAS = [[0, 7, '0–7 gün'], [8, 14, '8–14 gün'], [15, 30, '15–30 gün'], [31, 60, '31–60 gün'], [61, Infinity, '61+ gün']];
+  // Adı ES.YAS idi ve hasta yaşı listesini (Erişkin, Pediatrik) eziyordu: formda yaş yerine gün aralıkları çıkıyordu (1.0.130’da düzeltildi)
+  ES.BEKLEME = [[0, 7, '0–7 gün'], [8, 14, '8–14 gün'], [15, 30, '15–30 gün'], [31, 60, '31–60 gün'], [61, Infinity, '61+ gün']];
   ES.ADIM_TARIH = ['talep', 'randevu', 'numune', 'dtl'];   // adımın tarihinin adı (aylık sayılar ve bekleme süresinin kaynağı)
   ES.surecTip = function (data, today, yil) {
     var K = data.kayitlar || [], Y = ES.yillar(data, today), son = DT.year(today), y0 = Y.length ? Y[0] : son, nY = Y.length;
@@ -759,10 +799,10 @@
     sonuc.forEach(function (o) { o.vazOran = o.n ? o.vaz / o.n : null; o.dtlOran = o.n ? o.dtl / o.n : null; });
     // aşamalar: şu anki sayı, açık kayıtlar ve bekleme süreleri; bekleme süresine göre dağılım
     var asama = ES.SUREC.map(function (ad, i) { return { ad: ad, n: sSay[i], acik: 0, bekTop: 0, bekMax: 0, yuksek: 0 }; });
-    var yas = { ad: ES.YAS.map(function (z) { return z[2]; }), v: mat(nA, ES.YAS.length) };
+    var yas = { ad: ES.BEKLEME.map(function (z) { return z[2]; }), v: mat(nA, ES.BEKLEME.length) };
     acik.forEach(function (a) {
       var A = asama[a.s]; A.acik++; A.bekTop += a.gun; if (a.gun > A.bekMax) A.bekMax = a.gun; if (a.t === nT - 1) A.yuksek++;
-      for (var z = 0; z < ES.YAS.length; z++) if (a.gun >= ES.YAS[z][0] && a.gun <= ES.YAS[z][1]) { yas.v[a.s][z]++; break; }
+      for (var z = 0; z < ES.BEKLEME.length; z++) if (a.gun >= ES.BEKLEME[z][0] && a.gun <= ES.BEKLEME[z][1]) { yas.v[a.s][z]++; break; }
     });
     asama.forEach(function (A) { A.bekOrt = A.acik ? A.bekTop / A.acik : null; });
     [kbm, pers].forEach(function (m) { Object.keys(m).forEach(function (k) { var g = m[k], gir = g.n - g.s[nS]; g.gir = gir; g.dtlOran = gir ? g.s[nS - 1] / gir : null; g.ort = g.gN ? g.gT / g.gN : null; }); });
@@ -790,17 +830,18 @@
       ['Çift kayıt şüphesi (fazla kayıt)', o.ciftFazla], ['Hasta kodu yazılı eşleşme', o.hastaKodlu], ['Hasta (tekil hasta kodu)', o.hasta],
       ['Çok eşleşmeli hasta', o.cokHasta], ['Birden çok bağışçısı eşleşen hasta', o.cokDonorlu]];
   };
-  // o.kisi: “Kişi Bilgileri” sayfası da yazılır (T.C. no, telefon, adres…); belirtilmezse yazılmaz
+  // o.kisi: “Kişi Bilgileri” sayfası (T.C. no, telefon, adres, kan grubu…) ve red açıklaması da yazılır; belirtilmezse yazılmaz
+  // (dosya geri alınırken boş gelen alanlarda uygulamadaki değer kalır: ES.ekKoru)
   ES.exportXlsx = function (data, today, personel, o) {
     var X = root.XLSXIO, R = ES.stats(data, today), P = ES.personel(data, today, personel, DT.year(today)), ST = ES.surecTip(data, today, 0), MK = ES.mukerrer(data, today);
     var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); }, dt = function (v) { return v == null ? '' : { v: v, s: 1 }; };
     var ana = [hd(['Sıra'].concat(ES.ALANLAR.map(function (a) { return a[1]; })))];
     (data.kayitlar || []).forEach(function (r, i) {
-      ana.push([i + 1].concat(ES.ALANLAR.map(function (a) { return ES.TARIH[a[0]] ? (r[a[0]] != null ? dt(r[a[0]]) : S(r[a[0] + 'Tx'])) : S(r[a[0]]); })));
+      ana.push([i + 1].concat(ES.ALANLAR.map(function (a) { return ES.TARIH[a[0]] ? (r[a[0]] != null ? dt(r[a[0]]) : S(r[a[0] + 'Tx'])) : /^(gvm|devir|devreden|devirYapilan)$/.test(a[0]) ? DT.khbm(r[a[0]]) : a[0] === 'red' ? ES.redDurum(r) : a[0] === 'redAc' && !(o && o.kisi) ? '' : S(r[a[0]]); })));
     });
     var yt = function (baslik, rows, tot, fmt) {
-      var out = [[{ v: baslik, s: 3 }], [], hd([''].concat(R.Y.map(String), ['TOPLAM']))];
-      rows.concat(tot ? [tot] : []).forEach(function (r) { out.push([r.ad].concat(r.v.map(function (v) { return v == null ? '–' : fmt ? Math.round(v * 10) / 10 : v; }), [r.top == null ? '–' : fmt ? Math.round(r.top * 10) / 10 : r.top])); });
+      var out = [[{ v: DT.khbm(baslik), s: 3 }], [], hd([''].concat(R.Y.map(String), ['TOPLAM']))];
+      rows.concat(tot ? [tot] : []).forEach(function (r) { out.push([DT.khbm(r.ad)].concat(r.v.map(function (v) { return v == null ? '–' : fmt ? Math.round(v * 10) / 10 : v; }), [r.top == null ? '–' : fmt ? Math.round(r.top * 10) / 10 : r.top])); });
       out.push([]);
       return out;
     };
@@ -834,6 +875,7 @@
         ES.TIP.concat(['Girilmemiş']).map(function (ad, i) { return [ad].concat(ST.capraz[i], [topl(ST.capraz[i])]); })),
       liste('Donör tipine göre sonuç', ['Donör tipi', 'Eşleşme', 'Numune alındı', 'DTL teslim edildi', 'Nakil', 'Bağışçı vazgeçti', 'Sistem inaktivasyonu', 'Vazgeçme oranı (%)'],
         ST.sonuc.filter(function (o) { return o.n; }).map(function (o) { return [o.ad, o.n, o.alindi, o.dtl, o.nakil, o.vaz, o.ina, o.vazOran == null ? '–' : Math.round(o.vazOran * 1000) / 10]; })),
+      root.ESR ? root.ESR.excel(data, today, liste) : [],
       liste('Mükerrer ve çoklu eşleşme', ['Gösterge', 'Sayı'], ES.mukerrerOzetSatir(MK)),
       liste('Yıllara göre mükerrer eşleşme (bağışçının 2. ve sonraki eşleşmesi; çift kayıtlar hariç)', ['Yıl', 'Eşleşme', 'Mükerrer', 'Oran (%)'],
         MK.yil.concat([MK.yilTop]).map(function (o) { return [o.y, o.kayit, o.mk, o.kayit ? Math.round(o.mk / o.kayit * 1000) / 10 : '–']; })));
@@ -864,7 +906,7 @@
       });
     });
     return X.buildXlsxZ([
-      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40, 16, 22, 18, 14] },
+      { name: 'ANA TABLO', rows: ana, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 9, 22, 16, 18, 20, 20, 12, 10, 10, 14, 12, 12, 14, 14, 26, 30, 16, 40, 22, 14, 14, 14, 40, 16, 22, 18, 14, 14, 12, 14, 40] },
       { name: 'İstatistikler', rows: ist, cols: w },
       { name: ES.MK_SAYFA, rows: mk, freezeRow: 1, filterRow: 1, cols: [22, 18, 6, 16, 24, 14, 12, 16, 22, 18, 30] },
       { name: ES.NP_SAYFA, rows: np, freezeRow: 1, filterRow: 1, cols: [6, 16, 24, 12, 16, 14, 14, 14, 14, 20, 14, 14, 9, 30, 18].concat(ES.IZIN_SUTUN.map(function (a) { return /Tarihi$/.test(a[1]) ? 14 : /Adres/.test(a[1]) ? 34 : 22; })) }

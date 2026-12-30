@@ -165,7 +165,7 @@
       P.nd[i] = nd === fold('Alındı') ? 1 : nd === fold('Beklemede') || nd === fold('Bekliyor') ? 2 : nd === fold('Alınmadı') ? 3 : 0;
       P.dtl[i] = dtlT != null || ES.surecNo(r) === 3 ? 1 : 0; if (dtlT != null && t != null && dtlT < t) P.uyari.teslimOnce++;
       P.son[i] = du ? G.esDurumKat(du) : P.dtl[i] ? 10 : P.nd[i] === 1 ? 11 : P.nd[i] === 2 ? 12 : P.nd[i] === 3 ? 13 : 14;
-      var rk = fold(dol(tr.red)); P.red[i] = rk.indexOf(fold('Kalıcı')) >= 0 ? 1 : rk.indexOf(fold('Geçici')) >= 0 ? 2 : 0;
+      var rk = ES.redTur(r); P.red[i] = rk === 'kalici' ? 1 : rk === 'gecici' ? 2 : 0;
       P.neden[i] = ned.i(dol(r.neden));
       sureYaz(P, i, t, nt);
     }
