@@ -891,7 +891,7 @@
     var zaman = function (ms) { var d = new Date(ms), z = function (x) { return (x < 10 ? '0' : '') + x; }; return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear(); };
     var col = function (t, f) { return { t: t, f: f || 'txt' }; }, H = function (t, s2) { return { type: 'h', text: t, sub: s2 }; };
     if (E) kp.push({ v: E.talep, f: 'int', l: 'Eşleşme talebi', c: GM_S[0] }, { v: E.nOran, f: 'pct', l: 'Numune alma oranı', c: GM_S[1] }, { v: E.dtlOran, f: 'pct', l: 'DTL teslim oranı', c: GM_S[2] }, { v: E.nakil, f: 'int', l: 'Nakil', c: '#15803d' });
-    if (Q) kp.push({ v: Q.sk, f: 'int', l: 'Sağlık kontrolü', c: GM_S[1] }, { v: Q.top, f: 'int', l: 'Toplanan ürün', c: GM_S[0] }, { v: Q.tasima, f: 'int', l: 'Ürün taşıma', c: GM_S[2] });
+    if (Q) kp.push({ v: Q.sk, f: 'int', l: 'Sağlık kontrolü', c: GM_S[1] }, { v: Q.top, f: 'int', l: 'Hücresel ürün toplama', c: GM_S[0] }, { v: Q.tasima, f: 'int', l: 'Ürün taşıma', c: GM_S[2] });
     if (F) kp.push({ v: F.toplam, f: 'tl0', l: 'Toplam gider', c: '#A3262A' });
     B.push({ type: 'kpis', items: kp });
     var U = M.uyari.filter(function (u) { return u.onem >= 1 && u.alan !== 'veri'; }).slice(0, 6);

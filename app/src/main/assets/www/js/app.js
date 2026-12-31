@@ -3871,6 +3871,10 @@
       'Mali İşler: Gider Ara (gider satırlarında arama) · Aylık Gider (ay seçilir; fonksiyon, bölge ve kalem dağılımı, önceki ayla fark, ay özetini kopyala) · Bütçe ve Gelir (yıl bütçesi, harcanan, kalan, bu gidişle yıl sonu, tahsilat dilimleri ve tüp) · ' +
       'Bağışçı Giderleri (bağışçı başına toplam, konaklama, refakatçi; bağışçıya dokununca satırları) · Kontrol (tarihi ya da tutarı eksik, bölgesi ya da fonksiyonu tanınmayan, olası mükerrer, AY sütunu tarihle uyuşmayan, eksi tutarlı satırlar). ' +
       'Aylık rapor Genel Müdürlüğünki gibi AY sütununa göredir. Kayıt listesi masanın altındaki Donör Kayıt / Tüm giderler düğmesindedir; Takip, Planlama, Arşiv ve Dosya yerinde durur.'],
+    ['Koordinasyon · Mihmandarlık: kartlar, taşıma programı, Bakanlık tablosu, ret istatistikleri', 'Donör Kartları ve Hasta Kartları Mihmandarlık masasındadır (Donör Kayıt ve Arşiv’den de açılır): bağışçının ya da hastanın bütün iş emirleri tek kartta; eşleşme tablosu bu cihazdaysa eşleşmesi de okunur, buradan değiştirilmez. ' +
+      'Planlama › Taşıma tablosu’nun altındaki programda her gün ve toplama ili için nakil merkezi ve kurye yazar; kurye adına dokununca ad elle yazılabilir. Elle yazılan ad yalnız tabloda, PDF ve Excel’de görünür; Kurye Ataması’ndan sonradan yapılan atama onun yerine geçer. ' +
+      'Planlama › Bakanlık: Bakanlıktan gelen taşıma tablosu (Excel ya da yazısı seçilebilen PDF) yüklenir ve kendi tablonuzla karşılaştırılır: bizde eksik olanlar, yanlış olanlar (hangi bilgi), Bakanlıkta olmayanlar; yalnız yazımı farklı olan merkez adları ayrı listelenir. Planlamanız değişmez. ' +
+      'İstatistik › Hastanelere göre ret: hastanenin (toplama merkezi) ret sayısı ve oranı, Türkiye ortalamasıyla farkı, nedenleri, aylara göre değişimi ve toplama iptalleri; hastane seçilince yalnız onun sonuçları.'],
     ['PostgreSQL · ana kaynağın veritabanı', 'Ana kaynak bir PostgreSQL veritabanına kurulur: kaynağın 24 tablosu, birincil ve yabancı anahtarlar, birim rolleri, bölge kullanıcıları için satır güvenliği ve iz kaydı. Koordinasyon: Veri Kaynağı › PostgreSQL. ' +
       'Kurulum paketi (telefon ve bilgisayar): “PostgreSQL paketini oluştur” bir .zip verir; Bilgi Teknolojileri tek komutla (psql) kurar, içindeki OKU.md anlatır. ' +
       'Doğrudan bağlantı (bilgisayar programı): sunucu, veritabanı ve kullanıcı yazılır; şifre saklanmaz, her oturumda sorulur. “Veritabanını kur ve kaynağı yükle” kaynağı tek işlemde yükler; her tablonun içerik özeti ve künyedeki sayılar veritabanında yeniden hesaplanır, biri tutmazsa hiçbir şey kaydedilmez. ' +
@@ -7848,7 +7852,7 @@
     fileMode = mode;
     var inp = $('#fileInput'); inp.value = '';
     inp.multiple = mode === 'paket' || mode === 'gm';
-    inp.setAttribute('accept', mode === 'kriter' ? '.pdf,application/pdf' : mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' || mode === 'mesaiYedek' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
+    inp.setAttribute('accept', mode === 'bakanlik' ? '.xlsx,.xlsm,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf' : mode === 'kriter' ? '.pdf,application/pdf' : mode === 'gm' ? '.xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json' : mode === 'json' || mode === 'duzeltme' || mode === 'paket' || mode === 'bildirimVt' || mode === 'mesaiYedek' ? '.json,application/json' : mode === 'pdf' ? '.pdf,application/pdf' : mode === 'mesaiWa' ? '.txt,.zip,text/plain,application/zip' :
       '.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     inp.click();
   }
@@ -7949,6 +7953,7 @@
     if (fileMode === 'vkTc') { fileMode = 'xlsx'; vkTcAl(buf, file.name); return; }   // Veri kaynağı sayfası: yalnız T.C. Kimlik No’lar
     if (fileMode === 'kriter') { fileMode = 'xlsx'; if (KRE) KRE.yukle(buf, file.name); else busy(false); return; }   // EŞLEŞME › Kabul ve Ret Kriterleri: belgenin PDF’i
     if (fileMode === 'kuryeBelge') { fileMode = 'xlsx'; if (KBE) KBE.yukle(buf, file.name); else busy(false); return; }   // Koordinasyon · Mihmandarlık › Kurye Belgesi: Organizasyon Talebi çalışma kitabı
+    if (fileMode === 'bakanlik') { fileMode = 'xlsx'; if (UKE) UKE.yukle(buf, file.name); else busy(false); return; }   // Koordinasyon · Mihmandarlık › Planlama › Bakanlık tablosu
     if (fileMode === 'mesaiYedek') { fileMode = 'xlsx'; busy(false); msYedekAl(buf, file.name); return; }   // Personel Mesai › Kayıtları geri getir: yalnız yedek dosyası
     // veri kaynağı çalışma kitabı ya da kurye belgesinin kitabı (hangi düğmeden seçilirse seçilsin): kendi akışıyla alınır
     if (!vkBakildi && (window.VK || KBE) && new Uint8Array(buf, 0, Math.min(2, buf.byteLength))[0] === 0x50 && fileMode !== 'json' && fileMode !== 'duzeltme') {
@@ -9215,7 +9220,7 @@
       E && { l: 'Eşleşme talebi', v: num(E.talep), fark: gmFark(E.talep, o.es && o.es.talep, 1), alt: gmOncekiYazi(M) ? 'önceki döneme göre' : 'bütün kayıtlar', spark: son12(M.seri.es.aylik.talep), renk: GM_S[0] },
       E && { l: 'Numune alımı', v: num(E.aNumune), alt: 'talepten ort. ' + tgGun(E.nSure), fark: gmFark(E.aNumune, o.es && o.es.aNumune, 1), spark: son12(M.seri.es.aylik.numune), renk: GM_S[1] },
       E && { l: 'DTL’ye teslim', v: num(E.aDtl), alt: 'alımdan ort. ' + tgGun(E.atSure), fark: gmFark(E.aDtl, o.es && o.es.aDtl, 1), spark: son12(M.seri.es.aylik.dtl), renk: GM_S[2] },
-      Q && { l: 'Toplanan ürün', v: num(Q.top), alt: 'yurt içi ' + num(Q.topYI) + ' · yurt dışı ' + num(Q.topYD), fark: gmFark(Q.top, o.mih && o.mih.top, 1),
+      Q && { l: 'Hücresel ürün toplama', v: num(Q.top), alt: KI.urunYazi(Q), fark: gmFark(Q.top, o.mih && o.mih.top, 1),
         spark: son12(M.seri.mih.aylik.topYI.map(function (v, i) { return v + M.seri.mih.aylik.topYD[i]; })), renk: GM_S[0] },
       Q && { l: 'Sağlık kontrolü', v: num(Q.sk), alt: 'uygun bulunan ' + pct(Q.uygunOran), fark: gmFark(Q.sk, o.mih && o.mih.sk, 1), spark: son12(M.seri.mih.aylik.sk), renk: GM_S[1] },
       F && { l: 'Toplam gider', v: gmTL(F.toplam), alt: Q && Q.top ? 'nakil başına ' + gmTL(F.toplam / Q.top) : 'kazanım, mihmandarlık, ürün taşıma', fark: gmFark(F.toplam, o.mali && o.mali.toplam, 0),
@@ -9402,7 +9407,7 @@
     ['talep', 'Eşleşme talebi', 'es', function (b) { return b.es.talep; }, num, 0], ['nOran', 'Numune alma oranı', 'es', function (b) { return b.es.nOran; }, pct, 1],
     ['dtlOran', 'DTL teslim oranı', 'es', function (b) { return b.es.dtlOran; }, pct, 1], ['vazOran', 'Vazgeçme oranı', 'es', function (b) { return b.es.vazOran; }, pct, -1],
     ['nSure', 'Numune alım süresi (gün)', 'es', function (b) { return b.es.nSure; }, function (v) { return gmOnd(v); }, -1], ['bekleyen', 'Bekleyen numune', 'es', function (b) { return b.es.bekleyen; }, num, -1],
-    ['top', 'Toplanan ürün', 'mih', function (b) { return b.mih.top; }, num, 0], ['uygun', 'Uygun bulunma oranı', 'mih', function (b) { return b.mih.uygunOran; }, pct, 1],
+    ['top', 'Hücresel ürün toplama', 'mih', function (b) { return b.mih.top; }, num, 0], ['uygun', 'Uygun bulunma oranı', 'mih', function (b) { return b.mih.uygunOran; }, pct, 1],
     ['tasima', 'Ürün taşıma', 'mih', function (b) { return b.mih.tasima; }, num, 0], ['gider', 'Toplam gider', 'mali', function (b) { return b.mali.toplam; }, gmTL, 0],
     ['topBasi', 'Ürün başına mihmandarlık gideri', 'mali', function (b) { return b.mih ? b.topBasi : null; }, gmTL, -1]];
   function gmOlculer(M) { return GM_OLCU.filter(function (o) { return M.var[o[2]]; }); }
@@ -10643,12 +10648,13 @@
   }
   function scrKtKart(tur, arg) {
     var T = ktT[tur], i = parseInt(arg, 10);
-    if (!T || tur !== 'mih' || !(i >= 0 && i < T.n)) return { title: 'Donör kartı', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Liste yenilenmiş olabilir; kayıtlara dönün.') + '</div>' };
-    var o = KT.ozet(T, i, today), a = function (k) { return S(KT.alan(T, i, k)).trim(); }, A = KT.mihAdimlar(T, i, today);
+    if (!T || tur !== 'mih' || !(i >= 0 && i < T.n)) return { title: 'İş emri', back: true, html: '<div class="page">' + emptyBox('Kayıt bulunamadı', 'Liste yenilenmiş olabilir; kayıtlara dönün.') + '</div>' };
+    var o = KT.ozet(T, i, today), a = function (k) { return S(KT.alan(T, i, k)).trim(); }, A = KT.mihAdimlar(T, i, today), hkY = MKE ? MKE.yolHasta(a('hasta')) : '';
     var sr = function (x, y) { return y ? '<div class="ktsr"><span>' + x + '</span><b>' + h(y) + '</b></div>' : ''; };
     var grup = function (baslik, L) { return !L.length ? '' : '<div class="card pad ktgr"><div class="kth"><h2>' + baslik + '</h2><span class="pillx p-grey">' + L.length + '</span></div></div><div class="card list">' + L.slice(0, 20).map(function (j) { return ktItem(T, tur, j); }).join('') + '</div>'; };
     var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
       sr('T.C. Kimlik No', trTc(a('barkod'))) + sr('Hasta kodu', a('hasta')) + sr('Hasta türü', a('htur')) + sr('Bağışçının adres ili', a('il')) + sr('Toplama merkezi', [a('tm'), a('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [a('nm'), a('nmIl')].filter(Boolean).join(' · ')) + sr('Not', a('not')) +
+      (MKE ? '<div class="btns" style="margin-top:12px"><button class="btn" data-act="goto" data-h="/kt/mih/bagisci/' + i + '">' + IK.idcard + 'Donör kartı</button>' + (hkY ? '<button class="btn" data-act="goto" data-h="' + h(hkY) + '">' + IK.hasta + 'Hasta kartı</button>' : '') + '</div>' : '') +
       '<button class="btn pri block" style="margin-top:12px" data-act="goto" data-h="/kt/' + tur + '/kayit/' + i + '">İş emrini düzenle (bütün alanlar)</button>' +
       '<div class="note">Excel satırı ' + KT.satir(T, i) + (KT.yeniMi(T, i) ? ' · uygulamada eklendi, Excel’e yazılmadı' : KT.degistiMi(T, i) ? ' · ' + Object.keys(T.deg[i]).length + ' alan değişti, Excel’e yazılmadı' : '') + '</div></div>' +
       '<div class="card pad"><div class="formsec">Süreç</div>' + A.map(function (d) {
@@ -10656,7 +10662,7 @@
           '<button class="btn sm" data-act="goto" data-h="/kt/' + tur + '/kayit/' + i + '/' + d.bolum + '" aria-label="' + h(d.ad) + ' düzenle">Düzenle</button></div>';
       }).join('') + '<div class="note">Red, erteleme, iptal ve vazgeçme ilgili adımın “Düzenle” düğmesinden işlenir (tablodaki aynı sütunlara yazılır).</div></div>' +
       grup('Aynı bağışçının öbür süreçleri', KT.ayniOlan(T, i, 'barkod')) + grup('Aynı hastanın öbür bağışçıları', KT.ayniOlan(T, i, 'hasta').filter(function (j) { return KT.alan(T, j, 'barkod') !== KT.alan(T, i, 'barkod'); })) + '</div>';
-    return { title: 'Donör kartı', back: true, html: html };
+    return { title: 'İş emri', back: true, html: html };
   }
   /* ---- Koordinasyon Mihmandarlık · Planlama: haftalık ürün taşıma planı ve personel ataması (bütün bölgelerin personeli) ---- */
   function ktHaftaBas(bas) {
@@ -10724,10 +10730,11 @@
     }).join('');
   }
   function ktAtamaHtml(tur) {
-    var T = ktT[tur], kip = ui.ktAtaKip === 'per' ? 'per' : ui.ktAtaKip === 'tab' && UTE ? 'tab' : 'tas', bas = ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today);
-    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['tas', 'Planlayıcı']].concat(UTE ? [['tab', 'Taşıma tablosu']] : [], [['per', 'Personel']]).map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktAtaKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
-      (kip === 'tas' ? ktBolgeSec() : kip === 'tab' ? '' : '<div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Personel ya da bölge ara…" value="' + h(ui.ktPerAra || '') + '" data-ui="ktPerAra" aria-label="Personel ara"></div>') + '</div>';
+    var T = ktT[tur], kip = ui.ktAtaKip === 'per' ? 'per' : ui.ktAtaKip === 'tab' && UTE ? 'tab' : ui.ktAtaKip === 'bak' && UKE ? 'bak' : 'tas', bas = ui.ktHafta != null ? ui.ktHafta : DT.weekStart(today);
+    var o = '<div class="toolbar"><div class="seg sub ktkip">' + [['tas', 'Planlayıcı']].concat(UTE ? [['tab', 'Taşıma tablosu']] : [], UKE ? [['bak', 'Bakanlık']] : [], [['per', 'Personel']]).map(function (k) { return '<button class="' + (kip === k[0] ? 'on' : '') + '" data-act="ktAtaKip" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      (kip === 'tas' ? ktBolgeSec() : kip === 'tab' || kip === 'bak' ? '' : '<div class="search grow">' + I.search + '<input class="inp" type="search" placeholder="Personel ya da bölge ara…" value="' + h(ui.ktPerAra || '') + '" data-ui="ktPerAra" aria-label="Personel ara"></div>') + '</div>';
     if (kip === 'tab') return o + '<div class="page ut">' + UTE.html(bas) + '</div>';
+    if (kip === 'bak') return o + '<div class="page ut">' + UKE.html() + '</div>';
     if (kip === 'per') return o + '<div class="page">' + ktHaftaCubuk(bas) + '</div><div id="ktper">' + ktPersonelListe(T, tur, bas) + '</div>';
     return o + '<div class="page ktdefter">' + ktHaftaCubuk(bas) + '<button class="btn sm' + (ui.ktPlanYalniz ? ' pri' : '') + '" data-act="ktPlanYalniz" style="margin-bottom:8px">' + (ui.ktPlanYalniz ? '✓ ' : '') + 'Yalnız ürün taşıma</button>' + ktDefterHtml(T, tur, bas) + '</div>';
   }
@@ -10755,7 +10762,7 @@
     var uc = window.UC && KBE && cv >= 0 ? KBE.seferAl(i) : null, vOneri = !vs && uc && uc.tur && uc.tur !== 'tren' ? vL.filter(function (x) { return UC.tur(x) === (uc.tur === 'ucak' ? 'hava' : 'kara'); })[0] || '' : '', vsG = vs || vOneri;
     var html = '<div class="page kt"><div class="card pad"><div class="kth"><h2>' + h(o.ad) + '</h2><span class="pillx ' + o.durum[1] + '">' + h(o.durum[0]) + '</span></div><div class="small muted" style="margin-bottom:6px">' + h(o.alt) + '</div>' +
       sr('Toplama', [top != null ? DT.fmt(top) + (t2 != null ? ' ve ' + DT.fmt(t2) : '') : '', st('tm'), st('tmIl')].filter(Boolean).join(' · ')) + sr('Nakil merkezi', [st('nm'), st('nmIl')].filter(Boolean).join(' · ')) + sr('Yöntem', KT.basHarf(st('yontem'))) +
-      '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + '/kart/' + i + '">Donör kartını aç</button>' + ktAtaBelge(i) + '</div>' +
+      '<button class="btn block" style="margin-top:10px" data-act="goto" data-h="/kt/' + tur + (MKE ? '/bagisci/' : '/kart/') + i + '">' + IK.idcard + 'Donör kartını aç</button>' + ktAtaBelge(i) + '</div>' +
       '<form id="ktata" autocomplete="off"><div class="card pad"><div class="formsec">Ürün taşıma ataması</div>' +
       (KT.C(T, 'tast') >= 0 ? '<div class="field"><label for="kta_tast">ÜRÜN TAŞIMA TARİHİ</label><input class="inp" type="date" id="kta_tast" name="tast" value="' + (oneri != null ? DT.iso(oneri) : '') + '">' + (tast == null && oneri != null ? '<div class="hint">Toplama tarihinden önerildi; kaydedince tabloya yazılır.</div>' : '') + '</div>' : '') +
       (KT.C(T, 'kurye') >= 0 ? '<div class="field"><label for="kta_kurye">1. KURYE</label>' + sec('kurye', st('kurye')) + '</div>' : '') +
@@ -10983,7 +10990,7 @@
    * bir bağışçının her şeyi tek sayfada, bölümlere ayrı ayrı girmeden. Rolün görmediği tablonun bilgisi kartta yer almaz.
    * Bölüm sayfası rolün gördüğü tabloya göre dolar: Eşleşme → kartlar · Mihmandarlık → Donör Kayıt ve Arşiv · Mali İşler → bağışçı giderleri. */
   var KA_RENK = GROUPS.arsiv.renk, bkKisiOn = null;
-  function kaAlt() { return ktAcik('es') ? 'Donör ve hasta kartları: eşleşme, süreç ve gider tek sayfada' : ktAcik('mih') ? 'Donör kayıtları ve arşiv: iş emirleri tek yerde' : 'Bağışçı giderleri: kişi kişi'; }
+  function kaAlt() { return ktAcik('es') ? 'Donör ve hasta kartları: eşleşme, süreç ve gider tek sayfada' : ktAcik('mih') ? 'Donör ve hasta kartları, donör kayıtları ve arşiv' : 'Bağışçı giderleri: kişi kişi'; }
   function kaCanli() {
     var a = ktAcik('es') ? 'es' : ktAcik('mih') ? 'mih' : 'mali', T = ktT[a];
     if (ktHazir[a] !== 2) return 'Yükleniyor…';
@@ -10993,9 +11000,10 @@
   function kaSeg(cur) {
     var L = [['', 'Bölüm']];
     if (ktAcik('es') && window.KE) L.push(['donorler', 'Donör kartları'], ['hastalar', 'Hasta kartları']);
+    var mihKart = MKE && ktAcik('mih') && L.length < 2 ? [['donorler', 'Donör kartları'], ['hastalar', 'Hasta kartları']].map(function (s) { return '<button data-act="goto" data-h="/kt/mih/' + s[0] + '">' + s[1] + '</button>'; }).join('') : '';   // eşleşmeyi görmeyen rolde kartlar iş emirlerinden kurulur
     return '<div class="seg sub">' + L.map(function (s) {
       return '<button class="' + (cur === s[0] ? 'on' : '') + '" data-act="goto" data-h="/kt/arsiv' + (s[0] ? '/' + s[0] : '') + '"' + (cur ? ' data-replace="1"' : '') + '>' + s[1] + '</button>';
-    }).join('') + (ktAcik('mih') ? '<button data-act="goto" data-h="/kt/mih/kayitlar">Donör kayıt</button><button data-act="goto" data-h="/kt/mih/arsiv">Arşiv</button>' : '') +
+    }).join('') + mihKart + (ktAcik('mih') ? '<button data-act="goto" data-h="/kt/mih/kayitlar">Donör kayıt</button><button data-act="goto" data-h="/kt/mih/arsiv">Arşiv</button>' : '') +
       (ktAcik('mali') && window.KF ? '<button data-act="goto" data-h="/kt/mali/bagisci">Bağışçı giderleri</button>' : '') + '</div>';
   }
   function bkKisi() {
@@ -11047,6 +11055,10 @@
     if (esA) {
       K.push(kart('/kt/arsiv/donorler', KA_RENK, IK.idcard, 'Donör Kartları', Te ? 'Her bağışçı bir kez: eşleşmeleri' + (mihA ? ', süreçleri' : '') + (maliA ? ', giderleri' : '') + ' tek kartta' : bekle('es'), Te ? KE.bagisciSay(Te, today) : null, K.length));
       K.push(kart('/kt/arsiv/hastalar', KA_RENK, IK.hasta, 'Hasta Kartları', Te ? 'Hasta kodundan: bağışçıları, eşleşmeleri' + (mihA ? ', süreçleri' : '') : bekle('es'), Te ? KE.hastaSay(Te, today) : null, K.length));
+    }
+    if (mihA && !esA && MKE) {
+      K.push(kart('/kt/mih/donorler', KA_RENK, IK.idcard, 'Donör Kartları', Tm ? 'Her bağışçı bir kez: bütün süreçleri tek kartta' : bekle('mih'), Tm ? MKR.say(Tm, today, 'donor') : null, K.length));
+      K.push(kart('/kt/mih/hastalar', KA_RENK, IK.hasta, 'Hasta Kartları', Tm ? 'Hasta kodundan: bağışçıları ve süreçleri' : bekle('mih'), Tm ? MKR.say(Tm, today, 'hasta') : null, K.length));
     }
     if (mihA) {
       var akt = Tm ? KT.liste(Tm, { arsiv: false }, today).length : null, ars = Tm ? KT.liste(Tm, { arsiv: true }, today).length : null;
@@ -11166,8 +11178,8 @@
     var red = r.red ? r.red + (r.gecRed && r.redTur === 'gecici' ? ' · ' + r.gecRed + ' ay' : '') : '';
     var bas = o.hastada ? (r.ad || r.unit || '(bağışçı)') : cok ? (j + 1) + '. eşleşme' : 'Eşleşme';
     var rows = [
-      o.hastada ? ['Bağışçı', '-', '<a class="hklnk" data-act="goto" data-h="/kt/arsiv/donor/' + r.i + '">' + h([r.ad, r.unit].filter(Boolean).join(' · ') || '(unit no yok)') + '</a>']
-        : ['Hasta', r.hasta, r.hasta ? keHastaBag(r.hasta) + (r.hturu ? ' · ' + h(r.hturu) : '') + (r.hyas ? ' · ' + h(r.hyas) + ' yaş' : '') : ''],
+      o.hastada ? ['Bağışçı', '-', o.salt ? h([r.ad, r.unit].filter(Boolean).join(' · ') || '(unit no yok)') : '<a class="hklnk" data-act="goto" data-h="/kt/arsiv/donor/' + r.i + '">' + h([r.ad, r.unit].filter(Boolean).join(' · ') || '(unit no yok)') + '</a>']
+        : ['Hasta', r.hasta, r.hasta ? (o.salt ? h(r.hasta) : keHastaBag(r.hasta)) + (r.hturu ? ' · ' + h(r.hturu) : '') + (r.hyas ? ' · ' + h(r.hyas) + ' yaş' : '') : ''],
       ['Talep tarihi', r.talep != null ? DT.fmt(r.talep) : ''],
       ['Bölge', r.devir ? keBolgeAd(r.bolge) + ' → ' + keBolgeAd(r.devir.bolge) + ' (devir' + (r.devir.tarih != null ? ' ' + DT.fmt(r.devir.tarih) : '') + ')' : (keBolgeAd(r.bolge) || r.sorumlu.ad)],
       ['Bağlı KBM / BKM', r.kbm], ['Eşleşme oranı', r.oran], ['Kök hücre alım yeri', r.alimYeri],
@@ -11178,9 +11190,9 @@
       (r.asama.grup === 'bek' && r.durum.gun != null && r.durum.gun >= 0 ? '<div class="kebek"><b>' + num(r.durum.gun) + ' gündür</b> ' + h(r.asama.cumle) + '</div>' : '') +
       rows.filter(function (x) { return S(x[2] || x[1]).trim(); }).map(function (x) { return '<div class="ktsr"><span>' + h(x[0]) + '</span><b>' + (x[2] || h(x[1])) + '</b></div>'; }).join('') +
       (r.not ? '<div class="kenot">' + h(r.not) + '</div>' : '') +
-      '<div class="btns kekac"><button class="btn sm" data-act="goto" data-h="/kt/es/kayit/' + r.i + '">' + I.edit + 'Düzenle</button>' +
+      (o.salt ? '</section>' : '<div class="btns kekac"><button class="btn sm" data-act="goto" data-h="/kt/es/kayit/' + r.i + '">' + I.edit + 'Düzenle</button>' +
       (o.hastada ? '<button class="btn sm" data-act="goto" data-h="/kt/arsiv/donor/' + r.i + '">' + IK.idcard + 'Donör kartı</button>'
-        : r.hasta && keHastaYol(r.hasta) ? '<button class="btn sm" data-act="goto" data-h="' + h(keHastaYol(r.hasta)) + '">' + IK.hasta + 'Hasta kartı</button>' : '') + '</div></section>';
+        : r.hasta && keHastaYol(r.hasta) ? '<button class="btn sm" data-act="goto" data-h="' + h(keHastaYol(r.hasta)) + '">' + IK.hasta + 'Hasta kartı</button>' : '') + '</div></section>');
   }
   /* T.C. Kimlik No (js/tckn.js): bu cihazda okunmuş Türkiye tablolarından (eşleşme, BAĞIŞÇI kartları, Mihmandarlık). Tablo değişince yeniden kurulur. */
   var trTcOn = null;
@@ -11207,6 +11219,11 @@
     return L;
   }
   function keNoKaydi(T, no) { for (var i = T.n - 1, c = KT.C(T, 'unit'); i >= 0; i--) if (TK.no(KT.al(T, i, c)) === no) return i; return -1; }
+  // veri kaynağındaki BAĞIŞÇI kartının satırları (Bilgi İşlem listesi) · kb yoksa boş
+  function vkBagisciSatir(kb) {
+    return kb ? [['Doğum tarihi', kb.dogT != null ? DT.fmt(kb.dogT) : ''], ['Doğum yeri', kb.dogYer], ['Öğrenim durumu', kb.ogr], ['Meslek', kb.meslek], ['Bağlı merkezin ili', kb.kbmIl], ['Güncel bölge', kb.bolge],
+      ['Toplam kan bağışı', kb.donasyon != null ? num(kb.donasyon) : ''], ['Son kan bağışı', kb.sonKan != null ? DT.fmt(kb.sonKan) : ''], ['Bilgi İşlem kaydı', kb.bilgiIslem ? 'Var' : 'Yok (yalnız eşleşme tablosunda)']] : [];
+  }
   function keBagisciHtml(i) {
     var T = ktT.es, Bg = KE.bagisci(T, i, today), r0 = Bg.kayit[0], IZ = keIzHazir === 2 ? KE.izinBagisci(keIz, Bg.unit) : [], cok = Bg.kayit.length > 1;
     var ad = Bg.ad || Bg.unit || '(unit no yok)', ilk = Bg.kayit[Bg.kayit.length - 1];
@@ -11217,8 +11234,7 @@
     var B = KE.bagisciBilgi(T, Bg).filter(function (x) { return x[2] !== 'ad' || Bg.adlar.length > 1; }).map(function (x) { return x[2] === 'ad' ? [x[0], Bg.adlar.join(' · ')] : [x[0], x[1]]; });
     // veri kaynağı: kimlik bilgileri eşleşme satırında değil BAĞIŞÇI kartındadır (Bilgi İşlem listesi)
     var KB = T.vk ? vkKisiAl('bagisci') : null, kb = KB ? VK.bagisci(KB, Bg.unit) : null;
-    if (kb) [['Doğum tarihi', kb.dogT != null ? DT.fmt(kb.dogT) : ''], ['Doğum yeri', kb.dogYer], ['Öğrenim durumu', kb.ogr], ['Meslek', kb.meslek], ['Bağlı merkezin ili', kb.kbmIl], ['Güncel bölge', kb.bolge],
-      ['Toplam kan bağışı', kb.donasyon != null ? num(kb.donasyon) : ''], ['Son kan bağışı', kb.sonKan != null ? DT.fmt(kb.sonKan) : ''], ['Bilgi İşlem kaydı', kb.bilgiIslem ? 'Var' : 'Yok (yalnız eşleşme tablosunda)']].forEach(function (z) { if (S(z[1]).trim()) B.push(z); });
+    vkBagisciSatir(kb).forEach(function (z) { if (S(z[1]).trim()) B.push(z); });
     var tcS = trTcSatir(Bg.unit), noS = B.map(function (z) { return /unit no|numaras/i.test(z[0]) ? 1 : 0; }).indexOf(1);
     if (tcS.length) B.splice.apply(B, [noS >= 0 ? noS + 1 : 0, 0].concat(tcS));
     if (Bg.hastalar.length) B.push(['Hasta kodları', Bg.hastalar.join(' · '), Bg.hastalar.map(keHastaBag).join(' · ')]);
@@ -11608,19 +11624,19 @@
     mih: { sorgu: { ad: 'Bağışçı Sorgula', renk: MIH.renk, ikon: I.search, yol: '/kt/mih/sorgu' }, surec: { ad: 'Süreçteki İşler', renk: '#0B6B74', ikon: IK.list, yol: '/kt/mih/surec' },
       hafta: { ad: 'Bu Hafta', renk: '#1C5E3B', ikon: I.cal, yol: '/kt/mih/takip' }, kurye: { ad: 'Kurye Ataması', renk: '#99500F', ikon: IK.truck, yol: '/kt/mih/plan' },
       durdu: { ad: 'Durdurulanlar', renk: '#6E2A63', ikon: IK.ban, yol: '/kt/mih/durdu' }, kontrol: { ad: 'Veri Kontrolü', renk: '#1D5E47', ikon: IK.shield, yol: '/kt/mih/kontrol' },
-      belge: { ad: 'Kurye Belgesi', renk: '#8A2D3B', ikon: I.doc, yol: '/kt/mih/belge' } },
+      belge: { ad: 'Kurye Belgesi', renk: '#8A2D3B', ikon: I.doc, yol: '/kt/mih/belge' }, donorler: { ad: 'Donör Kartları', renk: KA_RENK, ikon: IK.idcard, yol: '/kt/mih/donorler' }, hastalar: { ad: 'Hasta Kartları', renk: KA_RENK, ikon: IK.hasta, yol: '/kt/mih/hastalar' } },
     mali: { sorgu: { ad: 'Gider Ara', renk: GROUPS.harcama.renk, ikon: I.search, yol: '/kt/mali/kayitlar' }, ay: { ad: 'Aylık Gider', renk: '#4B3A86', ikon: I.tl, yol: '/kt/mali/ay' },
       butce: { ad: 'Bütçe ve Gelir', renk: '#1C5E3B', ikon: I.chart, yol: '/kt/mali/butce' }, bagisci: { ad: 'Bağışçı Giderleri', renk: '#2A5D9A', ikon: I.users, yol: '/kt/mali/bagisci' },
       kontrol: { ad: 'Kontrol', renk: '#99500F', ikon: IK.check, yol: '/kt/mali/kontrol' } } };
   // masanın yönettiği alt sayfalar (öbürleri KT’nindir: kayit, kart, ata, plan, takip, arsiv, dosya); mali’de eski Takip Kontrol’ü açar
-  var KB_SAYFA = { mih: ['', 'sorgu', 'bagisci', 'surec', 'durdu', 'kontrol'], mali: ['', 'ay', 'butce', 'bagisci', 'kontrol', 'takip'] };
+  var KB_SAYFA = { mih: ['', 'sorgu', 'bagisci', 'donorler', 'hastalar', 'hasta', 'surec', 'durdu', 'kontrol'], mali: ['', 'ay', 'butce', 'bagisci', 'kontrol', 'takip'] };
   function kbVarMi(tur) { return (tur === 'mih' && !!window.KM) || (tur === 'mali' && !!window.KF); }
   // bütçe bilgisi: yıl verilirse o yılınki (veri kaynağında her yıl ayrıdır; yoksa null), verilmezse dosyanın yılı
   function kfButceKaynak(yil) { var F = gmDepo && gmDepo.mali; if (!F) return null; if (+yil) { var e = KI.yilEk(F, +yil); return e && e.butce ? e.butce : null; } return F.butce || null; }
   var kbAraT = null;
   function kbSeg(tur, cur) {
     var T = ktT[tur], L = tur === 'mih'
-      ? [['', 'Masa'], ['sorgu', 'Sorgula'], ['surec', 'Süreçte', T ? KM.ozet(T, today).surec : 0], ['takip', 'Takip'], ['plan', 'Planlama']].concat(KBE ? [['belge', 'Kurye belgesi']] : [], [['durdu', 'Durdurulan'], ['kayitlar', 'Donör Kayıt'], ['arsiv', 'Arşiv'], ['kontrol', 'Kontrol'], ['dosya', 'Dosya']])
+      ? [['', 'Masa'], ['sorgu', 'Sorgula'], ['surec', 'Süreçte', T ? KM.ozet(T, today).surec : 0], ['takip', 'Takip'], ['plan', 'Planlama']].concat(KBE ? [['belge', 'Kurye belgesi']] : [], MKE ? [['donorler', 'Donör kartları'], ['hastalar', 'Hasta kartları']] : [], [['durdu', 'Durdurulan'], ['kayitlar', 'Donör Kayıt'], ['arsiv', 'Arşiv'], ['kontrol', 'Kontrol'], ['dosya', 'Dosya']])
       : [['', 'Masa'], ['ay', 'Aylık'], ['butce', 'Bütçe'], ['bagisci', 'Bağışçı'], ['kontrol', 'Kontrol', T ? KF.kontrolSay(T) : 0], ['kayitlar', 'Kayıtlar'], ['dosya', 'Dosya']];
     // alt sayfalar arasında geçiş geçmişe eklenmez (geri tuşu masaya döner); “Masa” masadan gelindiyse bir adım geri gider
     return '<div class="seg sub">' + L.map(function (s) {
@@ -11673,20 +11689,22 @@
   function kmMini(L) { return '<span class="kemini" aria-hidden="true">' + L.map(function (a) { return '<i class="' + a.d + '"></i>'; }).join('') + '</span>'; }
   function kmBagisciHtml(i) {
     var T = ktT.mih, Bg = KM.bagisci(T, i, today), son = Bg.L[0], a = function (x, k) { return S(KT.alan(T, x, k)).trim(); }, d0 = KM.durum(T, son, today), e0 = KM.etiket(d0), cok = Bg.L.length > 1;
-    var satir = function (k, v) { return v ? '<div class="ktsr"><span>' + k + '</span><b>' + h(v) + '</b></div>' : ''; };
     var bolgeAd = function (x) { var b = KT.bolge(T, x); return b >= 0 && b < 18 ? GM.BOLGE[b].ad : a(x, 'bolge'); };
     var o = '<div class="card pad kebag"><div class="kebh"><div class="grow"><div class="keun">' + h(a(son, 'ad') || a(son, 'barkod') || '(adsız)') + '</div><div class="small muted">' +
       h([a(son, 'barkod'), bolgeAd(son), cok ? Bg.L.length + ' süreç' : ''].filter(Boolean).join(' · ')) + '</div></div><span class="pillx ' + e0[1] + '">' + h(e0[0]) + '</span></div>';
-    Bg.L.forEach(function (x, j) {
-      var d = KM.durum(T, x, today), e = KM.etiket(d), kur = [a(x, 'kurye'), a(x, 'kurye2')].filter(Boolean).join(' / ');
-      o += '<section class="kekyt">' + (cok ? '<div class="kekb"><b>' + (j + 1) + '. süreç</b>' + (j ? '<span class="pillx ' + e[1] + '">' + h(e[0]) + '</span>' : '') + '</div>' : '') + kmIzlek(KM.izlek(T, x, today)) +
-        (d.grup === 'surec' && d.gun != null ? '<div class="kebek' + (d.plan && d.gun <= 0 ? ' plan' : '') + '"><b>' + h(KM.gunYazi(d)) + '</b> · ' + h(KM.ASAMA.filter(function (z) { return z.k === d.k; })[0].ad.toLocaleLowerCase('tr-TR')) + (d.not ? ' (' + h(d.not) + ')' : '') + '</div>' : '') +
-        satir('Bölge', bolgeAd(x)) + satir('Toplama merkezi', [a(x, 'tm'), a(x, 'tmIl')].filter(Boolean).join(' · ')) + satir('Yöntem', [KT.basHarf(a(x, 'yontem')), KT.basHarf(a(x, 'yurt'))].filter(Boolean).join(' · ')) +
-        satir('Hasta', a(x, 'hasta')) + satir('Kurye', kur) + satir('Teslim', [a(x, 'nm'), a(x, 'nmIl')].filter(Boolean).join(' · ')) + (d.grup === 'durdu' && d.neden ? satir('Neden', KT.basHarf(d.neden)) : '') +
-        (a(x, 'not') ? '<div class="kenot">' + h(a(x, 'not')) + '</div>' : '') +
-        '<div class="btns kekac"><button class="btn sm" data-act="goto" data-h="/kt/mih/kart/' + x + '">' + IK.list + 'Donör kartı</button><button class="btn sm" data-act="goto" data-h="/kt/mih/kayit/' + x + '">' + I.edit + 'Düzenle</button></div></section>';
-    });
-    return o + '<div class="btns kealt"><button class="btn pri" data-act="kmKopya" data-i="' + i + '">' + I.copy + 'Durumu kopyala</button><button class="btn" data-act="kmPaylas" data-i="' + i + '">' + I.share + 'Paylaş</button></div></div>';
+    Bg.L.forEach(function (x, j) { o += kmSurecHtml(x, j, cok, { rozetsiz: !j }); });
+    return o + '<div class="btns kealt"><button class="btn pri" data-act="goto" data-h="/kt/mih/bagisci/' + i + '">' + IK.idcard + 'Donör kartı</button><button class="btn" data-act="kmKopya" data-i="' + i + '">' + I.copy + 'Durumu kopyala</button><button class="btn" data-act="kmPaylas" data-i="' + i + '">' + I.share + 'Paylaş</button></div></div>';
+  }
+  // bir iş emri: süreç izleği, bilgileri ve düğmeleri · o.hastada: Hasta Kartı’nda (bağışçının adı ve Donör Kartı bağlantısı) · o.rozetsiz: durum rozeti yazılmaz
+  function kmSurecHtml(x, j, cok, o) {
+    var T = ktT.mih, a = function (k) { return S(KT.alan(T, x, k)).trim(); }, d = KM.durum(T, x, today), e = KM.etiket(d), kur = [a('kurye'), a('kurye2')].filter(Boolean).join(' / '), talep = KT.alan(T, x, 'talep'), b = KT.bolge(T, x);
+    var bag = function (yol, yazi) { return '<a class="hklnk" data-act="goto" data-h="' + h(yol) + '">' + h(yazi) + '</a>'; }, satir = function (k, v, yol) { return v ? '<div class="ktsr"><span>' + k + '</span><b>' + (yol ? bag(yol, v) : h(v)) + '</b></div>' : ''; };
+    return '<section class="kekyt">' + (cok ? '<div class="kekb"><b>' + (j + 1) + '. süreç' + (typeof talep === 'number' ? ' · ' + DT.fmt(Math.floor(talep)) : '') + '</b>' + (o.rozetsiz ? '' : '<span class="pillx ' + e[1] + '">' + h(e[0]) + '</span>') + '</div>' : '') + kmIzlek(KM.izlek(T, x, today)) +
+      (d.grup === 'surec' && d.gun != null ? '<div class="kebek' + (d.plan && d.gun <= 0 ? ' plan' : '') + '"><b>' + h(KM.gunYazi(d)) + '</b> · ' + h(KM.ASAMA.filter(function (z) { return z.k === d.k; })[0].ad.toLocaleLowerCase('tr-TR')) + (d.not ? ' (' + h(d.not) + ')' : '') + '</div>' : '') +
+      (o.hastada ? satir('Bağışçı', [a('ad'), a('barkod')].filter(Boolean).join(' · '), MKE ? '/kt/mih/bagisci/' + x : '') : '') + satir('Bölge', b >= 0 && b < 18 ? GM.BOLGE[b].ad : a('bolge')) + satir('Toplama merkezi', [a('tm'), a('tmIl')].filter(Boolean).join(' · ')) +
+      satir('Yöntem', [KT.basHarf(a('yontem')), KT.basHarf(a('yurt'))].filter(Boolean).join(' · ')) + (o.hastada ? '' : satir('Hasta', a('hasta'), MKE ? MKE.yolHasta(a('hasta')) : '')) + satir('Kurye', kur) + satir('Teslim', [a('nm'), a('nmIl')].filter(Boolean).join(' · ')) +
+      (d.grup === 'durdu' && d.neden ? satir('Neden', KT.basHarf(d.neden)) : '') + (a('not') ? '<div class="kenot">' + h(a('not')) + '</div>' : '') +
+      '<div class="btns kekac"><button class="btn sm" data-act="goto" data-h="/kt/mih/kart/' + x + '">' + IK.list + 'İş emri</button><button class="btn sm" data-act="goto" data-h="/kt/mih/kayit/' + x + '">' + I.edit + 'Düzenle</button></div></section>';
   }
   function kmSonEkle(i) { var T = ktT.mih, k = KM.bagisci(T, i, today).key; ui.kmSon = [{ k: k, i: i, ad: S(KT.alan(T, i, 'ad')).trim() || S(KT.alan(T, i, 'barkod')).trim() }].concat((ui.kmSon || []).filter(function (x) { return x.k !== k; })).slice(0, 6); }
   function kmSonucHtml() {
@@ -11723,8 +11741,17 @@
     var T = ktT.mih, i = parseInt(arg, 10);
     if (!T || !(i >= 0 && i < T.n)) return { title: 'Bağışçı', back: true, html: '<div class="page">' + emptyBox('Bağışçı bulunamadı', 'Tablo yenilenmiş olabilir; yeniden sorgulayın.') + '</div>' };
     kmSonEkle(i);
+    if (MKE) return MKE.donor(i);
     return { title: 'Bağışçı', back: true, html: '<div class="page kt ke">' + kmBagisciHtml(i) + '</div>', after: function () { keTon(KB_IS.mih.sorgu.renk); } };
   }
+
+  /* ---- Mihmandarlık · Donör Kartları ve Hasta Kartları (js/mih-kart.js): iş emirlerinden; eşleşme tablosu cihazdaysa yalnız okunur ---- */
+  var MKR = window.MKR, MKE = MKR && window.KM ? MKR.Ekran({
+    h: h, num: num, I: I, IK: IK, ui: ui, el: $, bosKutu: emptyBox, rozet: basHarfRozet, bugun: function () { return today; }, T: function () { return ktHazir.mih === 2 ? ktT.mih || null : null; },
+    es: function () { ktYukle('es'); return { hazir: ktHazir.es === 2, T: ktT.es || null }; }, bas: function (ad, ikon, alt, kip) { return '<div class="page kt ke">' + gBaslik(KA_RENK, ikon, upperTR(ad), alt) + kbSeg('mih', kip); }, bosTablo: function () { return ktBosHtml('mih'); }, ton: function () { keTon(KA_RENK); },
+    surec: function (x, j, cok, o) { return kmSurecHtml(x, j, cok, o); }, eslesme: function (r, j, cok, o) { return keEslesmeHtml(r, j, cok, o); }, dl: function (L) { return keDl(L); }, kimlik: function (no) { return no ? trTcSatir(no) : []; },
+    kart: function (no) { var KB = no && ktT.mih && ktT.mih.vk ? vkKisiAl('bagisci') : null; return vkBagisciSatir(KB ? VK.bagisci(KB, no) : null); }, gunluk: function (s, kim) { return vkGunlukHtml(s, kim); }, araCevir: function (q) { return trAra(q); }
+  }) : null;
 
   /* ---- Mihmandarlık · 2. süreçteki işler (sıradaki adım) ---- */
   function kmItem(T, i) {
@@ -11922,6 +11949,8 @@
     if (tur === 'mih') {
       if (sub === 'sorgu') return scrKmSorgu();
       if (sub === 'bagisci') return scrKmBagisci(arg);
+      if (MKE && (sub === 'donorler' || sub === 'hastalar')) return MKE.liste(sub === 'hastalar' ? 'hasta' : 'donor');
+      if (MKE && sub === 'hasta') return MKE.hasta(arg);
       if (sub === 'surec') return scrKmPano();
       if (sub === 'durdu') return scrKmDurdu();
       if (sub === 'kontrol') return scrKisKontrol('mih');
@@ -12990,19 +13019,33 @@
     sil: function () { return Promise.all([kbHam('kuryeBelge', 'sil'), kbHam('kuryeBelgeDuz', 'sil')]); }
   }) : null;
   /* ---------------- Koordinasyon · Mihmandarlık › Planlama › Taşıma tablosu (js/tasima-plani.js) ---------------- */
+  var utUret = function (olay) {
+    return function (bicim, m, sayfalar) {
+      busy(true, (bicim === 'pdf' ? 'PDF' : 'Excel') + ' hazırlanıyor…');
+      setTimeout(function () {
+        (bicim === 'pdf' ? window.PDFR.build(m, RP.fmt) : XLSXIO.buildXlsxZ(sayfalar)).then(function (bytes) {
+          busy(false); rpSonuc = { m: m, bytes: bytes, bicim: bicim, name: m.dosya + (bicim === 'pdf' ? '.pdf' : '.xlsx'), mime: bicim === 'pdf' ? 'application/pdf' : XLSX_MIME };
+          dkOlay(olay, (bicim === 'pdf' ? 'PDF' : 'Excel') + ' · ' + m.period + ' · ' + m.ozet); rpSheet();
+        }).catch(function (e) { busy(false); console.error(e); toast('Tablo hazırlanamadı: ' + (e && e.message)); });
+      }, 40);
+    };
+  };
+  // taşıma tablosuna elle yazılan kurye adları ('utElle') ve Bakanlıktan gelen tablo ('utBakanlik') yalnız bu cihazda durur (yedeğe ve paylaşılan dosyalara girmez)
   var UTE = window.UTP && KBE ? window.UTP.Ekran({
+    elleOku: function () { return kbHam('utElle', false); }, elleYaz: function (v) { return kbHam('utElle', true, v); }, personel: function () { return ktT.mih ? KT.mihPersonel(ktT.mih).map(function (p) { return p.ad; }) : []; },
+    sheet: openSheet, kapat: closeSheet, el: $, ciz: function () { var p = route(); if (p[0] === 'kt' && p[2] === 'plan') render(true); }, git: function (yol) { go(yol); },
     h: h, num: num, I: I, toast: toast, bugun: function () { return today; }, haftaCubuk: function (bas) { return ktHaftaCubuk(bas); },
     haftaSec: function (bas) { ui.ktHafta = bas === DT.weekStart(today) ? null : bas; render(true); },
     planBelgeler: function (a, b) { return KBE.planBelgeler(a, b); }, belgeYolu: function (k) { return KBE.durum().durum === 'var' ? KBE.yolu(k) : ''; },
-    uret: function (bicim, m, sayfalar) {
-      busy(true, (bicim === 'pdf' ? 'PDF' : 'Excel') + ' hazırlanıyor…');
-      setTimeout(function () {
-        (bicim === 'pdf' ? window.PDFR.build(m) : XLSXIO.buildXlsxZ(sayfalar)).then(function (bytes) {
-          busy(false); rpSonuc = { m: m, bytes: bytes, bicim: bicim, name: m.dosya + (bicim === 'pdf' ? '.pdf' : '.xlsx'), mime: bicim === 'pdf' ? 'application/pdf' : XLSX_MIME };
-          dkOlay('Haftalık ürün taşıma planı üretildi', (bicim === 'pdf' ? 'PDF' : 'Excel') + ' · ' + m.period + ' · ' + m.ozet); rpSheet();
-        }).catch(function (e) { busy(false); console.error(e); toast('Tablo hazırlanamadı: ' + (e && e.message)); });
-      }, 40);
-    }
+    uret: utUret('Haftalık ürün taşıma planı üretildi')
+  }) : null;
+  /* ---------------- Koordinasyon · Mihmandarlık › Planlama › Bakanlık tablosu (js/tasima-kiyas.js) ---------------- */
+  var UKE = window.UTK && UTE ? window.UTK.Ekran({
+    h: h, num: num, I: I, ui: ui, toast: toast, onay: confirmSheet, olay: dkOlay, bugun: function () { return today; }, zaman: function () { return gmZaman(Date.now()); }, busy: function (on, yazi) { busy(on, yazi, true); },
+    planBelgeler: function (a, b) { return KBE.planBelgeler(a, b); }, elle: function () { return UTE.elle(); }, kitapK: function () { return KBE.kitapK(); }, sec: function () { pickFile('bakanlik'); },
+    oku: function () { return kbHam('utBakanlik', false); }, yaz: function (v) { return kbHam('utBakanlik', true, v); }, sil: function () { return kbHam('utBakanlik', 'sil'); }, ciz: function () { var p = route(); if (p[0] === 'kt' && p[2] === 'plan') render(true); },
+    hata: function (ad, m) { openSheet('<h3>Tablo okunamadı</h3><div class="iared" role="alert"><b>' + h(m) + '</b><span>' + h(ad) + '</span></div><div class="sub">Cihazdaki veriye dokunulmadı.</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); },
+    isEmri: function (b) { var i = MKR && ktT.mih ? MKR.bul(ktT.mih, b.barkod, b.hasta, today) : -1; return i < 0 ? null : { yol: '/kt/mih/kart/' + i, yazi: MKR.durumYazi(ktT.mih, i, today) }; }, uret: utUret('Bakanlık taşıma tablosu karşılaştırıldı')
   }) : null;
   // atama ekranından kurye belgesine: iş emri kitabın iş listesinde olsun olmasın belgesi vardır (listede yoksa uygulamadaki kayıttan dolar)
   function ktAtaBelge(i) {
@@ -14009,6 +14052,8 @@
   if (KRE) Object.assign(ACT, KRE.ACT);
   if (KBE) Object.assign(ACT, KBE.ACT);
   if (UTE) Object.assign(ACT, UTE.ACT);
+  if (MKE) Object.assign(ACT, MKE.ACT);
+  if (UKE) Object.assign(ACT, UKE.ACT);
   if (MSKE) Object.assign(ACT, MSKE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur

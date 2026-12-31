@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   root.KoorEkran = function (A) {
-    var DT = root.DT, GM = root.GM, KI = root.KI, KIS = root.KIS, h = A.h, num = A.num, I = A.I, IK = A.IK, ui = A.ui, E = {};
+    var DT = root.DT, GM = root.GM, KI = root.KI, KIS = root.KIS, KGR = root.KGR, h = A.h, num = A.num, I = A.I, IK = A.IK, ui = A.ui, E = {};
     var S = function (v) { return v == null ? '' : String(v); }, RP = root.RP;
     var TUR = { eslesme: 'es', surec: 'mih', mali: 'mali' }, YOL = { es: 'eslesme', mih: 'surec', mali: 'mali' }, KTAD = { es: 'Eşleşme', mih: 'Mihmandarlık', mali: 'Mali İşler' };
     E.TUR = TUR;
@@ -40,6 +40,10 @@
       if (g.tip === 'sutun' || g.tip === 'yigin') { if (g.tip === 'yigin') op.stack = true; if (g.f === 'tl0' || g.f === 'tl') op.tam = true; return A.barChart(g.et, g.se.map(function (s) { return s.v; }), renk, ad, op); }
       if (g.tip === 'yatay') { var L = g.rows.filter(function (r) { return r[1] > 0; }); return L.length ? A.barChart(L.map(function (r) { return r[0]; }), [L.map(function (r) { return r[1]; })], [g.r], ['Değer'], { cr: L.map(function () { return g.r; }), full: true, tip: f }) : ''; }
       if (g.tip === 'pay') return A.pay(g.rows, f, FMT.pct);
+      if (g.tip === 'halka') return KGR.halka(g, f, FMT.pct);
+      if (g.tip === 'parcali') return KGR.parcali(g, f, FMT.pct);
+      if (g.tip === 'oran') return KGR.oran(g, FMT.pct);
+      if (g.tip === 'takvim') return KGR.takvim(g);
       if (g.tip === 'huni') return A.huni(g.rows, FMT.pct);
       if (g.tip === 'bolge') return A.yigin(g.rows.map(function (r) { return { kod: GM.BOLGE[r.q].kod, ad: r.ad, v: r.v }; }), ad, renk, f);
       if (g.tip === 'ilerle') return g.rows.map(function (r) { var ff = FMT[r[4] || g.f]; return A.ilerle(r[1], r[2], r[3], r[0], ff(r[1]) + ' / ' + ff(r[2]) + ' · ' + FMT.pct(r[2] ? r[1] / r[2] : null)); }).join('');
@@ -80,7 +84,7 @@
       var farkli = d.kendi && !(String(d.y) === String((c.bas || s).y) && String(d.m) === String((c.bas || s).m));
       var o = '<div class="kibas"><h2>' + h(c.ad) + '</h2>' + (iki ? '<div class="kigt" role="group" aria-label="Görünüm">' + [['g', I.chart, 'Grafik'], ['t', IK.list, 'Tablo']].map(function (z) { var on = (z[0] === 't') === tab; return '<button class="' + (on ? 'on' : '') + '" data-act="kiGor" ' + at + ' data-v="' + z[0] + '" aria-pressed="' + on + '" aria-label="' + z[2] + ' · ' + h(c.ad) + '">' + z[1] + '<span>' + z[2] + '</span></button>'; }).join('') + '</div>' : '') + '</div>' +
         '<div class="kisec">' + yilSec(KI.yillar(A.depo(), tur, A.bugun()), d.y, 'data-ki="y" ' + at, c.ad) + aySec(d.m, 'data-ki="m" ' + at, c.ad) +
-        (c.olcu ? '<select class="inp kis gen" data-ki="o" ' + at + ' aria-label="Ölçü · ' + h(c.ad) + '">' + c.olcu.map(function (z) { return secenek(z[0], z[1], r.olcu); }).join('') + '</select>' : '') +
+        (r.olculer && r.olculer.length ? '<select class="inp kis gen" data-ki="o" ' + at + ' aria-label="' + (c.olcuAd || 'Ölçü') + ' · ' + h(c.ad) + '">' + r.olculer.map(function (z) { return secenek(z[0], z[1], r.olcu); }).join('') + '</select>' : '') +
         (farkli ? '<button class="btn sm kiesit" data-act="kiEsit" ' + at + ' aria-label="' + h(c.ad) + ' · sayfanın dönemine dön">' + IK.yenile + '<span>' + (c.bas ? 'Bütün tarihler' : 'Sayfanın dönemi') + '</span></button>' : '') + '</div>';
       if (r.bos) return o + '<div class="kibos">' + h(r.not || r.P.ad + ' için kayıt yok.') + '</div>';
       if (r.kpi) o += kpiHtml(r) + (r.onc && r.kpi.some(function (z) { return z.p; }) ? '<div class="note">Oklar ' + h(r.onc.kisa) + ' değişimi gösterir.</div>' : '');
@@ -142,7 +146,7 @@
       } else if (tur === 'mih') {
         var m = T ? root.KM.ozet(T, t) : null, ps = T ? KIS.personelsiz(T, t) : 0;
         X = [['Günlük iş', [['/kt/mih/surec', IK.list, 'Süreçteki İşler', 'Sıradaki adıma göre: SK, uygunluk, toplama', m && n(m.surec), false, '#0B6B74', { kmGrup: '', kmBolge: '' }], ['/kt/mih/takip', I.cal, 'Takip', 'Haftanın işleri ve aylık takvim', m && 'bu hafta ' + n(m.hafta.is), false, '#1C5E3B'], ['/kt/mih/plan', IK.truck, 'Kurye Ataması', 'Haftalık ürün taşıma planı, personel', ps ? n(ps) + ' atanmamış' : '', !!ps, '#99500F'], ['/kt/mih/durdu', IK.ban, 'Durdurulanlar', 'İptal, red ve vazgeçme; nedenleri', m && 'bu yıl ' + n(m.durduBuYil), false, '#6E2A63']]],
-          ['Kayıt ve denetim', [['/kt/mih/kayitlar', I.users, 'Donör Kayıt', 'Süreci süren iş emirleri', '', false, r.mih], ['/kt/mih/arsiv', IK.box, 'Arşiv', 'Tamamlanan ve kapanan iş emirleri', '', false, '#8A6A12'], ['/kt/mih/kontrol', IK.shield, 'Veri Kontrolü', 'Eksik, tutarsız ya da çift iş emirleri', kn == null ? '' : kn ? n(kn) + ' kayıt' : 'temiz', !!kn, '#1D5E47'], ['/kt/mih/dosya', I.doc, 'Excel Dosyası', 'Tabloyu al, değişiklikleri Excel’e yaz', '', false, '#475467']]]];
+          ['Kayıt ve denetim', (root.MKR ? [['/kt/mih/donorler', IK.idcard, 'Donör Kartları', 'Her bağışçı bir kez: bütün süreçleri', T && n(root.MKR.say(T, t, 'donor')), false, '#1D5E47'], ['/kt/mih/hastalar', IK.hasta, 'Hasta Kartları', 'Hasta kodundan: bağışçıları, süreçleri', T && n(root.MKR.say(T, t, 'hasta')), false, '#8A2B3A']] : []).concat([['/kt/mih/kayitlar', I.users, 'Donör Kayıt', 'Süreci süren iş emirleri', '', false, r.mih], ['/kt/mih/arsiv', IK.box, 'Arşiv', 'Tamamlanan ve kapanan iş emirleri', '', false, '#8A6A12'], ['/kt/mih/kontrol', IK.shield, 'Veri Kontrolü', 'Eksik, tutarsız ya da çift iş emirleri', kn == null ? '' : kn ? n(kn) + ' kayıt' : 'temiz', !!kn, '#1D5E47'], ['/kt/mih/dosya', I.doc, 'Excel Dosyası', 'Tabloyu al, değişiklikleri Excel’e yaz', '', false, '#475467']])]];
         // Kurye Belgesi: kaynak kitap yüklendiyse bu haftanın belgeleri (eksiği olan varsa dikkat işareti)
         var kb = A.belgeOzet ? A.belgeOzet() : undefined;
         if (kb !== undefined) X[0][1].splice(3, 0, ['/kt/mih/belge', I.doc, 'Kurye Belgesi', 'Hücresel ürün taşıma belgesi kendiliğinden dolar', kb && kb.var && kb.hafta ? (kb.eksik ? n(kb.eksik) + ' eksik' : n(kb.hazir) + ' hazır') : '', !!(kb && kb.var && kb.eksik), '#8A2D3B']);

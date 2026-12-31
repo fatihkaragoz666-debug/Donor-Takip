@@ -406,14 +406,16 @@
   });
 
   /* ---------------- MİHMANDARLIK ---------------- */
-  var MIH_OLCU = [['top', 'Toplanan ürün'], ['talep', 'Talep'], ['sk', 'Sağlık kontrolü'], ['tas', 'Ürün taşıma'], ['ipt', 'Toplama iptali']];
-  var mihOlcu = function (h) { return { top: { ad: 'Toplanan ürün', g: h.td }, talep: { ad: 'Talep', g: h.talep }, sk: { ad: 'Sağlık kontrolü', g: h.sk, s: function (i) { return h.oldu[i]; } }, tas: { ad: 'Ürün taşıma', g: h.tas, bol: h.kb }, ipt: { ad: 'Toplama iptali', g: h.ipt } }; };
+  var MIH_OLCU = [['top', 'Hücresel ürün toplama'], ['talep', 'Talep'], ['sk', 'Sağlık kontrolü'], ['tas', 'Ürün taşıma'], ['ipt', 'Toplama iptali']];
+  var mihOlcu = function (h) { return { top: { ad: 'Hücresel ürün toplama', g: h.td }, talep: { ad: 'Talep', g: h.talep }, sk: { ad: 'Sağlık kontrolü', g: h.sk, s: function (i) { return h.oldu[i]; } }, tas: { ad: 'Ürün taşıma', g: h.tas, bol: h.kb }, ipt: { ad: 'Toplama iptali', g: h.ipt } }; };
   var mihT = function (X, P) { var R0 = GM.topla.mih(X.D, P.ic, null, X.today); return X.b >= 0 ? R0.B[X.b] : R0.T; };
+  /** toplanan ürünün türleri: “DLİ 4 · Periferik 61 · Kemik iliği 3” (T: GM.topla.mih toplamı) */
+  KI.urunYazi = function (T) { return 'DLİ ' + sayi(T.dli) + ' · Periferik ' + sayi(T.top - T.kemik - T.dli) + ' · Kemik iliği ' + sayi(T.kemik); };
   kart('mih', '', 'kpi', 'Dönemin göstergeleri', { tam: true }, function (X) {
     var T = mihT(X, X.P), O = X.onc ? mihT(X, X.onc) : null, p = function (k) { return O ? O[k] : null; };
-    return { kpi: [fark('Mihmandarlık talebi', T.talep, p('talep'), 'int', 1), fark('Sağlık kontrolü', T.sk, p('sk'), 'int', 1, 'uygun bulunan ' + yuzde(T.uygunOran)), fark('Toplanan ürün', T.top, p('top'), 'int', 1, 'yurt içi ' + sayi(T.topYI) + ' · yurt dışı ' + sayi(T.topYD)), fark('Teslim edilen taşıma', T.tasima, p('tasima'), 'int', 1, 'hava ' + sayi(T.hava) + ' · kara ' + sayi(T.kara)),
+    return { kpi: [fark('Mihmandarlık talebi', T.talep, p('talep'), 'int', 1), fark('Sağlık kontrolü', T.sk, p('sk'), 'int', 1, 'uygun bulunan ' + yuzde(T.uygunOran)), fark('Hücresel ürün toplama', T.top, p('top'), 'int', 1, KI.urunYazi(T)), fark('Teslim edilen taşıma', T.tasima, p('tasima'), 'int', 1, 'hava ' + sayi(T.hava) + ' · kara ' + sayi(T.kara)),
       fark('Uygun bulunma oranı', T.uygunOran, p('uygunOran'), 'pct', 1, sayi(T.uygun) + ' / ' + sayi(T.deger) + ' değerlendirme'), fark('Toplama iptali', T.topIptal, p('topIptal'), 'int', -1, 'planların ' + yuzde(T.topIptalOran)), fark('Toplama ertelemesi', T.topErtele, p('topErtele'), 'int', -1), fark('İkinci gün toplama', T.ikinciGun, p('ikinciGun'), 'int', 0, 'toplamaların ' + yuzde(T.ikinciOran)),
-      fark('Talepten toplamaya', T.talepTop, p('talepTop'), 'gun', -1, 'ortalama'), fark('Sağlık kontrolünden toplamaya', T.skTop, p('skTop'), 'gun', -1, 'ortalama'), fark('Görev alan kurye', T.kurye, p('kurye'), 'int', 0), fark('Kemik iliği ve DLİ', T.kemik + T.dli, O ? O.kemik + O.dli : null, 'int', 0, 'kemik iliği ' + sayi(T.kemik) + ' · DLİ ' + sayi(T.dli))],
+      fark('Talepten toplamaya', T.talepTop, p('talepTop'), 'gun', -1, 'ortalama'), fark('Sağlık kontrolünden toplamaya', T.skTop, p('skTop'), 'gun', -1, 'ortalama'), fark('Görev alan kurye', T.kurye, p('kurye'), 'int', 0), fark('Yurt dışına giden ürün', T.topYD, p('topYD'), 'int', 0, 'yurt içi ' + sayi(T.topYI))],
       not: 'Her iş kendi tarihinde sayılır: talep geliş, sağlık kontrolü son SK, toplanan ürün taşıma (yoksa toplama), taşıma teslim tarihinde. Taşıma, kuryenin bölgesine yazılır.' };
   });
   kart('mih', '', 'akis', 'Talep, sağlık kontrolü, toplama ve taşıma', {}, function (X) { var o = mihOlcu(X.h); return zaman(X.h, X, 'cizgi', [Object.assign(o.talep, { r: R.a }), Object.assign(o.sk, { r: R.b }), Object.assign(o.top, { r: R.c }), Object.assign(o.tas, { r: R.d })]); });
@@ -428,13 +430,13 @@
     var L = ['Talep (tüm süreç)', 'Sağlık kontrolüne gitti', 'Uygun bulundu', 'Ürün toplandı'].map(function (a, q) { return [a, n[q]]; });
     return { g: [{ tip: 'huni', f: 'int', rows: L }], t: [{ cols: [kol('Adım'), kol('Süreç', 'int'), kol('Talebe oranı', 'pct'), kol('Önceki adıma oranı', 'pct')], rows: L.map(function (r, q) { return [r[0], r[1], oran(r[1], n[0]), q ? oran(r[1], L[q - 1][1]) : null]; }) }], not: 'Dönemde talebi gelen süreçlerin bugünkü durumu.' + (sur ? ' ' + sayi(sur) + ' sürecin toplaması ileri tarihte planlı.' : '') };
   });
-  kart('mih', '', 'yurt', 'Toplanan ürün · yurt içi ve yurt dışı', {}, function (X) { var h = X.h, Y = X.D.k.yurtDisi; return zaman(h, X, 'yigin', [{ ad: 'Yurt içi', r: R.a, g: h.td, s: function (i) { return !Y[i]; } }, { ad: 'Yurt dışı', r: R.b, g: h.td, s: function (i) { return !!Y[i]; } }]); });
-  kart('mih', '', 'yontem', 'Toplanan ürün · yönteme göre', {}, function (X) { var h = X.h, z = function (ad, r, k) { return { ad: ad, r: r, g: h.td, s: function (i) { return h.yon[i] === k; } }; }; return zaman(h, X, 'yigin', [z('Periferik', R.a, 1), z('Kemik iliği', R.b, 2), z('DLİ', R.c, 3)]); });
-  kart('mih', '', 'ek', 'Toplama ve taşımanın ayrıntıları', { tabloAc: true }, function (X) {
-    var T = mihT(X, X.P), O = X.onc ? mihT(X, X.onc) : null, L = [['Toplanan ürün', 'top'], ['Periferik', null, function (t) { return t.top - t.kemik - t.dli; }], ['Kemik iliği', 'kemik'], ['DLİ', 'dli'], ['İkinci gün toplama', 'ikinciGun'], ['Şehir dışında toplanan', 'topSehirDisi'], ['IDM tekrarı istenen', 'idm'], ['G-CSF başlayan', 'gcsf'],
+  kart('mih', '', 'yurt', 'Hücresel ürün toplama · yurt içi ve yurt dışı', {}, function (X) { var h = X.h, Y = X.D.k.yurtDisi; return zaman(h, X, 'yigin', [{ ad: 'Yurt içi', r: R.a, g: h.td, s: function (i) { return !Y[i]; } }, { ad: 'Yurt dışı', r: R.b, g: h.td, s: function (i) { return !!Y[i]; } }]); });
+  kart('mih', '', 'yontem', 'Hücresel ürün toplama · yönteme göre', {}, function (X) { var h = X.h, z = function (ad, r, k) { return { ad: ad, r: r, g: h.td, s: function (i) { return h.yon[i] === k; } }; }; return zaman(h, X, 'yigin', [z('Periferik', R.a, 1), z('Kemik iliği', R.b, 2), z('DLİ', R.c, 3)]); });
+  kart('mih', '', 'ek', 'Toplama ve taşımanın ayrıntıları', { tam: true, tabloAc: true }, function (X) {
+    var T = mihT(X, X.P), O = X.onc ? mihT(X, X.onc) : null, L = [['Hücresel ürün toplama', 'top'], ['DLİ', 'dli'], ['Periferik', null, function (t) { return t.top - t.kemik - t.dli; }], ['Kemik iliği', 'kemik'], ['İkinci gün toplama', 'ikinciGun'], ['Şehir dışında toplanan', 'topSehirDisi'], ['IDM tekrarı istenen', 'idm'], ['G-CSF başlayan', 'gcsf'],
       ['Teslim edilen taşıma', 'tasima'], ['Havayolu', 'hava'], ['Karayolu', 'kara'], ['Demiryolu', 'demir'], ['Şehir dışı taşıma', 'tasSehirDisi']].map(function (z) { var f = z[2] || function (t) { return t[z[1]]; }, v = f(T), p = O ? f(O) : null; return [z[0], v].concat(O ? [p, p ? (v - p) / p : null] : []); });
     if (!L.some(function (r) { return r[1]; })) return { bos: true };
-    return { g: [{ tip: 'yatay', f: 'int', r: R.a, rows: L.map(function (r) { return [r[0], r[1]]; }) }], t: [{ cols: [kol('Gösterge'), kol(X.P.ad, 'int')].concat(O ? [kol(O.ad + (O.lim ? ' (aynı güne kadar)' : ''), 'int'), kol('Değişim', 'pct')] : []), rows: L }] };
+    return { g: [{ tip: 'yatay', f: 'int', r: R.a, rows: L.map(function (r) { return [r[0], r[1]]; }) }], t: [{ cols: [kol('Gösterge'), kol(X.P.ad, 'int')].concat(O ? [kol(X.onc.ad + (X.onc.lim ? ' (aynı güne kadar)' : ''), 'int'), kol('Değişim', 'pct')] : []), rows: L }], not: O ? 'Karşılaştırılan dönem ' + X.onc.ad + (X.onc.lim ? ', bugünkü güne kadar' : '') + '.' : '' };
   });
   kart('mih', 'sure', 'sureSeri', 'Ortalama süreler', {}, function (X) {
     var h = X.h, z = function (ad, r, d) { return { ad: ad, r: r, g: h.td, s: function (i) { return d[i] >= 0; }, v: function (i) { return d[i]; }, ort: true }; };
@@ -471,7 +473,7 @@
   kart('mih', 'tasima', 'gun', 'Haftanın günleri', {}, function (X) {
     var h = X.h, a = sifir(7), b = sifir(7), i; for (i = 0; i < h.n; i++) { if (h.tdS[i] != null && X.P.uyar(h.td[i]) && (X.b < 0 || h.b[i] === X.b)) a[DT.weekday(h.tdS[i]) - 1]++; if (h.tasS[i] != null && X.P.uyar(h.tas[i]) && (X.b < 0 || h.kb[i] === X.b)) b[DT.weekday(h.tasS[i]) - 1]++; }
     var ta = topla(a), tb = topla(b); if (!ta && !tb) return { bos: true };
-    return { g: [{ tip: 'sutun', et: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], uzun: DT.GUNLER, f: 'int', se: [{ ad: 'Toplanan ürün', r: R.a, v: a }, { ad: 'Teslim edilen taşıma', r: R.b, v: b }] }], t: [{ cols: [kol('Gün'), kol('Toplanan ürün', 'int'), kol('Pay', 'pct'), kol('Taşıma', 'int'), kol('Pay', 'pct')], rows: DT.GUNLER.map(function (g, q) { return [g, a[q], oran(a[q], ta), b[q], oran(b[q], tb)]; }), tot: ['Toplam', ta, ta ? 1 : null, tb, tb ? 1 : null] }] };
+    return { g: [{ tip: 'sutun', et: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], uzun: DT.GUNLER, f: 'int', se: [{ ad: 'Hücresel ürün toplama', r: R.a, v: a }, { ad: 'Teslim edilen taşıma', r: R.b, v: b }] }], t: [{ cols: [kol('Gün'), kol('Ürün toplama', 'int'), kol('Pay', 'pct'), kol('Taşıma', 'int'), kol('Pay', 'pct')], rows: DT.GUNLER.map(function (g, q) { return [g, a[q], oran(a[q], ta), b[q], oran(b[q], tb)]; }), tot: ['Toplam', ta, ta ? 1 : null, tb, tb ? 1 : null] }] };
   });
   kart('mih', 'tasima', 'merkez', 'Toplama merkezleri', {}, function (X) { return siraKart(dagil(X.h, X.P, X.b, { g: X.h.td, s: function (i) { return X.h.td[i] > 0; } }, X.D.k.tm, X.D.s.tm, 'Merkez girilmemiş'), 'Toplama merkezi', R.a, { en: 12, deg: 'Ürün' }); });
   kart('mih', 'tasima', 'nmil', 'Ürünün gittiği iller', {}, function (X) { return siraKart(dagil(X.h, X.P, X.b, { g: X.h.td, s: function (i) { return X.h.td[i] > 0; } }, X.D.k.nmil, X.D.s.nmil, 'İl girilmemiş'), 'Nakil merkezi ili', R.b, { en: 12, deg: 'Ürün' }); });
@@ -547,7 +549,7 @@
     if (B != null && !P.m && X.b < 0) SE.push({ ad: P.y + ' bütçesi', r: R.d, v: KV.ad.map(function () { return B; }) });
     if (B != null && !P.m && X.b < 0) { var T0 = topla(s.v); nt.push(T0 > B ? 'Bütçe ' + sayi(Math.round(T0 - B)) + ' ₺ aşıldı (' + yuzde(T0 / B) + ').' : 'Bütçenin ' + yuzde(T0 / B) + ' kadarı harcandı, kalan ' + sayi(Math.round(B - T0)) + ' ₺.'); }
     else if (!P.m && X.b < 0) nt.push(P.y + ' yılının bütçesi alınan dosyada yok.');
-    return { g: [{ tip: 'cizgi', et: KV.ad, uzun: KV.uzun, se: SE, f: f }], t: [{ cols: [kol(KV.sutun), kol('Gider', 'tl'), kol('Birikimli', 'tl')].concat(oncV ? [kol(O.ad + ' birikimli', 'tl')] : [], B != null && !P.m && X.b < 0 ? [kol('Bütçeye oranı', 'pct')] : []), rows: KV.uzun.map(function (e, j) { return [e, s.v[j], a[j]].concat(oncV ? [b[j]] : [], B != null && !P.m && X.b < 0 ? [a[j] != null ? a[j] / B : null] : []); }) }], not: nt.join(' ') };
+    return { g: [{ tip: 'cizgi', et: KV.ad, uzun: KV.uzun, se: SE, f: f }], t: [{ cols: [kol(KV.sutun), kol('Gider', 'tl'), kol('Birikimli', 'tl')].concat(oncV ? [kol(O.ad + ' birikimli', 'tl')] : [], B != null && !P.m && X.b < 0 ? [kol('Bütçeye oranı', 'pct')] : []), rows: KV.uzun.map(function (e, j) { return [e, s.v[j], a[j]].concat(oncV ? [b[j] == null ? null : b[j]] : [], B != null && !P.m && X.b < 0 ? [a[j] != null ? a[j] / B : null] : []); }) }], not: nt.join(' ') };
   });
   kart('mali', 'butce', 'butceKart', 'Bütçe, gelir ve tüp', { tumBolge: true }, function (X) {
     var P = X.P, y = P.y || (X.D.butce && X.D.butce.yil) || X.h.yr[1], Ek = KI.yilEk(X.D, +y), B = Ek && Ek.butce; if (!B) return { bos: true, not: y + ' yılının bütçe ve gelir bilgisi alınan dosyada yok (Gelir-Gider Raporu sayfası).' };
@@ -630,8 +632,9 @@
   KI.hesapla = function (depo, tur, k, o, today) {
     var c = typeof k === 'string' ? KI.kartBul(tur, k) : k; o = o || {};
     var P = KI.donem(o.y, o.m), D = depo[tur], h = HAZIR[tur](D, today), b = o.b == null || o.b === '' ? -1 : +o.b;
-    var X = { depo: depo, D: D, h: h, P: P, b: c.tumBolge ? -1 : b, today: today, T: o.T || null, onc: KI.onceki(P, today), KV: kovalar(P, h.yr, today), olcu: c.olcu ? (c.olcu.some(function (z) { return z[0] === o.olcu; }) ? o.olcu : c.olcu[0][0]) : null };
-    var r = c.f(X); r.kart = c; r.P = P; r.b = b; r.olcu = X.olcu; r.onc = X.onc; r.g = r.g || []; r.t = r.t || [];
+    var X = { depo: depo, D: D, h: h, P: P, b: c.tumBolge ? -1 : b, today: today, T: o.T || null, onc: KI.onceki(P, today), KV: kovalar(P, h.yr, today) }, OL = typeof c.olcu === 'function' ? c.olcu(X) : c.olcu;   // ölçü listesi işlevse seçenekler veriden gelir (ör. hastane)
+    X.olcu = OL && OL.length ? (OL.some(function (z) { return z[0] === o.olcu; }) ? o.olcu : OL[0][0]) : null;
+    var r = c.f(X); r.kart = c; r.P = P; r.b = b; r.olcu = X.olcu; r.olculer = OL || null; r.onc = X.onc; r.g = r.g || []; r.t = r.t || [];
     return r;
   };
   /** bu veriyle gösterilebilen kartlar (grup verilirse yalnız o grubun) */
@@ -671,6 +674,9 @@
       else if (g.tip === 'sutun' || g.tip === 'yigin') B.push({ type: 'bars', labels: g.et, uzun: g.uzun, f: g.f, stack: g.tip === 'yigin', xlsx: !tb, series: g.se.map(function (s) { return { name: s.ad, color: s.r, values: s.v.map(function (v) { return v || 0; }) }; }) });
       else if (g.tip === 'yatay') B.push({ type: 'hbars', f: g.f, color: g.r, xlsx: !tb, rows: g.rows.filter(function (x) { return x[1] > 0; }) });
       else if (g.tip === 'pay') B.push({ type: 'donut', f: g.f, xlsx: !tb, rows: g.rows.filter(function (x) { return x[1] > 0; }) });
+      else if (g.tip === 'halka') B.push({ type: 'donut', f: g.f, xlsx: !tb, rows: g.rows.filter(function (x) { return x[1] > 0; }) });
+      else if (g.tip === 'parcali') B.push({ type: 'parcali', f: g.f, yuz: !!g.yuz, xlsx: !tb, series: g.se.map(function (s) { return { name: s.ad, color: s.r }; }), rows: g.rows.slice(0, 20) });
+      else if (g.tip === 'oran') B.push({ type: 'hbars', f: 'pct', xlsx: !tb, rows: [[g.ortAd || 'Ortalama', g.ort, R.gri2]].concat(g.rows.map(function (x) { return [x.ad, x.o, x.o > g.ort + 1e-9 ? R.d : R.a]; })) });
       else if (g.tip === 'huni') B.push({ type: 'huni', f: g.f, xlsx: !tb, rows: g.rows });
       else if (g.tip === 'bolge') B.push({ type: 'hbars', f: g.f, color: g.se[0].r, xlsx: !tb, rows: g.rows.map(function (x) { return [x.ad, x.t]; }).filter(function (x) { return x[1] > 0; }).slice(0, 20) });
     });
@@ -687,8 +693,8 @@
       if (gi) B.push({ type: 'break' });
       KI.kartlar(tur, g[0], o.T).forEach(function (c) {
         var s = (o.kart && o.kart[c.k]) || {}, r = KI.hesapla(depo, tur, c, { y: s.y != null ? s.y : c.bas ? c.bas.y : o.y, m: s.m != null ? s.m : c.bas ? c.bas.m : o.m, b: b, olcu: s.olcu, T: o.T }, today); if (r.bos) return;
-        if (c.tablo) kisiAdi = true;
-        var ol = c.olcu ? c.olcu.filter(function (z) { return z[0] === r.olcu; })[0][1] : '';
+        if (c.tablo && !c.adsiz) kisiAdi = true;   // adsiz: kayıt tablosundan okunur ama personel adı içermez
+        var ol = r.olculer && r.olculer.length ? r.olculer.filter(function (z) { return z[0] === r.olcu; })[0][1] : '';
         B.push({ type: 'h', text: c.ad, sub: [g[1], r.P.ad, ol, c.tumBolge || b < 0 ? '' : bAd(b)].filter(Boolean).join(' · ') }); B = B.concat(blok(r));
       });
     });
@@ -699,6 +705,9 @@
     var no = 0; B.forEach(function (z) { if (z.type === 'h') z.no = ++no; });
     return m;
   };
+
+  // Mihmandarlık’ın ek kartları (js/koor-ist-mih.js) aynı yardımcıları kullanır
+  KI._ = { kart: kart, kol: kol, fark: fark, seri: seri, tek: tek, zaman: zaman, siraKart: siraKart, dokumTablo: dokumTablo, kovalar: kovalar, haftaKova: haftaKova, ortanca: ortanca, oran: oran, topla: topla, sifir: sifir, sayi: sayi, yuzde: yuzde, bAd: bAd, mihT: mihT, olcu: MIH_OLCU, mihOlcu: mihOlcu, bol: bol, karsilastir: karsilastir };
 
   root.KI = KI;
   if (typeof module !== 'undefined' && module.exports) module.exports = KI;

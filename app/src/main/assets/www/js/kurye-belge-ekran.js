@@ -89,6 +89,7 @@
     /** Planlama › Taşıma tablosu (js/tasima-plani.js): [bas, bit] aralığındaki belgeler { L, kitap: kaynak yüklü mü } · null: kaynak açılıyor. Aynı aralık, bağ ve kaynak
      *  değişmedikçe yeniden hesaplanmaz. */
     var planOn = {};
+    E.kitapK = function () { return D && D.durum === 'var' ? D.K : null; };   // merkez rehberi (js/tasima-kiyas.js)
     E.planBelgeler = function (bas, bit) {
       if (!D) { depodanAc(); return null; } if (D.durum === 'yukleniyor') return null;
       var b = bagAl(), k = bas + '-' + bit, o = planOn[k], K = kay();

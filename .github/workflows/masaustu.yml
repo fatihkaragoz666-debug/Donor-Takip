@@ -55,6 +55,8 @@ jobs:
           node tests/kriter.test.js
           node tests/kurye-belge.test.js
           node tests/tasima-plani.test.js
+          node tests/tasima-kiyas.test.js
+          node tests/mih-kart.test.js
           node tests/ucus.test.js
           node tests/toplama.test.js
           node tests/mesai.test.js
@@ -77,6 +79,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/veri-kaynagi-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kriter-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/kurye-belge-arayuz.test.js
+          NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/koor-mih-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/bolge-yazi-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/mesai-koruma-arayuz.test.js
           NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/toplama-arayuz.test.js

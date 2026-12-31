@@ -89,6 +89,10 @@ jobs:
         run: node tests/kurye-belge.test.js
       - name: Haftalık ürün taşıma tablosu testleri (satırlar, il ve yaka, sayım, PDF, Excel)
         run: node tests/tasima-plani.test.js
+      - name: Bakanlık taşıma tablosu karşılaştırması testleri (okuma, eşleme, eksik / yanlış, merkez adı, rapor)
+        run: node tests/tasima-kiyas.test.js
+      - name: Mihmandarlık Donör ve Hasta Kartları testleri
+        run: node tests/mih-kart.test.js
       - name: Uçuş bilgisi testleri (şirket, kod, rehber, belge ve tabloya geçiş)
         run: node tests/ucus.test.js
       - name: Tekrar toplama ve DLİ testleri (hangi süreç, aşısız DLİ, tarihe göre eşleme)
@@ -128,6 +132,8 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/kurye-belge-arayuz.test.js
+      - name: Mihmandarlık kartları, taşıma programı, Bakanlık tablosu ve ret istatistikleri (gerçek tarayıcı, telefon ve bilgisayar)
+        run: node tests/koor-mih-arayuz.test.js
       - name: Bölgeye göre yazılar testi (gerçek tarayıcı; başka bölgede bütün sayfalar ve raporlar)
         env:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules

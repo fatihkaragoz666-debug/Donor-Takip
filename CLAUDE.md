@@ -34,7 +34,9 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Genel PDF okuyucu (yazı, konum, tablo çizgileri); korumalı PDF’i boş şifreyle açma | `pdf-oku.js`; `pdf-sifre.js` |
 | TÜRKÖK Bağışçı Kabul ve Ret Kriterleri: belgeyi maddelere ayırma ve Türkçe arama; ekranı; ayrıntı `docs/kriter-arama.md` | `kriter.js`; `kriter-ekran.js` |
 | Kurye belgesi (Hücresel Ürün Taşıma Belgesi): Organizasyon Talebi kitabını okuma, doldurma, çizim, barkod, PDF; ekranı; ayrıntı `docs/kurye-belgesi.md` | `kurye-belge.js`; `kurye-belge-ekran.js` |
-| Haftalık ürün taşıma tablosu (Planlama › Taşıma tablosu): satırlar, sayım, PDF, Excel, ekran; ayrıntı `docs/tasima-plani.md` | `tasima-plani.js` |
+| Haftalık ürün taşıma tablosu (Planlama › Taşıma tablosu): satırlar, toplama ili × gün programı, elle yazılan kurye adı, PDF, Excel, ekran; ayrıntı `docs/tasima-plani.md` | `tasima-plani.js` |
+| Bakanlıktan gelen taşıma tablosunu okuma (Excel, PDF) ve kendi tablomuzla karşılaştırma (Planlama › Bakanlık) | `tasima-kiyas.js` |
+| Koordinasyon Mihmandarlık’ta Donör Kartları ve Hasta Kartları (iş emirlerinden; eşleşme yalnız okunur) | `mih-kart.js` |
 | Personel ataması’nda uçuş (şirket, kod, havalimanı, saat); kaydı `kurye-belge-ekran.js` › `seferYaz` | `ucus.js` |
 | Excel okuma / yazma, kullanıcının şablonunu doldurma | `xlsx-io.js`, `xlsx-tablo.js` |
 | Excel’den veri al, içe aktarma kapısı | `veri-al.js`, `ice-aktar.js` |
@@ -43,7 +45,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Power BI dosyası | `powerbi.js` |
 | Türkiye geneli, harita, ortak klasör | `gm.js`, `harita.js`, `turkiye.js` |
 | Koordinasyon tabloları ve üç birimin iş mantığı | `koor-tablo.js`, `koor-es.js`, `koor-mih.js`, `koor-mali.js` |
-| Koordinasyon ana sayfası ve masaları (günün işi, veri kontrolü); birim istatistikleri; ikisinin ekranları | `koor-is.js`; `koor-ist.js`; `koor-ekran.js` |
+| Koordinasyon ana sayfası ve masaları (günün işi, veri kontrolü); birim istatistikleri; Mihmandarlık’ın ek kartları (hastanelere göre ret, merkezler); ek grafik biçimleri; ekranları | `koor-is.js`; `koor-ist.js`; `koor-ist-mih.js`; `grafik.js`; `koor-ekran.js` |
 | 18 bölge kurulumu, paket, bildirim, mutabakat | `bolge-kur.js` |
 | Ana kaynak (Türkiye veri kaynağı dosyası) | `veri-kaynagi.js` |
 | PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
@@ -58,8 +60,8 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz,
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz,
   postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.

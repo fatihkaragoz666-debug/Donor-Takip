@@ -454,12 +454,12 @@ function denet(ad, kosul, ayrinti) {
     const e7k = await a.evaluate(() => Array.from(document.querySelectorAll('#view .sec-title')).map((x) => x.textContent));
     denet('Koordinasyon · Eşleşme rolü: bölümde yalnız kartlar; kartta mihmandarlık ve gider bilgisi yok', e7.join('|') === 'Donör Kartları|Hasta Kartları' && e7k.some((x) => /^Eşleşmeler/.test(x)) && !e7k.some((x) => /Mihmandarlık|gider/i.test(x)), [e7, e7k]);
     await a.evaluate(() => localStorage.setItem('donorTakip.rol', 'koor-mih')); await yenidenAc(a, '#/kt/arsiv'); await bekle(a, 500);
-    const e8 = await a.evaluate(() => ({ kart: Array.from(document.querySelectorAll('.gcards .gcard .ct')).map((x) => x.textContent), ana: null }));
+    const e8 = await a.evaluate(() => ({ kart: Array.from(document.querySelectorAll('.gcards .gcard .ct')).map((x) => x.textContent), yol: Array.from(document.querySelectorAll('.gcards .gcard')).slice(0, 2).map((x) => x.getAttribute('data-h')).join() }));
     await git(a, '#/kt/arsiv/donorler'); await bekle(a, 300);
     const e8k = await a.evaluate(() => ({ kapali: /görünümünde kapalı|Erişim yok/.test(document.querySelector('#view').innerText + document.querySelector('#title').textContent), liste: !!document.querySelector('#kekq') }));
     await git(a, '#/'); await bekle(a, 300);
     const e8a = await a.evaluate(() => Array.from(document.querySelectorAll('.anabtn .gt')).map((x) => x.textContent));
-    denet('Koordinasyon · Mihmandarlık rolü: bölümde Donör Kayıt ve Arşiv; eşleşme kartları kapalı', e8.kart.join('|') === 'Donör Kayıt|Arşiv' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE' && x !== 'VERİ KAYNAĞI' && x !== 'VERİ AKIŞI').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
+    denet('Koordinasyon · Mihmandarlık rolü: kartlar iş emirlerinden (/kt/mih), Donör Kayıt ve Arşiv; eşleşmeden kurulan kartlar kapalı', e8.kart.join('|') === 'Donör Kartları|Hasta Kartları|Donör Kayıt|Arşiv' && e8.yol === '/kt/mih/donorler,/kt/mih/hastalar' && e8k.kapali && !e8k.liste && e8a.filter((x) => x !== '18 BÖLGE' && x !== 'VERİ KAYNAĞI' && x !== 'VERİ AKIŞI').join('|') === 'MİHMANDARLIK|DONÖR KAYIT VE ARŞİV|DASHBOARD', [e8, e8k, e8a]);
     await A.ctx.close();
     }
 

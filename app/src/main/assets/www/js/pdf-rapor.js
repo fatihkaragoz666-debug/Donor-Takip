@@ -475,6 +475,21 @@
     if (!flow) this.y = y0 + h;
     return h;
   };
+  // parçalı yatay çubuk: rows [{ ad, v: [] }], series [{ name, color }] · yuz: her satır kendi toplamının %100’ü
+  P.grParcali = function (b, x, w) {
+    var flow = x == null; x = x == null ? this.ml : x; w = w || this.cw;
+    var topla = function (v) { return v.reduce(function (t, q) { return t + (q > 0 ? q : 0); }, 0); }, rows = b.rows.map(function (r) { return { ad: r.ad, v: r.v, t: topla(r.v) }; }).filter(function (r) { return r.t > 0; }), self = this, rh = 15, h = rows.length * rh + 26;
+    if (flow) this.space(Math.min(h, rh * 4 + 26)); var y0 = this.y; if (!rows.length) { this.text('Veri yok', x, this.y + 9, 7.5, false, C.ink3); this.y = y0 + h; return h; }
+    var tekSeri = b.series.length === 1; if (!tekSeri) this.legend(b.series, x, w);
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.t; })), lw = Math.min(w * 0.38, Math.max.apply(null, rows.map(function (r) { return width(r.ad, 7.3, false); })) + 6), vw = Math.max.apply(null, rows.map(function (r) { return width(self.fmt(r.t, b.f), 7, true); })) + 8, bw = w - lw - vw;
+    rows.forEach(function (r) {
+      if (flow && self.y + rh > self.bottom()) self.newPage();
+      var bx = x + lw, tam = b.yuz ? bw : Math.max(2, r.t / mx * bw); self.text(fit(r.ad, lw - 6, 7.3, false), x, self.y + 9.6, 7.3, false, C.ink);
+      r.v.forEach(function (v, i) { if (!(v > 0)) return; var g = v / r.t * tam, yz = b.yuz ? self.fmt(v / r.t, 'pct') : self.fmt(v, b.f), tw = width(yz, 6.4, true), c = b.series[i].color; self.rect(bx, self.y + 2, Math.max(0.6, g - 0.7), 10, c); if (tw + 5 < g && !tekSeri) self.text(yz, bx + (g - tw) / 2, self.y + 9.4, 6.4, true, root.KGR ? root.KGR.yazi(c) : '#ffffff'); bx += g; });
+      self.text(self.fmt(r.t, b.f), x + lw + tam + 4, self.y + 9.6, 7, true, C.ink2); self.y += rh;
+    });
+    this.y += 8; if (!flow) this.y = y0 + h; return h;
+  };
   // ortak eksen (çizgi grafiği): ızgara ve sol etiketler; dönüş: { px, pw, base, top }
   P.eksen = function (x, w, ch, max, f, short) {
     var self = this, stp, top;
@@ -736,6 +751,7 @@
       case 'table': return this.table(b, x, w);
       case 'bars': return this.bars(b, x, w);
       case 'hbars': return this.hbars(b, x, w);
+      case 'parcali': return this.grParcali(b, x, w);
       case 'line': return this.grLine(b, x, w);
       case 'donut': return this.grDonut(b, x, w);
       case 'oran': return this.grOran(b, x, w);

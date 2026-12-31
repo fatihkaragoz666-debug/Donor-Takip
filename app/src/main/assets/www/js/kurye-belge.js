@@ -598,6 +598,7 @@
   ('TURKOK TOPLAMA AFEREZ TERAPOTIK MERKEZI MERKEZ HKHNM HKNM HASTANESI HASTANELERI HASTANE UNIVERSITESI UNIVERSITE UNIV TIP FAKULTESI FAKULTE FAK OZEL VE SAGLIK UYGULAMA ARASTIRMA EGITIM KEMIK ILIGI NAKIL NAKLI UNITESI UNITE KOK HUCRE HEMATOPOETIK ' +
     'TC SB SBU DR PROF VAKFI HOSPITAL').split(' ').forEach(function (x) { GENEL[x] = 1; });
   function sozler(ad) { var o = { s: [], y: [] }; ank(ad).split(/[^A-Z0-9]+/).forEach(function (w) { if (w.length < 2 || GENEL[w]) return; var L = YUMUSAK[w] ? o.y : o.s; if (L.indexOf(w) < 0) L.push(w); }); return o; }
+  KBL.sozler = sozler;   // ayırt edici kelimeler (s) ve erişkin / pediatrik / şehir gibi ek kelimeler (y)
   var toplamaMi = function (ad) { return /toplama|aferez/.test(kat(ad)); };
   /** rehberdeki merkezler · tip: 'tm' toplama, 'nm' nakil · aynı ad bir kez */
   KBL.merkezListe = function (K, tip) {

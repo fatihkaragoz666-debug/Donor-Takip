@@ -1852,9 +1852,20 @@ ayakları, yedek seçenek. Kurye ve taşıma günü uygulamadaki Kurye Ataması�
 
 Koordinasyon Mihmandarlık’ın her hafta elle hazırladığı taşıma tablosu planlamadan kendiliğinden dolar: `/kt/mih/plan` › “Taşıma tablosu”.
 
-- Sütunlar birimin tablosundaki sırayla; altında gün × toplama ili sayımı (ŞD / Şİ, yurt dışı ayrı). Planlanan bütün haftalar düğme olarak listelenir.
+- Sütunlar birimin tablosundaki sırayla; altında toplama ili × gün programı: her taşımanın nakil merkezi ve kuryesi. Kurye adına dokununca ad elle de yazılır.
+- Planlanan bütün haftalar düğme olarak listelenir.
 - Haftanın PDF’i ve Excel’i; planlanan bütün haftalar tek PDF’te. Personele dokununca atama açılır.
 - İstanbul’un iki yakası ayrı yazılır, yakalar arası ŞD’dir. Ayrıntı: [docs/tasima-plani.md](docs/tasima-plani.md). Test: `node tests/tasima-plani.test.js`.
+
+## Mihmandarlık: kartlar, Bakanlık tablosu, hastanelere göre ret
+
+- **Donör ve Hasta Kartları** (`/kt/mih/donorler`, `/kt/mih/hastalar`): Mihmandarlık rolünde de vardır; iş emirlerinden kurulur. Eşleşme tablosu
+  cihazdaysa bağışçının eşleşmesi kartta yalnız okunur; eşleşme ve gider sayfaları bu rolde kapalı kalır.
+- **Bakanlık tablosu** (`/kt/mih/plan` › “Bakanlık”): Bakanlıktan gelen Excel ya da PDF yüklenir, kendi taşıma tablomuzla karşılaştırılır: bizde eksik,
+  yanlış (hangi alan), Bakanlıkta olmayan, yalnız yazımı farklı. Rapor PDF ve Excel. Dosya yalnız cihazda durur, planlamayı değiştirmez.
+- **İstatistik** (`/gm/surec`): ürün türü, birikimli gidiş, taleplerin sonucu, yıl takvimi; “Hastanelere göre ret” ve “Merkezler ve iller” bölümleri.
+- Tanımlar ve doğrulama: [docs/tasima-plani.md](docs/tasima-plani.md), [docs/mih-istatistik.md](docs/mih-istatistik.md).
+- Test: `mih-kart`, `tasima-kiyas`, `koor-ist`; ekranlar `tests/koor-mih-arayuz.test.js`.
 
 ## Mesai koruması: kayıtlar ne yok görünür ne de sessizce kaybolur (1.0.125)
 
@@ -1900,7 +1911,8 @@ kaydın üzerine yazmaz.
   - `js/koor-mih.js`, `js/koor-mali.js` — Koordinasyon Mihmandarlık ve Mali İşler çalışma masaları
   - `js/koor-is.js` — Koordinasyon’un günlük işi: dört sayı, öncelikli işler, 18 bölgenin durumu, hatırlatma ve program metni, veri kontrolü
   - `js/koor-ist.js` — birim istatistikleri: kart tanımları, yıl / ay / bölge süzgeci, önceki dönem, öne çıkanlar, rapor modeli
-  - `js/koor-ekran.js` — bu ikisinin ekranları (ana sayfa, çalışma masası, istatistik kartları)
+  - `js/koor-ist-mih.js`, `js/grafik.js` — Mihmandarlık’ın ek istatistik kartları (hastanelere göre ret, merkezler) ve ek grafik biçimleri
+  - `js/koor-ekran.js` — bunların ekranları (ana sayfa, çalışma masası, istatistik kartları)
   - `js/bolge-kur.js` — Bölge kurulumu: Türkiye tablolarından bölge verisi, kurulum paketi, bölge cihazında yalnız eksikleri ekleyen
     yükleme, Koordinasyon kartlarının öbür tablolarla bağı
   - `js/veri-kaynagi.js` — Veri kaynağı (ana kaynak): Türkiye ve bölge dosyasının okunması, kaynakla denetim, hesaplanan sütunların
@@ -1912,7 +1924,9 @@ kaydın üzerine yazmaz.
   - `js/pdf-oku.js`, `js/pdf-sifre.js` — genel PDF okuyucu (yazı, konum, tablo çizgileri) ve korumalı PDF’in boş şifreyle açılması
   - `js/kriter.js`, `js/kriter-ekran.js` — yüklenen belgenin maddelere ayrılması, Türkçe arama; “TÜRKÖK Bağışçı Kabul ve Ret Kriterleri” sayfası
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
-  - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, il sayımı, PDF, Excel ve Planlama’daki görünümü
+  - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, toplama ili × gün programı, elle yazılan adlar, PDF, Excel ve Planlama’daki görünümü
+  - `js/tasima-kiyas.js` — Bakanlık taşıma tablosu: Excel ve PDF okuma, eşleme, farklar, rapor, sayfası
+  - `js/mih-kart.js` — Koordinasyon Mihmandarlık’ın Donör ve Hasta Kartları
   - `js/ucus.js` — Personel ataması’nda havayolu şirketi, uçuş kodu, havalimanları ve saatler
   - `js/toplama.js` — tekrar toplama: gelen form hangi süreç, aynı donörün süreçlerini tarihe göre eşleme
   - `js/mesai-koruma.js` — mesai koruması: Koordinasyon görünümünde açıklama, kendi bölgesine geçiş, büyük azalma denetimi, kayıtları geri getirme
