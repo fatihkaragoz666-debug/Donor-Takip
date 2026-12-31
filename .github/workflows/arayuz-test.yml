@@ -133,6 +133,8 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/kurye-belge-arayuz.test.js
       - name: Mihmandarlık kartları, taşıma programı, Bakanlık tablosu ve ret istatistikleri (gerçek tarayıcı, telefon ve bilgisayar)
+        env:
+          NODE_PATH: ${{ runner.temp }}/arac/node_modules
         run: node tests/koor-mih-arayuz.test.js
       - name: Bölgeye göre yazılar testi (gerçek tarayıcı; başka bölgede bütün sayfalar ve raporlar)
         env:
