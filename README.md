@@ -1631,6 +1631,16 @@ gönderimde çalışır (sürüm yayınını durdurmaz).
 - **Öz-test:** “Donör numarası” grubu 8 sınama (anahtar, biçim, aynı numara, aynı ad başka numara, numara-ad karışması, mükerrer engeli,
   farklı yazılış, hasta kodu gruplama); “Donör geçmişi”ne eşleşme olayları. Toplam 63.
 
+### Kurumsal görünüm (1.0.132)
+
+Beyaz kâğıt üstünde büyük Türk Kızılay amblemi; telefon, Windows programı ve PDF raporları aynı dili konuşur. Ayrıntı ve kurallar:
+[docs/gorunum.md](docs/gorunum.md). Aşağıdaki 1.0.62 ve 1.0.76 bölümlerindeki vitrin, kart ve düğme biçimlerinin yerine geçer.
+
+- Ana Sayfa’da amblem telefonda 100 yerine 214 px, bilgisayarda 132 yerine 226 px; menünün başında, bölüm başlıklarında (altın halkalı
+  madalyonda hilal), açılış ekranında, uygulama simgesinde ve PDF raporlarının başlığında da durur.
+- Başlıklar ve büyük sayılar yeni başlık yazısıyla (“DT Baslik”). Kartlarda simge altın halkalı kâğıt madalyonda, canlı bilgi ayrı satırda.
+- Amblem yeniden çizilmedi: `img/kizilay-banner.jpg`’den zemini ayrılarak üretildi (`img/kizilay-logo.webp`, `img/hilal.webp`).
+
 ### Görünüm (1.0.62)
 
 - **Yazı tipi:** “DT Arayuz”, Source Sans 3’ün (SIL OFL 1.1) Türkçe harfler, ₺, ✓ ✗ ve arayüzde geçen işaretler için alt kümesi; OFL
@@ -1691,13 +1701,11 @@ Aşağıdaki renk dizgesi, erişilebilirlik düzeltmeleri ve arayüz testi bu g�
 
 - **Renk dizgesi** `css/app.css` başında: ana renk lacivert `--pri` #17325A, Kızılay kırmızısı `--kizilay` #C8102E, zemin #F3F5FA, yazı
   #101828 / #475467 / #5D6B7E, çizgi #E4E7EC. Bölüm renkleri bir ton koyulaştı ve beyaz yazıyla en az 4,5:1 karşıtlık verir (WCAG AA):
-  Planlama #2A5D9A, Takip #1C5E3B, Arşiv #7A6113, Dashboard #4B3A86, Gün İçi #A3271F, Eşleşme #0B6B74, Harcama #9B1B30, Mesai #99500F,
+  Planlama #2A5D9A, Takip #1C5E3B, Arşiv #6A4F1F, Dashboard #4B3A86, Gün İçi #A3271F, Eşleşme #0B6B74, Harcama #9B1B30, Mesai #99500F,
   Mihmandarlık #17325A. Grafik renkleri (renk körlüğü denetimli) değişmedi.
 - **Bileşenler:** kartlar ince çizgi ve katmanlı gölge; düz düğme beyaz zemin + çizgi; sayılar eşit genişlikte; alanlarda klavye
   odağı görünür halka. Ana düğme ve tablo başlığının rengi yukarıdaki “Renkli görünüm”dedir.
   Hareketi azalt ayarı açık cihazda geçişler kapanır.
-- **Ana sayfa:** zemini saydam Kızılay amblemi (`img/kizilay-amblem.png`, `kizilay-banner.jpg`’den kâğıt zemini ayıklanarak);
-  yerleşimi yukarıdaki vitrinde (beyaz levhada amblem, birim adının altında altın çizgi; bilgisayarda amblem sağda).
 - **Erişilebilirlik:** tarih okları “Önceki gün / Sonraki hafta” gibi adlarla okunur; etiketi `for` ile bağlı olmayan form alanları
   (`.field > label`) açılışta etiket adını alır (`etiketBagla`); ekran okuyucu her alanı adıyla söyler.
 - **Düzeltmeler:** Gün İçi’nde dar telefonda gün adı taşıyordu; boş bildirim kutusu bir an görünüyordu; boş grafiklerde eksen

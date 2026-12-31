@@ -9,7 +9,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 - Önce bölüm başlığını bul, sonra yalnız o satır aralığını oku:
   - `grep -nE '/\* ?[-=]{4,} |// ?[-=]{4,} ' app/src/main/assets/www/js/app.js | grep -i 'nak'` (büyük “İ”, `-i` ile eşleşmez: kelimenin “i”siz parçasını ara)
   - `grep -nE '^## ' README.md`
-- Tek satırı çok uzun dosyaları ekrana basma: `js/pdf-font.js`, `js/harita.js`, `js/defaults.js`. Arama çıktısını `| cut -c1-200` ile kes.
+- Tek satırı çok uzun dosyaları ekrana basma: `js/pdf-font.js`, `js/pdf-logo.js`, `js/harita.js`, `js/defaults.js`. Arama çıktısını `| cut -c1-200` ile kes.
 - Uzun çıktıyı dosyaya yaz, yalnız hatayı oku: `node tests/X.test.js > /tmp/x.log 2>&1 || tail -40 /tmp/x.log`
 - Bir dosyayı değişmedikçe ikinci kez okuma. Dosyayı baştan yazma, yalnız ilgili yeri düzenle.
 - Ekran görüntüsünü yalnız değişen ekran için al: bir telefon, bir bilgisayar.
@@ -51,7 +51,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
 | T.C. Kimlik No veritabanında (`dt.bagisci_kimlik`): ekranı; ayrıntı `docs/tc-kimlik-veritabani.md` | `pg-kimlik.js` |
 
-Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Windows kabuğu `masaustu/main.js`.
+Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Kurallar (amblem, kâğıt, madalyon, renk) `docs/gorunum.md`. Windows kabuğu `masaustu/main.js`.
 Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir uygulamadır (Antalya Transfer).
 
 **Yeni bölüm `app.js` içine değil, kendi dosyasına yazılır** (`js/<bolum>.js`); dosya `index.html`’e `app.js`’ten önce eklenir.
@@ -60,7 +60,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red, gorunum. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
 - Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz,
   postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`

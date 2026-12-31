@@ -203,7 +203,7 @@
   var yan = doc.createElement('aside');
   yan.id = 'dt-yan';
   yan.innerHTML =
-    '<div class="dt-logo"><span class="dt-amblem"><img src="img/hilal.png" alt=""></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : /^(koordinasyon$|koor-)/.test(ROL) ? ({ 'koor-es': 'Koordinasyon · Eşleşme', 'koor-mih': 'Koordinasyon · Mihmandarlık', 'koor-mali': 'Koordinasyon · Mali İşler' }[ROL] || 'Koordinasyon Birimi · 18 bölge') : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
+    '<div class="dt-logo"><span class="dt-amblem"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="720" height="810"><img class="dt-hilal" src="img/hilal.webp" alt="Türk Kızılay" width="520" height="488"></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : /^(koordinasyon$|koor-)/.test(ROL) ? ({ 'koor-es': 'Koordinasyon · Eşleşme', 'koor-mih': 'Koordinasyon · Mihmandarlık', 'koor-mali': 'Koordinasyon · Mali İşler' }[ROL] || 'Koordinasyon Birimi · 18 bölge') : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
       '<button class="dt-daralt" title="Menüyü daralt / genişlet">' + (I.left || '‹') + '</button></div>' +
     '<label class="dt-ara">' + (I.search || '') + '<input id="dt-ara" type="search" placeholder="Sayfa ara" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>' +
     '<div class="dt-sonuc" hidden></div>' +
@@ -215,7 +215,7 @@
   // merkez Ayarlar › Merkez'den değişince logonun altındaki ad da değişir
   window.addEventListener('hashchange', function () {
     var m = nav.merkez ? nav.merkez() : null, el = yan.querySelector('.dt-marka small');
-    if (el && ROL !== 'genel') el.textContent = m ? m.kod + ' ' + m.birim : 'Kök Hücre Birimi';
+    if (el && ROL !== 'genel' && !/^(koordinasyon$|koor-)/.test(ROL)) el.textContent = m ? m.kod + ' ' + m.birim : 'Kök Hücre Birimi';
   });
 
   // daraltma (yalnız simgeler)

@@ -57,6 +57,7 @@ jobs:
           node tests/tasima-plani.test.js
           node tests/tasima-kiyas.test.js
           node tests/mih-kart.test.js
+          node tests/gorunum.test.js
           node tests/ucus.test.js
           node tests/toplama.test.js
           node tests/mesai.test.js

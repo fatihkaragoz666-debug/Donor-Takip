@@ -98,6 +98,16 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       return DTApp.gmDurum();
     });
     if (!gmDurum || !gmDurum.es || !gmDurum.mih || !gmDurum.mali) sonuc.hatalar.push(k.ad + ': uydurma Genel Müdürlük dosyaları alınamadı ' + JSON.stringify(gmDurum));
+    // Görünüm (docs/gorunum.md): Ana Sayfa’da büyük amblem yüklü ve bütün görünür, açılış ekranı kalkmış; bölüm sayfasında madalyon yazının üstüne binmez
+    rota = '(amblem)';
+    await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(500);
+    const amb = await p.evaluate(() => { const i = document.querySelector('.evbas img'), r = i && i.getBoundingClientRect(); return { yuklu: !!i && i.complete && i.naturalWidth > 0, boy: r ? Math.round(r.height) : 0, gorunur: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, acilis: !!document.getElementById('acilis'), kirmizi: document.documentElement.classList.contains('anasayfa') }; });
+    if (!(amb.yuklu && amb.boy >= (k.masaustu ? 200 : 180) && amb.gorunur && !amb.acilis && amb.kirmizi)) sonuc.hatalar.push(k.ad + ' ana sayfa amblemi: ' + JSON.stringify(amb));
+    for (const y of ['g/arsiv', 'g/eslesme', 'g/harcama', 'g/dashboard', 'mihmandarlik', 'mesai', 'gm/surec', 'ayarlar']) {
+      await p.evaluate((x) => { location.hash = '#/' + x; }, y); await p.waitForTimeout(250);
+      const bin = await p.evaluate(() => { const g = document.querySelector('.page > .ghead:first-child'); if (!g) return ''; const m = g.querySelector('.wm').getBoundingClientRect(), a = document.createRange(); let o = ''; g.querySelectorAll('.gt, .gs').forEach((e) => { a.selectNodeContents(e); for (const q of a.getClientRects()) if (q.right > m.left && q.bottom > m.top && q.top < m.bottom) o = e.textContent.slice(0, 40); }); return o; });
+      if (bin) sonuc.hatalar.push(k.ad + ' #/' + y + ': bölüm başlığı madalyonun üstüne biniyor: ' + bin);
+    }
     const sayfaBak = async () => {
       await p.evaluate((h) => { location.hash = '#/' + h; }, rota);
       await p.waitForTimeout(350);

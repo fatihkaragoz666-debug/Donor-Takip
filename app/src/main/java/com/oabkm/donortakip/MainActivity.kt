@@ -147,8 +147,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val root = FrameLayout(this)
-        root.setBackgroundColor(Color.parseColor("#0F4C5C"))
+        root.setBackgroundColor(getColor(R.color.kagit))
         webView = WebView(this)
+        webView.setBackgroundColor(getColor(R.color.kagit))   // sayfa çizilene kadar beyaz ya da koyu parlama olmasın
         root.addView(
             webView,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

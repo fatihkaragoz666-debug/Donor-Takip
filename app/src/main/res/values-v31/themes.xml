@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 ve sonrası: sistemin açılış ekranı da kâğıt renginde; ortasında uygulama simgesi -->
+    <style name="Theme.DonorTakip" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/acilis</item>
+        <item name="android:colorPrimary">@color/primary</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:windowSplashScreenBackground">@color/kagit</item>
+    </style>
+</resources>

@@ -93,6 +93,8 @@ jobs:
         run: node tests/tasima-kiyas.test.js
       - name: Mihmandarlık Donör ve Hasta Kartları testleri
         run: node tests/mih-kart.test.js
+      - name: Görünüm testleri (amblem, renk karşıtlığı, PDF rapor başlığı)
+        run: node tests/gorunum.test.js
       - name: Uçuş bilgisi testleri (şirket, kod, rehber, belge ve tabloya geçiş)
         run: node tests/ucus.test.js
       - name: Tekrar toplama ve DLİ testleri (hangi süreç, aşısız DLİ, tarihe göre eşleme)

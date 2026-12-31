@@ -5,6 +5,11 @@ Saklı yazı tipi adı ("Source") kullanılmamak için yeniden adlandırıldı.
 Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
 
+Başlıklarda ve büyük sayılarda kullanılan "DT Baslik" yazı tipi (fonts/DTBaslik-VF.woff) Montserrat'tan türetilmiş bir alt kümedir
+(Türkçe harfler, rakamlar, noktalama; ağırlık ekseni 500–800).
+
+Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+
 PDF raporlarında kullanılan "DT Rapor" yazı tipi Carlito'dan türetilmiş bir alt kümedir (js/pdf-font.js).
 ₺ işareti DejaVu Sans'tan alınmıştır (DejaVu değişiklikleri kamu malıdır; Bitstream Vera lisansı).
 

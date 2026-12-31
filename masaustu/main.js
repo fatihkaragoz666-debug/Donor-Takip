@@ -229,7 +229,7 @@ function pencereKonumu() {
 function pencere(hemenGoster) {
   sayfaHazir = false;
   win = new BrowserWindow(Object.assign(pencereKonumu(), {
-    minWidth: 420, minHeight: 560, show: false, backgroundColor: '#0F4C5C', title: 'Donör Takip', icon: IKON,
+    minWidth: 420, minHeight: 560, show: false, backgroundColor: '#FBFAF7', title: 'Donör Takip', icon: IKON,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(KOK, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,

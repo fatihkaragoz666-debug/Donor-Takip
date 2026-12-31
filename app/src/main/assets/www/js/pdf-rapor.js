@@ -78,7 +78,7 @@
 
   /* ---------------- renkler ---------------- */
   var C = { ink: '#1d2733', ink2: '#4a5764', ink3: '#7b8794', line: '#d9dee3', soft: '#f4f6f9', head: '#1F3A5F', accent: '#C8102E', tot: '#e8edf3', kpi: '#f6f8fa',
-    good: '#15803d', bad: '#b91c1c', warn: '#c2410c', track: '#e8ecf1', band: '#1F3A5F', bandText: '#dbe5f0', bandSoft: '#9fb4cc', box: '#f7f9fc' };
+    good: '#15803d', bad: '#b91c1c', warn: '#c2410c', track: '#e8ecf1', kagit: '#fbfaf7', accentKoyu: '#96102A', altin: '#C79A3A', box: '#f7f9fc' };
   var PALET = ['#1F3A5F', '#2F6FB0', '#15803d', '#D99A2B', '#A3262A', '#5B3A8C', '#0E7C86', '#c2410c', '#8a8f98', '#9D174D'];
   PDFR.PALET = PALET;
   // rengi beyazla karıştırır (t: 0 aynı renk, 1 beyaz)
@@ -182,23 +182,38 @@
   P.dashed = function (x1, y1, x2, y2, color, lw) { this.polyline([[x1, y1], [x2, y2]], color, lw || 0.6, '0.7 2.2'); };
 
   /* ---------------- bloklar ---------------- */
-  // kapak: lacivert bant (kurum, rapor adı, dönem, rapor tarihi), altında açıklama satırları
+  // başlıktaki amblem (js/pdf-logo.js); modül yoksa başlık amblemsiz çizilir
+  var LOGO = null;
+  function logo() {
+    if (LOGO || !root.PDF_LOGO) return LOGO;
+    var b = root.atob(root.PDF_LOGO.b64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return (LOGO = { w: root.PDF_LOGO.w, h: root.PDF_LOGO.h, veri: u, renk: 'DeviceRGB' });
+  }
+  // kapak (1.0.132): kâğıt zeminde solda amblem, sağında kurum, rapor adı ve dönem; en sağda rapor tarihi. Altında kırmızı ve altın çift çizgi.
   P.cover = function () {
-    var m = this.m, W = this.W, ml = this.ml, mr = this.mr, bh = m.landscape ? 82 : 92, k = bh / 92;
+    var m = this.m, W = this.W, ml = this.ml, mr = this.mr, bh = m.landscape ? 82 : 92, k = bh / 92, L = logo(), x = ml;
     this.newPage(true);
-    this.rect(0, 0, W, bh, C.band);
-    this.rect(0, bh, W, 3, C.accent);
-    this.text('TÜRK KIZILAY  ·  ' + (m.kurum || (root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + '  ·  DONÖR TAKİP', ml, 26 * k, 7.2, true, C.bandSoft);
-    var ts = 22; while (ts > 14 && width(m.title, ts, true) > this.cw * 0.66) ts -= 0.5;
-    this.text(m.title, ml, 54 * k, ts, true, '#ffffff');
+    this.rect(0, 0, W, bh, C.kagit);
+    this.rect(0, bh, W, 2.2, C.accentKoyu); this.rect(0, bh + 2.2, W, 0.8, C.altin);
+    if (L) {
+      if (!m.resimler || !m.resimler.KZLogo) m.resimler = Object.assign({}, m.resimler, { KZLogo: L });
+      var lh = bh - 10, lw = lh * L.w / L.h; this.image('KZLogo', ml - 4, 5, lw, lh); x = ml + lw + 24;
+      this.line(ml + lw + 9, 16, ml + lw + 9, bh - 16, C.altin, 0.8);
+    }
+    var tw = this.cw * 0.7 - (x - ml);
+    this.text(fit('TÜRK KIZILAY  ·  ' + (m.kurum || (root.DT && root.DT.MERKEZ && root.DT.MERKEZ.kod) || 'OABKM') + '  ·  DONÖR TAKİP', tw, 7.4, true), x, 26 * k, 7.4, true, C.accentKoyu);
+    var ts = 21; while (ts > 14 && width(m.title, ts, true) > tw) ts -= 0.5;
+    // çok uzun ad iki satıra iner; sağdaki tarihe taşmaz
+    if (width(m.title, ts, true) > tw) wrap(m.title, tw, 13, true, 2).forEach(function (q, i) { this.text(q, x, (44 + i * 15) * k, 13, true, C.head); }, this);
+    else this.text(m.title, x, 53 * k, ts, true, C.head);
     var alt = [m.period ? 'Dönem: ' + m.period : '', m.aralik || ''].filter(Boolean).join('   ·   ');
-    if (alt) this.text(fit(alt, this.cw * 0.66, 9.5, false), ml, 74 * k, 9.5, false, C.bandText);
+    if (alt) this.text(fit(alt, tw, 9.5, false), x, 74 * k, 9.5, false, C.ink2);
     var sag = [['Rapor tarihi', m.raporTarihi || ''], ['Hazırlayan', m.hazirlayan || '']].filter(function (z) { return z[1]; });
     var yy = 40 * k;
     sag.forEach(function (z) {
-      this.text(z[0], W - mr - width(z[0], 6.8, false), yy, 6.8, false, C.bandSoft);
-      var v = fit(z[1], this.cw * 0.3, 9.5, true);
-      this.text(v, W - mr - width(v, 9.5, true), yy + 12, 9.5, true, '#ffffff');
+      this.text(z[0], W - mr - width(z[0], 6.8, false), yy, 6.8, false, C.ink2);
+      var v = fit(z[1], this.cw * 0.27, 9.5, true);
+      this.text(v, W - mr - width(v, 9.5, true), yy + 12, 9.5, true, C.ink);
       yy += 26;
     }, this);
     this.y = bh + 3 + 12;

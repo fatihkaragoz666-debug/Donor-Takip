@@ -232,7 +232,7 @@
      ve süslemede kullanılır, üstünde yazı durmaz. b2: derin ton (geçişin koyu ucu). bm: ana ile canlı arasında, beyaz yazıyla hâlâ
      en az 4,6:1 olan en açık ton (üst çubuğun sağ ucu, düğme geçişleri). Canlı ve derin tonlar elle seçildi; kartlar tek renk
      kalmasın diye aile içinde ton kaydırma (dh, derece) hesapla yapılır ve karşıtlık yeniden sağlanır. */
-  var TON = { '#17325A': ['#3D7BE6', '#0C1B3A'], '#2A5D9A': ['#49A0F5', '#173A6B'], '#1C5E3B': ['#2FC27E', '#0E3B25'], '#7A6113': ['#E2B02C', '#4A3A08'],
+  var TON = { '#17325A': ['#3D7BE6', '#0C1B3A'], '#2A5D9A': ['#49A0F5', '#173A6B'], '#1C5E3B': ['#2FC27E', '#0E3B25'], '#6A4F1F': ['#D9A441', '#33240B'],
     '#4B3A86': ['#9070F2', '#2A1F57'], '#A3271F': ['#F2643A', '#641410'], '#0B6B74': ['#1FC4CF', '#063F47'], '#9B1B30': ['#EE4A6E', '#5E0D1C'], '#99500F': ['#F59A23', '#5E2F06'] };
   function hexRgb(x) { x = String(x).replace('#', ''); return [parseInt(x.substr(0, 2), 16), parseInt(x.substr(2, 2), 16), parseInt(x.substr(4, 2), 16)]; }
   function rgbHex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join('').toUpperCase(); }
@@ -293,7 +293,7 @@
       ['/takip/toplama', 'Toplama Takip', 'Toplaması yaklaşan donörler'], ['/takip/tasima', 'Ürün Taşıma', 'Taşınacak ürünler ve taşıyan personel'],
       ['/takip/ekkons', 'Ek Konsültasyon', 'Ek konsültasyona gidecek donörler'], ['/takip/sonizlem', 'Son İzlem Takip', 'Görüşme, sonuç paylaşımı, evrak arşivi'],
       ['/takip/idm', 'IDM', 'IDM tarih aralığı işaretlenen donörler']] },
-    arsiv: { ad: 'DONÖR KAYIT VE ARŞİV', renk: '#7A6113', acik: '#F3EDDD', alt: 'Donör kayıtları, raporlar ve arşiv', pages: [
+    arsiv: { ad: 'DONÖR KAYIT VE ARŞİV', renk: '#6A4F1F', acik: '#F3EDDD', alt: 'Donör kayıtları, raporlar ve arşiv', pages: [
       ['/donorler', 'Donör Kayıt', 'Donör bilgileri: ana tablo'], ['/kartlar', 'Donör Kartları', 'Her donör bir kez: bütün süreçleri ve bilgileri'],
       ['/hastalar', 'Hasta Kartları', 'Hasta kodundan: donörleri, süreçleri, eşleşmesi ve geçmişi'],
       ['/arsiv/rapor', 'Donör Raporu', 'Yöneticiye gönderilecek temiz kopya'],
@@ -704,7 +704,8 @@
     // vitrinli sayfa: üst çubuk vitrinin renginde düz olur (bölüm sayfasında vitrin bölümün renginde)
     var vt = view.querySelector('.page > .evbas:first-child, .page > .ghead:first-child');
     document.documentElement.classList.toggle('vitrin', !!vt);
-    kst.setProperty('--vt', (vt && vt.style.getPropertyValue('--bc')) || '');
+    document.documentElement.classList.toggle('anasayfa', !!vt && vt.classList.contains('evbas'));   // Ana Sayfa: Kızılay kırmızısı üst çubuk (1.0.132)
+    kst.setProperty('--vt', (vt && vt.style.getPropertyValue('--bc')) || ''); kst.setProperty('--vt2', (vt && vt.style.getPropertyValue('--b2')) || '');
     etiketBagla(view);
     var cizimNo = ++grfCizim;
     requestAnimationFrame(function () { if (cizimNo !== grfCizim) return; var st = view.scrollTop; if (grafikOlcekle()) view.scrollTop = st; });
@@ -811,8 +812,8 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today, ilk = ilkKurulumMu();
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-amblem.png" alt="Türk Kızılay" width="453" height="505"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
-      '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div>';
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="720" height="810"><div class="evyazi"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
+      '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div></div>';
     if (ilk) return { title: 'Ana Sayfa', html: html + ilkKurulumHtml() + '</div>', actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
     html += merkezUyari() + yedekUyari();
     if (koorMu()) {
@@ -7690,7 +7691,7 @@
         window.PB && { ad: 'Power BI', alt: pbMasaustu() ? 'Klasördeki veri dosyası' : 'Veri dosyasını paylaşın', ikon: I.chart, renk: '#99500F', yol: '/ayarlar/powerbi' }
       ]) +
       ayBolum('Listeler ve kalite', [
-        { ad: 'Listeler', alt: 'Personel, hastaneler, tatiller, yazılışlar', ikon: IK.list, renk: '#7A6113', yol: '/ayarlar/listeler', n: state.lists.personel.length + ' personel' },
+        { ad: 'Listeler', alt: 'Personel, hastaneler, tatiller, yazılışlar', ikon: IK.list, renk: '#6A4F1F', yol: '/ayarlar/listeler', n: state.lists.personel.length + ' personel' },
         { ad: 'Kalite ve doğrulama', alt: 'Veri denetimi, değişiklik kaydı, öz-test', ikon: IK.check, renk: '#4B3A86', yol: '/ayarlar/kalite' }
       ]) +
       ayBolum('Yardım', [
@@ -8836,7 +8837,7 @@
   }
   function tgEskiUyari(M) {
     if (!M.eski.length) return '';
-    return '<div class="card pad" style="border-left:5px solid #D97706"><b>' + M.eski.length + ' merkezin verisi güncel değil</b><div class="small muted" style="margin-top:4px">' +
+    return '<div class="card pad ustc" style="--us:#D97706"><b>' + M.eski.length + ' merkezin verisi güncel değil</b><div class="small muted" style="margin-top:4px">' +
       M.eski.map(function (o) { return h(o.kod) + ' (' + o.gecikme + ' gün önce)'; }).join(' · ') + '. Paket o merkezin bilgisayar programı açılınca ya da telefondan gönderilince güncellenir.</div></div>';
   }
   // merkez sırası (çok olandan aza) ve yatay grafik
@@ -8915,7 +8916,7 @@
     if (!o) return '<div class="card">' + emptyBox('Merkez bulunamadı', 'Bu merkezin paketi yok ya da kaldırıldı.') + '</div>';
     var T = M.top, A = M.aylik.merkez[kod] || { toplama: [], talep: [], dtl: [], harcama: [] };
     var pay = function (a, b) { return b ? 'Türkiye’nin %' + Math.round(a / b * 100) + '’i' : ''; };
-    var html = '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0">' + h(o.ad) + '</h2><div class="small muted" style="margin-top:4px">' +
+    var html = '<div class="card pad ustc" style="--us:' + TG_RENK + '"><h2 style="margin:0">' + h(o.ad) + '</h2><div class="small muted" style="margin-top:4px">' +
       h([o.kod, o.il ? DT.ilBaslik(o.il) : '', DT.khbm(o.gvm)].filter(Boolean).join(' · ')) + '<br>Veri günü ' + h(DT.fmt(o.veriGunu)) + (o.gecikme ? ' · ' + o.gecikme + ' gün önce' : ' · bugün') +
       (o.uygulama ? ' · sürüm ' + h(o.uygulama) : '') + '</div>' + (tgEskiMi(o) ? '<div class="small" style="color:#B45309;margin-top:6px"><b>Veri güncel değil.</b></div>' : '') + '</div>';
     html += '<div class="kpis">' +
@@ -13254,7 +13255,7 @@
   /* ---- Merkez ayarı (Ayarlar › Merkez) ---- */
   function merkezUyari() {
     if (tgMerkezHazir() || rol === 'genel' || koorMu()) return '';
-    return '<div class="card pad" style="border-left:5px solid ' + TG_RENK + '"><h2 style="margin:0 0 4px">Merkezinizi seçin</h2><div class="small muted">Donör Takip artık Türkiye genelinde kullanılıyor. ' +
+    return '<div class="card pad ustc" style="--us:' + TG_RENK + '"><h2 style="margin:0 0 4px">Merkezinizi seçin</h2><div class="small muted">Donör Takip artık Türkiye genelinde kullanılıyor. ' +
       'Bu cihazın bölge kan merkezini seçin: şehir içi / dışı hesapları, eşleşme listeleri ve Türkiye geneli paylaşım buna göre çalışır.</div>' +
       '<button class="btn pri block" data-act="goto" data-h="/ayarlar/merkez" style="margin-top:10px">Merkezi seç</button>' +
       (window.BK && !personelMi() ? '<button class="btn block" data-act="kurulumYukle" style="margin-top:8px">' + I.up + 'Kurulum paketini yükle</button><div class="hint">Koordinasyon’un gönderdiği paket merkezi de ayarlar.</div>' : '') + '</div>';
@@ -13576,7 +13577,7 @@
   function yedekUyari() {
     if (ONIZ || rol !== 'koordinator' || koorMu() || personelMi() || veriKurtar || !veriVar()) return '';
     var kart = function (baslik, metin, dugme) {
-      return '<div class="card pad yedekuyari" style="border-left:5px solid #2A5D9A"><h2 style="margin:0 0 4px">' + h(baslik) + '</h2><div class="small muted">' + h(metin) + '</div>' +
+      return '<div class="card pad ustc yedekuyari" style="--us:#2A5D9A"><h2 style="margin:0 0 4px">' + h(baslik) + '</h2><div class="small muted">' + h(metin) + '</div>' +
         '<div class="btns" style="margin-top:10px"><button class="btn" data-act="yedekErtele">3 gün sonra hatırlat</button>' + dugme + '</div></div>';
     };
     var e = 0; try { e = +localStorage.getItem(YEDEK_ERTELE) || 0; } catch (x) { /* yok */ }
@@ -14370,4 +14371,5 @@
   setTimeout(function () { tgPlanla(0); }, 9000);   // bilgisayar: açılışta merkez paketi tazelenir
   setTimeout(syncReminder, 500);
   setTimeout(function () { pbPlanla(0); }, 6000);   // bilgisayar: açılışta Power BI dosyası tazelenir
+  (function () { var a = document.getElementById('acilis'); if (!a) return; a.className = 'bitti'; setTimeout(function () { a.remove(); }, 220); })();   // açılış ekranı: ilk sayfa çizilince kalkar
 })();
