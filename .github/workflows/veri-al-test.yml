@@ -61,6 +61,8 @@ jobs:
         run: node tests/tasima-plani.test.js
       - name: Bakanlık taşıma tablosu karşılaştırması testleri (okuma, eşleme, eksik / yanlış, merkez adı, rapor)
         run: node tests/tasima-kiyas.test.js
+      - name: SAP’den aktarma
+        run: node tests/sap.test.js
       - name: Mihmandarlık Donör ve Hasta Kartları testleri
         run: node tests/mih-kart.test.js
       - name: Görünüm testleri (amblem, renk karşıtlığı, PDF rapor başlığı)

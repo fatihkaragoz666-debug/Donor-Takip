@@ -91,7 +91,7 @@
     var a = '<c r="' + ref + '"' + (sAttr != null ? ' s="' + sAttr + '"' : '');
     if (sp.t === 'e') return a + '/>';
     if (sp.t === 'n') return a + '><v>' + sp.v + '</v></c>';
-    if (sp.t === 'f') return a + '><f>' + sp.f + '</f></c>';   // formül şablondaki (XML'e kaçırılmış) metinle yazılır
+    if (sp.t === 'f') return a + '><f>' + sp.f + '</f>' + (sp.v != null ? '<v>' + sp.v + '</v>' : '') + '</c>';   // formül şablondaki (XML'e kaçırılmış) metinle yazılır
     var v = escX(sp.v), pre = /^\s|\s$|\n/.test(sp.v) ? ' xml:space="preserve"' : '';
     return a + ' t="inlineStr"><is><t' + pre + '>' + v + '</t></is></c>';
   }
@@ -1411,13 +1411,15 @@
         });
         return '<row' + attrs.replace(/\s+spans="[^"]*"/, '') + '>' + Object.keys(map).map(Number).sort(function (a, b) { return a - b; }).map(function (c) { return map[c].xml; }).join('') + '</row>';
       };
+      // sıra no formülünün değeri de yazılır (ör. ROW()-ROW($A$1)): dosyayı Excel açmadan okuyan program (Power BI) boş hücre görmesin
+      var siraDeger = function (f, rn) { var m = /^ROW\(\)(?:-ROW\(\$[A-Z]{1,3}\$(\d+)\))?(?:([+-])(\d+))?$/.exec(f); return m ? rn - (+m[1] || 0) + (m[3] ? (m[2] === '-' ? -1 : 1) * m[3] : 0) : null; };
       var yeniSatir = function (rn, ch) {   // dosyada olmayan satır: son veri satırının biçimi ve formülleriyle
         var cols = {}, out = '';
         if (model) Object.keys(model).forEach(function (k) { cols[k] = 1; });
         Object.keys(ch).forEach(function (k) { cols[k] = 1; });
         Object.keys(cols).map(Number).sort(function (a, b) { return a - b; }).forEach(function (col) {
           var md = model && model[col], ref = X.colName(col) + rn;
-          if (md && md.f != null && !(ustune[col] && ch[col] != null && ch[col] !== '')) { out += cellXml(ref, md.s, { t: 'f', f: shiftFormula(md.f, rn - eskiSon, 0) }); if (ch[col] != null && ch[col] !== '') R.formulAtlandi++; return; }
+          if (md && md.f != null && !(ustune[col] && ch[col] != null && ch[col] !== '')) { out += cellXml(ref, md.s, { t: 'f', f: shiftFormula(md.f, rn - eskiSon, 0), v: siraDeger(md.f, rn) }); if (ch[col] != null && ch[col] !== '') R.formulAtlandi++; return; }
           var sp = spec(ch[col]); if (sp !== E) R.degisen++;
           out += cellXml(ref, md ? md.s : null, sp);
         });

@@ -112,6 +112,7 @@
     ['/gm/surec/hastane', 'Türkiye · Mihmandarlık › Hastanelere göre ret', 'Ret sayısı ve oranı, nedenler, zamanla değişim, toplama iptalleri'], ['/gm/surec/merkez', 'Türkiye · Mihmandarlık › Merkezler ve iller', 'Toplama ve nakil merkezlerinin karnesi, iller arası akış'],
     ['/kt/mih/arsiv', 'Koordinasyon · Mihmandarlık arşivi', 'Tamamlanan ve kapanan iş emirleri'],
     ['/kt/es/kontrol', 'Koordinasyon · Eşleşme veri kontrolü', 'Eksik, tutarsız ya da çift eşleşme kayıtları'], ['/kt/es/kriter', 'Koordinasyon · TÜRKÖK Bağışçı Kabul ve Ret Kriterleri', 'Yüklenen belgede arama: hastalık, ilaç ya da durum; ilgili bölüm sayfasıyla'], ['/kt/mih/kontrol', 'Koordinasyon · Mihmandarlık veri kontrolü', 'Eksik, tutarsız ya da çift iş emirleri'],
+    ['/kt/mali/sap', 'Koordinasyon · Mali İşler, SAP’den aktarma', 'SAP gider listesi, yeni kayıtlar, Power BI dosyası, muhasebe denetimi'],
     ['/kt/mali', 'Koordinasyon · Mali İşler çalışma masası', 'Aylık gider, bütçe ve gelir, bağışçı giderleri, kontrol'],
     ['/kt/mali/ay', 'Koordinasyon · Aylık gider', 'Ay seçilir: fonksiyon, bölge ve kalem dağılımı; ay özeti'], ['/kt/mali/butce', 'Koordinasyon · Bütçe ve gelir', 'Yıl bütçesi, harcanan, kalan, tahsilat ve tüp'],
     ['/kt/mali/bagisci', 'Koordinasyon · Bağışçı giderleri', 'Bağışçı başına gider, konaklama, refakatçi'], ['/kt/mali/kontrol', 'Koordinasyon · Gider kontrolü', 'Eksik, tanınmayan, olası mükerrer satırlar'],

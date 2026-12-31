@@ -1875,6 +1875,18 @@ Koordinasyon Mihmandarlık’ın her hafta elle hazırladığı taşıma tablosu
 - Tanımlar ve doğrulama: [docs/tasima-plani.md](docs/tasima-plani.md), [docs/mih-istatistik.md](docs/mih-istatistik.md).
 - Test: `mih-kart`, `tasima-kiyas`, `koor-ist`; ekranlar `tests/koor-mih-arayuz.test.js`.
 
+## Mali İşler: SAP’den aktarma
+
+Koordinasyon Mali İşler › **SAP**. SAP’den Excel olarak alınan gider listesi yüklenir; Türkiye gider tablosuyla satır satır eşlenir.
+
+- **Yeni kayıtlar:** tabloda olmayanlar harcama türü, fonksiyon, kişi, bağışçı adı, gün ve refakatçi önerisiyle listelenir. Öneriler tablonun önceki kayıtlarından öğrenilir; kesin olmayan kayıt “Kontrol edilecek” grubuna düşer. Kullanıcı onaylayınca tabloya eklenir, Excel’e yazılana kadar geri alınır.
+- **Mutabakat:** SAP toplamı, tablodaki toplam ve eklenecek tutar; farklı işlenmiş, yalnız tabloda olan, bölünmüş ve ters kayıtlar.
+- **Power BI’ın okuduğu dosya** (`Gider.kök` sayfalı kitap): eksik satırlar aynı düzende eklenir; sayfa, sütun ve veri modeli değişmez.
+- **Muhasebe denetimi:** yinelenen satır; kılavuz yüklenirse hesap, masraf yeri, mali merkez ve mali kalem.
+- SAP’ye hiçbir şey yazılmaz. Liste, kılavuz ve öğrenilenler yalnız cihazda durur.
+
+Ayrıntı: [docs/sap.md](docs/sap.md). Testleri: `tests/sap.test.js`, `tests/sap-arayuz.test.js`.
+
 ## Mesai koruması: kayıtlar ne yok görünür ne de sessizce kaybolur (1.0.125)
 
 Personel Mesai yalnız bölgenin kendi cihazında durur. Koordinasyon’dan “Bölgeye gir” ile açılan görünüm Türkiye tablolarından kurulduğu için
@@ -1934,6 +1946,7 @@ kaydın üzerine yazmaz.
   - `js/kurye-belge.js`, `js/kurye-belge-ekran.js` — kurye belgesi: Organizasyon Talebi kitabını okuma, alanları doldurma, çizim, Code 128, PDF; sayfaları
   - `js/tasima-plani.js` — haftalık ürün taşıma tablosu: satırlar, toplama ili × gün programı, elle yazılan adlar, PDF, Excel ve Planlama’daki görünümü
   - `js/tasima-kiyas.js` — Bakanlık taşıma tablosu: Excel ve PDF okuma, eşleme, farklar, rapor, sayfası
+  - `js/sap.js`, `js/sap-ekran.js` — SAP’den aktarma: liste okuma, eşleme, öneri, Power BI dosyası, denetim; sayfası
   - `js/mih-kart.js` — Koordinasyon Mihmandarlık’ın Donör ve Hasta Kartları
   - `js/ucus.js` — Personel ataması’nda havayolu şirketi, uçuş kodu, havalimanları ve saatler
   - `js/toplama.js` — tekrar toplama: gelen form hangi süreç, aynı donörün süreçlerini tarihe göre eşleme

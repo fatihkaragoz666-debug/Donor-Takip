@@ -39,6 +39,7 @@
   bAnahtar[fold('Güney Batı')] = bAnahtar[fold('Güney Batı Anadolu')];
   bAnahtar[fold('Güneydoğu')] = bAnahtar[fold('Güney Doğu')];
   bAnahtar[fold('Güneybatı')] = bAnahtar[fold('Güney Batı Anadolu')];
+  ['Güneybatı Anadolu', 'G.Batı Anadolu', 'G. Batı Anadolu'].forEach(function (a) { bAnahtar[fold(a)] = bAnahtar[fold('Güney Batı Anadolu')]; });   // SAP’deki kâr merkezi adları
   /** “EGE KHBM”, “Ege BKM”, “Ege GVM”, “Ege Bölge Kan Merkezi” → bölge sırası; boşsa -1 */
   GM.bolgeIdx = function (v) {
     var t = fold(xtrim(S(v))).replace(/bölge kan merkezi/g, ' ').replace(/(^|\s)(khbm|bkm|gvm|kbm)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
@@ -89,7 +90,7 @@
   GM.tani = function (sayfaAdlari) {
     if (root.VK && root.VK.tani(sayfaAdlari)) return null;   // veri kaynağı çalışma kitabı üç tabloyu birden taşır: ayrı yoldan alınır (js/veri-kaynagi.js)
     if (sayfaBul(sayfaAdlari, 'URUN_TASIMA') || sayfaBul(sayfaAdlari, 'ÜRÜN TAŞIMA')) return 'mih';
-    if (sayfaBul(sayfaAdlari, 'GİDER')) return 'mali';
+    if (sayfaBul(sayfaAdlari, 'GİDER') || sayfaBul(sayfaAdlari, 'Gider.kök')) return 'mali';   // Gider.kök: Mali İşler’in Power BI’a bağlı çalışma kitabı
     if (sayfaBul(sayfaAdlari, 'ANA TABLO')) return 'es';
     return null;
   };
@@ -261,7 +262,7 @@
 
   GM.maliOku = function (wb, o) {
     o = o || {};
-    var sayfa = sayfaBul(wb.sheetNames, 'GİDER');
+    var sayfa = sayfaBul(wb.sheetNames, 'GİDER') || sayfaBul(wb.sheetNames, 'Gider.kök');
     if (!sayfa) return Promise.reject(new Error('GİDER sayfası yok'));
     var D = { dosya: S(o.dosya), zaman: o.zaman || Date.now(), n: 0, k: {}, s: {}, uyari: [], butce: null, aylikRapor: null, sarf: null, bagisciSayisi: 0 };
     var K = D.k, sz = { kalem: new Sozluk(), not: new Sozluk() }, kisiler = new Sozluk(), taninmayan = {};
@@ -303,10 +304,11 @@
   };
   // Gelir-Gider Raporu: etiketin altındaki hücre değerdir (YILIN BÜTÇESİ, GELİR, GİDER, DURUM…); soldaki tablo tahsilat dilimleri
   function maliButce(wb, D) {
-    var sayfa = sayfaBul(wb.sheetNames, 'Gelir-Gider Raporu');
-    if (!sayfa) return Promise.resolve();
+    var sayfa = sayfaBul(wb.sheetNames, 'Gelir-Gider Raporu'), kok = sayfa ? null : sayfaBul(wb.sheetNames, 'gelir.gider.kök'), tup = kok && sayfaBul(wb.sheetNames, 'teslim.edilen.tüp.kök');
+    if (!sayfa && !kok) return Promise.resolve();
     var satirlar = {};
-    return wb.eachRow(sayfa, { maxRow: 60, maxCol: 20 }, function (r, c) { satirlar[r] = c; }).then(function () {
+    // Power BI’a bağlı kitapta bütçe (gelir.gider.kök) ve tahsilat dilimleri (teslim.edilen.tüp.kök) ayrı sayfalardadır: alt alta okunur
+    return wb.eachRow(sayfa || kok, { maxRow: 60, maxCol: 20 }, function (r, c) { satirlar[r] = c; }).then(function () { return tup ? wb.eachRow(tup, { maxRow: 60, maxCol: 20 }, function (r, c) { satirlar[r + 100] = c; }) : null; }).then(function () {
       var B = { butce: null, gelir: null, gider: null, durum: null, beklenen: null, yil: null, tupHedef: null, tupTeslim: null, tupKalan: null, birim: null, dilim: [] };
       var alt = function (r, c) { var a = satirlar[r + 1]; return a ? sayi(a[c]) : null; };
       var H = null, hr = null;

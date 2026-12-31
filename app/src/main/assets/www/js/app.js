@@ -7954,6 +7954,7 @@
     if (fileMode === 'vkTc') { fileMode = 'xlsx'; vkTcAl(buf, file.name); return; }   // Veri kaynağı sayfası: yalnız T.C. Kimlik No’lar
     if (fileMode === 'kriter') { fileMode = 'xlsx'; if (KRE) KRE.yukle(buf, file.name); else busy(false); return; }   // EŞLEŞME › Kabul ve Ret Kriterleri: belgenin PDF’i
     if (fileMode === 'kuryeBelge') { fileMode = 'xlsx'; if (KBE) KBE.yukle(buf, file.name); else busy(false); return; }   // Koordinasyon · Mihmandarlık › Kurye Belgesi: Organizasyon Talebi çalışma kitabı
+    if (fileMode === 'sap' || fileMode === 'sapKilavuz' || fileMode === 'sapKok') { var sp = fileMode; fileMode = 'xlsx'; if (SPE) SPE[sp === 'sap' ? 'yukle' : sp === 'sapKok' ? 'kok' : 'kilavuz'](buf, file.name); else busy(false); return; }   // Koordinasyon · Mali İşler › SAP
     if (fileMode === 'bakanlik') { fileMode = 'xlsx'; if (UKE) UKE.yukle(buf, file.name); else busy(false); return; }   // Koordinasyon · Mihmandarlık › Planlama › Bakanlık tablosu
     if (fileMode === 'mesaiYedek') { fileMode = 'xlsx'; busy(false); msYedekAl(buf, file.name); return; }   // Personel Mesai › Kayıtları geri getir: yalnız yedek dosyası
     // veri kaynağı çalışma kitabı ya da kurye belgesinin kitabı (hangi düğmeden seçilirse seçilsin): kendi akışıyla alınır
@@ -10913,7 +10914,7 @@
       if (f && f.pg) return vkPgYaz(tur);   // kaynağı veritabanı olan cihaz: değişiklikler veritabanına yazılır
       if (f && f.vk) return vkExcelYaz(tur, T, eposta);   // veri kaynağı: üç tablo aynı dosyaya yazılır, künye güncellenir
       if (!f || !f.buf) throw new Error('özgün dosya bu cihazda yok; dosyayı yeniden alın');
-      return XLSXTablo.tabloYaz(f.buf, KT.yazim(T)).then(function (R) {
+      return XLSXTablo.tabloYaz(f.buf, KT.yazim(T)).then(function (R) { return tur === 'mali' && window.SAP && SAP.kokMu(T) ? SAP.kokTamam(f.buf, T, R) : R; }).then(function (R) {   // Power BI’a bağlı dosya: gelir gider sayfasındaki GİDER de
         var ad = KT.dosyaAdi(T, today), yeniBuf = R.bytes.buffer.slice(R.bytes.byteOffset, R.bytes.byteOffset + R.bytes.byteLength);
         KT.temelYap(T, ad);
         return Promise.all([IDB.put('kt:' + tur, KT.disa(T)), IDB.put('ktf:' + tur, { ad: ad, buf: yeniBuf }), IDB.del('ktd:' + tur)]).then(function () {
@@ -11593,7 +11594,7 @@
     bugun: function () { return today; }, depo: function () { return gmDepo; }, T: function (tur) { return ktAcik(tur) && ktHazir[tur] === 2 ? ktT[tur] || null : null; }, ktTur: ktTurAyarla,
     kriterVar: function () { return !!KRE; },
     belgeOzet: function () { return KBE ? KBE.ozet() : undefined; },   // Mihmandarlık masası › Kurye Belgesi: null = kaynak açılıyor
-    izinOzet: function () { return keIzHazir === 2 && keIz ? KE.izinOzet(keIz, today) : null; }, izinBekleyen: function () { return keIzHazir === 2 && keIz ? KE.izinListe(keIz, { durum: 'bekleyen' }) : []; }, butce: function () { return kfButceKaynak(); },
+    sapOzet: function () { return SPE ? SPE.sayi() : undefined; }, izinOzet: function () { return keIzHazir === 2 && keIz ? KE.izinOzet(keIz, today) : null; }, izinBekleyen: function () { return keIzHazir === 2 && keIz ? KE.izinListe(keIz, { durum: 'bekleyen' }) : []; }, butce: function () { return kfButceKaynak(); },
     izinItem: function (z) { var g = today - z.gelis; return '<a class="item" data-act="goto" data-h="/kt/es/izin"><div class="t1"><span class="name">' + h(z.unit) + '</span><span class="pillx ' + (g > 2 ? 'p-or' : 'p-asi') + '">' + (g <= 0 ? 'Bugün geldi' : g + ' gündür bekliyor') + '</span></div><div class="t2">' + h([KE.bolgeAd(z.bolge), 'geldi ' + DT.fmt(z.gelis), z.sayi].filter(Boolean).join(' · ')) + '</div></a>'; },
     olayItem: function (T, e) { return ktOlayItem(T, 'mih', e); },
     // öncelikli iş satırı: kişi, numara, bölge ve neden listede olduğu (yazi) · tam: kayıt kartının bütün satırları (veri kontrolü)
@@ -11628,9 +11629,9 @@
       belge: { ad: 'Kurye Belgesi', renk: '#8A2D3B', ikon: I.doc, yol: '/kt/mih/belge' }, donorler: { ad: 'Donör Kartları', renk: KA_RENK, ikon: IK.idcard, yol: '/kt/mih/donorler' }, hastalar: { ad: 'Hasta Kartları', renk: KA_RENK, ikon: IK.hasta, yol: '/kt/mih/hastalar' } },
     mali: { sorgu: { ad: 'Gider Ara', renk: GROUPS.harcama.renk, ikon: I.search, yol: '/kt/mali/kayitlar' }, ay: { ad: 'Aylık Gider', renk: '#4B3A86', ikon: I.tl, yol: '/kt/mali/ay' },
       butce: { ad: 'Bütçe ve Gelir', renk: '#1C5E3B', ikon: I.chart, yol: '/kt/mali/butce' }, bagisci: { ad: 'Bağışçı Giderleri', renk: '#2A5D9A', ikon: I.users, yol: '/kt/mali/bagisci' },
-      kontrol: { ad: 'Kontrol', renk: '#99500F', ikon: IK.check, yol: '/kt/mali/kontrol' } } };
+      kontrol: { ad: 'Kontrol', renk: '#99500F', ikon: IK.check, yol: '/kt/mali/kontrol' }, sap: { ad: 'SAP’den aktarma', renk: '#0B5A8A', ikon: I.down, yol: '/kt/mali/sap' } } };
   // masanın yönettiği alt sayfalar (öbürleri KT’nindir: kayit, kart, ata, plan, takip, arsiv, dosya); mali’de eski Takip Kontrol’ü açar
-  var KB_SAYFA = { mih: ['', 'sorgu', 'bagisci', 'donorler', 'hastalar', 'hasta', 'surec', 'durdu', 'kontrol'], mali: ['', 'ay', 'butce', 'bagisci', 'kontrol', 'takip'] };
+  var KB_SAYFA = { mih: ['', 'sorgu', 'bagisci', 'donorler', 'hastalar', 'hasta', 'surec', 'durdu', 'kontrol'], mali: ['', 'ay', 'butce', 'bagisci', 'sap', 'kontrol', 'takip'] };
   function kbVarMi(tur) { return (tur === 'mih' && !!window.KM) || (tur === 'mali' && !!window.KF); }
   // bütçe bilgisi: yıl verilirse o yılınki (veri kaynağında her yıl ayrıdır; yoksa null), verilmezse dosyanın yılı
   function kfButceKaynak(yil) { var F = gmDepo && gmDepo.mali; if (!F) return null; if (+yil) { var e = KI.yilEk(F, +yil); return e && e.butce ? e.butce : null; } return F.butce || null; }
@@ -11638,7 +11639,7 @@
   function kbSeg(tur, cur) {
     var T = ktT[tur], L = tur === 'mih'
       ? [['', 'Masa'], ['sorgu', 'Sorgula'], ['surec', 'Süreçte', T ? KM.ozet(T, today).surec : 0], ['takip', 'Takip'], ['plan', 'Planlama']].concat(KBE ? [['belge', 'Kurye belgesi']] : [], MKE ? [['donorler', 'Donör kartları'], ['hastalar', 'Hasta kartları']] : [], [['durdu', 'Durdurulan'], ['kayitlar', 'Donör Kayıt'], ['arsiv', 'Arşiv'], ['kontrol', 'Kontrol'], ['dosya', 'Dosya']])
-      : [['', 'Masa'], ['ay', 'Aylık'], ['butce', 'Bütçe'], ['bagisci', 'Bağışçı'], ['kontrol', 'Kontrol', T ? KF.kontrolSay(T) : 0], ['kayitlar', 'Kayıtlar'], ['dosya', 'Dosya']];
+      : [['', 'Masa'], ['ay', 'Aylık'], ['butce', 'Bütçe'], ['bagisci', 'Bağışçı']].concat(SPE ? [['sap', 'SAP', (SPE.sayi() || {}).n || 0]] : [], [['kontrol', 'Kontrol', T ? KF.kontrolSay(T) : 0], ['kayitlar', 'Kayıtlar'], ['dosya', 'Dosya']]);
     // alt sayfalar arasında geçiş geçmişe eklenmez (geri tuşu masaya döner); “Masa” masadan gelindiyse bir adım geri gider
     return '<div class="seg sub">' + L.map(function (s) {
       return '<button class="' + (cur === s[0] ? 'on' : '') + '" ' + (cur && !s[0] ? 'data-act="kbMasa" data-v="' + tur + '"' : 'data-act="goto" data-h="/kt/' + tur + (s[0] ? '/' + s[0] : '') + '"' + (cur ? ' data-replace="1"' : '')) + '>' + s[1] +
@@ -11960,6 +11961,7 @@
     if (sub === 'ay') return scrKfAy();
     if (sub === 'butce') return scrKfButce();
     if (sub === 'bagisci') return arg != null && arg !== '' ? scrKfBagisci(arg) : scrKfBagiscilar();
+    if (sub === 'sap' && SPE) return ktT.mali ? SPE.html() : kbBos('mali', 'sap', 'sap');   // js/sap-ekran.js
     if (sub === 'kontrol' || sub === 'takip') return scrKfKontrol();
     return scrKbMasa('mali');
   }
@@ -13048,6 +13050,16 @@
     hata: function (ad, m) { openSheet('<h3>Tablo okunamadı</h3><div class="iared" role="alert"><b>' + h(m) + '</b><span>' + h(ad) + '</span></div><div class="sub">Cihazdaki veriye dokunulmadı.</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); },
     isEmri: function (b) { var i = MKR && ktT.mih ? MKR.bul(ktT.mih, b.barkod, b.hasta, today) : -1; return i < 0 ? null : { yol: '/kt/mih/kart/' + i, yazi: MKR.durumYazi(ktT.mih, i, today) }; }, uret: utUret('Bakanlık taşıma tablosu karşılaştırıldı')
   }) : null;
+  /* ---------------- Koordinasyon · Mali İşler › SAP’den aktarma (js/sap-ekran.js) ----------------
+   * SAP listesi, kılavuz ve elle düzeltmeler ('sapListe', 'sapKilavuz', 'sapDuzen', 'sapSon') yalnız bu cihazda durur (yedeğe ve paylaşılan dosyalara girmez) */
+  var SPE = window.SAP && window.SAP.Ekran && window.KF ? window.SAP.Ekran({
+    h: h, num: num, I: I, tik: IK.check, ui: ui, toast: toast, onay: confirmSheet, sheet: openSheet, kapat: closeSheet, el: $, olay: dkOlay, busy: function (on, yazi) { busy(on, yazi, true); }, bugun: function () { return today; }, zaman: gmZaman,
+    T: function () { return ktHazir.mali === 2 ? ktT.mali : null; }, sec: function (mod) { pickFile(mod); }, oku: function (k) { return kbHam(k, false); }, yaz: function (k, v) { return kbHam(k, true, v); }, sil: function (k) { return kbHam(k, 'sil'); },
+    adlar: function () { var L = []; ['mih', 'es'].forEach(function (t) { var T = ktT[t]; if (ktAcik(t) && T) for (var i = 0; i < T.n; i++) { var a = KT.alan(T, i, 'ad'); if (a) L.push(a); } }); return L; },   // bağışçı adları bu cihazdaki iş emirlerinden de tanınır
+    ciz: function () { var p = route(); if (p[0] === 'kt' && p[1] === 'mali') render(true); }, eklendi: function () { return ktDeltaYaz('mali').then(function () { return ktGmYenile('mali'); }); }, kaydet: function (b, ad) { saveFile(b, ad, XLSX_MIME); },
+    kabuk: function (alt) { var sb = KB_IS.mali.sap; return { on: kbBas('mali', 'sap', h(alt), 'sap') + '<div class="kepad sap">', son: '</div></div>', sonra: function () { keTon(sb.renk); } }; },
+    hata: function (ad, m) { openSheet('<h3>Dosya okunamadı</h3><div class="iared" role="alert"><b>' + h(m) + '</b><span>' + h(ad) + '</span></div><div class="sub">Cihazdaki veriye dokunulmadı.</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); }
+  }) : null;
   // atama ekranından kurye belgesine: iş emri kitabın iş listesinde olsun olmasın belgesi vardır (listede yoksa uygulamadaki kayıttan dolar)
   function ktAtaBelge(i) {
     if (!KBE) return '';
@@ -14055,6 +14067,7 @@
   if (UTE) Object.assign(ACT, UTE.ACT);
   if (MKE) Object.assign(ACT, MKE.ACT);
   if (UKE) Object.assign(ACT, UKE.ACT);
+  if (SPE) Object.assign(ACT, SPE.ACT);
   if (MSKE) Object.assign(ACT, MSKE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur

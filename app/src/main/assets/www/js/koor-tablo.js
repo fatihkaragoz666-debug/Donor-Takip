@@ -67,7 +67,7 @@
       kat: [['surec', 'Süreçte'], ['toplandi', 'Toplandı'], ['teslim', 'Teslim edildi'], ['olumsuz', 'İptal / red / vazgeçme']]
     },
     mali: {
-      ad: 'Mali İşler Takip', kisa: 'Mali İşler', sayfa: ['GİDER'], isaret: ['BÖLGE', 'FONKSİYON', 'HARCAMA KALEMİ', 'TUTAR'],
+      ad: 'Mali İşler Takip', kisa: 'Mali İşler', sayfa: ['GİDER', 'Gider.kök'], isaret: ['BÖLGE', 'FONKSİYON', 'HARCAMA KALEMİ', 'TUTAR'],
       a: { no: 'SIRA NO', bolge: 'BÖLGE', fonk: 'FONKSİYON', kalem: 'HARCAMA KALEMİ', kisi: 'KİŞİ', isim: 'BAĞIŞÇI İSMİ', ref: 'REFAKATÇİ DURUMU', gun: 'KONAKLAMA GÜN SAYISI', not: 'NOT', tutar: 'TUTAR', tarih: 'TARİH', ay: 'AY',
         gno: 'GİDER NO', yil: 'YIL', bkod: 'BÖLGE KODU', hkod: 'HESAP KODU', bagNo: 'BAĞIŞÇI NO', bagAd: 'BAĞIŞÇI ADI SOYADI', surecNo: 'SÜREÇ NO', esNo: 'EŞLEŞME NO', hasta: 'HASTA KODU', bag: 'BAĞ GÜVENİ', ekNot: 'EK NOT',
         iliski: 'BÖLGE İLİŞKİSİ', sayim: 'SAYIMA GİRER', vkon: 'VERİ KONTROL', kSatir: 'KAYNAK SATIR' },
