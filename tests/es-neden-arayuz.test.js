@@ -106,7 +106,12 @@ const denet = (ad, k, a) => { if (k) { gecen++; console.log('  ✓ ' + ad); } el
 
     console.log('F. Bilgisayar görünümü');
     ({ ctx, p } = await ac(true)); await git(p, '#/es/vazgecme'); await ekran(p, 'n6_pc'); m = await metin(p); denet('sayfa bilgisayarda açılır, taşmaz', /Vazgeçme nedenleri/.test(m) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await git(p, '#/es/kayit/k3'); denet('form bilgisayarda açılır; sebep kutusu görünür', await gorunur(p, '#esKamu')); await p.evaluate(() => document.querySelector('#esNeden').scrollIntoView({ block: 'center' })); await ekran(p, 'n7_pc_form'); await ctx.close();
+    await git(p, '#/es/kayit/k3'); denet('form bilgisayarda açılır; sebep kutusu görünür', await gorunur(p, '#esKamu')); await p.evaluate(() => document.querySelector('#esNeden').scrollIntoView({ block: 'center' })); await ekran(p, 'n7_pc_form');
+    await p.evaluate(() => { const x = DTApp.es().kayitlar.filter((z) => z.id === 'k2')[0]; x.durum = 'Bağışçı Kaynaklı İnaktivasyon'; x.neden = 'Tıbbi Red'; x.red = 'Kalıcı Red'; DTApp.esDegisti(); });
+    await git(p, '#/es/kayit/k2'); L = await secenek(p, 'neden'); denet('bağışçı kaynaklı yazılmış Tıbbi Red: formda Sistem İnaktivasyonu seçili', (await deger(p, 'durum')) === 'Sistem İnaktivasyonu' && (await deger(p, 'neden')) === 'Tıbbi Red' && L.length === 7 && (await metin(p, '#esNedenL')) === 'İnaktivasyon nedeni', L);
+    await yaz(p, 'pers', 'UYDURMA PERSONEL'); await kaydet(p); r = await kayit(p, 'UYDURMA İKİ'); denet('başka alan düzenlenince kayıttaki yazı korunur', r.durum === 'Bağışçı Kaynaklı İnaktivasyon' && r.pers === 'UYDURMA PERSONEL', r.durum);
+    await git(p, '#/es/kayit/k2'); await yaz(p, 'neden', 'Ulaşılamadı'); await kaydet(p); r = await kayit(p, 'UYDURMA İKİ'); denet('neden değişince seçili sonuç (Sistem İnaktivasyonu) yazılır, kayıt vazgeçmeye düşmez', r.durum === 'Sistem İnaktivasyonu' && r.neden === 'Ulaşılamadı', [r.durum, r.neden]);
+    await ctx.close();
     denet('sayfa hatası yok', !sayfaHata.length, sayfaHata.slice(0, 3));
   } catch (e) { hata.push('beklenmeyen hata'); console.error(e); }
   await br.close(); srv.close();

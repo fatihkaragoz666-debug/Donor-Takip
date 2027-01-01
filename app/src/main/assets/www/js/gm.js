@@ -463,9 +463,13 @@
     var redK = E.s.red.map(function (e) { return fold(e).indexOf(fold('Kalıcı')) >= 0 ? 1 : fold(e).indexOf(fold('Geçici')) >= 0 ? 2 : 0; });
     var cinsK = E.s.cins.map(function (e) { var f = fold(e); return f.charAt(0) === 'e' ? 1 : f.charAt(0) === 'k' ? 2 : 0; });
     var htK = E.s.hturu.map(function (e) { var f = fold(e); return f.indexOf('turizm') >= 0 ? 3 : /di[sş]/.test(f) ? 2 : 1; });
-    // nedenler listedeki adıyla (yazılış farkları birleşir): ned.k kayıt → ned.s · bki: tabloda “Bağışçı Kaynaklı İnaktivasyon” yazanlar (Excel’in özet sayfasıyla fark notu için)
-    var nS = [], nM = {}, nI = E.s.neden.map(function (v) { var a = nedenAd(v); if (!a) return -1; if (nM[a] == null) { nM[a] = nS.length; nS.push(a); } return nM[a]; }), bk = E.s.durum.map(function (e) { return fold(e).trim() === BKI; });
-    return (E._h = { ned: { k: K.neden.map(function (x) { return x >= 0 ? nI[x] : -1; }), s: nS }, bki: K.durum.map(function (x) { return x >= 0 && bk[x] ? 1 : 0; }), dk: dk, nd: nd, son: son, redK: redK, cinsK: cinsK, htK: htK });
+    // nedenler listedeki adıyla (yazılış farkları birleşir): ned.k kayıt → ned.s
+    var nS = [], nM = {}, nI = E.s.neden.map(function (v) { var a = nedenAd(v); if (!a) return -1; if (nM[a] == null) { nM[a] = nS.length; nS.push(a); } return nM[a]; }), nK = K.neden.map(function (x) { return x >= 0 ? nI[x] : -1; });
+    // bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt Sistem İnaktivasyonu’dur (ES.sonuc, 1.0.137)
+    // bki: Excel’in özet sayfasından farklı sayılanlar · 1 vazgeçmede sayılan “Bağışçı Kaynaklı İnaktivasyon” · 2 inaktivasyonda sayılan, bağışçı kaynaklı yazılmış Tıbbi Red
+    var tib = nM['Tıbbi Red'], bk = E.s.durum.map(function (e) { return fold(e).trim() === BKI; }), bki = new Uint8Array(E.n);
+    for (i = 0; i < E.n; i++) if (son[i] === 3) { if (tib != null && nK[i] === tib) { son[i] = 5; bki[i] = 2; } else if (bk[K.durum[i]]) bki[i] = 1; }
+    return (E._h = { ned: { k: nK, s: nS }, bki: bki, dk: dk, nd: nd, son: son, redK: redK, cinsK: cinsK, htK: htK });
   }
   /* Eşleşmenin bölgesi = eşleşmeyi yürüten (sorumlu) bölge: devredildiyse ve hedefi yazılıysa devir yapılan bölge, değilse bağışta bulunulan
    * bölge (1.0.109). Veri kaynağındaki SORUMLU BÖLGE tanımı ve Koordinasyon Eşleşme masasındaki “süreci izleyen bölge” ile aynıdır: numune,

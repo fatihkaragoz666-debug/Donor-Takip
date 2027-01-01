@@ -346,7 +346,7 @@
   // kapanma nedenleri
   var ESAS = [['talep', 'Talep tarihine göre'], ['kap', 'Kapanış tarihine göre']];
   // Excel’in özet sayfası “Bağışçı Kaynaklı İnaktivasyon”u vazgeçmeye katmaz; fark ondandır
-  var VAZ_NOT = 'Vazgeçme: tabloda Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ve Bağışçı Kaynaklı İnaktivasyon yazan kayıtların hepsi.';
+  var VAZ_NOT = 'Vazgeçme: tabloda Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ve Bağışçı Kaynaklı İnaktivasyon yazan kayıtlar; nedeni Tıbbi Red olanlar Sistem inaktivasyonundadır.';
   var ESAS_NOT = function (X) { return X.olcu === 'kap' ? 'Kapanış tarihi: Durum Tarihi, boşsa talep tarihi. Devam Etmeyenler sayfasıyla aynı kayıtlar.' : 'Dönemde talebi gelen kayıtlardan.'; };
   kart('es', 'neden', 'kapSeri', 'Vazgeçme ve sistem inaktivasyonu', { olcu: ESAS }, function (X) {
     var h = X.h, g = h[X.olcu], z = function (ad, r, k) { return { ad: ad, r: r, g: g, s: function (i) { return h.son[i] === k; } }; };

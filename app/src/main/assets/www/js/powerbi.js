@@ -169,7 +169,7 @@
         esT.satirlar.push([S(r.id) || 'E' + (i + 1), esKayit[r.id] || '', esV(r.unit)].concat(adlar ? [esV(r.ad)] : []).concat([
           esV(r.cins), esV(r.gvm), esV(r.kbm), esV(r.devir), esV(r.devreden), esV(r.devirYapilan), esV(r.alim), esV(r.oran).replace('\\', '/'), root.ES.yasAd(r.yas), esV(r.tur),
           tarihEkle(typeof r.talep === 'number' ? r.talep : null), typeof r.talep === 'number' ? DT.year(r.talep) : null,
-          tarihEkle(typeof r.devirT === 'number' ? r.devirT : null), tarihEkle(typeof r.numune === 'number' ? r.numune : null), esV(r.nDurum), root.ES.sonucAd(r.durum), root.ES.nedenAd(r.neden), esV(r.pers),
+          tarihEkle(typeof r.devirT === 'number' ? r.devirT : null), tarihEkle(typeof r.numune === 'number' ? r.numune : null), esV(r.nDurum), root.ES.sonuc(r), root.ES.nedenAd(r.neden), esV(r.pers),
           root.ES.surecAd(r.surec), tarihEkle(typeof r.randevuT === 'number' ? r.randevuT : null), tarihEkle(typeof r.dtlT === 'number' ? r.dtlT : null), root.ES.tipAd(r.tip),
           (mkS[r.id] || {}).n || 1, (mkS[r.id] || {}).top || 1, mkS[r.id] && mkS[r.id].hk ? mkS[r.id].hn : null, evet(!!(mkS[r.id] && mkS[r.id].cift))]).concat(profil(r), [esV(r.numPers), root.ES.num2Ad(r.num2), tarihEkle(typeof r.num2T === 'number' ? r.num2T : null), root.ES.redDurum(r), evet(root.ES.tibbiMi(r)), tarihEkle(root.ES.redBitis(r))], adlar ? [esV(r.gorus)] : []));
       });

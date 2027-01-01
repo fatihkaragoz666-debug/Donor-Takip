@@ -28,7 +28,7 @@
    *   durumu da boş. Sonuç beklemek izlenen bir iş değildir (1.0.98): “sonuç bekleyen” aşaması yoktur.
    * Süreçte (grup 'surec'; bekleyen sayılmaz, kapalı da değildir): dtl = numune DTL’ye teslim edilmiş (Durum Nedenleri boş ya da
    *   “DTL Teslim Edildi”); alinmadi = numune alınmamış, durum yazılmamış.
-   * Kapalı: nakil, hazir (Rezerve / Serbest), vaz (Vazgeçme: bağışçı kaynaklı üç sonuç, docs/es-neden.md), inak (Sistem İnaktivasyonu), diger. */
+   * Kapalı: nakil, hazir (Rezerve / Serbest), vaz (Vazgeçme: bağışçı kaynaklı üç sonuç, docs/es-neden.md), inak (Sistem İnaktivasyonu; bağışçı kaynaklı yazılmış Tıbbi Red de), diger. */
   KE.ASAMA = [
     { k: 'numune', cumle: 'numune bekleniyor', ad: 'Numune bekleniyor', kisa: 'Numune bekleyen', acik: 'Bölgeden konfirmasyon numunesi bekleniyor · en eski talep üstte', cls: 'p-sk', grup: 'bek' },
     { k: 'teslim', cumle: 'DTL teslimi bekleniyor', ad: 'DTL teslimi bekleniyor', kisa: 'DTL teslimi bekleyen', acik: 'Numune alındı, DTL teslim tarihi yok · en eski alım üstte', cls: 'p-asi', grup: 'bek' },
@@ -65,6 +65,7 @@
     if (m && m.today === today) return m;
     var c = function (a) { return K.C(T, a); };
     var cD = c('durum'), cN = c('ndurum'), cNT = c('nteslim'), cNA = c('nalim'), cT = c('talep'), cDT = c('dtarih'), cU = c('unit'), cH = c('hasta'), cB = c('bolge'), cDv = c('devir'), cDb = c('dbolge'), cAd = c('ad');
+    var cNe = c('neden'), tibK = cNe < 0 || !root.ES ? [] : T.d[cNe].map(function (v) { return K.nedenAd(v) === root.ES.TIBBI; });
     var dK = cD < 0 ? [] : T.d[cD].map(durumKod), nK = cN < 0 ? [] : T.d[cN].map(numuneKod);
     var bK = cB < 0 || !G ? [] : T.d[cB].map(G.bolgeIdx), dbK = cDb < 0 || !G ? [] : T.d[cDb].map(G.bolgeIdx);
     var dvK = cDv < 0 ? [] : T.d[cDv].map(function (v) { return bk(v) === bk('Devir'); });
@@ -77,6 +78,7 @@
       var a = k != null && k >= 0 ? dK[k] : -1, acikDurum = a < 0, nk = cN < 0 ? 0 : (T.k[cN][i] >= 0 ? nK[T.k[cN][i]] : 0);
       var talep = sayi(cT, i), alim = sayi(cNA, i), teslim = sayi(cNT, i), dt = sayi(cDT, i), b0;
       if (acikDurum) a = dolu(cNT, i) ? A_DTL : nk === 1 ? A_TESLIM : nk === 2 ? A_NUMUNE : nk === 3 ? A_ALINMADI : A_GIRILMEMIS;
+      if (a === A_VAZ && cNe >= 0 && T.k[cNe][i] >= 0 && tibK[T.k[cNe][i]]) a = A_INAK;   // nedeni Tıbbi Red: Sistem İnaktivasyonu (ES.sonuc)
       A[i] = a; say[a]++;
       // beklemenin başladığı gün (açık aşamalarda) ya da durumun tarihi (kapalılarda)
       b0 = a === A_NUMUNE || a === A_GIRILMEMIS || a === A_ALINMADI ? talep : a === A_TESLIM ? (alim != null ? alim : talep) : a === A_DTL ? (teslim != null ? teslim : dt != null ? dt : alim != null ? alim : talep) : (dt != null ? dt : talep);
@@ -99,7 +101,7 @@
 
   /** kaydın aşaması ve gösterilecek durumu: { asama, ad, cls, gun, tarih } · Durum Nedenleri yazılmışsa ad odur; bekleme günü yalnız bekleyen aşamada */
   KE.durum = function (T, i, today) {
-    var m = tara(T, today), as = KE.ASAMA[m.A[i]], d = KTm().sonucAd(KTm().alan(T, i, 'durum')), acik = as.grup === 'bek';
+    var m = tara(T, today), as = KE.ASAMA[m.A[i]], d = KTm().sonuc(T, i), acik = as.grup === 'bek';
     return { asama: as, ad: acik || !d ? as.ad : d, cls: as.cls, gun: acik ? gunFark(today, m.bas[i]) : null, tarih: isNaN(m.bas[i]) ? null : m.bas[i] };
   };
   /** süreci izleyen bölge: { i: 0–17 bölge, 18 GM, 19 diğer, -1 yok · ad · devir: bool } */
@@ -113,7 +115,7 @@
   // bir kaydın süreci: adımlar ve alanlar (kayıt kartı ve durum metni bundan yazılır)
   KE.kayit = function (T, i, today) {
     var K = KTm(), a = function (k) { return K.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); };
-    var d = KE.durum(T, i, today), as = d.asama, nk = numuneKod(a('ndurum')), alim = a('nalim'), teslim = a('nteslim'), durTxt = K.sonucAd(a('durum'));
+    var d = KE.durum(T, i, today), as = d.asama, nk = numuneKod(a('ndurum')), alim = a('nalim'), teslim = a('nteslim'), durTxt = K.sonuc(T, i);
     var kapali = as.grup !== 'bek' && as.grup !== 'surec', durdu = as.grup === 'devam';
     var teslimVar = teslim != null && S(teslim).trim() !== '', teslimTamam = teslimVar || as.k === 'dtl';
     var numuneTamam = nk === 1 || (nk === 0 && isNum(alim)) || (teslimTamam && nk !== 3);
@@ -323,7 +325,7 @@
     s = s || {};
     var m = tara(T, today), K = KTm(), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, Y = DT.year(today);
     var q = KE.anahtar(s.ara), tur = s.tur || '', red = s.red || '', neden = s.neden || '', i, AU = q ? adSozluk(T, m, s.ara) : null;
-    var cR = K.C(T, 'red'), cNd = K.C(T, 'neden'), cD = m.cD, rK = cR < 0 ? [] : T.d[cR].map(KE.redTur), nA = cNd < 0 ? [] : T.d[cNd].map(K.nedenAd), nB = nA.map(bk), dA = cD < 0 ? [] : T.d[cD].map(K.sonucAd), dB = dA.map(bk);
+    var cR = K.C(T, 'red'), cNd = K.C(T, 'neden'), cD = m.cD, rK = cR < 0 ? [] : T.d[cR].map(KE.redTur), nA = cNd < 0 ? [] : T.d[cNd].map(K.nedenAd), nB = nA.map(bk);
     var hK = m.cH < 0 ? [] : null;
     var turS = sayim(), nedS = sayim(), bs = {}, ys = {}, L = [], taban = 0, kalici = 0, gecici = 0, buYil = 0;
     for (i = 0; i < T.n; i++) {
@@ -340,11 +342,11 @@
       }
       bs[m.B[i]] = (bs[m.B[i]] || 0) + 1;
       if (b != null && m.B[i] !== b) continue;
-      var dk = T.k[cD][i], rk = cR >= 0 && T.k[cR][i] >= 0 ? rK[T.k[cR][i]] : '', nk = cNd >= 0 && T.k[cNd][i] >= 0 ? T.k[cNd][i] : -1;
+      var son = K.sonuc(T, i), rk = cR >= 0 && T.k[cR][i] >= 0 ? rK[T.k[cR][i]] : '', nk = cNd >= 0 && T.k[cNd][i] >= 0 ? T.k[cNd][i] : -1;
       taban++;
-      turS.ekle(dA[dk]);
+      turS.ekle(son);
       if (rk === 'kalici') kalici++; else if (rk === 'gecici') gecici++;
-      if (tur && dB[dk] !== tur) continue;
+      if (tur && bk(son) !== tur) continue;
       if (red && rk !== red) continue;
       if (nk >= 0) nedS.ekle(nA[nk]);
       if (neden && (nk < 0 || nB[nk] !== neden)) continue;

@@ -25,7 +25,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Eşleşme | `eslesme.js` |
 | Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
 | Red durumu (geçici, kalıcı, tıbbi), kan grubu, doğum / düşük, hasta yaşı istatistiği; sayfaları; ayrıntı `docs/es-red.md` | `es-red.js`; `es-red-ekran.js` |
-| Eşleşmenin sonucu: Vazgeçme ve Sistem İnaktivasyonu nedenleri, kamuoyu sebepleri; formun Sonuç bölümü; sonuç ve neden hep `ES.sonucAd` / `ES.nedenAd` ile okunur; ayrıntı `docs/es-neden.md` | `es-neden.js`; `es-neden-ekran.js` |
+| Eşleşmenin sonucu: Vazgeçme ve Sistem İnaktivasyonu nedenleri, kamuoyu sebepleri; formun Sonuç bölümü; kaydın sonucu hep `ES.sonuc(r)`, nedeni `ES.nedenAd` ile okunur; ayrıntı `docs/es-neden.md` | `es-neden.js`; `es-neden-ekran.js` |
 | T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna ve Power BI’a yazılmaz; veritabanında yalnız kısıtlı tabloda) | `tckn.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |

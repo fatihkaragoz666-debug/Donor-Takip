@@ -1309,7 +1309,7 @@
       B.push(T({ sheet: 'Eşleşme aşaması', cols: [col('Talep', 'date', { a: 'c' }), col('Bağışçı'), col('Unit No'), col('Hasta türü'), col('Numune'), col('Numune tarihi', 'date', { a: 'c' }), col('Durum'), col('Talepten gün', 'int')],
         xw: [11, 22, 16, 16, 12, 12, 18, 10], rows: E.map(function (r) {
           var b = function (v) { return ES.bos(v) ? '' : S(v).trim(); };
-          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, ES.sonucAd(r.durum), t - r.talep];
+          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, ES.sonuc(r), t - r.talep];
         }), pdf: o.ayrinti, uzun: true, empty: 'Son 90 günde sonucu beklenen eşleşme yok' }));
     }
     var info = [];
@@ -1362,7 +1362,7 @@
     var Kb = K.filter(function (r) { return !giden(r); });   // bizde kalan
     var alindi = function (r) { return eqx(r.nDurum, 'Alındı'); };
     var sureN = function (r) { return alindi(r) && isN(r.numune) && r.numune >= r.talep ? r.numune - r.talep : null; };
-    var dur = function (r) { return ES.sonucAd(r.durum) || 'Sonuç girilmemiş'; };
+    var dur = function (r) { return ES.sonuc(r) || 'Sonuç girilmemiş'; };
     var ad = function (x, list, yok) { var d0 = v(x); if (!d0) return yok; for (var i = 0; i < list.length; i++) if (eqx(d0, list[i])) return list[i]; return d0; };
     var grup = function (L, keyFn) { var m = {}, ord = []; L.forEach(function (r) { var k = keyFn(r); if (!m[k]) { m[k] = []; ord.push(k); } m[k].push(r); }); return ord.map(function (k) { return { ad: k, L: m[k] }; }).sort(function (a, b) { return b.L.length - a.L.length; }); };
     var ortS = function (L) { var a = L.map(sureN).filter(function (x) { return x != null; }); return a.length ? sum(a) / a.length : null; };
@@ -1690,7 +1690,7 @@
     var E = [];
     if (esV) esV.kayitlar.forEach(function (r) {
       if (typeof r.talep !== 'number' || !inR(r.talep) || ES.eqx(r.devir, 'Devir Yapılan GVM') || bagliId[r.id]) return;
-      var z = ES_DURMA.filter(function (q) { return DT.fold(ES.sonucAd(r.durum)) === DT.fold(q[0]); })[0];   // “SİStem İnaktivasyonu” da sayılır
+      var z = ES_DURMA.filter(function (q) { return DT.fold(ES.sonuc(r)) === DT.fold(q[0]); })[0];   // “SİStem İnaktivasyonu” da sayılır
       if (z) E.push({ r: r, durum: z[0], tur: z[1] });
     });
     E.sort(function (a, b) { return a.r.talep - b.r.talep; });

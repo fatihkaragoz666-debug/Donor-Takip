@@ -303,13 +303,22 @@
     return (T._.on.alanlar = out);
   };
   /** seçmeli alanın seçenekleri: [[tabloya yazılan, ekranda görünen]] · eşleşmede Durum ve Neden listedeki adıyla birleşir (Bağışçı Vazgeçti,
-   *  Bağışçı Kaynaklı İptal, Bağışçı Kaynaklı İnaktivasyon → Vazgeçme); seçilince tabloda kullanılan yazılış yazılır, kaydın kendi yazılışı korunur */
-  KT.secim = function (T, a, v) {
+   *  Bağışçı Kaynaklı İptal, Bağışçı Kaynaklı İnaktivasyon → Vazgeçme); seçilince tabloda kullanılan yazılış yazılır, kaydın kendi yazılışı korunur
+   *  (v: kayıttaki değer, i: kayıt; nedeni Tıbbi Red olan bağışçı kaynaklı kayıtta “Sistem İnaktivasyonu” seçili görünür) */
+  KT.secim = function (T, a, v, i) {
     var ad = T.tur !== 'es' ? null : a.c === KT.C(T, 'durum') ? KT.sonucAd : a.c === KT.C(T, 'neden') ? KT.nedenAd : null;
     if (!ad) return a.sec.map(function (x) { return [x, x]; });
-    var ES = root.ES, M = {}, once = ES && ad === KT.sonucAd ? ES.DURUM_ESKI.map(bk) : [], puan = function (x, g) { var p = once.indexOf(bk(x)); return x === v ? -1 : x === g ? 0 : p >= 0 ? 1 + p : 9; };
+    var ES = root.ES, M = {}, son = ad === KT.sonucAd && i >= 0 && v != null && v === S(KT.al(T, i, a.c)) ? KT.sonuc(T, i) : null, kay = son != null && son !== ad(v), once = ES && ad === KT.sonucAd ? ES.DURUM_ESKI.map(bk) : [], puan = function (x, g) { var p = once.indexOf(bk(x)); return x === v ? (kay ? 20 : -1) : x === g ? 0 : p >= 0 ? 1 + p : 9; };
     a.sec.forEach(function (x) { var g = ad(x); if (g && (!M[g] || puan(x, g) < puan(M[g], g))) M[g] = x; });
+    if (kay) { if (M[ad(v)] === v) M[ad(v)] = ES.DURUM_ESKI[0]; M[son] = v; }
     return Object.keys(M).sort(function (x, y) { return x.localeCompare(y, 'tr'); }).map(function (g) { return [M[g], g]; });
+  };
+  /** form: sonuç “Sistem İnaktivasyonu” göründüğü halde tabloda bağışçı kaynaklı yazılı kayıtta (nedeni Tıbbi Red) neden değiştirilirse sonuç aynı kalsın
+   *  diye V’deki Durum, tabloda kullanılan “Sistem İnaktivasyonu” yazılışına çevrilir */
+  KT.sonucKoru = function (T, i, V) {
+    var ES = root.ES, c = KT.C(T, 'durum'), cn = KT.C(T, 'neden'); if (T.tur !== 'es' || !ES || !(i >= 0) || c < 0 || cn < 0 || !(c in V) || !(cn in V)) return;
+    if (!ayni(V[c], KT.al(T, i, c)) || KT.sonuc(T, i) !== ES.INAKTIF || ES.sonuc({ durum: V[c], neden: V[cn] }) === ES.INAKTIF) return;
+    V[c] = T.d[c].indexOf(ES.INAKTIF) >= 0 ? ES.INAKTIF : T.d[c].filter(function (x) { return KT.sonucAd(x) === ES.INAKTIF; })[0] || ES.INAKTIF;
   };
   /** formdan gelen yazıyı sütunun türüne çevirir: tarih → Excel gün numarası, sayı → sayı; çevrilemeyen yazı olarak kalır */
   KT.cevir = function (T, c, s) {
@@ -341,9 +350,11 @@
   var ES_SON = { sonucYok: 'DTL Teslim Edildi – Sonuç Girilmemiş', bekT: 'Numune Alındı – Teslim Bekleniyor', bekN: 'Numune Bekleniyor', alinmadi: 'Numune Alınmadı – Durum Girilmemiş', yok: 'Durum Girilmemiş' };
   // sonuç ve neden listedeki adıyla gösterilir; tablodaki yazılış değişmez (docs/es-neden.md)
   KT.sonucAd = function (v) { return root.ES && root.ES.sonucAd ? root.ES.sonucAd(v) : S(v).trim(); };
+  /** kaydın sonucu: nedeni Tıbbi Red olan bağışçı kaynaklı kayıt Sistem İnaktivasyonu’dur (ES.sonuc) */
+  KT.sonuc = function (T, i) { var d = KT.alan(T, i, 'durum'); return root.ES && root.ES.sonuc ? root.ES.sonuc({ durum: d, neden: KT.alan(T, i, 'neden') }) : S(d).trim(); };
   KT.nedenAd = function (v) { return root.ES && root.ES.nedenAd ? root.ES.nedenAd(v) : S(v).trim(); };
   function esDurum(T, i) {
-    var d = KT.sonucAd(KT.alan(T, i, 'durum')), f = fold(d);
+    var d = KT.sonuc(T, i), f = fold(d);
     if (d) {
       if (f === fold('Nakil')) return [d, 'p-top', 'nakil'];
       if (f === fold('Rezerve') || f === fold('Serbest')) return [d, 'p-pri', 'hazir'];
@@ -452,7 +463,7 @@
   KT.liste = function (T, s, today) {
     s = s || {};
     var tn = KT.TANIM[T.tur], tc = KT.C(T, tn.tarih), out = [], i, c;
-    var tcAra = root.TK && T.tc ? root.TK.oku(s.ara) : '';
+    var tcAra = root.TK && T.tc ? root.TK.oku(s.ara) : '', tib = null, tibI = null, tibC = -1;
     var terms = tcAra ? [] : fold(S(s.ara).trim()).split(/\s+/).filter(Boolean), isaret = null, AC = tn.ara.map(function (a) { return KT.C(T, a); }).filter(function (x) { return x >= 0; });
     if (terms.length) {
       isaret = terms.map(function (t) {
@@ -463,6 +474,12 @@
           return hit;
         });
       });
+      // nedeni Tıbbi Red olan kayıtta sonuç “Sistem İnaktivasyonu” adıyla bulunur
+      if (T.tur === 'es' && root.ES && KT.C(T, 'neden') >= 0 && (tibC = AC.indexOf(KT.C(T, 'durum'))) >= 0) {
+        tib = T.d[KT.C(T, 'neden')].map(function (v) { return KT.nedenAd(v) === root.ES.TIBBI; });
+        var TF = T.d[AC[tibC]].map(function (v) { return fold(v) + ' ' + fold(root.ES.sonuc({ durum: v, neden: root.ES.TIBBI })); });
+        tibI = terms.map(function (t) { return TF.map(function (x) { return x.indexOf(t) >= 0; }); });
+      }
     }
     var bolge = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, kat = s.kat || '', arsiv = s.arsiv == null ? null : !!s.arsiv, acikKat = T.tur === 'es' ? 'acik' : 'surec';
     for (i = 0; i < T.n; i++) {
@@ -471,8 +488,8 @@
       if (bolge != null && KT.bolge(T, i) !== bolge) continue;
       if (yil != null || ay) { var tv = KT.al(T, i, tc), tp = isNum(tv) ? DT.parts(Math.floor(tv)) : null; if (!tp || (yil != null && tp.y !== yil) || (ay && tp.m !== ay)) continue; }
       if (isaret) {
-        var hep = true;
-        for (var q = 0; q < isaret.length && hep; q++) { var bir = false; for (c = 0; c < AC.length; c++) { var kk = T.k[AC[c]][i]; if (kk >= 0 && isaret[q][c][kk]) { bir = true; break; } } hep = bir; }
+        var hep = true, tk0 = tib ? T.k[KT.C(T, 'neden')][i] : -1, tb = tk0 >= 0 && tib[tk0];
+        for (var q = 0; q < isaret.length && hep; q++) { var bir = false; for (c = 0; c < AC.length; c++) { var kk = T.k[AC[c]][i]; if (kk >= 0 && (tb && c === tibC ? tibI[q][kk] : isaret[q][c][kk])) { bir = true; break; } } hep = bir; }
         if (!hep) continue;
       }
       if (kat || arsiv != null) { var dk = KT.durum(T, i, today)[2]; if (kat && dk !== kat) continue; if (arsiv != null && (dk !== acikKat) !== arsiv) continue; }   // arşiv: süreci kapanmış kayıtlar
@@ -678,6 +695,8 @@
       sira('talep', 'nalim', 'Numune alım tarihi talep tarihinden önce');
       sira('talep', 'dtarih', 'Durum tarihi talep tarihinden önce');
       if (!bosMu(g('neden')) && bosMu(g('durum'))) uyari.push('Vazgeçme / inaktivasyon nedeni var, ' + (KT.C(T, 'durum') >= 0 ? T.H[KT.C(T, 'durum')] : 'Durum') + ' boş');
+      var eS = root.ES, cS = { durum: g('durum'), neden: g('neden') };
+      if (eS && eS.sonucAd(cS.durum) !== eS.sonuc(cS) && !(i >= 0 && ayni(KT.alan(T, i, 'durum'), cS.durum) && ayni(KT.alan(T, i, 'neden'), cS.neden))) uyari.push('Neden Tıbbi Red: kayıt Vazgeçme değil, Sistem İnaktivasyonu sayılır');
       if (esit(g('ndurum'), 'Alındı') && g('nalim') == null) uyari.push('Numune “Alındı” ama alım tarihi yok');
     } else if (T.tur === 'mih') {
       sira('talep', 'top', 'Ürün toplama tarihi talep tarihinden önce');

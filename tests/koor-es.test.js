@@ -168,6 +168,23 @@ test('tek başlık Vazgeçme: listede ve aramada öyle görünür; formda kaydı
   V = {}; V[cD] = 'Bağışçı Kaynaklı İptal'; KT.kaydet(TK, i11, V);
 });
 
+test('bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt Sistem İnaktivasyonu’dur; tablodaki yazı değişmez', function () {
+  var cD = KT.C(TK, 'durum'), cN = KT.C(TK, 'neden'), i = kayitNo(TK, 11), al = null, V = {}, INA = 'Sistem İnaktivasyonu', BKI = 'Bağışçı Kaynaklı İnaktivasyon', say = function () { return KE.devam(TK, BUGUN, {}).turler.map(function (x) { return x[0] + ':' + x[1]; }).sort(); };
+  KT.alanlar(TK).forEach(function (b) { b.alan.forEach(function (a) { if (a.c === cD) al = a; }); });
+  V[cD] = BKI; V[cN] = 'Tıbbi Red'; KT.kaydet(TK, i, V); KT.alanlar(TK).forEach(function (b) { b.alan.forEach(function (a) { if (a.c === cD) al = a; }); });
+  assert.strictEqual(KT.al(TK, i, cD), BKI); assert.deepStrictEqual(KT.durum(TK, i, BUGUN).slice(0, 1).concat(KT.durum(TK, i, BUGUN)[2]), [INA, 'inak']);
+  assert.strictEqual(KE.durum(TK, i, BUGUN).asama.k, 'inak'); assert.strictEqual(KE.durum(TK, i, BUGUN).ad, INA); assert.deepStrictEqual(say(), ['Sistem İnaktivasyonu:2', 'Vazgeçme:1']);
+  assert.ok(KT.liste(TK, { ara: 'sistem inaktivasyonu' }, BUGUN).indexOf(i) >= 0); assert.ok(KT.liste(TK, { ara: 'vazgeçme' }, BUGUN).indexOf(i) < 0); assert.ok(KT.liste(TK, { ara: 'bağışçı kaynaklı' }, BUGUN).indexOf(i) >= 0, 'tablodaki yazılışıyla da bulunur');
+  // form: Sistem İnaktivasyonu seçili görünür, değeri tablodaki yazıdır; Vazgeçme ayrı seçenektir
+  var S = KT.secim(TK, al, BKI, i), de = function (ad) { return S.filter(function (z) { return z[1] === ad; }).map(function (z) { return z[0]; }); };
+  assert.deepStrictEqual(de(INA), [BKI]); assert.deepStrictEqual(de('Vazgeçme'), ['Bağışçı Vazgeçti']); assert.strictEqual(new Set(S.map(function (z) { return z[0]; })).size, S.length);
+  // neden değişince görünen sonuç değişmez; neden aynı kalınca tablodaki yazı korunur
+  V = {}; V[cD] = BKI; V[cN] = 'Vefat'; KT.sonucKoru(TK, i, V); assert.strictEqual(V[cD], INA); V = {}; V[cD] = BKI; V[cN] = 'Tıbbi Red'; KT.sonucKoru(TK, i, V); assert.strictEqual(V[cD], BKI);
+  assert.ok(!KT.denetle(TK, i, V, BUGUN).uyari.some(function (x) { return /Tıbbi Red/.test(x); }), 'değişmeyen kayıtta uyarı yok');
+  V = {}; V[cD] = 'Bağışçı Vazgeçti'; V[cN] = 'Tıbbi Red'; assert.ok(KT.denetle(TK, kayitNo(TK, 6), V, BUGUN).uyari.some(function (x) { return /Sistem İnaktivasyonu sayılır/.test(x); }));
+  V = {}; V[cD] = 'Bağışçı Kaynaklı İptal'; V[cN] = 'Aile Baskısı'; KT.kaydet(TK, i, V); assert.deepStrictEqual(say(), ['Sistem İnaktivasyonu:1', 'Vazgeçme:2']);
+});
+
 test('tablo değişince sonuçlar yenilenir (bellekteki tarama eskimez)', function () {
   var i1 = kayitNo(TK, 1), V = {}; V[KT.C(TK, 'durum')] = 'Bağışçı Vazgeçti'; V[KT.C(TK, 'dtarih')] = BUGUN;
   assert.strictEqual(KE.durum(TK, i1, BUGUN).asama.k, 'numune');

@@ -549,6 +549,10 @@ test('tek başlık Vazgeçme: tablodaki “Bağışçı Vazgeçti / Kaynaklı İ
     var r1 = es.kayitlar.filter(function (x) { return x.devir === 'Devir Yok' && !x.durum && x.nDurum === 'Alındı'; })[0], cD = KT.C(T2, 'durum'), cN = KT.C(T2, 'neden'); r1.durum = ES.VAZGECME; r1.neden = 'Dini Etnik Nedenler';
     var M = BK.mutabakat(tab2, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es, {}))), { today: BUGUN }), P = BK.islePlan(T2, M, { today: BUGUN }); assert.deepStrictEqual(P.alan, { durum: 1, neden: 1 }); assert.strictEqual(P.satirlar[0].V[cD], 'Bağışçı Vazgeçti'); assert.strictEqual(P.satirlar[0].V[cN], 'Dini Etnik Nedenler');
     var V = BK.turkiyeSatir(T2, EGE, Object.assign(ES.yeni(), { unit: 'T555000000019', ad: 'UYDURMA', talep: BUGUN - 4, devir: 'Devir Yok', durum: ES.VAZGECME, neden: 'Aile Baskısı' })); assert.strictEqual(V[cD], 'Bağışçı Vazgeçti');
+    // nedeni Tıbbi Red: tabloda bağışçı kaynaklı, bölgede Sistem İnaktivasyonu yazması fark değildir; tabloya Sistem İnaktivasyonu yazılır (1.0.137)
+    V = BK.turkiyeSatir(T2, EGE, Object.assign(ES.yeni(), { unit: 'T555000000020', ad: 'UYDURMA', talep: BUGUN - 4, devir: 'Devir Yok', durum: 'Bağışçı Kaynaklı İnaktivasyon', neden: ES.TIBBI })); assert.strictEqual(V[cD], ES.INAKTIF);
+    r1.durum = ES.INAKTIF; r1.neden = ES.TIBBI; var W = {}; W[cD] = 'Bağışçı Kaynaklı İnaktivasyon'; W[cN] = ES.TIBBI; KT.kaydet(T2, M.es.bolgede[0].satir, W);
+    M = BK.mutabakat(tab2, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es, {}))), { today: BUGUN }); assert.deepStrictEqual([M.es.celiski.length, M.fark], [0, 0]);
   });
 });
 

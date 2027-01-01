@@ -65,8 +65,11 @@
   ES.nedenAd = function (v) { return ES.bos(v) ? '' : N_AD[nAnahtar(v)] || S(v).replace(/\s+/g, ' ').trim(); };
   ES.nedenTur = function (v) { return N_TUR[ES.nedenAd(v)] || ''; };   // 'vaz' | 'ina' | '' (listede yok)
   ES.NEDEN_TUR_AD = { vaz: ES.VAZGECME, ina: 'İnaktivasyon', '': '' };
-  ES.vazgectiMi = function (r) { return ES.sonucAd(r.durum) === ES.VAZGECME; };
-  ES.inaktifMi = function (r) { return ES.sonucAd(r.durum) === ES.INAKTIF; };
+  /** kaydın sonucu (1.0.137): sonucun listedeki adı; bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt Sistem İnaktivasyonu’dur (Tıbbi Red onun
+   *  nedenidir). Kayıttaki yazı değişmez. Ekranda, sayıda ve raporda kaydın sonucu bununla okunur; yalnız sözcük çevrilecekse ES.sonucAd. r: { durum, neden } */
+  ES.sonuc = function (r) { var a = ES.sonucAd(r.durum); return a === ES.VAZGECME && ES.nedenAd(r.neden) === ES.TIBBI ? ES.INAKTIF : a; };
+  ES.vazgectiMi = function (r) { return ES.sonuc(r) === ES.VAZGECME; };
+  ES.inaktifMi = function (r) { return ES.sonuc(r) === ES.INAKTIF; };
   ES.kamuoyuMu = function (r) { return ES.nedenAd(r.neden) === ES.KAMUOYU; };
   ES.vefatMi = function (r) { return ES.nedenAd(r.neden) === ES.VEFAT; };
   // sonuca göre seçilebilen nedenler (başka sonuçta neden sorulmaz)
@@ -377,7 +380,7 @@
       if (t == null) return;
       var p = DT.parts(t), yi = p.y >= y0 && p.y <= son ? p.y - y0 : -1;
       if (yi < 0) return;
-      var dv = up(r.devir), giden = dv === U_GIDEN, ki = KB[up(r.kbm)], du = ES.sonucAd(r.durum), nk = ES.nedenAd(r.neden);
+      var dv = up(r.devir), giden = dv === U_GIDEN, ki = KB[up(r.kbm)], du = ES.sonuc(r), nk = ES.nedenAd(r.neden);
       if (dv === U_GELEN) {
         gelTop[yi]++; var b1 = BO[up(r.devreden)]; if (b1 != null) gel[b1][yi]++;
         if (du === U_VAZ) { dvVaz[yi]++; if (b1 != null) dvVazB[b1][yi]++; }
@@ -866,7 +869,7 @@
     var hd = function (a) { return a.map(function (v) { return { v: v, s: 2 }; }); }, dt = function (v) { return v == null ? '' : { v: v, s: 1 }; };
     var ana = [hd(['Sıra'].concat(ES.ALANLAR.map(function (a) { return a[1]; })))];
     (data.kayitlar || []).forEach(function (r, i) {
-      ana.push([i + 1].concat(ES.ALANLAR.map(function (a) { return ES.TARIH[a[0]] ? (r[a[0]] != null ? dt(r[a[0]]) : S(r[a[0] + 'Tx'])) : /^(gvm|devir|devreden|devirYapilan)$/.test(a[0]) ? DT.khbm(r[a[0]]) : a[0] === 'red' ? ES.redDurum(r) : a[0] === 'durum' ? ES.sonucAd(r.durum) : a[0] === 'neden' ? ES.nedenAd(r.neden) : a[0] === 'redAc' && !(o && o.kisi) ? '' : S(r[a[0]]); })));
+      ana.push([i + 1].concat(ES.ALANLAR.map(function (a) { return ES.TARIH[a[0]] ? (r[a[0]] != null ? dt(r[a[0]]) : S(r[a[0] + 'Tx'])) : /^(gvm|devir|devreden|devirYapilan)$/.test(a[0]) ? DT.khbm(r[a[0]]) : a[0] === 'red' ? ES.redDurum(r) : a[0] === 'durum' ? ES.sonuc(r) : a[0] === 'neden' ? ES.nedenAd(r.neden) : a[0] === 'redAc' && !(o && o.kisi) ? '' : S(r[a[0]]); })));
     });
     var yt = function (baslik, rows, tot, fmt) {
       var out = [[{ v: DT.khbm(baslik), s: 3 }], [], hd([''].concat(R.Y.map(String), ['TOPLAM']))];
@@ -914,7 +917,7 @@
     var mkSatir = function (tur, grup, L) {
       L.forEach(function (r, i) {
         var z = MK.sira[r.id] || {};
-        mk.push([tur, grup, i + 1, S(r.unit), S(r.ad), S(r.hasta), r.talep != null ? dt(r.talep) : S(r.talepTx), ES.bos(r.nDurum) ? '' : S(r.nDurum), ES.sonucAd(r.durum), ES.bos(r.pers) ? '' : S(r.pers),
+        mk.push([tur, grup, i + 1, S(r.unit), S(r.ad), S(r.hasta), r.talep != null ? dt(r.talep) : S(r.talepTx), ES.bos(r.nDurum) ? '' : S(r.nDurum), ES.sonuc(r), ES.bos(r.pers) ? '' : S(r.pers),
           z.cift ? 'çift kayıt' : '']);
       });
     };

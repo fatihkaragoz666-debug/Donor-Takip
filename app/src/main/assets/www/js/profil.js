@@ -6,7 +6,7 @@
  * (numune → DTL teslim → nakil; vazgeçme, inaktivasyon) ve bu oranlar yıllara göre nereye gidiyor.
  * Tanımlar GM ile aynıdır (GM.esHazirla): numune = Konfirmasyon Numunesi Durumu “Alındı” · DTL teslim = teslim tarihi yazılı · nakil = durum
  * “Nakil” · vazgeçme = “Bağışçı Vazgeçti” + “Bağışçı Kaynaklı İptal” + “Bağışçı Kaynaklı İnaktivasyon” (tek başlık, docs/es-neden.md)
- * · inaktivasyon = “Sistem İnaktivasyonu”. Bölgede de Türkiye’de de aynıdır.
+ * · inaktivasyon = “Sistem İnaktivasyonu” ve nedeni Tıbbi Red olan bağışçı kaynaklı kayıtlar. Bölgede de Türkiye’de de aynıdır.
  * Oranların paydası grubun bütün eşleşmeleridir. Yaş = talep yılı − doğum yılı. Yıl = talep yılı. Az kayıtlı grupta (DP.AZ altı) oran verilmez.
  * Saf işlevler; arayüz app.js’tedir. Testler: tests/profil.test.js.
  */
@@ -152,7 +152,7 @@
     P.ad.kbm = kb; var kbI = {}; kb.forEach(function (x, j) { kbI[bk(x)] = j; });
     var dol = function (v) { return ES.bos(v) ? '' : S(v).trim(); }, tarih = function (v) { return isNum(v) ? Math.floor(v) : null; };
     for (i = 0; i < n; i++) {
-      var r = R[i], tr = r.tr || {}, t = tarih(r.talep), c = fold(dol(r.cins)).charAt(0), ht = fold(dol(r.tur)), nd = fold(dol(r.nDurum)), du = ES.sonucAd(r.durum), dtlT = tarih(r.dtlT), nt = tarih(r.numune);
+      var r = R[i], tr = r.tr || {}, t = tarih(r.talep), c = fold(dol(r.cins)).charAt(0), ht = fold(dol(r.tur)), nd = fold(dol(r.nDurum)), du = ES.sonuc(r), dtlT = tarih(r.dtlT), nt = tarih(r.numune);
       P.talep[i] = t; P.yil[i] = t == null ? 0 : DT.year(t);
       P.kod.cins[i] = c === 'e' ? 0 : c === 'k' ? 1 : -1;
       P.kod.hturu[i] = !ht ? -1 : ht.indexOf('turizm') >= 0 ? 2 : /di[sş]/.test(ht) ? 1 : 0;
@@ -285,10 +285,12 @@
   DP.ortancaYas = function (P, L) { var A = []; for (var q = 0; q < L.length; q++) if (P.yas[L[q]] >= 0) A.push(P.yas[L[q]]); A.sort(function (a, b) { return a - b; }); return A.length ? (A[(A.length - 1) >> 1] + A[A.length >> 1]) / 2 : null; };
 
   /* ---------------- nedenler (Excel’deki Vazgeçme ve Sistem İnak. sayfaları) ----------------
-   * tur: 'vaz' (Vazgeçme) · 'inak' (Sistem İnaktivasyonu). Excel’in Vazgeçme sayfası “Bağışçı Kaynaklı İnaktivasyon”u saymaz: o kayıtların sayısı DP.bkiSay
+   * tur: 'vaz' (Vazgeçme) · 'inak' (Sistem İnaktivasyonu). Excel’in özet sayfalarıyla fark: DP.bkiSay (vazgeçmede sayılan “Bağışçı Kaynaklı
+   * İnaktivasyon”), DP.tibSay (inaktivasyonda sayılan, bağışçı kaynaklı yazılmış Tıbbi Red)
    * → { n, L: [{ ad, n, e, k, yas: [5], kal, gec, girilmemis }] } · nedeni yazılmamış kayıt “Neden girilmemiş” satırında (Excel’de “Seçiniz”) */
   DP.NEDEN_TUR = { vaz: { ad: 'Vazgeçme', s: { 3: 1 } }, inak: { ad: 'Sistem inaktivasyonu', s: { 5: 1 } } };
-  DP.bkiSay = function (P, L) { var n = 0; if (P.bki) for (var q = 0; q < L.length; q++) n += P.bki[L[q]]; return n; };
+  var farkSay = function (P, L, k) { var n = 0; if (P.bki) for (var q = 0; q < L.length; q++) if (P.bki[L[q]] === k) n++; return n; };
+  DP.bkiSay = function (P, L) { return farkSay(P, L, 1); }; DP.tibSay = function (P, L) { return farkSay(P, L, 2); };
   DP.nedenler = function (P, L, tur) {
     var Z = DP.NEDEN_TUR[tur].s, M = {}, n = 0;
     for (var q = 0; q < L.length; q++) {
@@ -411,7 +413,8 @@
     B.push({ type: 'break' }, H('Vazgeçme ve inaktivasyon nedenleri'));
     ['vaz', 'inak'].forEach(function (t) {
       var N = DP.nedenler(P, L, t); if (!N.n) return;
-      B.push({ type: 'table', title: DP.NEDEN_TUR[t].ad + ' nedenleri', sheet: { vaz: 'Vazgeçme', inak: 'Sistem İnaktivasyonu' }[t], note: t === 'vaz' && DP.bkiSay(P, L) ? 'Tabloda “Bağışçı Kaynaklı İnaktivasyon” yazan ' + DP.bkiSay(P, L).toLocaleString('tr-TR') + ' kayıt da buradadır; Excel’in Vazgeçme sayfası bunları saymaz.' : undefined, cols: [col('Neden'), col('Eşleşme', 'int'), col('Pay', 'pct'), col('Erkek', 'intz'), col('Kadın', 'intz'), col('Kalıcı red', 'intz'), col('Geçici red', 'intz')],
+      B.push({ type: 'table', title: DP.NEDEN_TUR[t].ad + ' nedenleri', sheet: { vaz: 'Vazgeçme', inak: 'Sistem İnaktivasyonu' }[t], note: t === 'vaz' && DP.bkiSay(P, L) ? 'Tabloda “Bağışçı Kaynaklı İnaktivasyon” yazan ' + DP.bkiSay(P, L).toLocaleString('tr-TR') + ' kayıt da buradadır; Excel’in Vazgeçme sayfası bunları saymaz.' :
+          t === 'inak' && DP.tibSay(P, L) ? 'Tabloda bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan ' + DP.tibSay(P, L).toLocaleString('tr-TR') + ' kayıt da buradadır; Excel’in Sistem İnak. sayfası bunları saymaz.' : undefined, cols: [col('Neden'), col('Eşleşme', 'int'), col('Pay', 'pct'), col('Erkek', 'intz'), col('Kadın', 'intz'), col('Kalıcı red', 'intz'), col('Geçici red', 'intz')],
         rows: N.L.map(function (r) { return [r.ad, r.n, oran(r.n, N.n), r.e, r.k, r.kal, r.gec]; }), tot: ['Toplam', N.n, 1].concat(['e', 'k', 'kal', 'gec'].map(function (a) { return N.L.reduce(function (t2, r) { return t2 + r[a]; }, 0); })) });
     });
     var E = DP.tablo(P, L, esas), ts = function (r) { return [r.ad, r.n].concat(r.h, [r.al, r.yok, r.bek, r.ndBos]); };

@@ -213,7 +213,7 @@
         if (m.B[i] < 0) gB.L.push([i, 'bölge boş']); else if (m.B[i] === 19) gB.L.push([i, 'tanınmayan: ' + (S(a('dbolge')).trim() || S(a('bolge')).trim())]);
         if (bk(a('devir')) === bk('Devir') && bos(a('dbolge'))) gD.L.push([i, 'bağışta bulunulan bölge: ' + (S(a('bolge')).trim() || '–')]);
         if (bk(a('ndurum')) === bk('Alındı') && bos(a('nalim'))) gN.L.push([i, 'talep ' + (t != null ? tr(t) : '–')]);
-        if (A.grup === 'devam') { if (bos(a('neden'))) gNe.L.push([i, root.KT.sonucAd(a('durum'))]); if (bos(a('dtarih'))) gDt.L.push([i, root.KT.sonucAd(a('durum'))]); }
+        if (A.grup === 'devam') { if (bos(a('neden'))) gNe.L.push([i, root.KT.sonuc(T, i)]); if (bos(a('dtarih'))) gDt.L.push([i, root.KT.sonuc(T, i)]); }
         var hk = KE.anahtar(a('hasta')); if (u && hk && t != null) { var ck = u + '|' + hk + '|' + t; (cift[ck] = cift[ck] || []).push(i); }
       }
       ciftEkle(gC);

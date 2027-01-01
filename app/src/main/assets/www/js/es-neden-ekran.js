@@ -13,7 +13,7 @@
     };
     /** formun Durum seçimi ve ona bağlı kutular; r: kayıt, durumSec: Durum listesinin HTML’i */
     E.form = function (r, durumSec) {
-      return durumSec + '<div class="esneden" id="esNeden" hidden><div class="field"><label for="esNedenS" id="esNedenL">' + etiket(r.durum) + '</label><select class="inp" id="esNedenS" name="neden">' + secenek(r.durum, r.neden) + '</select><div class="hint" id="esNedenI" hidden></div></div>' +
+      return durumSec + '<div class="esneden" id="esNeden" hidden><div class="field"><label for="esNedenS" id="esNedenL">' + etiket(ES.sonuc(r)) + '</label><select class="inp" id="esNedenS" name="neden">' + secenek(ES.sonuc(r), r.neden) + '</select><div class="hint" id="esNedenI" hidden></div></div>' +
         '<div class="field" id="esKamu" hidden><label for="esNedenA">Kamuoyu etkisinin sebebi</label><input class="inp" id="esNedenA" name="nedenAc" list="esNedenD" maxlength="200" autocomplete="off" value="' + h(ESN.sebep(r)) + '" placeholder="Ör. bir haber, sosyal medya paylaşımı">' +
         '<datalist id="esNedenD">' + ESN.sebepler(A.kayitlar()).slice(0, 40).map(function (x) { return '<option value="' + h(x) + '">'; }).join('') + '</datalist>' +
         '<div class="hint">Sebebi kısaca yazın; kişi adı yazmayın. Aynı sebep aynı yazılırsa Vazgeçme ve İnaktivasyon sayfasında birlikte sayılır. Bu cihazda ve yedeğinizde durur, bölge bildirimine yazılmaz.</div></div></div>';
@@ -39,7 +39,7 @@
     /** kaydedilirken: yazılışı değişmeyen eski değer korunur (kayıt gereksiz yere değişmez) */
     E.oku = function (f, r, o) {
       o.durum = f.durum.value.trim(); o.neden = $v(f, 'esNeden') ? f.neden.value.trim() : '';
-      if (o.durum && ES.sonucAd(r.durum) === o.durum) o.durum = S(r.durum).trim();
+      if (o.durum && ES.sonuc(r) === o.durum && ES.sonuc({ durum: r.durum, neden: o.neden }) === o.durum) o.durum = S(r.durum).trim();   // neden değişince eski yazılış başka sonuca düşüyorsa seçilen ad yazılır
       if (o.neden && ES.nedenAd(r.neden) === o.neden) o.neden = S(r.neden).trim();
       o.nedenAc = ES.kamuoyuMu(o) ? f.nedenAc.value.replace(/\s+/g, ' ').trim() : '';
     };

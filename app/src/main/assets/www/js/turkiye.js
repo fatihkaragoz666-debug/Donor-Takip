@@ -149,7 +149,7 @@
     o.talep = 0; o.surec = [0, 0, 0, 0, 0]; o.tip = [0, 0, 0, 0]; o.dtl = 0; o.nakil = 0; o.vazgecti = 0; o.inaktivasyon = 0; o.acik = 0; o.acikYuksek = 0;
     var tdT = 0, tdN = 0;
     el.forEach(function (r) {
-      var talep = E(r, 'Talep Tarihi'), dtl = E(r, 'DTL Teslim Tarihi'), sur = S(E(r, 'Donör Süreci')), tip = S(E(r, 'Donör Tipi')), son = S(E(r, 'Sonuç'));
+      var talep = E(r, 'Talep Tarihi'), dtl = E(r, 'DTL Teslim Tarihi'), sur = S(E(r, 'Donör Süreci')), tip = S(E(r, 'Donör Tipi')), son = S(E(r, 'Sonuç')); if (root.ES && root.ES.sonuc) son = root.ES.sonuc({ durum: son, neden: E(r, 'Neden') });
       var si = TG.SUREC.indexOf(sur), ti = TG.TIP.indexOf(tip);
       if (ICINDE(talep, from, to)) {
         o.talep++;

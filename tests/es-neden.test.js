@@ -45,6 +45,13 @@ test('istatistik: vazgeçme üç adı birden sayar; devrettiğimiz sayılmaz; ka
   const S = ES.stats(veri(L), BUGUN); assert.strictEqual(S.vazgecmeTop.top, 5); assert.strictEqual(S.inaktivasyonTop.top, 1); assert.deepStrictEqual(S.nedenler.map((x) => [x.ad, x.tur, x.n])[0], [KO, VZ, 3]);
   assert.strictEqual(ES.surecTip(veri(L), BUGUN, 0).sonuc.reduce((t, x) => t + x.vaz, 0), 5); L.forEach((r) => { r.pers = 'UYDURMA PERSONEL'; }); assert.strictEqual(ES.personel(veri(L), BUGUN, ['UYDURMA PERSONEL'], 2026).sonuc[0].vazgecti, 4);
 });
+test('bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt Sistem İnaktivasyonu’dur; kayıttaki yazı değişmez', async () => {
+  const r = K({ durum: 'Bağışçı Kaynaklı İnaktivasyon', neden: 'Tıbbi Red', red: 'Kalıcı Red' }), L = [r, K({ durum: 'Bağışçı Kaynaklı İnaktivasyon', neden: 'Aile Baskısı' }), K({ durum: IN, neden: 'Vefat' }), K({ durum: 'Nakil', neden: 'Tıbbi Red' }), K({ durum: 'Bağışçı Kaynaklı İptal', neden: '' })];
+  assert.deepStrictEqual(L.map(ES.sonuc), [IN, VZ, IN, 'Nakil', VZ]); assert.strictEqual(r.durum, 'Bağışçı Kaynaklı İnaktivasyon');
+  const H = ESN.hesap(L); assert.deepStrictEqual([H.vaz.n, H.ina.n], [2, 2]); assert.ok(!H.vaz.L.some((x) => x.ad === 'Tıbbi Red'));
+  const P = DP.setES(veri(L)), q = L.map((_, i) => i); assert.deepStrictEqual([DP.olc(P, q).vaz, DP.olc(P, q).inak], [2, 2]);
+  assert.deepStrictEqual(ESR.red(veri(L), BUGUN, 0).durum.filter((x) => x.ad === IN)[0].n, 2);
+});
 test('Donör Profili (bölge): üç ad tek başlık; neden listedeki adıyla', () => {
   const P = DP.setES(veri([K({ durum: 'Bağışçı Kaynaklı İnaktivasyon', neden: 'Zamanının Uygun Olmaması' }), K({ durum: VZ, neden: 'Zamanın Uygun Olmaması' }), K({ durum: IN, neden: 'Vefat' })])), L = [0, 1, 2];
   assert.deepStrictEqual(DP.nedenler(P, L, 'vaz').L.map((x) => [x.ad, x.n]), [['Zamanın Uygun Olmaması', 2]]); assert.strictEqual(DP.nedenler(P, L, 'inak').L[0].kal, 1); assert.strictEqual(GM.esDurumKat(VZ), 3);

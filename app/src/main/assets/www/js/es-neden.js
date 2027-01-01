@@ -18,7 +18,7 @@
     var kova = function () { return { M: {}, n: 0, v: sif(), bos: 0 }; }, V = kova(), I = kova(), K = { M: {}, n: 0, v: sif(), bos: 0, kayit: [] };
     var ekle = function (o, k, ad, i) { var x = o.M[k] || (o.M[k] = { ad: ad, n: 0, v: sif() }); x.n++; x.v[i]++; return x; };
     (L || []).forEach(function (r) {
-      var i = yilI ? yilI(r) : 0, s = ES.sonucAd(r.durum), o = s === ES.VAZGECME ? V : s === ES.INAKTIF ? I : null, nd = ES.nedenAd(r.neden);
+      var i = yilI ? yilI(r) : 0, s = ES.sonuc(r), o = s === ES.VAZGECME ? V : s === ES.INAKTIF ? I : null, nd = ES.nedenAd(r.neden);
       if (o) { o.n++; o.v[i]++; if (nd) ekle(o, nd, nd, i); else { o.bos++; ekle(o, '', ESN.NEDENSIZ, i); } }
       if (nd !== ES.KAMUOYU) return;
       K.n++; K.v[i]++; K.kayit.push(r);

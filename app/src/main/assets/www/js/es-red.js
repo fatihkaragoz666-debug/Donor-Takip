@@ -34,7 +34,7 @@
   ESR.redHesap = function (L) {
     var K = (L || []).filter(ESR.redKaydiMi), top = satir('Toplam'), tib = K.filter(ES.tibbiMi), tT = satir('Toplam');
     K.forEach(function (r) { ekle(top, ES.redTur(r)); }); tib.forEach(function (r) { ekle(tT, ES.redTur(r)); });
-    var durum = grupla(K, function (r) { return ES.sonucAd(r.durum); }, 'Sonuç girilmemiş');
+    var durum = grupla(K, ES.sonuc, 'Sonuç girilmemiş');
     // red açıklamaları: büyük / küçük harf ve boşluk farkı gözetmeden aynı yazılanlar birlikte
     var ac = {}, acs = 0;
     tib.forEach(function (r) { var a = bir(r.redAc), k = DT.fold(a); if (!a) { acs++; return; } ekle(ac[k] || (ac[k] = satir(a)), ES.redTur(r)); });

@@ -1162,6 +1162,7 @@ Ayrıntı: [docs/es-red.md](docs/es-red.md). Testleri: `tests/es-red.test.js`, `
 - **Kamuoyu Olumsuz Etkileri** seçilince sebep yazılır; sebepler Dashboard › Eşleşme › Vazgeçme’de, raporda ve Excel’de sayılır. **Vefat** doğrudan Kalıcı Red’dir.
 - Eski kayıtların yazılışı değişmez, yeni adlarıyla gösterilir ve sayılır. Koordinasyon ve Türkiye sayfaları da
   tek başlıkla sayar (1.0.136); Excel’in Vazgeçme özetiyle fark “Bağışçı Kaynaklı İnaktivasyon” kayıtları kadardır.
+- Bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt Sistem İnaktivasyonu sayılır (1.0.137).
 
 Ayrıntı: [docs/es-neden.md](docs/es-neden.md). Testleri: `tests/es-neden.test.js`, `tests/es-neden-arayuz.test.js`.
 

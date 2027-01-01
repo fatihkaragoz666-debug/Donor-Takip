@@ -12,7 +12,8 @@ var K = O.K, P = null, E = null, testler = [];
 function test(ad, fn) { testler.push([ad, fn]); }
 function say(L, f) { return L.filter(f).length; }
 var BKI = 'Bağışçı Kaynaklı İnaktivasyon', VAZ = ['Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', BKI], INAK = ['Sistem İnaktivasyonu'];   // tek başlık: Vazgeçme (docs/es-neden.md)
-var nakil = function (k) { return /^nakil$/i.test(k.durum); }, vaz = function (k) { return VAZ.indexOf(k.durum) >= 0; }, inak = function (k) { return INAK.indexOf(k.durum) >= 0; };
+var nakil = function (k) { return /^nakil$/i.test(k.durum); }, tibK = function (k) { return VAZ.indexOf(k.durum) >= 0 && /^tıbbi red$/i.test(k.neden || ''); },   // bağışçı kaynaklı yazılmış Tıbbi Red: Sistem İnaktivasyonu
+  vaz = function (k) { return VAZ.indexOf(k.durum) >= 0 && !tibK(k); }, inak = function (k) { return INAK.indexOf(k.durum) >= 0 || tibK(k); };
 var YG = function (y) { return y < 25 ? '18–24' : y < 35 ? '25–34' : y < 45 ? '35–44' : y < 55 ? '45–54' : '55+'; };
 var DG = function (d) { return d == null ? null : d === 0 ? 'Hiç yok' : d === 1 ? '1' : d < 5 ? '2–4' : d < 10 ? '5–9' : '10+'; };
 var HT = { 'T.C. Vatandaşı': 'T.C. vatandaşı', 'Yurt Dışı': 'Yurt dışı', 'Sağlık Turizmi': 'Sağlık turizmi' };
@@ -95,7 +96,8 @@ test('nedenler ve Excel’deki özet sayfalar: vazgeçme, sistem inaktivasyonu, 
   assert.strictEqual(V.n, KV.length); assert.strictEqual(V.L[V.L.length - 1].ad, 'Neden girilmemiş');
   V.L.forEach(function (r) { var B = KV.filter(function (k) { return r.girilmemis ? !k.neden : ES.nedenAd(k.neden) === r.ad; }); assert.deepStrictEqual([r.n, r.e, r.k, r.yas], [B.length, say(B, function (k) { return k.c === 'Erkek'; }), say(B, function (k) { return k.c === 'Kadın'; }), DP.YAS.map(function (y) { return say(B, function (k) { return YG(k.yas) === y; }); })], r.ad); });
   assert.strictEqual(DP.nedenler(P, L, 'inak').n, say(K, inak)); assert.deepStrictEqual(Object.keys(DP.NEDEN_TUR), ['vaz', 'inak']);
-  var bki = say(K, function (k) { return k.durum === BKI; }); assert.ok(bki > 0); assert.strictEqual(DP.bkiSay(P, L), bki);   // Excel’in özet sayfasıyla fark notu
+  var bki = say(K, function (k) { return k.durum === BKI && !tibK(k); }), tib = say(K, tibK); assert.ok(bki > 0 && tib > 0); assert.deepStrictEqual([DP.bkiSay(P, L), DP.tibSay(P, L)], [bki, tib]);   // Excel’in özet sayfasıyla fark notu
+  assert.ok(!V.L.some(function (r) { return r.ad === 'Tıbbi Red'; }), 'Tıbbi Red vazgeçme nedeni olarak çıkmaz');
   var T = DP.tablo(P, L, ''); assert.strictEqual(T.L.length, 18); assert.strictEqual(T.top.n, K.length);
   T.L.forEach(function (r) { var B = K.filter(function (k) { return GM.BOLGE[GM.bolgeIdx(O.BOLGE[k.b])].ad === r.ad; }); assert.deepStrictEqual([r.n, r.h, r.al, r.yok, r.bek], [B.length, Object.keys(HT).map(function (h) { return say(B, function (k) { return k.ht === h; }); }), beklenen(B).al, beklenen(B).yok, beklenen(B).bek], r.ad); });
 });

@@ -2401,7 +2401,7 @@
     if (nk && esYuklu()) {
       var E = (esDizin()[nk] || []).slice().sort(function (p, q) { return (q.talep || 0) - (p.talep || 0); });
       if (E.length) sat.push('<div class="muted">Eşleşme tablosunda ' + E.length + ' kayıt · son talep ' + (typeof E[0].talep === 'number' ? DT.fmt(E[0].talep) : '—') +
-        (ES.sonucAd(E[0].durum) ? ' · ' + h(ES.sonucAd(E[0].durum)) : '') + '</div>');
+        (ES.sonuc(E[0]) ? ' · ' + h(ES.sonuc(E[0])) : '') + '</div>');
     }
     el.hidden = !sat.length; el.innerHTML = sat.join('');
   }
@@ -3873,7 +3873,7 @@
     ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Ana Sayfa’daki Eşleşme düğmesi ya da alttaki Eşleşme sekmesi). ' +
       'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç adım adım görünür (Talep, Numune, DTL teslim; sonuç girilmişse Sonuç), bekleyen adımda kaç gündür beklendiği yazar. Numune alınmadıysa DTL teslim adımı gösterilmez. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
       'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen ve numune durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Numunesi alınmayan kayıt ve DTL’ye teslim edilmiş kayıt bekleyen sayılmaz; sonuç beklemek izlenmez. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. ' +
-      'Devam Etmeyenler: vazgeçme ve sistem inaktivasyonuyla kapanan kayıtlar (Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ve Bağışçı Kaynaklı İnaktivasyon tek başlıktır: Vazgeçme); türe, kalıcı ya da geçici redde, nedene, bölgeye, yıla ve aya göre süzülür, Unit No ya da hasta koduyla aranır. ' +
+      'Devam Etmeyenler: vazgeçme ve sistem inaktivasyonuyla kapanan kayıtlar (Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ve Bağışçı Kaynaklı İnaktivasyon tek başlıktır: Vazgeçme; nedeni Tıbbi Red olanlar Sistem İnaktivasyonu sayılır); türe, kalıcı ya da geçici redde, nedene, bölgeye, yıla ve aya göre süzülür, Unit No ya da hasta koduyla aranır. ' +
       'İzin Yazıları: Sağlık Bakanlığından e-postayla gelen yazıyı “Gelen yazıyı kaydet” ile girin (Unit No yazınca bölge tablodan gelir). Yazı “Gönderilecek” listesinde bekler; bölgeye iletince “Bölgeye gönderildi”ye dokunun. “Gönderim metni” e-postaya yazılacak notu hazırlar. Liste bu cihazda durur; Excel’e aktarılır ve başka cihazdan Excel’den alınır (yeni yazılar eklenir, gönderim tarihleri işlenir, bu cihazdaki bilgi silinmez). Ad soyad ve TC Kimlik numarası kaydedilmez. ' +
       'Tüm kayıtlar, yeni kayıt, Excel dosyası ve istatistik masanın altındaki düğmelerdedir. Kayıtlarda durum rozeti yalnız Durum Nedenleri yazılmışsa görünür; Excel’in “Son Durum” sütunu kayıt listesinde ve kayıt kartında gösterilmez.'],
     ['Koordinasyon · Mihmandarlık ve Mali İşler çalışma masaları', 'Mihmandarlık ve Mali İşler bölümleri de düğmeli bir çalışma masasıyla açılır; düğmeler birimin tablosundaki iş sırasına göredir. ' +
@@ -4994,7 +4994,7 @@
     return 'p-grey';
   }
   // sonuç ve neden hep listedeki adıyla (“Bağışçı Vazgeçti”, “Bağışçı Kaynaklı İptal / İnaktivasyon” → Vazgeçme): docs/es-neden.md
-  function esDurumAd(r) { return ES.sonucAd(r.durum); }
+  function esDurumAd(r) { return ES.sonuc(r); }
   function esNedenAd(r) { return ESNE ? ESNE.yazi(r) : ES.nedenAd(r.neden); }
   function esDurumPill(r) { var a = esDurumAd(r); return a ? '<span class="pillx ' + esDurumCls(r) + '">' + h(a) + '</span>' : ''; }
   function esBos(baslik) {
@@ -5096,7 +5096,7 @@
       if (k && !ES.eqx(r.kbm, k)) return false;
       if (sf != null && ES.surecNo(r) !== sf) return false;
       if (tf != null && ES.tipNo(r) !== tf) return false;
-      if (terms.length) { var hay = DT.fold([r.unit, r.ad, r.kbm, r.not, r.durum, r.devreden, r.devirYapilan, r.pers, r.surec, r.tip, r.gorus, r.hasta, r.numPers, r.num2, DT.khbm(r.devreden), DT.khbm(r.devirYapilan), r.neden, ES.sonucAd(r.durum), ES.nedenAd(r.neden), r.nedenAc, r.redAc, ES.redDurum(r), KB.aramaMetni(r)].join(' ')); if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return false; }
+      if (terms.length) { var hay = DT.fold([r.unit, r.ad, r.kbm, r.not, r.durum, r.devreden, r.devirYapilan, r.pers, r.surec, r.tip, r.gorus, r.hasta, r.numPers, r.num2, DT.khbm(r.devreden), DT.khbm(r.devirYapilan), r.neden, ES.sonuc(r), ES.nedenAd(r.neden), r.nedenAc, r.redAc, ES.redDurum(r), KB.aramaMetni(r)].join(' ')); if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return false; }
       return true;
     });
     return arr.map(function (r, i) { return [r, i]; }).sort(function (a, b) { var ta = a[0].talep, tb = b[0].talep; return (ta == null) - (tb == null) || (tb || 0) - (ta || 0) || b[1] - a[1]; }).map(function (z) { return z[0]; });
@@ -5199,7 +5199,7 @@
       '<div class="field"><label for="esGorus">Görüş</label><textarea class="inp" id="esGorus" name="gorus" rows="3" placeholder="Bağışçıyla ilgili değerlendirmeniz; donör tipinin gerekçesi">' + h(S(r.gorus)) + '</textarea></div>' +
       '<div class="formsec">Sonuç</div>' +
       // Durum; Vazgeçme ya da Sistem İnaktivasyonu seçilince alt başlıkları (js/es-neden-ekran.js)
-      ESNE.form(r, sel('durum', 'Durum', ES.DURUM, ES.sonucAd(r.durum))) +
+      ESNE.form(r, sel('durum', 'Durum', ES.DURUM, ES.sonuc(r))) +
       // red durumu: vazgeçen ya da inaktive edilen bağışçı aynı zamanda geçici / kalıcı reddedilir; Tıbbi Red’de seçilmesi istenir
       '<div id="esRed" class="esred" hidden>' + secim('red', 'Red durumu', ES.RED, ES.redDurum(r), 'rd', '<span id="esRedI"></span>') +
       '<div class="grid2"><div class="field"><label for="esRedT">Red tarihi</label><input class="inp" type="date" id="esRedT" name="redT" value="' + (ES.redTarih(r) != null ? DT.iso(ES.redTarih(r)) : '') + '"></div>' +
@@ -5716,7 +5716,7 @@
     if (tab === 'hasta' && f === 'cokdonor') L = L.filter(function (g) { return g.donor > 1; });
     if (tab === 'hasta' && f === 'acik') L = L.filter(function (g) { return g.acik; });
     if (terms.length) L = L.filter(function (g) {
-      var hay = DT.fold([g.ad, g.unit, g.hk].concat(g.L.map(function (r) { return [r.ad, r.unit, r.hasta, r.durum, ES.sonucAd(r.durum), r.pers, r.kbm].join(' '); })).join(' '));
+      var hay = DT.fold([g.ad, g.unit, g.hk].concat(g.L.map(function (r) { return [r.ad, r.unit, r.hasta, r.durum, ES.sonuc(r), r.pers, r.kbm].join(' '); })).join(' '));
       return terms.every(function (t) { return hay.indexOf(t) >= 0; });
     });
     return L;
@@ -9787,8 +9787,8 @@
     var hb = T.hBos > 0, nb = T.ndBos > 0, es = function (r) { return [r.ad, r.n].concat(r.h, hb ? [r.hBos] : []); }, nd = function (r) { return [r.ad, r.al, r.yok, r.bek].concat(nb ? [r.ndBos] : [], [r.n]); };
     var html = dpKart('Eşleşme', tb([bas, 'Eşleşme', 'T.C. vatandaşı', 'Yurt dışı', 'Sağlık turizmi'].concat(hb ? ['Tür yok'] : []), E.L.map(es), es(T)), tur === 'gm' ? 'Excel’deki “Eşleşme” sayfası: bölge ve hasta türüne göre.' : 'Bağlı merkez ve hasta türüne göre.');
     html += dpKart('Numune durumu ve bekleyenler', tb([bas, 'Alındı', 'Alınmadı', 'Bekliyor'].concat(nb ? ['Girilmemiş'] : [], ['Toplam']), E.L.map(nd), nd(T)), tur === 'gm' ? 'Excel’deki “BEKLEYENLER” sayfası; orada tek durum seçilir, burada hepsi yan yanadır.' : 'Konfirmasyon Numunesi Durumu’na göre.');
-var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0;
-    [['vaz', 'Vazgeçme', tur === 'gm' ? 'Durumu Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ya da Bağışçı Kaynaklı İnaktivasyon olan eşleşmeler.' + (bki ? ' Excel’deki “Vazgeçme” sayfası sonuncuyu saymaz; buradaki sayı o yüzden ' + num(bki) + ' fazladır.' : '') + ' Excel’de “Seçiniz” görünen satır burada “Neden girilmemiş”tir.' : 'Durumu Vazgeçme olan eşleşmeler.'], ['inak', 'Sistem inaktivasyonu', (tur === 'gm' ? 'Excel’deki “Sistem İnak.” sayfası: durumu' : 'Durumu') + ' Sistem İnaktivasyonu olan eşleşmeler.']].forEach(function (z) {
+    var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0, tib = tur === 'gm' ? DP.tibSay(P, Z.L) : 0;
+    [['vaz', 'Vazgeçme', tur === 'gm' ? 'Durumu Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ya da Bağışçı Kaynaklı İnaktivasyon olan eşleşmeler; nedeni Tıbbi Red olanlar Sistem inaktivasyonundadır.' + (bki ? ' Bağışçı Kaynaklı İnaktivasyon yazan ' + num(bki) + ' kayıt da buradadır; Excel’deki “Vazgeçme” sayfası bunları saymaz.' : '') + ' Excel’de “Seçiniz” görünen satır burada “Neden girilmemiş”tir.' : 'Durumu Vazgeçme olan eşleşmeler.'], ['inak', 'Sistem inaktivasyonu', (tur === 'gm' ? 'Excel’deki “Sistem İnak.” sayfası: durumu' : 'Durumu') + ' Sistem İnaktivasyonu olan eşleşmeler.' + (tib ? ' Bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan ' + num(tib) + ' kayıt da buradadır; Excel bunları bu sayfada saymaz.' : '')]].forEach(function (z) {
       var N = DP.nedenler(P, Z.L, z[0]), tp = function (a) { return N.L.reduce(function (x, r) { return x + r[a]; }, 0); };
       html += dpKart(z[1], N.n ? tb(['Neden', 'Eşleşme', 'Erkek', 'Kadın', 'Kalıcı red', 'Geçici red'], N.L.map(function (r) { return [r.ad, r.n, r.e, r.k, r.kal, r.gec]; }), ['Genel toplam', N.n, tp('e'), tp('k'), tp('kal'), tp('gec')]) : '<div class="small muted">Bu seçimde kayıt yok.</div>', z[2]);
     });
@@ -9803,7 +9803,7 @@ var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0;
       ['neden', 'Nedenler', 'Vazgeçme ve inaktivasyonun nedenleri; hangi nedenin hangi yaşta ve cinsiyette öne çıktığı.'],
       ['tablo', 'Tablolar', tur === 'gm' ? 'Excel’deki özet sayfaların karşılığı: Eşleşme, BEKLEYENLER, Vazgeçme, Sistem İnak.' : 'Merkez ve neden bazında sayılar.']];
     var tanim = [['Eşleşme', 'Tablodaki bir kayıt. Aynı bağışçı birden çok hastayla eşleşebilir; “farklı bağışçı” onları bir kez sayar.'], ['Numune alma oranı', 'Konfirmasyon Numunesi Durumu “Alındı” olan eşleşme ÷ bütün eşleşmeler.'], ['DTL’ye teslim oranı', 'Teslim tarihi yazılı eşleşme ÷ bütün eşleşmeler.'], ['Nakil oranı', 'Durumu “Nakil” yazılmış eşleşme ÷ bütün eşleşmeler. Sonuç girilmemişse nakil olsa da sayılamaz.'],
-      ['Vazgeçme oranı', 'Vazgeçme' + (tur === 'gm' ? ' (tabloda Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal, Bağışçı Kaynaklı İnaktivasyon)' : '') + ' ÷ bütün eşleşmeler.'], ['İnaktivasyon oranı', 'Sistem İnaktivasyonu ÷ bütün eşleşmeler.'], ['Yaş', 'Talep yılı − doğum yılı.'], ['Bölge', tur === 'gm' ? 'Bağışta bulunulan bölge (Excel’deki gibi). Süzgeçten “Sorumlu bölge” seçilirse devredilen eşleşme devralan bölgeye yazılır.' : 'Kendi eşleşmelerimiz ve devir aldıklarımız; devrettiklerimiz sayılmaz.'],
+      ['Vazgeçme oranı', 'Vazgeçme' + (tur === 'gm' ? ' (tabloda Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal, Bağışçı Kaynaklı İnaktivasyon)' : '') + ' ÷ bütün eşleşmeler.'], ['İnaktivasyon oranı', 'Sistem İnaktivasyonu ÷ bütün eşleşmeler. Bağışçı kaynaklı yazılmış ama nedeni Tıbbi Red olan kayıt da buradadır.'], ['Yaş', 'Talep yılı − doğum yılı.'], ['Bölge', tur === 'gm' ? 'Bağışta bulunulan bölge (Excel’deki gibi). Süzgeçten “Sorumlu bölge” seçilirse devredilen eşleşme devralan bölgeye yazılır.' : 'Kendi eşleşmelerimiz ve devir aldıklarımız; devrettiklerimiz sayılmaz.'],
       ['Az kayıt', DP.AZ + ' eşleşmeden az grupta oran yazılmaz: tek kayıt oranı çok oynatır.'], ['Öne çıkanlar', 'En az ' + DP.BULGU_AZ + ' eşleşmeli gruplar; rastlantıyla oluşma olasılığı binde birin altındaki farklar. İlişkiyi gösterir, sebebi göstermez.']];
     return '<div class="card pad tam"><h2>Beş adımda Donör Profili</h2><div class="dpad">' + adim.map(function (a, i) { return '<button data-act="goto" data-h="' + dpYol(tur, a[0]) + '"><b>' + (i + 1) + '</b><span><strong>' + h(a[1]) + '</strong>' + h(a[2]) + '</span>' + I.right + '</button>'; }).join('') + '</div><div class="note">Yukarıdaki süzgeç (yıl, ' + (tur === 'gm' ? 'bölge' : 'merkez') + ', cinsiyet, yaş, hasta türü) bütün sayfalarda geçerlidir; “Süzgeci temizle” başa döndürür.</div></div>' +
       '<div class="card pad tam"><h2>Sayıların tanımı</h2><dl class="dpdl">' + tanim.map(function (t) { return '<dt>' + h(t[0]) + '</dt><dd>' + h(t[1]) + '</dd>'; }).join('') + '</dl></div>' + dpEksikNot(tur, P);
@@ -10376,7 +10376,7 @@ var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0;
       var r = x.o || x.t, ad, alt, ek = '';
       if (cur[0] === 'es') {
         ad = r.ad || r.unit || '(ad yok)'; alt = [r.unit, r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', r.devir && !eqi(r.devir, 'Devir Yok') ? r.devir : ''].filter(Boolean).join(' · ');
-        if (!x.alanlar) ek = [!ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !ES.bos(r.durum) ? 'Sonuç: ' + ES.sonucAd(r.durum) : ''].filter(Boolean).join(' · ');
+        if (!x.alanlar) ek = [!ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !ES.bos(r.durum) ? 'Sonuç: ' + ES.sonuc(r) : ''].filter(Boolean).join(' · ');
       } else if (cur[0] === 'donor') {
         ad = r.ad || r.dno || '(ad yok)'; alt = [r.dno, r.hk ? 'Hasta ' + r.hk : '', r.sk != null ? 'SK ' + DT.fmt(r.sk) : '', r.top != null ? 'Toplama ' + DT.fmt(r.top) : ''].filter(Boolean).join(' · ');
         if (!x.alanlar && DT.durmaBayrak(S(r.aciklama)).stopped) ek = 'Süreç durmuş';
@@ -10882,7 +10882,7 @@ var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0;
         '<div class="hint">Dosyada formülle hesaplanır. Buraya başka bir tarih yazarsanız o kayıtta formülün yerine geçer.</div></div>';
       if (a.hesap) return '<div class="' + cls + '"><label>' + h(DT.khbm(a.ad)) + '</label><div class="ktro">' + (v != null ? h(DT.khbm(KT.goster(T, a.c, v))) : '<span class="muted">' + (T.vk ? 'kaynakta hesaplanır' : 'Excel hesaplar') + '</span>') + '</div></div>';
       if (a.tip === 'tarih' && (v == null || typeof v === 'number')) return '<div class="' + cls + '">' + lab + '<input class="inp" type="date" id="kt_' + ad + '" name="' + ad + '" value="' + (v != null ? DT.iso(Math.floor(v)) : '') + '"></div>';
-      if (a.sec) return '<div class="' + cls + '">' + lab + '<select class="inp" id="kt_' + ad + '" name="' + ad + '">' + secenek(KT.secim(T, a, v == null ? null : S(v)), v == null ? null : S(v)) + '</select></div>';
+      if (a.sec) return '<div class="' + cls + '">' + lab + '<select class="inp" id="kt_' + ad + '" name="' + ad + '">' + secenek(KT.secim(T, a, v == null ? null : S(v), i), v == null ? null : S(v)) + '</select></div>';
       if (a.uzun) return '<div class="' + cls + '">' + lab + '<textarea class="inp" rows="3" id="kt_' + ad + '" name="' + ad + '">' + h(v == null ? '' : v) + '</textarea></div>';
       var deger = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : v;
       return '<div class="' + cls + '">' + lab + '<input class="inp" id="kt_' + ad + '" name="' + ad + '" value="' + h(DT.khbm(deger)) + '"' + (a.tip === 'sayi' ? ' inputmode="decimal"' : '') + (a.oner ? ' list="ktdl_' + a.c + '"' : '') + '>' +
@@ -10916,6 +10916,7 @@ var bki = tur === 'gm' ? DP.bkiSay(P, Z.L) : 0;
     var T = ktT[tur], V = {};
     if (!T) return;
     Array.prototype.forEach.call(f.elements, function (el) { var m = /^c(\d+)$/.exec(el.name || ''); if (m) V[+m[1]] = KT.cevir(T, +m[1], ktHam(T, +m[1], el.value)); });
+    KT.sonucKoru(T, i, V);
     var D = KT.denetle(T, i, V, today);
     if (D.hata.length) { openSheet('<h3>Kayıt eksik ya da hatalı</h3><div class="sub">' + D.hata.map(h).join('<br>') + '</div><div class="btns"><button class="btn pri" data-act="closeSheet">Tamam</button></div>'); return; }
     if (D.uyari.length && !onayli) { confirmSheet('Kaydetmeden önce bakın', D.uyari.join(' · '), 'Yine de kaydet', false, function () { ktFormKaydet(tur, i, f, true); }); return; }
