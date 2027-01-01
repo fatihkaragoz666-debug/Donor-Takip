@@ -2,7 +2,7 @@
 /*
  * Donör Takip – mesajlaşmanın web sunucusu (1.0.134). Uygulamanın sayfalarını ve mesaj uçlarını aynı adresten verir. Ayrıntı: docs/mesajlasma.md.
  * Ek bağımlılık yoktur: Node.js 18+ ve masaustu/pg.js. Kurum kendi sunucusunu (.NET, Java…) yazacaksa uçların sözleşmesi belgededir; bu dosya
- * çalışan örneğidir ve testi (tests/mesaj-web.test.js) o sözleşmeyi sınar.
+ * çalışan örneğidir ve testi (tests/mesaj-web-arayuz.test.js) o sözleşmeyi sınar.
  *
  *   GET  api/mesaj/ben                  → { ad, birimler }            401: kimlik yok · 403: birim tanımlı değil
  *   GET  api/mesaj/olaylar?sonra=N      → { olaylar, imlec, dahasi }   N’den sonraki olaylar (en çok 500)
