@@ -142,6 +142,7 @@
   var DUZ = [{ yol: '/', ad: HIZLI ? HIZLI[0][2] : 'Ana Sayfa', yer: '', alt: HIZLI ? 'Rolün ana sayfası' : 'Bölümler ve günün özeti' }, { yol: '/ayarlar', ad: 'Ayarlar', yer: '', alt: 'Yedek, Excel, WhatsApp, hatırlatmalar' }];
   if (HIZLI && ROL !== 'genel') DUZ.push({ yol: '/bolumler', ad: 'Bölümler', yer: '', alt: 'Bütün bölümler ve sayfalar' });
   TURKIYE.forEach(function (t) { DUZ.push({ yol: t[0], ad: t[1], yer: 'Türkiye geneli', alt: t[2] }); });
+  if (nav.mesaj && nav.mesaj()) DUZ.push({ yol: '/mesaj', ad: 'Mesajlar', yer: '', alt: 'Bölge ve Koordinasyon yazışmaları' }, { yol: '/mesaj/yeni', ad: 'Yeni mesaj', yer: 'Mesajlar', alt: 'Koordinasyon’a, bölgeye ya da birim içine' }, { yol: '/mesaj/ist', ad: 'Yanıt süreleri', yer: 'Mesajlar', alt: 'Açık, geciken, zamanında yanıtlanan yazışmalar' });
   DUZ.push({ yol: '/ayarlar/merkez', ad: 'Merkez', yer: 'Ayarlar', alt: 'Bölge kan merkezi, merkez ili, bağlı KBM’ler' });
   // Ayarlar’ın bölüm sayfaları (1.0.100): aramada adlarıyla bulunur
   [['/ayarlar/veri', 'Excel aktarma', 'Excel’den al: donör kayıt, eşleşme, harcama, yemek kartı, mesai; Excel’e ver'],
@@ -184,7 +185,7 @@
     if (ROL === 'genel') ust = ust.concat([['profil', '/gm/profil', 'Donör Profili', I.users], ['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
       return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
-    }).join('') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
+    }).join('') + (nav.mesaj && nav.mesaj() ? '<a class="dt-oge dt-ust dt-mesaj" href="#/mesaj" data-yol="/mesaj" title="Mesajlar">' + nav.mesaj() + '<span>Mesajlar</span><b class="msjn" data-msjn hidden></b></a>' : '') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
     B.forEach(function (b) {
       o += '<div class="dt-bolum" data-b="' + b.k + '" style="--bc:' + b.renk + '">' +
         '<button class="dt-oge dt-ust dt-bb" data-ac="' + b.k + '" title="' + h(b.ad) + '">' + b.ikon + '<span>' + h(b.ad) + '</span><i class="dt-ok"></i></button><div class="dt-ic">';

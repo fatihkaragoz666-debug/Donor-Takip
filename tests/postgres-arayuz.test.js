@@ -147,12 +147,12 @@ function denet(ad, kosul, ayrinti) {
     await t.click('[data-act=pgPaket]'); await t.waitForFunction(() => !!DTApp.pg().paket, null, { timeout: 120000 }); await bekle(t, 300);   // (bildirim “Dosya kaydedildi” ile değişebilir: sayfanın durumu beklenir)
     const pk = await t.evaluate(() => { const d = window.__dosya[window.__dosya.length - 1]; return { ad: d.ad, b64: d.b64 }; });
     const zip = X.readZip(Uint8Array.from(Buffer.from(pk.b64, 'base64')).buffer);
-    denet('paket dosyası: ad ve içerik (kurulum.sql, OKU.md, şema, 24 veri dosyası, kısıt, işlev, iz, yetki, denetim; yükseltme ve bölge kullanıcıları dosyaları)', pk.ad === 'DonorTakip_PostgreSQL_Turkiye_' + BUGUN + '.zip' && zip.names.length === 35 && zip.names[0] === 'kurulum.sql' && zip.names[1] === 'OKU.md' &&
-      zip.names.filter((n) => /^sql\/02_veri_\d\d_/.test(n)).length === 24 && zip.has('sql/07_kimlik.sql') && zip.has('sql/08_denetim.sql') && zip.has('yukselt.sql') && zip.has('bolge_kullanicilari.sql'), zip.names.slice(0, 5));
+    denet('paket dosyası: ad ve içerik (kurulum.sql, OKU.md, şema, 24 veri dosyası, kısıt, işlev, iz, yetki, denetim; yükseltme, bölge kullanıcıları ve mesajlaşma dosyaları)', pk.ad === 'DonorTakip_PostgreSQL_Turkiye_' + BUGUN + '.zip' && zip.names.length === 36 && zip.names[0] === 'kurulum.sql' && zip.names[1] === 'OKU.md' &&
+      zip.names.filter((n) => /^sql\/02_veri_\d\d_/.test(n)).length === 24 && zip.has('sql/07_kimlik.sql') && zip.has('sql/08_denetim.sql') && zip.has('yukselt.sql') && zip.has('bolge_kullanicilari.sql') && zip.has('mesajlasma.sql'), zip.names.slice(0, 5));
     const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'dtarayuz-')); fs.mkdirSync(path.join(dizin, 'sql'));
     let hepsi = '', kimlikD = '';
     for (const n of zip.names) { const y = await zip.text(n); if (n === 'sql/07_kimlik.sql') kimlikD = y; else hepsi += y; fs.writeFileSync(path.join(dizin, n), y, 'utf8'); }
-    denet('pakette T.C. Kimlik No yalnız kendi dosyasında (' + B.tc.length + ' uydurma numara arandı): öbür 34 dosyada yok', B.tc.length > 100 && B.tc.every((x) => hepsi.indexOf(String(x)) < 0 && kimlikD.indexOf('\t' + x + '\n') > 0) && /COPY dt\.bagisci_kimlik/.test(kimlikD));
+    denet('pakette T.C. Kimlik No yalnız kendi dosyasında (' + B.tc.length + ' uydurma numara arandı): öbür 35 dosyada yok', B.tc.length > 100 && B.tc.every((x) => hepsi.indexOf(String(x)) < 0 && kimlikD.indexOf('\t' + x + '\n') > 0) && /COPY dt\.bagisci_kimlik/.test(kimlikD));
     const ps = S.psql(['-f', path.join(dizin, 'kurulum.sql')], 'dt_paket');
     const vtP = await pg.baglan({ sunucu: S.sunucu, port: S.port, kullanici: S.kullanici, sifre: S.sifre, veritabani: 'dt_paket', tls: 'kapali' });
     denet('telefonda üretilen paket psql ile kurulur: denetimin tamamı tutuyor', ps.kod === 0 && /Kurulum tamamlandı/.test(ps.cikti) && !/FARK/.test(ps.cikti) && (await sayi(vtP, "SELECT count(*) FROM dt.kurulum_denetim WHERE sonuc = 'TAMAM'")) > 100 &&
@@ -167,7 +167,7 @@ function denet(ad, kosul, ayrinti) {
     await t.click('[data-act=pgPaket]'); await t.waitForFunction((n) => window.__dosya.length > n && /T\.C\. Kimlik No yok/.test(DTApp.pg().paket.kimlik || ''), nOnce, { timeout: 120000 }); await bekle(t, 300);
     const zipN = X.readZip(Uint8Array.from(Buffer.from(await t.evaluate(() => window.__dosya[window.__dosya.length - 1].b64), 'base64')).buffer); let hepsiN = '';
     for (const n of zipN.names) hepsiN += await zipN.text(n);
-    denet('seçenek kapalıyken paket numarasız: 35 dosyanın hiçbirinde numara yok; seçim cihazda kalır', zipN.names.length === 35 && B.tc.every((x) => hepsiN.indexOf(String(x)) < 0) && /paket numarasız oluşturuldu/.test(await zipN.text('sql/07_kimlik.sql')) &&
+    denet('seçenek kapalıyken paket numarasız: 36 dosyanın hiçbirinde numara yok; seçim cihazda kalır', zipN.names.length === 36 && B.tc.every((x) => hepsiN.indexOf(String(x)) < 0) && /paket numarasız oluşturuldu/.test(await zipN.text('sql/07_kimlik.sql')) &&
       (await t.evaluate(() => DTApp.state().settings.pgKimlik)) === false && (await t.$eval('[data-act-change=pgKimlik]', (e) => e.checked)) === false, zipN.names.length);
     await vtP.kapat(); fs.rmSync(dizin, { recursive: true, force: true }); await Tl.ctx.close();
 

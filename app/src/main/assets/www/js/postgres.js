@@ -1168,6 +1168,7 @@
     F.unshift({ name: 'kurulum.sql', uret: function () { return kurulum; } }, { name: 'OKU.md', uret: function () { return PG.belge(M); } });
     // kurulumun çağırmadığı iki yardımcı dosya: eski modeldeki kurulumu veriye dokunmadan yükseltme; bölge kullanıcılarını açma
     F.push({ name: 'yukselt.sql', uret: function () { return PG.yukseltDosya(M); } }, { name: 'bolge_kullanicilari.sql', uret: function () { return PG.bolgeKullaniciSql(PG.bolgeListe(M), { sema: sm }); } });
+    if (root.MSJPG) F.push({ name: 'mesajlasma.sql', uret: function () { return root.MSJPG.dosya(); } });   // mesajlaşma: ayrı şema, ayrıca çalıştırılır (docs/mesajlasma.md)
     return F;
   };
   /** psql için yükseltme dosyası: eski modeldeki (1 ya da 2) kurulumu veriye dokunmadan bu modele getirir; tek işlem */
@@ -1196,7 +1197,8 @@
       '- `sql/02_veri_…sql`: tabloların verisi (COPY), toplam ' + M.satir.toLocaleString('tr-TR') + ' satır', '- `sql/03_kisit.sql`: birincil anahtarlar, ' + kur + ' yabancı anahtar, dizinler',
       '- `sql/04_islev.sql`: `' + sm + '.denetim()`, `' + sm + '.kunye()`, `' + sm + '.tarih` (takvim görünümü)', '- `sql/05_iz.sql`: iz kaydı (`' + sm + '.iz`) ve tetikleyiciler', '- `sql/06_yetki.sql`: roller ve satır güvenliği (`' + sm + '.yetki_kur()`)',
       '- `sql/07_kimlik.sql`: T.C. Kimlik No (kısıtlı tablo; aşağıda)', '- `sql/08_denetim.sql`: yüklenen verinin veritabanında denetimi', '- `yukselt.sql`: daha önce kurulmuş veritabanını veriye dokunmadan bu modele getirir (kurulum çağırmaz; aşağıda)',
-      '- `bolge_kullanicilari.sql`: 18 bölgenin kullanıcılarını açar (kurulum çağırmaz; aşağıda)', '',
+      '- `bolge_kullanicilari.sql`: 18 bölgenin kullanıcılarını açar (kurulum çağırmaz; aşağıda)' +
+        (root.MSJPG ? '\n- `mesajlasma.sql`: bölgelerle Koordinasyon birimlerinin yazışmaları (ayrı şema `dt_mesaj`; kurulumdan sonra bir kez çalıştırılır, kurulum çağırmaz)' : ''), '',
       '## Kurulum', '', '1. Boş bir veritabanı oluşturun (kodlama UTF8 olmalı):', '', '       CREATE DATABASE donortakip ENCODING \'UTF8\' TEMPLATE template0;', '',
       '2. Paketi açtığınız klasörde çalıştırın:', '', '       psql -h SUNUCU -U KULLANICI -d donortakip -f kurulum.sql', '',
       '   Kurulum tek işlemdir. Sonunda denetim tablosu yazılır; bir satır bile tutmazsa hiçbir şey kaydedilmez.', '',

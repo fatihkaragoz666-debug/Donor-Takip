@@ -255,13 +255,14 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
     // birim istatistikleri (1.0.114): her kartın kendi yıl ve ay seçimi yalnız o kartı, sayfanınki bütün kartları değiştirir; grafik / tablo, bölge, rapor
     rota = '(birim istatistikleri)';
     const ki = await p.evaluate(async () => {
-      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, sec = (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, D = DT.today(), Y = DT.year(D), dep = (s) => document.querySelector(s);
+      const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, sec = (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, D = DT.today(), dep = (s) => document.querySelector(s);
       const n = {}; for (const [y, g] of [['eslesme', ['', '/sure', '/bolge', '/neden', '/bagisci', '/bekleyen']], ['surec', ['', '/sure', '/bolge', '/saglik', '/hastane', '/merkez', '/tasima', '/plan']], ['mali', ['', '/butce', '/bolge', '/kalem', '/bagisci']]]) for (const z of g) {
         location.hash = '#/gm/' + y + z; await bekle(280); const K = document.querySelectorAll('.kik'); n[y + z] = K.length;
         K.forEach((k) => { if (!k.querySelector('select[data-ki="y"]') || !k.querySelector('select[data-ki="m"]')) o.secimsiz = (o.secimsiz || '') + ' ' + k.id; if (/Hesaplanamadı/.test(k.textContent)) o.hata = (o.hata || '') + ' ' + k.id; });
       }
       o.n = Object.values(n).reduce((a, b) => a + b, 0); o.enAz = Math.min(...Object.values(n));
-      location.hash = '#/gm/eslesme'; await bekle(350); const ic = (k) => dep('#kik-es-' + k).innerHTML, a0 = ic('akis'), h0 = ic('huni'), g0 = ic('gecen');
+      location.hash = '#/gm/eslesme'; await bekle(350); const Y = +dep('#kik-es-huni select[data-ki="y"]').value;   // kaydı olan en yeni yıl: yılbaşında bu yılın kaydı yoktur
+      const ic = (k) => dep('#kik-es-' + k).innerHTML, a0 = ic('akis'), h0 = ic('huni'), g0 = ic('gecen');
       sec(dep('#kik-es-huni select[data-ki="y"]'), String(Y - 1)); await bekle(150); o.tekKart = ic('huni') !== h0 && ic('akis') === a0 && ic('gecen') === g0; o.esit = !!dep('#kik-es-huni .kiesit');
       dep('#kik-es-akis [data-act="kiGor"][data-v="t"]').click(); await bekle(120); o.tablo = dep('#kik-es-akis table') && dep('#kik-es-akis tbody').rows.length; sec(dep('#kik-es-akis select[data-ki="m"]'), '3'); await bekle(120); o.gun = dep('#kik-es-akis tbody').rows.length;
       const kn = dep('#kik-es-akis tfoot td:nth-child(2)').textContent, G = KT.liste(DTApp.kt('es'), { yil: Y, ay: 3 }, D).length; o.mart = +kn === G;
@@ -272,7 +273,7 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       sec(dep('#kisb-mali [data-ki="bm"]'), '12'); await bekle(150); dep('#kisb-mali [data-act="kisHatir"]').click(); await bekle(250); o.hatir = /iletmenizi rica/.test((dep('.sheet') || document.body).textContent); window.handleBack(); await bekle(200);
       location.hash = '#/kt/mih'; await bekle(400); dep('[data-act="kisProgram"]').click(); await bekle(250); o.program = /PROGRAM/.test(dep('.kemetin').textContent); window.handleBack(); await bekle(200);
       dep('.kisk .tile[data-v="kutu:gecmis"]').click(); await bekle(300); o.kutu = location.hash;
-      location.hash = '#/gm'; await bekle(400); sec(dep('[data-ki="gm"]'), '4'); await bekle(400); o.ozetAy = new RegExp('Nisan ' + Y).test(dep('.ghead').textContent); dep('[data-act="gmHz"][data-v="buyil"]').click(); await bekle(300);
+      location.hash = '#/gm'; await bekle(400); sec(dep('[data-ki="gm"]'), '4'); await bekle(400); o.ozetAy = new RegExp('Nisan ' + DT.year(D)).test(dep('.ghead').textContent); dep('[data-act="gmHz"][data-v="buyil"]').click(); await bekle(300);
       return o;
     });
     if (!(ki.n >= 60 && ki.enAz >= 2 && !ki.secimsiz && !ki.hata && ki.tekKart && ki.esit && ki.tablo === 12 && ki.gun === 31 && ki.mart && ki.sayfaAy && ki.adim && ki.bolge && ki.bolgeAy && ki.hatir && ki.program && ki.kutu === '#/kt/mih/surec' && ki.ozetAy)) sonuc.hatalar.push(k.ad + ' birim istatistikleri: ' + JSON.stringify(ki));

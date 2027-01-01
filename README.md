@@ -86,6 +86,18 @@ başka bölgede de “Ankara içi”, “Ankara’da doz” diyordu.
 Ayrıntı ve bilerek bırakılanlar: [docs/bolge-yazi.md](docs/bolge-yazi.md). Testler: `tests/bolge-yazi.test.js` (18 bölge, bütün raporlar,
 kaynak kod), `tests/bolge-yazi-arayuz.test.js` (gerçek tarayıcı: başka bölgede bütün sayfalar, raporlar, yeniden açılış, bilgisayar).
 
+## Mesajlaşma: bölgeler ve Koordinasyon birimleri (1.0.134)
+
+Sürece bağlı yazışma: eşleşme kaydından, donör kartından ya da **Mesajlar**’dan açılır; bağışçı mesaja kendiliğinden eklenir. Kimden yanıt beklendiği,
+son gün, okundu işareti, sorumlu kişi ve geciken yazışma görünür. Hazır konular ve tek dokunuşluk yanıtlar; yanıttaki numune, randevu ve DTL günü
+onayla eşleşme kaydına da yazılır. Koordinasyon 18 bölgeye duyuru gönderir, kimin okuduğunu görür. İstatistik: Dashboard › Süreç › Yazışmalar.
+
+- **Web** (`sunucu/mesaj-sunucu.js`): anında; **bilgisayar programı** merkez veritabanına bağlıyken 15 saniyede bir; **telefon** mesaj dosyasıyla (internet izni yoktur).
+- Yetki veritabanındadır (`dt_mesaj`): birim yalnız kendi yazışmasını görür, başkası adına yazamaz; kayıt değiştirilemez ve silinemez.
+- T.C. Kimlik No yazılan mesaj gönderilmez. Yazışmalar yedeğe, bildirime ve Power BI’a girmez.
+
+BT’nin web’e geçiş adımları ve uçların sözleşmesi: [docs/mesajlasma.md](docs/mesajlasma.md).
+
 ## T.C. Kimlik No merkez veritabanında: bölgeler görür (veritabanı modeli 3)
 
 Bölge veriyi merkez veritabanından alınca eşleşme kayıtlarına T.C. Kimlik No da gelir (dosyayla kurulan bölgede zaten geliyordu). Numara

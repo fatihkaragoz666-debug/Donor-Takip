@@ -138,7 +138,7 @@
         '<div class="small muted" style="margin-top:8px">Son süreç' + (talep != null ? ' · talep ' + DT.fmt(talep) : '') + '</div><div><span class="pillx ' + e[1] + '">' + h(e[0]) + '</span></div>') +
         '<div class="sec-title">Donör bilgileri</div>' + A.dl(B) + surecler(D.L, {}) +
         esBolum('bağışçının', function (Te) { var q = MKR.esKayit(Te, D.no); return q >= 0 ? root.KE.bagisci(Te, q, A.bugun()).kayit : null; }, {}) + A.gunluk({ unit: D.no }, 'bagisci') +
-        '<div class="btns kealt"><button class="btn pri" data-act="kmKopya" data-i="' + D.i + '">' + I.copy + 'Durumu kopyala</button><button class="btn" data-act="kmPaylas" data-i="' + D.i + '">' + I.share + 'Paylaş</button></div>' +
+        (A.mesaj ? A.mesaj(D.i) : '') + '<div class="btns kealt"><button class="btn pri" data-act="kmKopya" data-i="' + D.i + '">' + I.copy + 'Durumu kopyala</button><button class="btn" data-act="kmPaylas" data-i="' + D.i + '">' + I.share + 'Paylaş</button></div>' +
         '<div class="note" style="margin:6px 6px 12px">Kopyalanan ve paylaşılan durum metninde ad soyad ve hasta kodu yazmaz.</div></div>';
       return { title: 'Donör Kartı', back: true, html: html, after: A.ton };
     };

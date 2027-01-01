@@ -50,6 +50,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | 18 bölge kurulumu, paket, bildirim, mutabakat | `bolge-kur.js` |
 | Ana kaynak (Türkiye veri kaynağı dosyası) | `veri-kaynagi.js` |
 | PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
+| Mesajlaşma: olay günlüğü ve kurallar; ekranlar ve eşitleme; veritabanı şeması `dt_mesaj`; web sunucusu; ayrıntı `docs/mesajlasma.md` | `mesaj.js`; `mesaj-ekran.js`; `mesaj-pg.js`; `sunucu/mesaj-sunucu.js` |
 | T.C. Kimlik No veritabanında (`dt.bagisci_kimlik`): ekranı; ayrıntı `docs/tc-kimlik-veritabani.md` | `pg-kimlik.js` |
 
 Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Kurallar (amblem, kâğıt, madalyon, renk) `docs/gorunum.md`. Windows kabuğu `masaustu/main.js`.
@@ -61,9 +62,9 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, sap, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red, gorunum. PostgreSQL sunucusu isteyenler: pg-istemci, postgres.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz, sap-arayuz,
-  postgres-arayuz, postgres-bolge-arayuz.
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, sap, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red, gorunum, mesaj. PostgreSQL sunucusu isteyenler: pg-istemci, postgres, mesaj-pg.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz, sap-arayuz, mesaj-arayuz,
+  mesaj-web-arayuz (PostgreSQL de ister), postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.
 - Tarayıcı testlerinin tamamını GitHub Actions zaten çalıştırır; burada yalnız ilgili olanı çalıştır.
@@ -81,6 +82,7 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 - Depo herkese açık. Gerçek Excel, ekran görüntüsü, ad, telefon, TC ya da hasta kodu **depoya girmez**; testler yalnız uydurma veri kullanır.
 - Telefon uygulamasının internet izni yoktur ve eklenmez.
 - T.C. Kimlik No’nun kendisi SQL metnine, olay ve hata iletisine, günlüğe ve test çıktısına yazılmaz (yalnız sayı); Power BI’a ve bölge bildirimine girmez.
+- Mesaj kuralı iki yerdedir ve aynı olmalıdır: `MSJ.dogrula` ve `dt_mesaj.sorun` (`tests/mesaj-pg.test.js` karşılaştırır). Mesaj metni günlüğe ve bildirime yazılmaz.
 - Kullanıcının verisi silinmez: önce geri dönüş noktası, sonra onay.
 - Donör kaydı kişi değil süreçtir: hasta kodu ve donör numarası aynı diye kayıt güncellenmez; hangi süreç olduğu `TPL` ile bulunur (`docs/toplama.md`).
 - Koordinasyon görünümü (“Bölgeye gir”) kalıcı değildir: orada veri girilen yeni bir sayfa açılacaksa ya kapalı olmalı ya da çıkışta

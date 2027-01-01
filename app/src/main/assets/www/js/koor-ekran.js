@@ -238,7 +238,7 @@
         var T = A.T('mih'); if (!T) return; var t = A.bugun(), v = el.dataset.v === 'hafta' ? [DT.weekStart(t), DT.weekStart(t) + 6, 'Haftanın programı'] : el.dataset.v === 'bugun' ? [t, t, 'Bugünün programı'] : [t + 1, t + 1, 'Yarının programı'];
         A.metinSheet(v[2], { konu: 'Mihmandarlık programı · ' + DT.fmt(v[0]), metin: KIS.program(T, v[0], v[1], null) }, true, '<div class="seg sub" style="margin-bottom:8px">' + [['bugun', 'Bugün'], ['yarin', 'Yarın'], ['hafta', 'Bu hafta']].map(function (z) { return '<button class="' + (z[0] === el.dataset.v ? 'on' : '') + '" data-act="kisProgram" data-v="' + z[0] + '">' + z[1] + '</button>'; }).join('') + '</div>');
       },
-      kisHatir: function (el) { var t = el.dataset.t, T = A.T(t), b = +el.dataset.v; if (T) A.metinSheet(GM.BOLGE[b].ad + ' · hatırlatma metni', KIS.hatirlat(t, T, A.bugun(), b, t === 'mali' ? bolgeDonem(t) : null), true); },
+      kisHatir: function (el) { var t = el.dataset.t, T = A.T(t), b = +el.dataset.v; if (T) A.metinSheet(GM.BOLGE[b].ad + ' · hatırlatma metni', KIS.hatirlat(t, T, A.bugun(), b, t === 'mali' ? bolgeDonem(t) : null), true, A.mesajDugme ? A.mesajDugme(t, b) : ''); },
       kisKGrup: function (el) { var a = 'kisKG_' + el.dataset.t; ui[a] = ui[a] === el.dataset.v ? '' : el.dataset.v; ui['kisKL_' + el.dataset.t] = 60; A.render(); },
       kisKDaha: function (el) { var a = 'kisKL_' + el.dataset.t; ui[a] = (ui[a] || 60) + 200; A.render(true); },
       yok: function () { /* bağlantısı olmayan satır */ }

@@ -345,9 +345,23 @@ function ad(s) { const t = String(s); if (!t || t.indexOf('\0') >= 0) throw new 
  * (SQLSTATE, ayrıntı, ipucu) süreçler arasında kaybolmasın: { ok: true, sonuc } ya da { ok: false, hata: { mesaj, kod, baglanti, … } }.
  *   const cagir = kopru({ uygulama: () => 'Donor Takip 1.0.77' });   await cagir('baglan', { sunucu, port, veritabani, kullanici, sifre, tls })
  *   işlemler: baglan · kapat · durum · sorgu { sql } · kopyaYaz { sql, veri } · kopyaOku { sql }   ·   cagir.kapat(): bağlantıyı bırakır
+ *   'mesaj:' ön ekli işlemler (js/mesaj-ekran.js) ikinci bir bağlantıdadır: mesajların eşitlenmesi, ana bağlantıda süren çok adımlı okuma ya da
+ *   yazma işleminin arasına girmez. cagir.kapat() ikisini de bırakır.
  *   o.metin: kopyaOku sonucu bayt yerine yazı döner (sınama köprüsü için) */
 function kopru(o) {
   o = o || {};
+  const ana = tekKopru(o), ad = () => (typeof o.uygulama === 'function' ? o.uygulama() : o.uygulama) || 'Donor Takip';
+  let mesaj = null;
+  const cagir = (islem, veri) => {
+    const s = String(islem == null ? '' : islem);
+    if (!s.startsWith('mesaj:')) return ana(islem, veri);
+    mesaj = mesaj || tekKopru(Object.assign({}, o, { uygulama: () => ad() + ' mesaj' }));
+    return mesaj(s.slice(6), veri);
+  };
+  cagir.kapat = async () => { await ana.kapat(); if (mesaj) await mesaj.kapat(); };
+  return cagir;
+}
+function tekKopru(o) {
   let bag = null;
   const S = (v) => (v == null ? '' : String(v));
   const hataZarfi = (e) => {

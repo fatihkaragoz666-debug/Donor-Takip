@@ -434,3 +434,5 @@ background: var(--zemin); }
   .ayrol .kekutu { flex: 0 1 440px; min-height: 54px; }
   .page > .aysatlar, .page > .card.aysay, .page > .kilitkart { max-width: 860px; }
 }
+/* sol menüde Mesajlar: okunmamış yazışma sayısı; dar menüde simgenin köşesinde */
+.dt-mesaj { position: relative; } .dt-mesaj > span { flex: 1; } html.dt-dar .dt-mesaj .msjn { position: absolute; top: 3px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }

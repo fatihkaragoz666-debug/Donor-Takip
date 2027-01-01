@@ -344,8 +344,8 @@
   var DASH = [
     // 1.0.96: bölge dashboard’unun ilk başlığı “Genel” yerine “Mihmandarlık” (iç anahtar 'genel' değişmedi; sayfaları Genel ve Ayın Özeti)
     { k: 'genel', ad: 'Mihmandarlık', alt: 'Donör ve görev istatistikleri, grafikler, ayın özeti', ikon: I.chart, sayfalar: [['/dashboard', 'Genel'], ['/dash/ozet', 'Ayın Özeti']] },
-    { k: 'surec', ad: 'Süreç', alt: 'Aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı', ikon: I.track,
-      sayfalar: [['/dash/asamalar', 'Aşamalar'], ['/dash/durma', 'İptal · Red · Erteleme'], ['/dash/sonizlem', 'Son İzlem'], ['/dash/asidis', 'Şehir Dışı Aşı']] },
+    { k: 'surec', ad: 'Süreç', alt: 'Aşamalar, iptal · red · erteleme, son izlem, şehir dışı aşı, yazışmalar', ikon: I.track,
+      sayfalar: [['/dash/asamalar', 'Aşamalar'], ['/dash/durma', 'İptal · Red · Erteleme'], ['/dash/sonizlem', 'Son İzlem'], ['/dash/asidis', 'Şehir Dışı Aşı'], ['/dash/mesaj', 'Yazışmalar']] },
     { k: 'eslesme', ad: 'Eşleşme', alt: 'Donör süreci ve tipi, yıllık eşleşme, devirler, numune süresi, vazgeçme', ikon: I.link,
       sayfalar: [['/es/dashboard', 'Özet'], ['/es/surec', 'Süreç ve Tip'], ['/es/yillik', 'Yıllık'], ['/es/bolge', 'Bölge Devirleri'], ['/es/tur', 'Hasta Türü ve Yaşı'], ['/es/bekleyenler', 'Aylık Bekleyen'],
         ['/es/numune', 'Numune Süresi'], ['/es/vazgecme', 'Vazgeçme'], ['/es/red', 'Red Durumu'], ['/es/bagisci', 'Bağışçı Bilgileri'], ['/es/devirvaz', 'Devir Vazgeçme'], ['/es/personel', 'Personel']] },
@@ -443,7 +443,7 @@
   var KOOR_GM = { eslesme: 'es', mihmandarlik: 'mih', harcama: 'mali' }, KOOR_GMSAYFA = { eslesme: 'eslesme', mihmandarlik: 'surec', harcama: 'mali' };
   var KOOR_DASH = { genel: 'mihmandarlik', surec: 'mihmandarlik', personel: 'mihmandarlik', eslesme: 'eslesme', harcama: 'harcama', raporlar: '*' };
   var KOOR_RAPOR = { eslesme: ['eslesme', 'nakil'], harcama: ['harcama', 'yemek', 'dli'] };   // öbür raporlar Mihmandarlık’ındır
-  var KOOR_ORTAK = [/^\/$/, /^\/ayarlar(\/|$)/, /^\/arsiv\/kilavuz$/, /^\/gm\/(bolgeler|veri|kurulum)$/, /^\/gm\/kaynak(\/|$)/, /^\/gm\/bolge\/.+/, /^\/gm\/mutabakat\/.+/, /^\/turkiye(\/|$)/];
+  var KOOR_ORTAK = [/^\/$/, /^\/mesaj(\/|$)/, /^\/ayarlar(\/|$)/, /^\/arsiv\/kilavuz$/, /^\/gm\/(bolgeler|veri|kurulum)$/, /^\/gm\/kaynak(\/|$)/, /^\/gm\/bolge\/.+/, /^\/gm\/mutabakat\/.+/, /^\/turkiye(\/|$)/];
   function koorMu() { return Object.prototype.hasOwnProperty.call(KOOR_BIRIM, rol); }
   function koorBirim() { return koorMu() ? KOOR_BIRIM[rol] : ''; }
   function koorRaporAcik(tur) {
@@ -468,7 +468,7 @@
    * Kapalı sayfa menüde, aramada ve bölüm sayfalarında görünmez; adresle açılırsa “Bu sayfa Personel görünümünde kapalı” gelir.
    * Mali bilgiler (donör harcaması, yemek kartı), toplu veri aktarma, yedek, sabah tablosu ve Power BI kapalıdır; görev ataması
    * değiştirilemez. Gelen Çalışma Programı alınabilir (atamalar güncellensin). Kısıt görünümdedir: veri bu cihazda olduğu gibi durur. */
-  var PERS_ACIK = [/^\/$/, /^\/gorevlerim$/, /^\/bolumler$/, /^\/ayarlar$/, /^\/arsiv\/kilavuz$/, /^\/plan\/al$/,
+  var PERS_ACIK = [/^\/$/, /^\/mesaj(\/(k\/.+|yeni|baglanti))?$/, /^\/gorevlerim$/, /^\/bolumler$/, /^\/ayarlar$/, /^\/arsiv\/kilavuz$/, /^\/plan\/al$/,
     /^\/g\/eslesme$/, /^\/es(\/.*)?$/, /^\/g\/arsiv$/, /^\/donorler$/, /^\/donor\/.+/, /^\/kartlar$/, /^\/kart\/.+/, /^\/kartno\/.+/,
     /^\/hastalar$/, /^\/hasta\/.+/, /^\/arsiv\/rapor$/, /^\/mesai(\/(gun|hafta|aylik|donem|kisi|gorev)(\/.*)?)?$/];
   var PERS_KAPALI = [/^\/es\/personel(\/|$)/];
@@ -629,6 +629,8 @@
     try {
       if (!erisim('/' + p.join('/'))) out = scrKapali();
       else if (p.length === 0) out = rol === 'personel' ? scrBugun() : rol === 'genel' ? scrGm('') : scrHome();
+      else if (p[0] === 'mesaj' && MSE) out = MSE.ekran(p);
+      else if (p[0] === 'dash' && p[1] === 'mesaj' && MSE) out = { title: 'Yazışmalar', html: '<div class="page flush">' + groupSeg('dashboard', '/dash/mesaj') + MSE.istatistik() + '</div>' };
       else if (p[0] === 'dash' && p[1] === 'ozet') out = scrOzet();
       else if (p[0] === 'gorevlerim') out = scrGorevlerim();
       else if (p[0] === 'turkiye') out = scrTurkiye(p[1] || '', p[2]);
@@ -699,6 +701,7 @@
       ((!!ROL_SEKME[rol] || !!koorBirim()) && sekmeler().some(function (s) { return s[1] === yol; }));
     $('#btnBack').hidden = !(out.back || !kok);
     $('#topActions').innerHTML = out.actions || '';
+    $('#btnMesaj').hidden = !MSE || ONIZ || rol === 'genel' || p[0] === 'mesaj';   // her sayfada bir dokunuş uzakta
     ipucuGizle();
     view.innerHTML = out.html;
     // vitrinli sayfa: üst çubuk vitrinin renginde düz olur (bölüm sayfasında vitrin bölümün renginde)
@@ -815,7 +818,7 @@
     var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="720" height="810"><div class="evyazi"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div></div>';
     if (ilk) return { title: 'Ana Sayfa', html: html + ilkKurulumHtml() + '</div>', actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
-    html += merkezUyari() + yedekUyari();
+    html += merkezUyari() + yedekUyari() + (MSE ? MSE.serit() : '');
     if (koorMu()) {
       // Koordinasyon (1.0.114): bölgedeki gibi önce bugünün durumu ve birimin bölümleri, sonra öncelikli işler; 18 bölge, veri kaynağı ve veri akışı altta
       var kbL = ['es', 'mih', 'mali'].filter(ktAcik); kbL.forEach(function (a) { ktYukle(a); }); if (ktAcik('es')) keIzYukle();
@@ -872,6 +875,7 @@
     var html = '<div class="page home">' + gBaslik(MIH.renk, I.bugun, 'BUGÜN', h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + (ben ? ' · ' + h(ben) : ''));
     if (!state.donors.length && !esYuklu()) html += '<div class="card pad"><h2>Bu cihazda henüz veri yok</h2><div class="small muted">Verileri birim yöneticiniz yükler (Personel görünümünde veri aktarma kapalıdır). Gelen Çalışma Programı’nı Görevlerim’den alabilirsiniz.</div></div>';
     if (!ben) return { title: 'Bugün', html: html + benSecKart() + '</div>', actions: ayarDugmesi() };
+    if (MSE) html += MSE.serit();
     var ilkSaat = function (it) { var m = null; it.btn.forEach(function (b) { if (b.plan != null && (m == null || b.plan < m)) m = b.plan; }); return m; };
     // yalnız bu kişiye atanan işler, saat sırasıyla: aşı, sağlık kontrolü, toplama ve taşıma (düğmeleriyle), hastane yatış, son izlem
     var isler = gi.items.filter(function (it) { return it.date === t && benimMi(it.pers); }).map(function (it) {
@@ -1900,7 +1904,7 @@
     var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(d.ad || d.hk) + '><div class="n">' + h(d.ad || d.hk || '(adsız)') + '</div><div class="c">' + h(dno.join(' · ') || 'donör no yok') + '</div></div>' +
       '<div class="kartcip">' + cip + '</div><div class="small muted" style="margin-top:8px">Son süreç: </div><div>' + kisiEtiket(son) + '</div>' +
       (telHref(tel[0]) ? '<div class="btns" style="margin-top:12px"><a class="btn" href="' + h(telHref(tel[0])) + '">' + I.phone + 'Ara</a></div>' : '') + yeniToplamaDugme(son) + '</div>';
-    html += kisiUyariHtml(x, X);
+    html += kisiUyariHtml(x, X) + msjKart({ t: 'donor', unit: S(son.d.dno).trim(), hk: S(son.d.hk).trim(), g: null });
     if (ui.kgId !== id) { ui.kgId = id; ui.kgF = 'hepsi'; ui.kgTum = false; }
     var E = kisiEsler(X);
     html += kartGecmisHtml(X, E);
@@ -1932,7 +1936,7 @@
     var r0 = E[0].r, ad = esV(r0.ad), unit = esV(r0.unit);
     if (ui.kgId !== 'no:' + k) { ui.kgId = 'no:' + k; ui.kgF = 'hepsi'; ui.kgTum = false; }
     var html = '<div class="page"><div class="card dhead kartbas"><div class="dvit"' + basHarfRozet(ad || unit) + '><div class="n">' + h(ad || unit || '(adsız)') + '</div><div class="c">' + h(unit ? 'Unit no ' + unit : '') + '</div></div>' +
-      '<div class="kartcip"><span class="pillx p-pri">' + E.length + ' eşleşme</span><span class="pillx p-grey">Donör Takip’te süreci yok</span></div></div>';
+      '<div class="kartcip"><span class="pillx p-pri">' + E.length + ' eşleşme</span><span class="pillx p-grey">Donör Takip’te süreci yok</span></div></div>' + msjKart(msjEsRef(r0));
     var kim = [['Ad soyad', ad]].concat(kartKimlik(E), [['Unit No', unit], ['Cinsiyet', esV(r0.cins)]]).filter(function (z) { return S(z[1]).trim(); });
     html += kartGecmisHtml([], E) + '<div class="sec-title">Donör bilgileri</div><div class="card dl">' + kim.map(function (z) { return '<div>' + h(z[0]) + '</div><div>' + h(z[1]) + '</div>'; }).join('') + '</div>' + kartEslesmeHtml(E, false);
     html += '<div class="note" style="margin:4px 6px 12px">Bu bağışçı yalnız eşleşme tablosunda var. Donör Takip’e kaydı (donör numarası aynı) girilince süreçleri bu karta eklenir.</div></div>';
@@ -3859,6 +3863,13 @@
     ['Türkiye istatistikleri · yıl ve ay seçimi', 'Eşleşme, Mihmandarlık ve Mali İşler istatistikleri bölümlere ayrılmıştır (genel, süreler, bölgeler, nedenler …). Sayfanın üstünden yıl, ay ve bölge seçilir. Her kartın kendi yıl ve ay kutusu da vardır: yalnız o grafik ya da tablo değişir, “Sayfanın dönemi” ile geri döner. ' +
       '“Bütün aylar” yılı aylara böler; tek ay seçilince tablo günlere, grafik haftalara bölünür. Her kart Grafik ya da Tablo olarak görülür. Bölge, sayfa ve seçilen dönem PDF ya da Excel raporuna aktarılır. İçinde bulunulan ay bitmediyse kart bunu yazar; önceki dönemle fark aynı güne kadar karşılaştırılır. ' +
       'Bekleyenler, Devam Etmeyenler, Süreçteki İşler, Durdurulanlar, Bağışçı Giderleri, kayıt listeleri ve Donör Profili’nde de yıl ve ay seçilir.'],
+    ['Mesajlar: bölge ve Koordinasyon yazışmaları', 'Ana Sayfa’daki Mesajlar şeridi ve her sayfanın üstündeki mesaj düğmesi yazışmaları açar; kırmızı sayı yeni mesajdır. ' +
+      'Yeni yazışma: eşleşme kaydında ya da donör kartında “Koordinasyon’a yaz” (Koordinasyon’da “Bölgeye yaz”) bağışçıyı kendiliğinden ekler. Kime, hazır konu, mesaj ve yanıt için son gün seçilir. ' +
+      'Yanıt: yazı kutusunun üstündeki hazır yanıtlara dokunun ya da yazın. “Numune tarihi bildir” günü sorar; isterseniz eşleşme kaydına da yazar. Bir saat işareti mesajın beklediğini, tek işaret gittiğini, çift işaret okunduğunu gösterir. ' +
+      '“Sizden beklenen” yanıtınızı bekleyenler, “Geciken” son günü geçenlerdir. İşi biten yazışmayı Kapat ile kapatın; yazılırsa yeniden açılır. Sorumlu seçilen personel, Personel görünümünde o yazışmayı görür. ' +
+      'Koordinasyon birden çok bölge seçince ayrı ayrı sorar ya da duyuru gönderir; duyuru cevaplanmaz, kimin okuduğu görünür. Hatırlatma metninde “Mesaj olarak gönder” vardır. ' +
+      'Bağlantı: bilgisayar programı merkez veritabanına bağlıyken mesajlar kendiliğinden gider gelir. Telefonda Mesajlar › Bağlantı’dan mesaj dosyası hazırlayıp Teams ya da kurum e-postasıyla gönderin; gelen dosyayı “Dosya al” ile ekleyin. ' +
+      'Mesaja T.C. Kimlik No yazılmaz. Geri alınan mesajın metni iki tarafta da görünmez, kaydı durur.'],
     ['Koordinasyon · Eşleşme çalışma masası', 'Koordinasyon rollerinde Eşleşme bölümü düğmeli bir çalışma masasıyla açılır (Ana Sayfa’daki Eşleşme düğmesi ya da alttaki Eşleşme sekmesi). ' +
       'Bağışçı Sorgula: Unit No’nun son hanelerini ya da hasta kodunu yazın; bağışçının bütün eşleşmeleri tek kartta açılır. Süreç adım adım görünür (Talep, Numune, DTL teslim; sonuç girilmişse Sonuç), bekleyen adımda kaç gündür beklendiği yazar. Numune alınmadıysa DTL teslim adımı gösterilmez. “Durumu kopyala” soran kişiye gönderilecek kısa metni hazırlar; metne hasta kodu ve not girmez. ' +
       'Bekleyen Eşleşmeler: numune bekleyen, DTL teslimi bekleyen ve numune durumu girilmemiş kayıtlar en eski üstte sıralanır; bölgeye ve bekleme süresine (30, 60, 90 gün) göre süzülür. Numunesi alınmayan kayıt ve DTL’ye teslim edilmiş kayıt bekleyen sayılmaz; sonuç beklemek izlenmez. Devredilen kayıt devir yapılan bölgede izlenir. Bölge seçilince “Bölgeye hatırlatma metni” o bölgenin bekleyenlerini e-postaya hazır listeler. ' +
@@ -4457,7 +4468,7 @@
         tbl(['Kategori payı'].concat(K), [['Pay'].concat(K.map(function (k) { return pct(R.katToplam[k] / (R.toplam || 1)); }))]),
         R.yillar.indexOf(P) >= 0 ? Y + ' (Oca–' + ay + ') harcaması, ' + P + '’in aynı dönemine göre ' + degisim(R.gY.toplam, R.gPa.toplam) + ' değişti.' : '');
       if (R.eslesmeyen.length) html += card('Eşleşmeyen harcama', '<div class="small">' + R.eslesmeyen.length + ' harcama satırı (' + tl(R.eslesmeyenTutar, true) + ') bir donöre bağlı değil; toplamlara dahil, donör analizlerine dahil değil.</div>' +
-        '<button class="btn block" data-act="goto" data-h="/harcama/kayitlar" style="margin-top:8px" onclick="window.__hrEs=1">Eşleşmeyenleri göster</button>');
+        '<button class="btn block" data-act="goto" data-h="/harcama/kayitlar" style="margin-top:8px" data-hres="1">Eşleşmeyenleri göster</button>');
       html += card('Süreç durumu', tbl(['Durum', 'Donör', 'Pay', 'Harcama'], R.durum.map(function (d) { return [d.ad, d.n, pct(d.pay), tl(d.tutar)]; }),
         ['Toplam', R.toplamDonor, pct(1), tl(R.durum.reduce(function (a, d) { return a + d.tutar; }, 0))]));
       html += card('Yöntem ve hastane', tbl(['Yöntem / hastane', 'Donör', 'Toplama', 'Başarı', 'Harcama'], R.yontem.concat(R.hastane).map(function (r) { return [r.ad, r.n, r.top, pct(r.basari), tl(r.tutar)]; })));
@@ -4865,7 +4876,7 @@
       (P.tarihsiz ? '<span style="color:var(--red)">' + P.tarihsiz + ' harcama satırının tarihi yok; panele girmez.</span> ' : '') +
       'Harcama satırlarının ' + K.excelden + ' tanesi Excel’den Veri Al ile, ' + K.elle + ' tanesi elle ya da eski içe aktarmayla girildi.</div>' +
       (K.son.length ? tbl(['Son dosyalar', 'Tarih', 'Eklenen'], K.son.map(function (e) { return [e.dosya, new Date(e.t).toLocaleDateString('tr-TR'), e.eklenen]; })) : '') +
-      (P.bagsizSatir ? '<button class="btn block" data-act="goto" data-h="/harcama/kayitlar" style="margin-top:8px" onclick="window.__hrEs=1">Bağlı olmayanları göster</button>' : ''));
+      (P.bagsizSatir ? '<button class="btn block" data-act="goto" data-h="/harcama/kayitlar" style="margin-top:8px" data-hres="1">Bağlı olmayanları göster</button>' : ''));
     return { title: 'Süreç ve Harcama', html: html + '</div>' };
   }
   function ykForm(id) {
@@ -5149,7 +5160,7 @@
     if (!yeni && ui.npKid !== r.id) { ui.npKid = r.id; npSuz('k'); ui.npSuz.k = {}; }   // başka kayıtta süzgeçler sıfırdan
     var mkR = yeni ? [] : esMkRozet(r);
     var html = '<div class="page">' + (mkR.length ? '<div class="esserit">' + mkR.join('') + '<button type="button" class="eslink" data-act="goto" data-h="/es/mukerrer">Mükerrer ve Çoklu ›</button></div>' : '') +
-      (yeni ? '' : esDonorBag(r) + npKayitKart(r) + npIlListe() + trEkKart(BK_TR_ES, r.tr)) + '<form id="esform" autocomplete="off"><div class="card pad">' +
+      (yeni ? '' : esDonorBag(r) + msjKart(msjEsRef(r)) + npKayitKart(r) + npIlListe() + trEkKart(BK_TR_ES, r.tr)) + '<form id="esform" autocomplete="off"><div class="card pad">' +
       '<div class="formsec">Bağışçı</div>' +
       txt('unit', 'Bağışçı Unit No', r.unit, ' autocapitalize="characters" placeholder="T00…"') + '<div class="esbag" id="esUnitUy" hidden></div>' + txt('ad', 'Bağışçının adı soyadı', r.ad) +
       (ONIZ ? '<div class="grid2">' + sel('cins', 'Cinsiyet', ES.CINSIYET, r.cins) + sel('kbm', ES.bagliAd(), ES.KBM, r.kbm) + '</div>' + sel('gvm', 'Bağışta bulunulan KHBM', ES.GVM, r.gvm) :
@@ -7993,6 +8004,8 @@
           if (window.BK && s && s.tur === BK.TUR) { kurulumPaketAl(s, file.name); return; }
           // bölge bildirimi (DonorTakip_Bildirim_KOD_tarih.json; bölge hazırlar): yalnız Koordinasyon’da alınır, kayıtlara ve Türkiye tablolarına dokunmaz
           if (window.BK && s && s.tur === BK.BILDIRIM) { bildirimAl(s, file.name); return; }
+          // mesaj dosyası (DonorTakip_Mesaj_KOD_tarih.json): yazışmalara eklenir, kayıtlara dokunmaz
+          if (window.MSJ && s && s.tur === MSJ.TUR) { if (MSE && !ONIZ) MSE.dosyaAl(s, file.name); return; }
           // düzeltme dosyası: kayıtların yerine geçmez; önizlenir, seçilenler uygulanır
           if (DT.duzeltmeMi(s)) { duzeltmeSheet(s); return; }
           if (fileMode === 'duzeltme') { toast('Bu dosya bir düzeltme dosyası değil'); return; }
@@ -11232,6 +11245,7 @@
     var o = '<div class="card dhead kartbas kebas"><div class="dvit"' + basHarfRozet(ad) + '><div class="n">' + h(ad) + '</div><div class="c">' + h([Bg.ad ? 'Unit No ' + Bg.unit : '', r0.cins].filter(Boolean).join(' · ')) + '</div></div>' +
       '<div class="kartcip">' + keKartCip(Bg.kayit, '<span class="pillx p-pri">' + Bg.kayit.length + ' eşleşme</span>') + '</div>' +
       '<div class="small muted" style="margin-top:8px">Son eşleşme' + (r0.talep != null ? ' · talep ' + DT.fmt(r0.talep) : '') + '</div><div><span class="pillx ' + r0.durum.cls + '">' + h(r0.durum.ad) + '</span> ' + h(r0.sorumlu.ad || '') + '</div></div>';
+    if (r0.sorumlu.i >= 0 && r0.sorumlu.i < 18) o += msjKart({ t: 'es', unit: S(Bg.unit).trim(), hk: S(r0.hasta).trim(), g: r0.talep != null ? Math.floor(r0.talep) : null }, { den: 'K:es', ye: [MSJ.bolgeBirim(r0.sorumlu.i)], ad: 'Bölgeye yaz' });
     // donör bilgileri (tabloda olan alanlar; ad soyad başlıkta, kayıtlarda farklı yazılmışsa hepsi), hasta kodları Hasta Kartı bağlantısı
     var B = KE.bagisciBilgi(T, Bg).filter(function (x) { return x[2] !== 'ad' || Bg.adlar.length > 1; }).map(function (x) { return x[2] === 'ad' ? [x[0], Bg.adlar.join(' · ')] : [x[0], x[1]]; });
     // veri kaynağı: kimlik bilgileri eşleşme satırında değil BAĞIŞÇI kartındadır (Bilgi İşlem listesi)
@@ -11505,6 +11519,8 @@
     if (!id && k.gonderim == null) ui.keIzDurum = 'bekleyen';
     history.back();
   }
+  // hatırlatma metni uygulama içinden bölgeye yazışma olarak da gider (1.0.134)
+  function msjHatirDugme(t, b) { return MSE && !ONIZ && MSJ.bolgeBirim(b) ? '<button class="btn pri block" style="margin-bottom:10px" data-act="msjHatir" data-t="' + t + '" data-v="' + b + '">' + MSE.SIMGE + 'Mesaj olarak gönder</button>' : ''; }
   function keMetinSheet(baslik, m, eposta, ust) {
     keMetin = m;
     openSheet('<h3>' + h(baslik) + '</h3>' + (m.konu ? '<div class="sub">Konu: ' + h(m.konu) + '</div>' : '') + (ust || '') + '<div class="prog kemetin">' + h(m.metin) + '</div>' +
@@ -11589,7 +11605,7 @@
    * veri erişimi verilir. T(tür): birimin bu cihazdaki kayıt tablosu; rol o birimi görmüyorsa ya da tablo alınmadıysa null. */
   KOE = window.KoorEkran && window.KI && window.KIS ? window.KoorEkran({
     h: h, num: num, tl: tl, kisaTL: kisaTL, pct: pct, gmTL: gmTL, zaman: gmZaman, ui: ui, I: I, IK: IK, IKO: { link: I.link }, emptyBox: emptyBox, renkStil: renkStil, render: render, go: go, rpUret: rpUret, openSheet: openSheet, closeSheet: closeSheet,
-    barChart: barChart, cizgiGrafik: cizgiGrafik, pay: gmPay, huni: gmHuni, yigin: gmYigin, ilerle: gmIlerle, olcekle: grafikOlcekle, metinSheet: keMetinSheet,
+    barChart: barChart, cizgiGrafik: cizgiGrafik, pay: gmPay, huni: gmHuni, yigin: gmYigin, ilerle: gmIlerle, olcekle: grafikOlcekle, metinSheet: keMetinSheet, mesajDugme: msjHatirDugme,
     renk: { es: KT_RENK.es, mih: KT_RENK.mih, mali: KT_RENK.mali, dash: GROUPS.dashboard.renk },
     bugun: function () { return today; }, depo: function () { return gmDepo; }, T: function (tur) { return ktAcik(tur) && ktHazir[tur] === 2 ? ktT[tur] || null : null; }, ktTur: ktTurAyarla,
     kriterVar: function () { return !!KRE; },
@@ -11751,6 +11767,7 @@
   var MKR = window.MKR, MKE = MKR && window.KM ? MKR.Ekran({
     h: h, num: num, I: I, IK: IK, ui: ui, el: $, bosKutu: emptyBox, rozet: basHarfRozet, bugun: function () { return today; }, T: function () { return ktHazir.mih === 2 ? ktT.mih || null : null; },
     es: function () { ktYukle('es'); return { hazir: ktHazir.es === 2, T: ktT.es || null }; }, bas: function (ad, ikon, alt, kip) { return '<div class="page kt ke">' + gBaslik(KA_RENK, ikon, upperTR(ad), alt) + kbSeg('mih', kip); }, bosTablo: function () { return ktBosHtml('mih'); }, ton: function () { keTon(KA_RENK); },
+    mesaj: function (i) { var T = ktT.mih, b = KT.bolge(T, i), t = KT.alan(T, i, 'talep'); return b >= 0 && b < 18 ? msjKart({ t: 'mih', unit: S(KT.alan(T, i, 'barkod')).trim(), hk: S(KT.alan(T, i, 'hasta')).trim(), g: typeof t === 'number' ? Math.floor(t) : null }, { den: 'K:mih', ye: [MSJ.bolgeBirim(b)], ad: 'Bölgeye yaz' }) : ''; },
     surec: function (x, j, cok, o) { return kmSurecHtml(x, j, cok, o); }, eslesme: function (r, j, cok, o) { return keEslesmeHtml(r, j, cok, o); }, dl: function (L) { return keDl(L); }, kimlik: function (no) { return no ? trTcSatir(no) : []; },
     kart: function (no) { var KB = no && ktT.mih && ktT.mih.vk ? vkKisiAl('bagisci') : null; return vkBagisciSatir(KB ? VK.bagisci(KB, no) : null); }, gunluk: function (s, kim) { return vkGunlukHtml(s, kim); }, araCevir: function (q) { return trAra(q); }
   }) : null;
@@ -12495,9 +12512,10 @@
       toast('Bağlandı: ' + D.veritabani + ' · PostgreSQL ' + S(D.surum).split(' ')[0] + (u.bilgi.tls ? ' · şifreli' : ' · ŞİFRESİZ'));
       render(true);
       if (koorMu()) pgIslenenGonder(); else bolgeVtYenile();
+      msjVt = null; if (MSE) MSE.esitle();
     }).catch(function (e) { busy(false); u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.hata = pgHataYazi(e); render(true); });   // olağan hata (şifre, adres): ekranda gösterilir
   }
-  function pgKes() { var u = pgUi(); pgCagir('kapat', {}).catch(function () { }).then(function () { u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null; u.kimlik = null; pgSifre = ''; render(true); }); }
+  function pgKes() { var u = pgUi(); msjVt = null; window.DTPg.cagir('mesaj:kapat', {}).catch(function () { }); pgCagir('kapat', {}).catch(function () { }).then(function () { u.bagli = false; u.bilgi = null; u.durum = null; u.oturum = null; u.bolge = null; u.vtBil = null; u.bkl = null; u.kimlik = null; pgSifre = ''; render(true); }); }
   function pgDurumYenile() { var u = pgUi(); return PG.durum(pgBag()).then(function (D) { u.durum = D; return D; }); }
   function pgKur(yenile) {
     var u = pgUi(); if (!u.bagli) { toast('Önce veritabanına bağlanın'); return; }
@@ -13079,6 +13097,84 @@
     hazir: function () { var u = pgUi(); return !!(pgMasaustu() && koorMu() && u.bagli && u.durum && u.durum.var && !u.durum.yetkisiz && pgModel() <= PG.SURUM); },
     vtAd: function () { var u = pgUi(), a = pgAyar(); return ((u.durum && u.durum.veritabani) || a.veritabani) + ' · ' + a.sunucu; }
   }) : null;
+  /* ---------------- Mesajlar (js/mesaj.js, js/mesaj-ekran.js, 1.0.134) ----------------
+   * Günlük 'mesaj' anahtarındadır; bu cihazda bütün görünümlerde ortaktır (rol yalnız kendi biriminin yazışmalarını gösterir). Yedeğe girmez.
+   * Veritabanında ayrı bağlantı kullanılır ('mesaj:…'): eşitleme, ana bağlantıda süren okuma ya da yazma işleminin arasına girmez. */
+  var msjVt = null, msjDz = null;
+  function msjCagir(islem, veri) {
+    return window.DTPg.cagir('mesaj:' + islem, veri).then(function (r) { if (r && r.ok) return r.sonuc; var z = (r && r.hata) || {}, e = new Error(z.mesaj || 'Veritabanı işlemi yapılamadı'); Object.keys(z).forEach(function (k) { if (k !== 'mesaj') e[k] = z[k]; }); if (z.baglanti) msjVt = null; throw e; });
+  }
+  function msjBag() {
+    return { sorgu: function (sql) {
+      if (!msjVt) { var a = pgAyar(), v = msjVt = msjCagir('baglan', { sunucu: a.sunucu, port: a.port, veritabani: a.veritabani, kullanici: a.kullanici, sifre: pgSifre, tls: a.tls }); v.catch(function () { if (msjVt === v) msjVt = null; }); }
+      return msjVt.then(function () { return msjCagir('sorgu', { sql: sql }); });
+    } };
+  }
+  function msjEsRef(r) { return { t: 'es', unit: S(r.unit).trim(), hk: S(r.hasta).trim(), g: typeof r.talep === 'number' ? Math.floor(r.talep) : null }; }
+  function msjKart(k, o) { if (!MSE || ONIZ || rol === 'genel' || !(k.unit || k.hk)) return ''; ['unit', 'hk'].forEach(function (a) { k[a] = k[a].slice(0, 60); }); return MSE.kayitKart(k, o || { ad: 'Koordinasyon’a yaz' }); }
+  // numaradan kayda: bölgede eşleşme kayıtları ve donörler, Koordinasyon’da birimin Türkiye tablosu (değişene dek bellekte)
+  function msjDizin() {
+    if (msjDz && msjDz.es === esCache && msjDz.D === D && msjDz.n === (esData ? esData.kayitlar.length : -1)) return msjDz;
+    var Z = { es: esCache, D: D, n: esData ? esData.kayitlar.length : -1, E: {}, N: {} };
+    if (esData) esData.kayitlar.forEach(function (r) { var k = ES.unitAnahtar(r.unit); if (k) (Z.E[k] = Z.E[k] || []).push(r); });
+    D.forEach(function (x) { var k = ES.unitAnahtar(x.d.dno); if (k) Z.N[k] = x; });
+    return (msjDz = Z);
+  }
+  function msjEsKayit(k, tam) {   // tam: yalnız talep günü de tutan kayıt (ya da bağışçının tek eşleşmesi)
+    var L = msjDizin().E[ES.unitAnahtar(k.unit)] || [], t = k.g == null ? null : L.filter(function (r) { return r.talep === k.g; })[0];
+    return t || (tam ? (L.length === 1 ? L[0] : null) : L.slice().sort(function (a, b) { return (b.talep || 0) - (a.talep || 0); })[0]) || null;
+  }
+  function msjKoorKayit(k) {
+    var i = -1, T = ktAcik('es') ? ktT.es : null; if (T && k.unit) i = KE.unitKaydi(T, k.unit, today);
+    if (i >= 0) return { T: T, i: i, tur: 'es', yol: '/kt/arsiv/donor/' + i, no: 'unit' };
+    T = ktAcik('mih') ? ktT.mih : null; if (!T || !k.unit) return null;
+    if (!T._.on.msjB) { T._.on.msjB = {}; for (var j = 0; j < T.n; j++) { var b = KM.anahtar(KT.alan(T, j, 'barkod')); if (b) T._.on.msjB[b] = j; } }
+    i = T._.on.msjB[KM.anahtar(k.unit)]; return i == null ? null : { T: T, i: i, tur: 'mih', yol: '/kt/mih/bagisci/' + i, no: 'barkod' };
+  }
+  function msjBilgi(k) {
+    var alt = function (L) { return L.filter(Boolean).join(' · '); }, tl2 = k.g != null ? 'Talep ' + DT.fmt(k.g) : '';
+    if (koorMu()) { var z = msjKoorKayit(k); return z ? { ad: S(KT.alan(z.T, z.i, 'ad')).trim() || k.unit, alt: alt([k.unit, k.hk, tl2]), yol: z.yol } : null; }
+    var r = msjEsKayit(k), x = msjDizin().N[ES.unitAnahtar(k.unit)], yol = k.t === 'es' && r ? '/es/kayit/' + r.id : x ? '/kart/' + x.d.id : r ? '/es/kayit/' + r.id : '';
+    return r || x ? { ad: esV(r && r.ad) || (x && x.d.ad) || k.unit, alt: alt([k.unit, k.hk, tl2]), yol: yol && erisim(yol) ? yol : '' } : null;
+  }
+  function msjAra(q) {
+    if (S(q).trim().length < 3) return [];
+    if (koorMu()) {
+      var es2 = ktAcik('es') && ktT.es, T = es2 ? ktT.es : ktAcik('mih') ? ktT.mih : null, R = T ? (es2 ? KE : KM).ara(T, trAra(q), today, 8) : null, a = function (i, k) { return S(KT.alan(T, i, k)).trim(); };
+      return R && R.L ? R.L.map(function (x) { var t = KT.alan(T, x.i, 'talep'); return { ad: x.ad || x.unit || x.barkod || '(adsız)', alt: [x.unit || x.barkod, a(x.i, 'hasta'), t != null && typeof t === 'number' ? 'Talep ' + DT.fmt(Math.floor(t)) : ''].filter(Boolean).join(' · '), kayit: { t: es2 ? 'es' : 'mih', unit: x.unit || x.barkod || '', hk: a(x.i, 'hasta'), g: typeof t === 'number' ? Math.floor(t) : null } }; }).filter(function (x) { return x.kayit.unit || x.kayit.hk; }) : [];
+    }
+    var w = DT.fold(q).trim().split(/\s+/), uy = function (s) { s = DT.fold(s); return w.every(function (x) { return s.indexOf(x) >= 0; }); }, L = [], G = {};
+    (esData ? esData.kayitlar : []).forEach(function (r) { if ((r.unit || r.hasta) && uy([r.ad, r.unit, r.hasta].join(' '))) { G[ES.unitAnahtar(r.unit)] = 1; L.push({ t: r.talep || 0, ad: esV(r.ad) || esV(r.unit), alt: [esV(r.unit), esV(r.hasta), r.talep != null ? 'Talep ' + DT.fmt(r.talep) : ''].filter(Boolean).join(' · '), kayit: msjEsRef(r) }); } });
+    D.forEach(function (x) { var d = x.d; if ((d.dno || d.hk) && !G[ES.unitAnahtar(d.dno)] && uy([d.ad, d.dno, d.hk].join(' '))) L.push({ t: d.sk || 0, ad: d.ad || d.dno, alt: [d.dno, d.hk].filter(Boolean).join(' · '), kayit: { t: 'donor', unit: S(d.dno).trim(), hk: S(d.hk).trim(), g: null } }); });
+    return L.sort(function (a2, b2) { return b2.t - a2.t; }).slice(0, 8);
+  }
+  var MSE = window.MesajEkran && window.MSJ && window.MSJPG && window.VK ? window.MesajEkran({
+    h: h, num: num, I: I, IK: IK, svg: svgIkon, toast: toast, sheet: openSheet, kapat: closeSheet, onay: confirmSheet, busy: function (on, yazi) { busy(on, yazi, true); }, olay: dkOlay, kopya: copyText, bos: emptyBox,
+    render: function () { render(true); }, git: function (yol, yerine) { go(yol, yerine); }, yol: route, bugun: function () { return today; }, gunAd: gunAd, oniz: function () { return !!ONIZ; }, baslik: function (ikon, ad, alt) { return gBaslik(NAVY, ikon, ad, h(alt)); },
+    oku: function () { return kbHam('mesaj', false); }, yaz: function (v) { return kbHam('mesaj', true, v); },
+    kimlik: function () {
+      if (ONIZ) return { birimler: [], kapali: 'Koordinasyon görünümünde mesaj yazılmaz: bu görünüm kalıcı değildir. Koordinasyon’a dönüp kendi biriminizden yazın.', web: false };
+      if (rol === 'genel') return { birimler: [], kapali: 'Mesajlaşma bölgeler ve Koordinasyon birimleri içindir.', web: false };
+      if (koorMu()) { var kb = koorBirim(); return { birimler: kb ? ['K:' + KOOR_GM[kb]] : ['K:es', 'K:mih', 'K:mali'], ad: dkKullanici() }; }
+      var R = ilkKurulumMu() ? null : BK.bolgeBul(DT.MERKEZ.kod), b = R ? MSJ.bolgeBirim(R.i) : ''; if (!b) return { birimler: [], kapali: 'Önce bu cihazın bölgesini seçin (Ayarlar › Merkez).' };
+      if (personelMi()) { var ad = benGecerli(); return ad ? { birimler: [b], ad: ad, adSabit: true, personel: true } : { birimler: [b], kapali: 'Önce adınızı seçin (Bugün sayfası).' }; }
+      return { birimler: [b], ad: dkKullanici() };
+    },
+    adYaz: function (v) { try { localStorage.setItem(DK_KULLANICI, v); } catch (e) { /* yok */ } },
+    personel: function () { return koorMu() ? [] : (state.lists.personel || []).slice(); },
+    kayitBilgi: msjBilgi, kayitAra: msjAra, kayitAnahtar: function (k) { return ES.unitAnahtar(k.unit) || (k.hk ? 'h:' + DT.hkAnahtar(k.hk) : ''); },
+    kayitYazilir: function (k, alan) { if (koorMu()) return null; var r = msjEsKayit(k, true); return r && ES.ALANLAR ? { eski: r[alan] == null ? null : r[alan] } : null; },
+    // yanıttaki gün eşleşme kaydına: süreç geri alınmaz, yalnız ileri gider; ileri günlü numune ve teslim “yapıldı” sayılmaz
+    kayitYaz: function (k, alan, v) {
+      var r = msjEsKayit(k, true); if (!r) return 'Eşleşme kaydı bulunamadı; mesaj gönderildi';
+      var n = { randevuT: 1, numune: 2, dtlT: 3 }[alan], oldu = alan === 'randevuT' || v <= today; r[alan] = v; delete r[alan + 'Tx'];
+      if (oldu && ES.SUREC.indexOf(r.surec) < n) r.surec = ES.SUREC[n]; if (alan === 'numune' && oldu && (ES.bos(r.nDurum) || ES.eqx(r.nDurum, 'Beklemede'))) r.nDurum = 'Alındı';
+      dkKaynak = 'Mesaj yanıtı'; esDegisti(); return '';
+    },
+    bildir: function (b, m) { if (NB && NB.mesajBildir) NB.mesajBildir(b, m); },
+    dosyaSec: function () { pickFile('json'); }, dosyaVer: function (bytes, ad, kime) { if (window.DTMasaustu || !NB) saveFile(bytes, ad, 'application/json'); else emailFile(bytes, ad, 'application/json', 'Donör Takip mesajları', kime + ' için mesaj dosyası. Donör Takip’te açın.'); },
+    pg: pgMasaustu() ? { hazir: function () { return !!pgUi().bagli; }, bag: msjBag, kurar: function () { return koorMu(); }, yol: koorMu() ? '/gm/kaynak/pg' : erisim('/ayarlar/veritabani') ? '/ayarlar/veritabani' : '', hata: pgHataGoster } : null
+  }) : null;
   function pgHtml() {
     if (!window.PG) return '<div class="card pad">' + emptyBox('PostgreSQL bu sürümde yok') + '</div>';
     if (!koorMu()) return '<div class="card pad">' + emptyBox('PostgreSQL Koordinasyon’dadır', 'Veritabanı Türkiye kaynağından kurulur; bu sayfa Koordinasyon rollerinde açılır.') + '</div>';
@@ -13607,7 +13703,7 @@
 
   /* ---------------- olaylar ---------------- */
   var ACT = {
-    goto: function (el) { go(el.dataset.h, !!el.dataset.replace); },
+    goto: function (el) { if (el.dataset.hres) window.__hrEs = 1; go(el.dataset.h, !!el.dataset.replace); },
     back: function () { history.back(); },
     closeSheet: function () { closeSheet(); },
     donor: function (el) { go('/donor/' + el.dataset.id); },
@@ -14068,6 +14164,7 @@
   if (MKE) Object.assign(ACT, MKE.ACT);
   if (UKE) Object.assign(ACT, UKE.ACT);
   if (SPE) Object.assign(ACT, SPE.ACT);
+  if (MSE) Object.assign(ACT, MSE.ACT, { msjHatir: function (el) { var m = keMetin; closeSheet(); if (m) MSE.yaz({ den: 'K:' + el.dataset.t, ye: [MSJ.bolgeBirim(+el.dataset.v)], baslik: S(m.konu || 'Hatırlatma').slice(0, 120), metin: S(m.metin).slice(0, 4000), sonT: today + 2 }); } });
   if (MSKE) Object.assign(ACT, MSKE.ACT);
   Object.assign(ACT, {
     // rol: bu cihazda ana sayfa ve alt sekmeler; bilgisayarda sol menü de yeniden kurulur
@@ -14211,6 +14308,7 @@
       if (pbMasaustu() && (pbDurum() || {}).oto) pbYaz(false);
       return;
     }
+    if (MSE && el.dataset && MSE.DEGIS[el.dataset.actChange]) { MSE.DEGIS[el.dataset.actChange](el); return; }
     if (el.dataset && el.dataset.actChange === 'pgKimlik') { PGKM.sec(el.checked); return; }
     if (el.dataset && el.dataset.actChange === 'tgOto') {
       if (tgMasaustu()) { NB.tgAyarla(JSON.stringify({ oto: el.checked })); if (el.checked) tgYaz(true); else clearTimeout(tgZaman); }
@@ -14322,6 +14420,7 @@
   };
   window.handleBack = function () { return closeSheet(); };
   window.DTApp = { state: function () { return state; }, recompute: recompute, render: render, ui: ui, kriter: function () { return KRE ? KRE.durum() : null; }, kuryeBelge: function () { return KBE ? KBE.durum() : null; },
+    mesaj: function () { return MSE; },   // testler ve bilgisayar öz-testi
     mesaiKoruma: function () { return MSKE ? Object.assign(MSKE.durum(), { kendi: kendiBolge(), noktalar: anlikDizin() }) : null; },
     raporModel: function (tur, ayr) { return RP.build({ state: state, D: D, pool: pool, hrows: hrows, yrows: yrows, today: today, es: esData }, { tur: tur, from: null, to: null, ayrinti: !!ayr, filtre: {} }); },
     replaceState: function (s, m) { replaceState(s, m || ''); },
@@ -14331,6 +14430,7 @@
     hatalar: function () { return hataListe(); },
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
     nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
+      mesaj: function () { return MSE && !ONIZ && rol !== 'genel' ? MSE.SIMGE : ''; },
       rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || (koorMu() ? koorSekme() : null); },
       rolMenusu: function () { if (!koorMu()) return ROL_SEKME[rol] || null; var T = koorSekme(), son = T.pop(); return T.concat([['arsiv', '/kt/arsiv', basHarf(GROUPS.arsiv.ad), GIKON.arsiv]], erisim('/gm/profil') ? [['profil', '/gm/profil', 'Donör Profili', I.users]] : [], [son, ['kaynak', '/gm/kaynak', 'Veri Kaynağı', I.doc], ['akis', '/gm/kurulum', 'Veri Akışı', I.link]]); }, erisim: erisim, merkez: function () { return tgMerkezHazir() ? DT.MERKEZ : null; } },
     // Power BI dosyası (bilgisayar öz-testi dener)
@@ -14377,6 +14477,7 @@
     if (!state.settings || !state.settings.sablon) return;
     IDB.get('sablon').then(function (t) { if (t && t.buf) return; delete state.settings.sablon; save(); render(true); }, function () { /* okunamadı */ });
   }, 900);
+  if (MSE) { $('#btnMesaj').innerHTML = MSE.SIMGE + '<i class="msjn" data-msjn hidden></i>'; MSE.basla(); }
   esYukle();
   tgYukle();
   gmYukle();

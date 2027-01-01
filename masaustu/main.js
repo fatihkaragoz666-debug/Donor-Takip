@@ -1102,6 +1102,8 @@ const NB = {
       .then((ok) => calistir('window.onNativeFileSaved && window.onNativeFileSaved(' + ok + ')'));
   },
   toast(m) { sayfaToast(S(m)); },
+  // yeni mesaj haberi (js/mesaj-ekran.js); pencere öndeyken sayfanın kendi iletisi yeter. Tıklanınca Mesajlar açılır
+  mesajBildir(baslik, metin) { if (!win || win.isDestroyed() || win.isFocused()) return; bildir(S(baslik).slice(0, 80), S(metin).slice(0, 160), null, () => { goster(); calistir("location.hash = '#/mesaj'"); }); },
   appVersion() { return app.getVersion() + ' · bilgisayar'; },
   guncellemeDenetle() { setImmediate(elleDenetle); return true; },
   ocrSec() { setImmediate(() => ocrSec().catch((e) => { hataKaydi(e); sayfaToast('Görsel seçilemedi'); })); return true; },

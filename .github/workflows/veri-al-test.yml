@@ -75,6 +75,8 @@ jobs:
         run: node tests/mesai.test.js
       - name: Red durumu ve bağışçı bilgileri testleri (kan grubu, doğum ve düşük, geçici ve kalıcı red, KHBM, kart sırası)
         run: node tests/es-red.test.js
+      - name: Mesajlaşma kuralları testleri (olay günlüğü, birleştirme, kimde, duyuru, dosya)
+        run: node tests/mesaj.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)
         run: node tests/bolge-yazi.test.js
       - name: Mesai koruması testleri (Değişiklik Kaydı’ndan geri kurma, eksik bulma, büyük azalma eşiği)
@@ -86,3 +88,5 @@ jobs:
         run: node tests/pg-istemci.test.js
       - name: PostgreSQL modeli testleri (kurulum, denetim, roller, iz kaydı, veritabanına yazma)
         run: node tests/postgres.test.js
+      - name: Mesajlaşma veritabanı testleri (yetki, değişmezlik, eşzamanlı yazma)
+        run: node tests/mesaj-pg.test.js
