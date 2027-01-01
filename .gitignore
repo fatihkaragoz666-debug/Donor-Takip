@@ -18,3 +18,7 @@
 # İmza anahtarları depoya girmez (GitHub Secrets'ta durur)
 *.jks
 *.keystore
+
+# Python derleme artıkları (araclar/*.py)
+__pycache__/
+*.pyc
