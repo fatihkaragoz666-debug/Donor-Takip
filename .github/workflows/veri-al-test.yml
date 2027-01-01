@@ -75,6 +75,8 @@ jobs:
         run: node tests/mesai.test.js
       - name: Red durumu ve bağışçı bilgileri testleri (kan grubu, doğum ve düşük, geçici ve kalıcı red, KHBM, kart sırası)
         run: node tests/es-red.test.js
+      - name: Eşleşme sonucu ve nedenleri testleri (Vazgeçme, Sistem İnaktivasyonu, kamuoyu sebepleri, Vefat)
+        run: node tests/es-neden.test.js
       - name: Mesajlaşma kuralları testleri (olay günlüğü, birleştirme, kimde, duyuru, dosya)
         run: node tests/mesaj.test.js
       - name: Bölgeye göre yazılar testleri (18 bölge, bütün raporlar, kaynak kod)

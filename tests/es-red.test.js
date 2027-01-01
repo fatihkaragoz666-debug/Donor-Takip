@@ -52,7 +52,7 @@ test('kayıt hem inaktivasyon hem reddir: iki açıdan görünür, toplamda bir 
     K({ durum: 'Bağışçı Vazgeçti', neden: 'Aile Baskısı', red: 'Kalıcı Red' }), K({ durum: 'Sistem İnaktivasyonu', neden: 'Tıbbi Red' }), K({ durum: '', neden: 'Tıbbi Red', red: 'Geçici Red' }),
     K({ durum: 'Nakil' }), K({ durum: 'Sistem İnaktivasyonu', neden: 'Ulaşılamadı', red: 'Kalıcı Red', devir: 'Devir Yapılan GVM' }), K({ durum: 'Bağışçı Vazgeçti', red: 'Kalıcı Red', talep: g(2023, 1, 1) })];
   const R = ESR.red(veri(L), BUGUN, 0), v = (o) => [o.ad, o.n, o.gecici, o.kalici, o.bos];
-  assert.deepStrictEqual(v(R.top), ['Toplam', 5, 2, 2, 1]); assert.deepStrictEqual(R.durum.map(v), [['Sistem İnaktivasyonu', 3, 1, 1, 1], ['Bağışçı Vazgeçti', 1, 0, 1, 0], ['Sonuç girilmemiş', 1, 1, 0, 0]]);
+  assert.deepStrictEqual(v(R.top), ['Toplam', 5, 2, 2, 1]); assert.deepStrictEqual(R.durum.map(v), [['Sistem İnaktivasyonu', 3, 1, 1, 1], ['Vazgeçme', 1, 0, 1, 0], ['Sonuç girilmemiş', 1, 1, 0, 0]]);
   assert.deepStrictEqual(v(R.tibbi.top), ['Toplam', 4, 2, 1, 1]); assert.deepStrictEqual(R.neden.map((x) => [x.ad, x.n]), [['Tıbbi Red', 4], ['Aile Baskısı', 1]]);
   assert.deepStrictEqual(R.tibbi.aciklama.map(v), [['Uydurma gerekçe', 2, 1, 1, 0]]); assert.strictEqual(R.tibbi.aciklamasiz, 2); assert.deepStrictEqual(R.yillar.map(v), [['2026', 5, 2, 2, 1]]);
   assert.strictEqual(ESR.red(veri(L), BUGUN, 2025).n, 0); assert.strictEqual(ES.stats(veri(L), BUGUN).inaktivasyonTop.top, 3, 'inaktivasyon sayısı değişmez');

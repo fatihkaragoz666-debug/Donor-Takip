@@ -24,7 +24,7 @@
     };
     E.red = function () {
       var y = yilAl('esRedYil'), R = ESR.red(A.veri(), A.bugun(), y), T = R.tibbi, B = R.bitis, d = y ? String(y) : 'tüm yıllar';
-      var html = '<div class="summary">Vazgeçme, iptal ya da inaktivasyonla kapanan bağışçı aynı zamanda geçici ya da kalıcı reddedilmiştir. Kayıt hem sonucunda hem red durumunda görünür, toplamda bir kez sayılır.</div>' + yilSec(R, 'esRedYil');
+      var html = '<div class="summary">Vazgeçme ya da sistem inaktivasyonuyla kapanan bağışçı aynı zamanda geçici ya da kalıcı reddedilmiştir. Kayıt hem sonucunda hem red durumunda görünür, toplamda bir kez sayılır.</div>' + yilSec(R, 'esRedYil');
       if (!R.n) return html + kart('Red durumu', '<div class="small muted">Bu seçimde red, vazgeçme ya da inaktivasyon kaydı yok.</div>');
       html += '<div class="tiles">' + tile(R.top.kalici, 'Kalıcı red', pct(R.top.kalici / R.n), 'kalici') + tile(R.top.gecici, 'Geçici red', pct(R.top.gecici / R.n), 'gecici') +
         tile(T.top.n, 'Tıbbi red', T.top.gecici + ' geçici · ' + T.top.kalici + ' kalıcı', 'tibbi') + tile(R.top.bos, 'Red türü girilmemiş', R.top.bos ? 'Dokunup tamamlayın' : 'Eksik yok', R.top.bos ? 'redbos' : '', R.top.bos ? 'warn' : 'ok') + '</div>';

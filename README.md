@@ -1156,6 +1156,14 @@ sonucunda hem red durumunda görünür, toplamda bir kez sayılır.
 
 Ayrıntı: [docs/es-red.md](docs/es-red.md). Testleri: `tests/es-red.test.js`, `tests/es-red-arayuz.test.js`.
 
+### Sonuç: Vazgeçme ve Sistem İnaktivasyonu alt başlıkları (1.0.135)
+
+- Durum’da üç bağışçı kaynaklı sonuç tek başlıktır: **Vazgeçme** (18 alfabetik neden). **Sistem İnaktivasyonu** seçilince kendi 5 nedeni çıkar.
+- **Kamuoyu Olumsuz Etkileri** seçilince sebep yazılır; sebepler Dashboard › Eşleşme › Vazgeçme’de, raporda ve Excel’de sayılır. **Vefat** doğrudan Kalıcı Red’dir.
+- Eski kayıtların yazılışı değişmez, yeni adlarıyla gösterilir ve sayılır. Koordinasyon sayfaları Türkiye tablosunun kendi adlarıyla sayar.
+
+Ayrıntı: [docs/es-neden.md](docs/es-neden.md). Testleri: `tests/es-neden.test.js`, `tests/es-neden-arayuz.test.js`.
+
 ### T.C. Kimlik No ile kişi (1.0.116)
 
 `js/tckn.js` (TK). Bağışçının T.C. no’su Türkiye dosyalarının kimlik no sütunundan (2026 eşleşme tablosu, Mihmandarlık çalışma kitabı, veri kaynağının

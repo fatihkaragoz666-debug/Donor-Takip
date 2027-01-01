@@ -146,7 +146,7 @@
       .concat(adlar ? [['Bağışçı Adı', 'm', 'Kişisel veri']] : [])
       .concat([['Cinsiyet', 'm', ''], ['GVM', 'm', 'Bağışta bulunulan KHBM (değerler kaynak tablolardaki yazılışıyla)'], ['KBM', 'm', 'Merkeze bağlı kan bağış merkezi'], ['Devir Durumu', 'm', ''], ['Devreden KHBM', 'm', ''], ['Devir Yapılan KHBM', 'm', ''],
         ['Alım Yeri', 'm', 'Ekip / sabit'], ['Oran', 'm', 'Eşleşme oranı'], ['Hasta Yaşı', 'm', 'Erişkin / pediatrik'], ['Hasta Tipi', 'm', 'TC vatandaşı, yurt dışı, sağlık turizmi'], ['Talep Tarihi', 't', ''], ['Talep Yılı', 's', ''],
-        ['Devir Tarihi', 't', ''], ['Numune Tarihi', 't', 'Konfirmasyon numunesi'], ['Numune Durumu', 'm', ''], ['Sonuç', 'm', 'Eşleşme sonucu (nakil, serbest, vazgeçti…)'], ['Neden', 'm', 'Vazgeçme / inaktivasyon nedeni'],
+        ['Devir Tarihi', 't', ''], ['Numune Tarihi', 't', 'Konfirmasyon numunesi'], ['Numune Durumu', 'm', ''], ['Sonuç', 'm', 'Eşleşme sonucu (nakil, serbest, vazgeçme…)'], ['Neden', 'm', 'Vazgeçme / inaktivasyon nedeni'],
         ['Eşleşme Personeli', 'm', 'İlgilenen personel'], ['Donör Süreci', 'm', 'Beklemede, Donör Randevu Alındı, Numune Alındı, DTL Teslim Edildi (numune alındı tarihi: Numune Tarihi)'], ['Randevu Alındı Tarihi', 't', ''], ['DTL Teslim Tarihi', 't', ''],
         ['Donör Tipi', 'm', 'Düşük, orta ya da yüksek riskli'],
         ['Bağışçının Eşleşme Sırası', 's', 'Aynı bağışçının (Bağışçı Unit No) kaçıncı eşleşmesi; 2 ve üstü mükerrer eşleşme'], ['Bağışçının Eşleşme Sayısı', 's', 'Aynı bağışçının toplam eşleşme sayısı (çift kayıtlar hariç)'],
@@ -169,7 +169,7 @@
         esT.satirlar.push([S(r.id) || 'E' + (i + 1), esKayit[r.id] || '', esV(r.unit)].concat(adlar ? [esV(r.ad)] : []).concat([
           esV(r.cins), esV(r.gvm), esV(r.kbm), esV(r.devir), esV(r.devreden), esV(r.devirYapilan), esV(r.alim), esV(r.oran).replace('\\', '/'), root.ES.yasAd(r.yas), esV(r.tur),
           tarihEkle(typeof r.talep === 'number' ? r.talep : null), typeof r.talep === 'number' ? DT.year(r.talep) : null,
-          tarihEkle(typeof r.devirT === 'number' ? r.devirT : null), tarihEkle(typeof r.numune === 'number' ? r.numune : null), esV(r.nDurum), esV(r.durum), esV(r.neden), esV(r.pers),
+          tarihEkle(typeof r.devirT === 'number' ? r.devirT : null), tarihEkle(typeof r.numune === 'number' ? r.numune : null), esV(r.nDurum), root.ES.sonucAd(r.durum), root.ES.nedenAd(r.neden), esV(r.pers),
           root.ES.surecAd(r.surec), tarihEkle(typeof r.randevuT === 'number' ? r.randevuT : null), tarihEkle(typeof r.dtlT === 'number' ? r.dtlT : null), root.ES.tipAd(r.tip),
           (mkS[r.id] || {}).n || 1, (mkS[r.id] || {}).top || 1, mkS[r.id] && mkS[r.id].hk ? mkS[r.id].hn : null, evet(!!(mkS[r.id] && mkS[r.id].cift))]).concat(profil(r), [esV(r.numPers), root.ES.num2Ad(r.num2), tarihEkle(typeof r.num2T === 'number' ? r.num2T : null), root.ES.redDurum(r), evet(root.ES.tibbiMi(r)), tarihEkle(root.ES.redBitis(r))], adlar ? [esV(r.gorus)] : []));
       });

@@ -25,6 +25,7 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Eşleşme | `eslesme.js` |
 | Eşleşme kaydında kişi bilgileri (T.C. no, adres, ilişkili kişi); il ve ilçe listesi | `es-kisi.js`; `il-ilce.js` |
 | Red durumu (geçici, kalıcı, tıbbi), kan grubu, doğum / düşük, hasta yaşı istatistiği; sayfaları; ayrıntı `docs/es-red.md` | `es-red.js`; `es-red-ekran.js` |
+| Eşleşmenin sonucu: Vazgeçme ve Sistem İnaktivasyonu nedenleri, kamuoyu sebepleri; formun Sonuç bölümü; sonuç ve neden hep `ES.sonucAd` / `ES.nedenAd` ile okunur; ayrıntı `docs/es-neden.md` | `es-neden.js`; `es-neden-ekran.js` |
 | T.C. Kimlik No: denetim, dosyadan okuma, kişi dizini (`T.tc`; sütuna ve Power BI’a yazılmaz; veritabanında yalnız kısıtlı tabloda) | `tckn.js` |
 | Donör Profili | `profil.js` |
 | Harcama, yemek kartı | `harcama.js`, `yemekkart.js` |
@@ -62,8 +63,8 @@ Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir
 
 - Çalışırken yalnız değişen modülün testini çalıştır (`tests/<modül>.test.js`). Yayından önce hızlı testlerin tamamını bir kez.
 - Hızlı testler tarayıcı istemez: oztest, powerbi, veri-al, gm, profil, es-kisi, koor-tablo, koor-es, koor-es-2026, koor-mih-mali, koor-ist,
-  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, sap, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red, gorunum, mesaj. PostgreSQL sunucusu isteyenler: pg-istemci, postgres, mesaj-pg.
-- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz, sap-arayuz, mesaj-arayuz,
+  ice-aktar, altyapi, bolge-kur, veri-kaynagi, kriter, kurye-belge, tasima-plani, tasima-kiyas, sap, mih-kart, ucus, toplama, bolge-yazi, mesai-koruma, mesai, es-red, es-neden, gorunum, mesaj. PostgreSQL sunucusu isteyenler: pg-istemci, postgres, mesaj-pg.
+- Tarayıcı isteyenler: arayuz, veri-guvenligi, bolge-kurulum, veri-kaynagi-arayuz, kriter-arayuz, kurye-belge-arayuz, koor-mih-arayuz, bolge-yazi-arayuz, mesai-koruma-arayuz, toplama-arayuz, mesai-arayuz, es-red-arayuz, es-neden-arayuz, sap-arayuz, mesaj-arayuz,
   mesaj-web-arayuz (PostgreSQL de ister), postgres-arayuz, postgres-bolge-arayuz.
   Claude ortamında: `NODE_PATH=/opt/node-tools/node_modules DT_CHROME=/usr/bin/google-chrome node tests/veri-guvenligi.test.js`
   `arayuz` ayrıca `axe-core` ister; yoksa GitHub’da çalıştır: `gh workflow run arayuz-test.yml`.

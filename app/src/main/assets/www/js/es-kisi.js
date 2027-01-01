@@ -250,7 +250,7 @@
     return c;
   };
   // red açıklaması da (r.redAc) sağlık bilgisidir: kişi bilgileri gibi cihazda kalır, bildirime ve veritabanına gitmez
-  KB.cikar = function (r) { if (!r || (!r.kb && !r.redAc)) return r; var c = Object.assign({}, r); delete c.kb; if (c.redAc) c.redAc = ''; return c; };
+  KB.cikar = function (r) { if (!r || (!r.kb && !r.redAc && !r.nedenAc)) return r; var c = Object.assign({}, r); delete c.kb; if (c.redAc) c.redAc = ''; if (c.nedenAc) c.nedenAc = ''; return c; };
   KB.dogYil = function (r) { return r && r.kb && isNum(r.kb.dogT) ? DT.year(r.kb.dogT) : null; };
 
   /* ---------------- Excel: “Kişi Bilgileri” sayfası (yalnız istenirse yazılır; dosya geri alınırken okunur) ---------------- */

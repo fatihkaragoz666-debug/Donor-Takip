@@ -156,7 +156,7 @@
         o.surec[si < 0 ? 4 : si]++;
         o.tip[ti < 0 ? 3 : ti]++;
         if (/^nakil$/i.test(son)) o.nakil++;
-        if (/vazge[çc]ti/i.test(son)) o.vazgecti++;
+        if (/vazge[çc]|ba[ğg][ıi][şs][çc][ıi] kaynakl/i.test(son)) o.vazgecti++;   // tek başlık: Vazgeçme (önceki sürümlerin paketlerinde üç ayrı ad)
         if (/sistem inaktivasyonu/i.test(son)) o.inaktivasyon++;
       }
       if (ICINDE(dtl, from, to)) { o.dtl++; if (isNum(talep) && dtl >= talep) { tdT += dtl - talep; tdN++; } }

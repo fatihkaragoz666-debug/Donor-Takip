@@ -133,7 +133,8 @@ test('kişisel bilgi: depoda ve raporda not, hasta kodu, bağışçı no yok (de
 test('bölge kayıtları: devrettiklerimiz hariç, aynı tanımlar; bilgi olmayan alan boş kalır', function () {
   var R = K.slice(0, 900).map(function (k, i) { return Object.assign(ES.yeni(), { id: 'k' + i, unit: k.u, cins: k.c, kbm: ES.KBM[i % ES.KBM.length], devir: i % 10 === 0 ? 'Devir Yapılan GVM' : i % 7 === 0 ? 'Devreden GVM' : 'Devir Yok', tur: k.ht.replace('T.C.', 'TC'), talep: k.talep, nDurum: k.nd === 'Bekliyor' ? 'Beklemede' : k.nd, numune: k.alim, durum: k.durum || 'Seçiniz', neden: k.neden,
     dtlT: k.dtl ? k.alim + 2 : null, tr: i % 2 ? { dy: k.yil - k.yas, ogr: k.ogr, donasyon: k.don, meslek: k.mes, nufusIl: k.il, red: k.red } : undefined }); });
-  var Q = DP.setES({ kayitlar: R }), KB = K.slice(0, 900).filter(function (_, i) { return i % 10 !== 0; }), b = beklenen(KB), m = DP.olc(Q, DP.sec(Q, {}));
+  var Q = DP.setES({ kayitlar: R }), KB = K.slice(0, 900).filter(function (_, i) { return i % 10 !== 0; }), b = beklenen(KB), m = DP.olc(Q, DP.sec(Q, {})), bin = say(KB, function (k) { return k.durum === 'Bağışçı Kaynaklı İnaktivasyon'; });
+  b.vaz += bin; b.inak -= bin; assert.ok(bin > 0);   // bölgede üç bağışçı kaynaklı sonuç tek başlıktır: Vazgeçme (docs/es-neden.md)
   assert.strictEqual(Q.haric, 90); ['n', 'al', 'bek', 'yok', 'dtl', 'nakil', 'vaz', 'inak', 'acik', 'sN', 'sT', 'e', 'k', 'bagisci'].forEach(function (a) { assert.strictEqual(m[a], b[a], a); });
   assert.strictEqual(Q.dolu.yas, say(R, function (r, i) { return r.tr && !ES.eqx(r.devir, 'Devir Yapılan GVM'); }));
   var T = DP.tablo(Q, DP.sec(Q, {}), ''); assert.strictEqual(T.boyut.k, 'kbm'); assert.strictEqual(T.L.reduce(function (a, r) { return a + r.n; }, 0), KB.length);

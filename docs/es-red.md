@@ -17,9 +17,9 @@
 | `redT`, `redSure` | Red tarihi; geçici redde süre (ay). Bitiş hesaplanır, saklanmaz: `ES.redBitis` (ay sonu taşmaz: 31.08 + 6 ay = 28.02) |
 | `redAc` | Açıklama. Sağlık bilgisi olabilir: cihazda ve yedekte durur; bildirime, veritabanına, Power BI’a yazılmaz; Excel’e yalnız “Kişi Bilgileri” işaretlenince |
 
-1. Red kaydı: devrettiğimiz dışında, sonucu vazgeçme / iptal / inaktivasyon olan ya da red durumu veya nedeni Tıbbi Red yazılmış kayıt (`ESR.redKaydiMi`).
+1. Red kaydı: devrettiğimiz dışında, sonucu vazgeçme ya da sistem inaktivasyonu olan ya da red durumu veya nedeni Tıbbi Red yazılmış kayıt (`ESR.redKaydiMi`).
 2. Kayıt hem sonucunda hem red durumunda görünür, **toplamda bir kez** sayılır. Var olan vazgeçme ve inaktivasyon sayıları değişmez.
-3. Tıbbi Red seçilince sonuç boşsa `Sistem İnaktivasyonu` olur; geçici / kalıcı seçilmeden kaydedilmez. Eski kayıtlar eksik haliyle düzenlenebilir,
+3. Tıbbi Red, Durum’da `Sistem İnaktivasyonu` seçilince çıkan nedenlerdendir (`docs/es-neden.md`); geçici / kalıcı seçilmeden kaydedilmez. Vefat her zaman kalıcı reddir. Eski kayıtlar eksik haliyle düzenlenebilir,
    “Red türü girilmemiş” kutusunda listelenir.
 4. Sonuç vazgeçme, iptal, inaktivasyon ya da reaktif değilse ve neden boşsa bölüm kapalıdır, red bilgisi tutulmaz.
 

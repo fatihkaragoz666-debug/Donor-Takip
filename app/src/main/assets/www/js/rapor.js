@@ -1309,7 +1309,7 @@
       B.push(T({ sheet: 'Eşleşme aşaması', cols: [col('Talep', 'date', { a: 'c' }), col('Bağışçı'), col('Unit No'), col('Hasta türü'), col('Numune'), col('Numune tarihi', 'date', { a: 'c' }), col('Durum'), col('Talepten gün', 'int')],
         xw: [11, 22, 16, 16, 12, 12, 18, 10], rows: E.map(function (r) {
           var b = function (v) { return ES.bos(v) ? '' : S(v).trim(); };
-          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, b(r.durum), t - r.talep];
+          return [r.talep, b(r.ad), b(r.unit), b(r.tur), b(r.nDurum), r.numune, ES.sonucAd(r.durum), t - r.talep];
         }), pdf: o.ayrinti, uzun: true, empty: 'Son 90 günde sonucu beklenen eşleşme yok' }));
     }
     var info = [];
@@ -1345,8 +1345,8 @@
   // Dönem: talep tarihi. Devir Yapılan GVM: başka merkeze devrettiğimiz eşleşme (numune ve sonuç oranlarına katılmaz).
   // Donör Takip'e geçen: donör numarasının ilk 12 rakamı Unit No ile aynı olan Donör Takip kaydı var.
   var ES_RENK = '#0E7C86';
-  var ES_DURUM_RENK = { 'Nakil': '#15803d', 'Rezerve': '#2F6FB0', 'Serbest': '#8a8f98', 'Bağışçı Vazgeçti': '#A3262A', 'Sistem İnaktivasyonu': '#9D174D', 'Reaktif': '#c2410c',
-    'Bağışçı Kaynaklı İptal': '#D99A2B', 'Bağışçı Kaynaklı İnaktivasyon': '#5B3A8C', 'Sonuç girilmemiş': '#b8c0c8' };
+  var ES_DURUM_RENK = { 'Nakil': '#15803d', 'Rezerve': '#2F6FB0', 'Serbest': '#8a8f98', 'Vazgeçme': '#A3262A', 'Sistem İnaktivasyonu': '#9D174D', 'Reaktif': '#c2410c',
+    'Sonuç girilmemiş': '#b8c0c8' };
   function eslesmeRaporu(c, o) {
     var ES = root.ES, E = c.es && c.es.kayitlar && c.es.kayitlar.length ? c.es : null, B = [];
     var isN = function (v) { return typeof v === 'number' && !isNaN(v); };
@@ -1362,7 +1362,7 @@
     var Kb = K.filter(function (r) { return !giden(r); });   // bizde kalan
     var alindi = function (r) { return eqx(r.nDurum, 'Alındı'); };
     var sureN = function (r) { return alindi(r) && isN(r.numune) && r.numune >= r.talep ? r.numune - r.talep : null; };
-    var dur = function (r) { var d0 = v(r.durum); if (!d0) return 'Sonuç girilmemiş'; for (var i = 0; i < ES.DURUM.length; i++) if (eqx(d0, ES.DURUM[i])) return ES.DURUM[i]; return d0; };
+    var dur = function (r) { return ES.sonucAd(r.durum) || 'Sonuç girilmemiş'; };
     var ad = function (x, list, yok) { var d0 = v(x); if (!d0) return yok; for (var i = 0; i < list.length; i++) if (eqx(d0, list[i])) return list[i]; return d0; };
     var grup = function (L, keyFn) { var m = {}, ord = []; L.forEach(function (r) { var k = keyFn(r); if (!m[k]) { m[k] = []; ord.push(k); } m[k].push(r); }); return ord.map(function (k) { return { ad: k, L: m[k] }; }).sort(function (a, b) { return b.L.length - a.L.length; }); };
     var ortS = function (L) { var a = L.map(sureN).filter(function (x) { return x != null; }); return a.length ? sum(a) / a.length : null; };
@@ -1374,7 +1374,7 @@
     var mkD = K.filter(function (r) { return mz(r).n > 1 && !mz(r).fazla; }), mkH = K.filter(function (r) { return mz(r).hn > 1 && !mz(r).fazla; }), mkC = K.filter(function (r) { return mz(r).cift; }),
       mkHk = K.filter(function (r) { return mz(r).hk; }).length;
     var nAl = Kb.filter(alindi).length, nBek = Kb.filter(function (r) { return eqx(r.nDurum, 'Beklemede'); }).length, nAlma = Kb.filter(function (r) { return eqx(r.nDurum, 'Alınmadı'); }).length;
-    var vaz = Kb.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ina = Kb.filter(function (r) { return eqx(r.durum, 'Sistem İnaktivasyonu'); }).length;
+    var vaz = Kb.filter(ES.vazgectiMi).length, ina = Kb.filter(ES.inaktifMi).length;
     var nakil = Kb.filter(function (r) { return eqx(r.durum, 'Nakil'); }).length;
     // donör süreci ve tipi: [adım 0..3, girilmemiş], [tip 0..2, girilmemiş]; son adım DTL teslim, öncekiler açık kalabilir
     var nS = ES.SUREC.length, nT = ES.TIP.length, sonA = nS - 1, stS = [], stT = [];
@@ -1394,7 +1394,7 @@
       { v: ortS(Kb), f: 'dec1', l: 'Talepten numuneye (ortalama gün)', c: '#D99A2B', y: -1 },
       { v: K.filter(gelen).length, f: 'int', l: 'Devir aldığımız eşleşme', c: '#5B3A8C' },
       { v: K.filter(giden).length, f: 'int', l: 'Başka merkeze devredilen', c: '#8a8f98' },
-      { v: vaz, f: 'int', l: 'Bağışçı vazgeçti', c: '#A3262A', y: -1 },
+      { v: vaz, f: 'int', l: 'Vazgeçme', c: '#A3262A', y: -1 },
       { v: bagli.length, f: 'int', l: 'Donör Takip’e geçen bağışçı', c: NAVY, y: 1 }] });
     if (!K.length) B.push(NOTE('Bu dönemde eşleşme talebi yok.'));
     // aylara göre
@@ -1407,7 +1407,7 @@
         { name: 'Numune alındı', color: '#15803d', values: dd.map(function (a) { return a.Lb.filter(alindi).length; }) },
         { name: 'Devredilen', color: '#b8c0c8', values: dd.map(function (a) { return a.L.filter(giden).length; }) }] });
       var arow = function (adl, L, Lb) { return [adl, L.length, Lb.filter(alindi).length, div(Lb.filter(alindi).length, Lb.length), Lb.filter(function (r) { return eqx(r.nDurum, 'Beklemede'); }).length,
-        L.filter(gelen).length, L.filter(giden).length, Lb.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ortS(Lb)]; };
+        L.filter(gelen).length, L.filter(giden).length, Lb.filter(ES.vazgectiMi).length, ortS(Lb)]; };
       B.push(T({ cols: [col(dl.sutun), col('Talep', 'int'), col('Numune alındı', 'intz'), col('Numune %', 'pct'), col('Beklemede', 'intz'), col('Devir alınan', 'intz'), col('Devredilen', 'intz'),
         col('Vazgeçti', 'intz'), col('Talep → numune (gün)', 'dec1')], rows: dd.map(function (a) { return arow(a.d.uzun, a.L, a.Lb); }), tot: arow('Toplam', K, Kb),
         note: 'Numune % ve süre devredilenler hariç hesaplanır.' }));
@@ -1434,7 +1434,7 @@
           Kb.length - stT[nT].length ? HB('Donör tipi', ES.TIP.map(function (a, i) { return [a, stT[i].length, ['#12805C', '#D97706', '#C62828'][i]]; }), 'int') : null));
         B.push(ROW(T({ title: 'Donör süreci', cols: [col('Süreç'), col('Eşleşme', 'int'), col('Pay', 'pct')], rows: sR, tot: ['Toplam', Kb.length, Kb.length ? 1 : null] }),
           T({ title: 'Donör tipi', cols: [col('Tip'), col('Eşleşme', 'int'), col('Pay', 'pct')], rows: tR, tot: ['Toplam', Kb.length, Kb.length ? 1 : null] })));
-        var tipSatir = function (adl, L) { var vz = L.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length;
+        var tipSatir = function (adl, L) { var vz = L.filter(ES.vazgectiMi).length;
           return [adl, L.length].concat(ES.SUREC.map(function (_, i) { return L.filter(function (r) { return ES.surecNo(r) === i; }).length; }), [L.filter(alindi).length, L.filter(function (r) { return eqx(r.durum, 'Nakil'); }).length, vz, div(vz, L.length)]); };
         // süreç sütunları adımın kısa adıyla; “Konf. numunesi alındı” sonuç sütunudur (konfirmasyon numunesi durumu, süreçten bağımsız)
         B.push(T({ title: 'Donör tipine göre süreç ve sonuç', cols: [col('Donör tipi'), col('Eşleşme', 'int')].concat(['Beklemede', 'Randevu alındı', 'Numune alındı', 'DTL teslim edildi'].map(function (a) { return col(a, 'intz'); }),
@@ -1455,7 +1455,7 @@
       B.push(ROW(T({ title: 'Eşleşme oranı', cols: hcols('Oran'), rows: basit('oran', ES.ORAN, 'Girilmemiş').map(function (r) { return [String(r[0]).replace('\\', '/')].concat(r.slice(1)); }) }),
         T({ title: 'Bağışçı cinsiyeti', cols: hcols('Cinsiyet'), rows: basit('cins', ES.CINSIYET, 'Girilmemiş') })));
       // bağlı merkezler ve devir
-      var kbR = grup(Kb, function (r) { return ad(r.kbm, ES.KBM, 'Girilmemiş'); }).map(function (g) { return [g.ad, g.L.length, g.L.filter(alindi).length, div(g.L.filter(alindi).length, g.L.length), g.L.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ortS(g.L)]; });
+      var kbR = grup(Kb, function (r) { return ad(r.kbm, ES.KBM, 'Girilmemiş'); }).map(function (g) { return [g.ad, g.L.length, g.L.filter(alindi).length, div(g.L.filter(alindi).length, g.L.length), g.L.filter(ES.vazgectiMi).length, ortS(g.L)]; });
       B.push(H('Merkez ve devir'));
       B.push(T({ title: ES.KOD + ' bağlıları', cols: [col('Merkez'), col('Talep', 'int'), col('Numune alındı', 'intz'), col('Numune %', 'pct'), col('Vazgeçti', 'intz'), col('Talep → numune (gün)', 'dec1')], rows: kbR,
         tot: ['Toplam', Kb.length, nAl, div(nAl, Kb.length), vaz, ortS(Kb)] }));
@@ -1464,19 +1464,21 @@
       B.push(ROW(T({ title: 'Devir aldığımız (devreden bölge)', cols: [col('Bölge'), col('Eşleşme', 'int')], rows: gel, tot: ['Toplam', K.filter(gelen).length], empty: 'Devir alınan eşleşme yok' }),
         T({ title: 'Devrettiğimiz (devir yapılan bölge)', cols: [col('Bölge'), col('Eşleşme', 'int')], rows: git, tot: ['Toplam', K.filter(giden).length], empty: 'Devredilen eşleşme yok' })));
       // nedenler
-      var nd2 = grup(Kb.filter(function (r) { return !bos(r.neden); }), function (r) { return ad(r.neden, ES.NEDEN_VAZGECME.concat(ES.NEDEN_INAKTIVASYON), ''); });
+      var nd2 = grup(Kb.filter(function (r) { return !bos(r.neden); }), function (r) { return ES.nedenAd(r.neden); });
       if (nd2.length) {
-        var vzSet = {}; ES.NEDEN_VAZGECME.forEach(function (n) { vzSet[n] = 1; });
+        var vzTur = function (n) { return ES.NEDEN_TUR_AD[ES.nedenTur(n)] || '–'; }, kamu = root.ESN ? root.ESN.hesap(Kb).kamu : null;
         B.push(H('Vazgeçme ve inaktivasyon nedenleri', sum(nd2, function (g) { return g.L.length; }) + ' eşleşme'));
-        B.push(ROW(T({ cols: [col('Neden'), col('Tür'), col('Eşleşme', 'int')], rows: nd2.map(function (g) { return [g.ad, vzSet[g.ad] ? 'Vazgeçme' : 'İnaktivasyon', g.L.length]; }) }),
-          HB('', nd2.slice(0, 10).map(function (g) { return [g.ad, g.L.length, vzSet[g.ad] ? '#A3262A' : '#9D174D']; }), 'int')));
+        B.push(ROW(T({ cols: [col('Neden'), col('Tür'), col('Eşleşme', 'int')], rows: nd2.map(function (g) { return [g.ad, vzTur(g.ad), g.L.length]; }) }),
+          HB('', nd2.slice(0, 10).map(function (g) { return [g.ad, g.L.length, ES.nedenTur(g.ad) === 'ina' ? '#9D174D' : '#A3262A']; }), 'int')));
+        if (kamu && kamu.n) B.push(T({ title: ES.KAMUOYU + ': yazılan sebepler', cols: [col('Sebep'), col('Eşleşme', 'int'), col('En yeni talep', 'date', { a: 'c' })], rows: kamu.L.slice(0, 25).map(function (x) { return [x.ad, x.n, x.son]; }),
+          tot: ['Toplam', kamu.n, null], empty: 'Sebep yazılmamış', note: kamu.bos ? kamu.bos + ' kayıtta sebep yazılmamış.' : '' }));
       }
       // red durumu ve bağışçı bilgileri (js/es-red.js; ekrandaki sayfalarla aynı hesap)
       var RD = root.ESR ? root.ESR.redHesap(Kb) : null, BG = root.ESR ? root.ESR.bagisciHesap(Kb) : null;
       if (RD && RD.n) {
         var rc = function (b) { return [col(b), col('Toplam', 'int'), col('Geçici red', 'intz'), col('Kalıcı red', 'intz'), col('Girilmemiş', 'intz')]; }, rs = function (o) { return [o.ad, o.n, o.gecici, o.kalici, o.bos]; };
         B.push(H('Red durumu', RD.n + ' eşleşme · her kayıt bir kez'));
-        B.push(ROW(T({ title: 'Sonuca göre', cols: rc('Sonuç'), rows: RD.durum.map(rs), tot: rs(RD.top), note: 'Vazgeçme, iptal ya da inaktivasyonla kapanan bağışçı aynı zamanda geçici ya da kalıcı reddedilmiştir; kayıt hem sonucunda hem red durumunda görünür.' }),
+        B.push(ROW(T({ title: 'Sonuca göre', cols: rc('Sonuç'), rows: RD.durum.map(rs), tot: rs(RD.top), note: 'Vazgeçme ya da sistem inaktivasyonuyla kapanan bağışçı aynı zamanda geçici ya da kalıcı reddedilmiştir; kayıt hem sonucunda hem red durumunda görünür.' }),
           RD.tibbi.top.n ? T({ title: 'Tıbbi red: merkeze göre', cols: rc('Merkez'), rows: RD.tibbi.kbm.map(rs), tot: rs(RD.tibbi.top) }) : null));
         if (RD.tibbi.aciklama.length) B.push(T({ title: 'Tıbbi red açıklamaları', cols: rc('Açıklama'), rows: RD.tibbi.aciklama.slice(0, 25).map(rs), note: RD.tibbi.aciklamasiz ? RD.tibbi.aciklamasiz + ' tıbbi redde açıklama yok.' : '' }));
       }
@@ -1486,7 +1488,7 @@
           BG.dogumBilinen ? T({ title: 'Kadın bağışçılarda doğum ve düşük', cols: [col('Sayı'), col('Doğum', 'intz'), col('Düşük', 'intz')], rows: BG.dogum.L.map(function (x, i) { return [x.ad, x.n, BG.dusuk.L[i].n]; }).concat([['Girilmemiş', BG.dogum.bos, BG.dusuk.bos]]), tot: ['Kadın bağışçı', BG.kadin, BG.kadin] }) : null));
       }
       // personel
-      var pr = grup(Kb, function (r) { return v(r.pers) || 'Personel girilmemiş'; }).map(function (g) { return [g.ad, g.L.length, g.L.filter(alindi).length, div(g.L.filter(alindi).length, g.L.length), g.L.filter(function (r) { return eqx(r.durum, 'Bağışçı Vazgeçti'); }).length, ortS(g.L)]; });
+      var pr = grup(Kb, function (r) { return v(r.pers) || 'Personel girilmemiş'; }).map(function (g) { return [g.ad, g.L.length, g.L.filter(alindi).length, div(g.L.filter(alindi).length, g.L.length), g.L.filter(ES.vazgectiMi).length, ortS(g.L)]; });
       B.push(H('İlgilenen personel'));
       B.push(T({ cols: [col('Personel'), col('Eşleşme', 'int'), col('Numune alındı', 'intz'), col('Numune %', 'pct'), col('Vazgeçti', 'intz'), col('Talep → numune (gün)', 'dec1')], rows: pr,
         tot: ['Toplam', Kb.length, nAl, div(nAl, Kb.length), vaz, ortS(Kb)] }));
@@ -1512,7 +1514,7 @@
     B.push(T({ sheet: 'Eşleşmeler', cols: [col('Talep', 'date', { a: 'c' }), col('Unit No'), col('Bağışçı'), col('Cinsiyet'), col('Merkez'), col('Devir'), col('Hasta türü'), col('Yaş'), col('Oran'),
       col('Numune'), col('Numune tarihi', 'date', { a: 'c' }), col('Talep → numune', 'int'), col('Durum'), col('Neden'), col('Personel'), col('Donör Takip'), col('Hasta kodu'), col('Bağışçının eşleşmesi')],
       xw: [11, 16, 22, 9, 16, 16, 14, 10, 8, 11, 12, 9, 22, 24, 14, 12, 14, 16],
-      rows: K.map(function (r) { return [r.talep, v(r.unit), v(r.ad), v(r.cins), v(r.kbm), DT.khbm(v(r.devir)), v(r.tur), v(r.yas), v(r.oran).replace('\\', '/'), v(r.nDurum), r.numune, sureN(r), dur(r), [v(r.neden), ES.redDurum(r)].filter(Boolean).join(' · '), v(r.pers), donorOf(r) ? 'Var' : '',
+      rows: K.map(function (r) { return [r.talep, v(r.unit), v(r.ad), v(r.cins), v(r.kbm), DT.khbm(v(r.devir)), v(r.tur), v(r.yas), v(r.oran).replace('\\', '/'), v(r.nDurum), r.numune, sureN(r), dur(r), [ES.nedenAd(r.neden), ES.redDurum(r)].filter(Boolean).join(' · '), v(r.pers), donorOf(r) ? 'Var' : '',
         ES.hastaYaz(r.hasta), mz(r).cift ? 'çift kayıt?' : mz(r).top > 1 ? mz(r).n + '. eşleşme (' + mz(r).top + ')' : '']; }),
       pdf: o.ayrinti, uzun: true, empty: 'Bu dönemde eşleşme talebi yok' }));
     var stK = K.filter(function (r) { return ES.ekDolu(r.hasta ? Object.assign({}, r, { hasta: '' }) : r); });   // yalnız hasta kodu yazılmış kayıt bu listeye girmez
@@ -1535,7 +1537,7 @@
       bul.push(BUL('Konfirmasyon numunesi ' + nAl + ' eşleşmede alındı (' + yz(nAl, Kb.length) + ')' + (ortS(Kb) != null ? '; talepten ortalama ' + fmt(ortS(Kb), 'dec1') + ' gün sonra' : '') + '.'));
       if (nBek) bul.push(BUL(nBek + ' eşleşmede numune bekleniyor.', 'uyari'));
       if (nakil) bul.push(BUL('Nakil: ' + nakil + ' eşleşme (' + yz(nakil, Kb.length) + ').', 'iyi'));
-      if (vaz + ina) bul.push(BUL('Bağışçı vazgeçti ' + vaz + ', sistem inaktivasyonu ' + ina + '.', 'kotu'));
+      if (vaz + ina) bul.push(BUL('Vazgeçme ' + vaz + ', sistem inaktivasyonu ' + ina + '.', 'kotu'));
       bul.push(BUL('Donör Takip’e geçen bağışçı: ' + bagli.length + ' (' + yz(bagli.length, Kb.length) + ').'));
       if (mkD.length || mkC.length) bul.push(BUL((mkD.length ? mkD.length + ' eşleşme mükerrer (bağışçının 2. ya da sonraki eşleşmesi)' : 'Mükerrer eşleşme yok') +
         (mkC.length ? '; ' + mkC.length + ' kayıtta çift kayıt şüphesi' : '') + '.', mkC.length ? 'uyari' : 'bilgi'));
@@ -1657,8 +1659,7 @@
    * vazgeçme > red > erteleme > iptal). Dönem: durma tarihi (durum uygulamada girildiyse o gün; eski kayıtlarda yapılmış son iş, çoğunlukla
    * sağlık kontrolü; Donör Süreci › Süreci duran ile aynı). Durma oranı: duran / (duran + dönemde toplama gerçekleşen).
    * Eşleşme aşamasında duran: Donör Takip kaydı açılmamış bağışçıların eşleşme kayıtları (talep tarihine göre; devrettiklerimiz hariç). */
-  var ES_DURMA = [['Bağışçı Vazgeçti', 'Vazgeçme', '#5B3A8C'], ['Sistem İnaktivasyonu', 'İnaktivasyon', '#9D174D'], ['Bağışçı Kaynaklı İnaktivasyon', 'İnaktivasyon', '#c2410c'],
-    ['Bağışçı Kaynaklı İptal', 'İptal', '#A3262A'], ['Nakil Merkezi Red', 'Red', '#0E7C86'], ['Hasta Ex', 'Hasta ex', '#1F3A5F']];
+  var ES_DURMA = [['Vazgeçme', 'Vazgeçme', '#5B3A8C'], ['Sistem İnaktivasyonu', 'İnaktivasyon', '#9D174D'], ['Nakil Merkezi Red', 'Red', '#0E7C86'], ['Hasta Ex', 'Hasta ex', '#1F3A5F']];
   function durmaRaporu(c, o) {
     var st = c.state, t = c.today, ES = root.ES, esV = ES && c.es && c.es.kayitlar && c.es.kayitlar.length ? c.es : null;
     var inR = function (s) { return o.tumu || (s != null && s >= o.from && s <= o.to); };
@@ -1689,7 +1690,7 @@
     var E = [];
     if (esV) esV.kayitlar.forEach(function (r) {
       if (typeof r.talep !== 'number' || !inR(r.talep) || ES.eqx(r.devir, 'Devir Yapılan GVM') || bagliId[r.id]) return;
-      var z = ES_DURMA.filter(function (q) { return DT.fold(xtrim(r.durum)) === DT.fold(q[0]); })[0];   // “SİStem İnaktivasyonu” da sayılır
+      var z = ES_DURMA.filter(function (q) { return DT.fold(ES.sonucAd(r.durum)) === DT.fold(q[0]); })[0];   // “SİStem İnaktivasyonu” da sayılır
       if (z) E.push({ r: r, durum: z[0], tur: z[1] });
     });
     E.sort(function (a, b) { return a.r.talep - b.r.talep; });
@@ -1774,7 +1775,7 @@
     if (esV) {
       var eSay = ES_DURMA.map(function (z) { return [z[0], E.filter(function (e) { return e.durum === z[0]; }).length, z[2]]; }).filter(function (q) { return q[1]; });
       var nd = {}, ndO = [];
-      E.forEach(function (e) { var k = (ES.bos(e.r.neden) ? 'Belirtilmemiş' : S(e.r.neden).trim()) + '|' + e.tur; if (!nd[k]) { nd[k] = 0; ndO.push(k); } nd[k]++; });
+      E.forEach(function (e) { var k = (ES.nedenAd(e.r.neden) || 'Belirtilmemiş') + '|' + e.tur; if (!nd[k]) { nd[k] = 0; ndO.push(k); } nd[k]++; });
       B.push(H('Eşleşme aşamasında duranlar', 'Donör Takip kaydı açılmadan · ' + E.length + ' eşleşme'));
       B.push(ROW(T({ title: 'Durum', cols: [col('Durum'), col('Eşleşme', 'int'), col('Pay', 'pct')], rows: eSay.map(function (q) { return [q[0], q[1], div(q[1], E.length)]; }), tot: ['Toplam', E.length, E.length ? 1 : null], empty: 'Dönemde eşleşme aşamasında duran yok' }),
         T({ title: 'Vazgeçme / inaktivasyon nedeni', cols: [col('Neden'), col('Tür'), col('Eşleşme', 'int')], rows: ndO.sort(function (a, b) { return nd[b] - nd[a]; }).map(function (k) { var p = k.split('|'); return [p[0], p[1], nd[k]]; }), empty: 'Neden yok' })));
@@ -1798,7 +1799,7 @@
       }), pdf: o.ayrinti, uzun: true, empty: 'Dönemde süreci duran donör yok' }));
     if (esV) {
       B.push(T({ sheet: 'Eşleşme aşamasında duran', cols: [col('Talep', 'date', { a: 'c' }), col('Bağışçı'), col('Unit No'), col('Durum'), col('Neden'), col('Hasta türü'), col('İlgilenen personel')],
-        xw: [11, 22, 16, 24, 26, 16, 16], rows: E.map(function (e) { var b = function (v) { return ES.bos(v) ? '' : S(v).trim(); }; return [e.r.talep, b(e.r.ad), b(e.r.unit), e.durum, b(e.r.neden), b(e.r.tur), b(e.r.pers)]; }),
+        xw: [11, 22, 16, 24, 26, 16, 16], rows: E.map(function (e) { var b = function (v) { return ES.bos(v) ? '' : S(v).trim(); }; return [e.r.talep, b(e.r.ad), b(e.r.unit), e.durum, ES.nedenAd(e.r.neden), b(e.r.tur), b(e.r.pers)]; }),
         pdf: false, html: false, uzun: true, empty: 'Dönemde eşleşme aşamasında duran yok' }));
     }
     var info = [];
@@ -1806,7 +1807,7 @@
     var not = 'Süreci duran: açıklamasında iptal, red, ertele, vazgeç ya da hasta ex geçen Donör Takip kayıtları (Excel’deki gibi; görevleri plan ve listelerden çıkar). ' +
       'Dönem durma tarihine göredir: durum uygulamada (Süreç durumu ekle, Mailden durum ekle ya da donör formu) girildiyse o gün; eski kayıtlarda yapılmış son iş (çoğunlukla sağlık kontrolü), Donör Süreci › Süreci duran ile aynı. ' +
       'Durma oranı: süreci duran / (süreci duran + dönemde toplama gerçekleşen). Süre açıklamadaki “3 AY”, “6 HAFTA”, “2 YIL”, “KALICI / SÜRESİZ” yazısından okunur. ' +
-      'Eşleşme aşamasında duran: Donör Takip kaydı açılmamış bağışçıların eşleşme kaydında Durum = Bağışçı Vazgeçti, Sistem İnaktivasyonu, Bağışçı Kaynaklı İnaktivasyon / İptal, Nakil Merkezi Red ya da Hasta Ex (talep tarihine göre; başka merkeze devrettiklerimiz hariç).';
+      'Eşleşme aşamasında duran: Donör Takip kaydı açılmamış bağışçıların eşleşme kaydında Durum = Vazgeçme, Sistem İnaktivasyonu, Nakil Merkezi Red ya da Hasta Ex (talep tarihine göre; başka merkeze devrettiklerimiz hariç).';
     // yönetici özeti
     var dash = [DONUT('Durum', DUR.map(function (z, i) { return [z[1], durS[i], z[2]]; }), 'int', { v: n, f: 'int', l: 'süreç durdu' })];
     var kayD = DONUT('Kaynak', KAY.map(function (z, i) { return [z[1], kayS[i], z[2]]; }), 'int');

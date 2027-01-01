@@ -79,7 +79,7 @@ const denet = (ad, k, a) => { if (k) { gecen++; console.log('  ✓ ' + ad); } el
     await yaz(p, 'devir', 'Devreden GVM'); await yaz(p, 'devreden', 'Ege GVM');
 
     console.log('B. Tıbbi Red');
-    await yaz(p, 'neden', 'Tıbbi Red'); denet('Tıbbi Red seçilince sonuç “Sistem İnaktivasyonu” olur, red bölümü açılır', (await deger(p, 'durum')) === 'Sistem İnaktivasyonu' && await gorunur(p, '#esRed'));
+    await yaz(p, 'durum', 'Sistem İnaktivasyonu'); await yaz(p, 'neden', 'Tıbbi Red'); denet('Sistem İnaktivasyonu › Tıbbi Red seçilince red bölümü açılır', (await deger(p, 'neden')) === 'Tıbbi Red' && await gorunur(p, '#esRed'));
     await kaydet(p); denet('geçici / kalıcı seçilmeden kaydedilmez', !(await kayit(p, 'UYDURMA DOKUZ')) && await gorunur(p, '#esRed'));
     denet('süre kutusu geçici redde çıkar', !(await gorunur(p, '#esRedSr'))); await yaz(p, 'red', 'Geçici Red'); denet('Geçici Red: süre kutusu görünür', await gorunur(p, '#esRedSr'));
     await yaz(p, 'redT', '2026-12-05'); await yaz(p, 'redSure', '6'); await yaz(p, 'redAc', 'Uydurma gerekçe'); denet('bitiş günü hesaplanır: 05.06.2027', /05\.06\.2027/.test(await metin(p, '#esRedB')), await metin(p, '#esRedB')); await ekran(p, 'b1_form');

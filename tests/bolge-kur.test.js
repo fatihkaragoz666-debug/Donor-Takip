@@ -540,6 +540,18 @@ test('mutabakattan Türkiye tablosuna: yalnız boş hücre dolar, çelişki ve t
   });
 });
 
+test('tek başlık Vazgeçme: tablodaki “Bağışçı Vazgeçti / Kaynaklı İptal” ile fark sayılmaz; tabloya sütundaki yazılışıyla işlenir', function () {
+  return oku('es').then(function (T2) {
+    var tab2 = { es: T2, mih: tab.mih, mali: tab.mali }, ilk = BK.uygula(DT.newState(VARS), null, paket(EGE), { varsayilan: VARS, uid: uid }), es = JSON.parse(JSON.stringify(ilk.es)), n = 0;
+    es.kayitlar.forEach(function (r) { if (ES.vazgectiMi(r) && r.durum !== ES.VAZGECME) { r.durum = ES.VAZGECME; n++; } }); assert.ok(n > 0, 'uydurma veride vazgeçen kayıt var');
+    assert.strictEqual(BK.mutabakat(tab2, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es, {}))), { today: BUGUN }).fark, 0, 'yazılış farkı çelişki değil');
+    assert.strictEqual(BK.plan(ilk.state, es, paket(EGE)).es.celiski, 0, 'paket yeniden yüklenince çelişki yok');
+    var r1 = es.kayitlar.filter(function (x) { return x.devir === 'Devir Yok' && !x.durum && x.nDurum === 'Alındı'; })[0], cD = KT.C(T2, 'durum'), cN = KT.C(T2, 'neden'); r1.durum = ES.VAZGECME; r1.neden = 'Dini Etnik Nedenler';
+    var M = BK.mutabakat(tab2, EGE, JSON.parse(BK.metin(BK.bildirim(ilk.state, es, {}))), { today: BUGUN }), P = BK.islePlan(T2, M, { today: BUGUN }); assert.deepStrictEqual(P.alan, { durum: 1, neden: 1 }); assert.strictEqual(P.satirlar[0].V[cD], 'Bağışçı Vazgeçti'); assert.strictEqual(P.satirlar[0].V[cN], 'Dini Etnik Nedenler');
+    var V = BK.turkiyeSatir(T2, EGE, Object.assign(ES.yeni(), { unit: 'T555000000019', ad: 'UYDURMA', talep: BUGUN - 4, devir: 'Devir Yok', durum: ES.VAZGECME, neden: 'Aile Baskısı' })); assert.strictEqual(V[cD], 'Bağışçı Vazgeçti');
+  });
+});
+
 test('yalnız bölgede olan kayıt Türkiye tablosuna eklenecekse form değerleri tablonun yazılışıyla hazırlanır', function () {
   return oku('es').then(function (T2) {
     var r = ES.yeni(); r.unit = 'T555000000009'; r.ad = 'UYDURMA BÖLGE KAYDI'; r.cins = 'Kadın'; r.gvm = DT.MERKEZLER[EGE][0]; r.kbm = M0.kbm[0]; r.devir = 'Devir Yok'; r.talep = BUGUN - 4;

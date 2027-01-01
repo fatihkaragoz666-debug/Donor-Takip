@@ -1913,7 +1913,7 @@
   DT.esOlaylar = function (E) {
     var L = [];
     (E || []).forEach(function (o) {
-      var r = o.r, v = function (k) { return esBosMu(r[k]) ? '' : xtrim(r[k]); }, n = L.length;
+      var r = o.r, v = function (k) { return esBosMu(r[k]) ? '' : root.ES && k === 'durum' ? root.ES.sonucAd(r[k]) : root.ES && k === 'neden' ? root.ES.nedenAd(r[k]) : xtrim(r[k]); }, n = L.length;
       var ek = function (g, tur, baslik, ayr) { L.push({ id: o.id || '', es: r.id, sure: o.sure || 0, g: typeof g === 'number' ? g : null, kat: 'eslesme', tur: tur, baslik: baslik, ayr: ayr.filter(Boolean), esDurum: v('durum') }); };
       var bilgi = [v('oran') ? v('oran').replace('\\', '/') + ' eşleşme' : '', v('tur'), v('yas'), v('kbm') || DT.khbm(v('gvm')), v('alim') ? 'alım: ' + v('alim') : ''].filter(Boolean).join(' · ');
       var alindi = fold(v('nDurum')) === fold('Alındı');

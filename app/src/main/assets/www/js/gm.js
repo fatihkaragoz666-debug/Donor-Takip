@@ -431,7 +431,8 @@
   function esDurumKat(etiket) {
     var f = fold(etiket);
     if (f === fold('Nakil')) return 0; if (f === fold('Rezerve')) return 1; if (f === fold('Serbest')) return 2;
-    if (f === fold('Bağışçı Vazgeçti')) return 3; if (f === fold('Bağışçı Kaynaklı İptal')) return 4;
+    if (f === fold('Bağışçı Vazgeçti') || f === fold('Vazgeçme')) return 3;   // “Vazgeçme”: bölgelerin tek başlığı (docs/es-neden.md)
+    if (f === fold('Bağışçı Kaynaklı İptal')) return 4;
     if (f === fold('Sistem İnaktivasyonu')) return 5; if (f === fold('Bağışçı Kaynaklı İnaktivasyon')) return 6;
     if (f.indexOf('ct') >= 0) return 7; if (f === fold('DTL Teslim Edildi')) return 8;
     return 9;

@@ -6,6 +6,7 @@
  * (numune → DTL teslim → nakil; vazgeçme, inaktivasyon) ve bu oranlar yıllara göre nereye gidiyor.
  * Tanımlar GM ile aynıdır (GM.esHazirla): numune = Konfirmasyon Numunesi Durumu “Alındı” · DTL teslim = teslim tarihi yazılı · nakil = durum
  * “Nakil” · vazgeçme = “Bağışçı Vazgeçti” + “Bağışçı Kaynaklı İptal” · inaktivasyon = “Sistem İnaktivasyonu” + “Bağışçı Kaynaklı İnaktivasyon”.
+ * Bölge kayıtlarında üç bağışçı kaynaklı sonuç tek başlıktır (ES.sonucAd → Vazgeçme, docs/es-neden.md); Türkiye tablosu Excel’deki adlarıyla sayılır.
  * Oranların paydası grubun bütün eşleşmeleridir. Yaş = talep yılı − doğum yılı. Yıl = talep yılı. Az kayıtlı grupta (DP.AZ altı) oran verilmez.
  * Saf işlevler; arayüz app.js’tedir. Testler: tests/profil.test.js.
  */
@@ -151,7 +152,7 @@
     P.ad.kbm = kb; var kbI = {}; kb.forEach(function (x, j) { kbI[bk(x)] = j; });
     var dol = function (v) { return ES.bos(v) ? '' : S(v).trim(); }, tarih = function (v) { return isNum(v) ? Math.floor(v) : null; };
     for (i = 0; i < n; i++) {
-      var r = R[i], tr = r.tr || {}, t = tarih(r.talep), c = fold(dol(r.cins)).charAt(0), ht = fold(dol(r.tur)), nd = fold(dol(r.nDurum)), du = dol(r.durum), dtlT = tarih(r.dtlT), nt = tarih(r.numune);
+      var r = R[i], tr = r.tr || {}, t = tarih(r.talep), c = fold(dol(r.cins)).charAt(0), ht = fold(dol(r.tur)), nd = fold(dol(r.nDurum)), du = ES.sonucAd(r.durum), dtlT = tarih(r.dtlT), nt = tarih(r.numune);
       P.talep[i] = t; P.yil[i] = t == null ? 0 : DT.year(t);
       P.kod.cins[i] = c === 'e' ? 0 : c === 'k' ? 1 : -1;
       P.kod.hturu[i] = !ht ? -1 : ht.indexOf('turizm') >= 0 ? 2 : /di[sş]/.test(ht) ? 1 : 0;
@@ -166,7 +167,7 @@
       P.dtl[i] = dtlT != null || ES.surecNo(r) === 3 ? 1 : 0; if (dtlT != null && t != null && dtlT < t) P.uyari.teslimOnce++;
       P.son[i] = du ? G.esDurumKat(du) : P.dtl[i] ? 10 : P.nd[i] === 1 ? 11 : P.nd[i] === 2 ? 12 : P.nd[i] === 3 ? 13 : 14;
       var rk = ES.redTur(r); P.red[i] = rk === 'kalici' ? 1 : rk === 'gecici' ? 2 : 0;
-      P.neden[i] = ned.i(dol(r.neden));
+      P.neden[i] = ned.i(ES.nedenAd(r.neden));
       sureYaz(P, i, t, nt);
     }
     P.nedenAd = ned.L; P.ad.il = ils.L; P.ad.nil = nils.L; P.ad.mes = ms.L; P.ad.devir = ['Kendi bölgemiz', 'Devir aldığımız'];

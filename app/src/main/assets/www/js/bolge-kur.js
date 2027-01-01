@@ -101,7 +101,7 @@
       r.talep = gun(a('talep')); if (r.talep == null && st('talep')) r.talepTx = st('talep');
       r.devirT = dv ? gun(a('devirT')) : null;
       var nd = numuneAd(st('ndurum')), nt = gun(a('nalim')), dtl = gun(a('nteslim')), durum = st('durum'), dtlAdim = bk(durum) === bk('DTL Teslim Edildi');
-      var sonuc = dtlAdim ? '' : listeden(durum, ES.DURUM), alindi = nd === 'Alındı';
+      var sonuc = dtlAdim ? '' : listeden(durum, ES.DURUM.concat(ES.DURUM_ESKI)), alindi = nd === 'Alındı';
       if (giden) { r.nDurum = 'Devir'; r.numune = null; r.durum = ''; r.neden = ''; r.dtlT = null; r.surec = ''; }
       else {
         r.nDurum = nd; r.numune = nt; r.durum = sonuc; r.neden = st('neden'); r.dtlT = dtl;
@@ -388,6 +388,8 @@
   // bağlı alanlar: anlamı başka bir alana bağlı olan bilgi, bölgedeki kayıt o alanda paketle aynı şeyi söylüyorsa doldurulur
   //   numune tarihi, süreç adımı, DTL teslim tarihi → numune durumu · neden → sonuç (durum) · devir tarihi → devir durumu
   var ES_BAGLI = { numune: 'nDurum', surec: 'nDurum', dtlT: 'nDurum', neden: 'durum', devirT: 'devir', red: 'durum', redT: 'red', redSure: 'red' }, ES_CELISKI = ['nDurum', 'durum', 'devir'], YAKIN_GUN = 31;
+  // sonuç ve neden adıyla karşılaştırılır: tablodaki “Bağışçı Vazgeçti” ile bölgedeki “Vazgeçme” aynıdır (docs/es-neden.md)
+  var esDeger = function (f, v) { return bk(f === 'durum' ? root.ES.sonucAd(v) : f === 'neden' ? root.ES.nedenAd(v) : v); };
   var esBos = function (r, k) { return root.ES.TARIH[k] ? !isNum(r[k]) : root.ES.bos(r[k]); };
   /** var olan kayıtta (o) paketten (r) dolacak alanlar: yalnız boş alanlar; bağlı alanlar yukarıdaki kurala göre */
   function esDolacak(o, r) {
@@ -422,7 +424,7 @@
     donors.forEach(function (d) { var no = TK.no(d.dno), k = no && !var_[no] && !(eski && eski[no]) ? M.get(no) : null; if (k) { var_[no] = 1; out.push([no, k.tc]); } });
     return out;
   }
-  var esCeliski = function (o, r) { return ES_CELISKI.some(function (f) { return !esBos(o, f) && !esBos(r, f) && bk(o[f]) !== bk(r[f]); }); };
+  var esCeliski = function (o, r) { return ES_CELISKI.some(function (f) { return !esBos(o, f) && !esBos(r, f) && esDeger(f, o[f]) !== esDeger(f, r[f]); }); };
   /** cihazdaki kayıtlarla paketteki kayıtları bire bir eşler → { cift: [[cihazdaki, paketteki, yakın mı]], yeniler: [paketteki…] }
    *  1. aynı kayıt = aynı Unit No (yoksa ad soyad) + aynı talep tarihi (ES.ekAnahtar); aynı anahtarlı birden çok kayıt sırayla eşlenir
    *  2. kalanlar: Unit No aynı ve talep tarihi en çok YAKIN_GUN gün farklı (iki tabloda talep tarihi birkaç gün farklı yazılabiliyor);
@@ -595,7 +597,7 @@
    * Bildirim ad soyad içerir: yalnız Koordinasyon’a gider. Genel Müdürlüğe giden isimsiz merkez paketi (js/turkiye.js) bundan ayrıdır. */
   var BILDIRIM_ISLEM = ['overrides', 'ekGorevler', 'ekKons', 'ajanda', 'planNotlar', 'gorevKayit', 'tasimaKayit', 'kapanis', 'isTakip', 'giPlan', 'izlem', 'ilEslesme', 'yemekKart'];
   // kişi bilgileri bölgede kalır; KB yüklenmemiş olsa da silinir
-  var kisisiz = function (r) { if (!r || (!r.kb && !r.redAc)) return r; var c = Object.assign({}, r); delete c.kb; if (c.redAc) c.redAc = ''; return c; };
+  var kisisiz = function (r) { if (!r || (!r.kb && !r.redAc && !r.nedenAc)) return r; var c = Object.assign({}, r); delete c.kb; if (c.redAc) c.redAc = ''; if (c.nedenAc) c.nedenAc = ''; return c; };
   BK.bildirimAdi = function (kod, today) { return 'DonorTakip_Bildirim_' + kod + '_' + DT.iso(today) + '.json'; };
   /** bölge cihazında: durum + eşleşme verisi → bildirim paketi (bütünlük özeti BK.metin’de eklenir) · o: { surum, zaman } */
   BK.bildirim = function (state, es, o) {
@@ -669,7 +671,7 @@
         if (x === y) return;
         kayit.gun = x - y;   // + : bölgedeki tarih daha geç
         if (Math.abs(x - y) <= MUT_GUN) { gn.push(kayit); return; }
-      } else if (tur === 'k' ? DT.hkAnahtar(x) === DT.hkAnahtar(y) : bk(x) === bk(y)) return;
+      } else if (tur === 'k' ? DT.hkAnahtar(x) === DT.hkAnahtar(y) : esDeger(f, x) === esDeger(f, y)) return;
       cel[f] = 1; cl.push(kayit);
     });
     return { bolgede: bf, celiski: cl, gun: gn, turkiyede: tf };
@@ -758,7 +760,7 @@
   var MUT_SINIF_AD = [['celiski', 'Çelişki'], ['bolgede', 'Bölgede bilgi var'], ['yalnizBolge', 'Yalnız bölgede'], ['yalnizTurkiye', 'Yalnız Türkiye’de'], ['gun', 'Gün farkı'], ['turkiyedeL', 'Türkiye’de var']];
   BK.mutabakatTablo = function (M, tab) {
     var K = root.KT, t = function (v) { return isNum(v) ? { t: v } : ''; }, out = {};
-    var esOzet = function (r) { return [!root.ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !root.ES.bos(r.durum) ? 'Sonuç: ' + r.durum : '', !root.ES.bos(r.devir) && bk(r.devir) !== bk('Devir Yok') ? r.devir : ''].filter(Boolean).join(' · '); };
+    var esOzet = function (r) { return [!root.ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !root.ES.bos(r.durum) ? 'Sonuç: ' + root.ES.sonucAd(r.durum) : '', !root.ES.bos(r.devir) && bk(r.devir) !== bk('Devir Yok') ? r.devir : ''].filter(Boolean).join(' · '); };
     var TUR = { es: { kt: 'es', bas: ['Sınıf', 'Ad soyad', 'Unit No', 'Talep tarihi', 'Alan', 'Türkiye', 'Bölge', 'Gün farkı', 'Excel satırı'], kim: function (r) { return [yaz(r.ad), yaz(r.unit), t(r.talep)]; }, ozet: esOzet },
       donor: { kt: 'mih', bas: ['Sınıf', 'Ad soyad', 'Donör no', 'Toplama / SK tarihi', 'Alan', 'Türkiye', 'Bölge', 'Gün farkı', 'Excel satırı'], kim: function (r) { return [yaz(r.ad), yaz(r.dno), t(r.top != null ? r.top : r.sk)]; },
         ozet: function (r) { return [r.hk ? 'Hasta ' + r.hk : '', DT.durmaBayrak(S(r.aciklama)).stopped ? 'Süreç durmuş' : ''].filter(Boolean).join(' · '); } },
@@ -791,6 +793,17 @@
   BK.ISLE_ES = ISLE_ES;
   var ND3 = ['Alındı', 'Alınmadı', 'Beklemede'].map(bk), ndBilinen = function (v) { return ND3.indexOf(bk(v)) >= 0; };
   var sozlukBul = function (T, c, v) { var k = bk(v), L = T.d[c] || []; for (var i = 0; i < L.length; i++) if (typeof L[i] === 'string' && bk(L[i]) === k) return L[i]; return null; };
+  // bölgedeki tek başlık “Vazgeçme” tabloya sütunda kullanılan adıyla yazılır (önce “Bağışçı Vazgeçti”); neden de tabloda varsa oradaki yazılışıyla
+  var tabloSonuc = function (T, c, v) {
+    var z = sozlukBul(T, c, v), ES = root.ES; if (z != null || ES.sonucAd(v) !== ES.VAZGECME) return z;
+    for (var i = 0; i < ES.DURUM_ESKI.length; i++) { z = sozlukBul(T, c, ES.DURUM_ESKI[i]); if (z != null) return z; }
+    return null;
+  };
+  var tabloNeden = function (T, c, v) {
+    var z = sozlukBul(T, c, v), a = root.ES.nedenAd(v), L = c >= 0 ? T.d[c] || [] : []; if (z != null || !a) return z == null ? yaz(v) : z;
+    for (var i = 0; i < L.length; i++) if (typeof L[i] === 'string' && root.ES.nedenAd(L[i]) === a) return L[i];
+    return yaz(v);
+  };
   var hucreBos = function (v) { return v == null || S(v).trim() === ''; };
   /** → { kayit, hucre, alan: { alan: sayı }, adim: “DTL Teslim Edildi” yerine yazılacak sonuç sayısı, atlandi: { dolu, sozluk, denetim }, satirlar: [{ satir, V: { sütun: değer }, alan: [] }] } */
   BK.islePlan = function (T, M, o) {
@@ -809,10 +822,10 @@
         if (f === 'devirT' && !(cDv >= 0 && bk(K.al(T, i, cDv)) === 'devir')) return;   // tabloda devir olmayan satıra devir tarihi yazılmaz
         if (ES.TARIH[f]) { if (!isNum(v)) return; }
         else if (f === 'hasta') { v = hastaKod(v).hk; if (!v) return; }
-        else if (f === 'neden') { v = yaz(v); if (!v) return; }
+        else if (f === 'neden') { v = tabloNeden(T, c, v); if (!v) return; }
         else {   // numune durumu, sonuç: sütunda kullanılan yazılışla
           if (f === 'nDurum' && !ndBilinen(v)) return;
-          var sz = sozlukBul(T, c, v);
+          var sz = f === 'durum' ? tabloSonuc(T, c, v) : sozlukBul(T, c, v);
           if (sz == null && f === 'nDurum' && bk(v) === ND3[2]) sz = (T.d[c] || []).filter(function (y) { return typeof y === 'string' && K.bekliyorMu(y); })[0] || null;
           if (sz == null) { soz++; return; }
           v = sz;
@@ -857,7 +870,7 @@
       if (ndBilinen(r.nDurum)) koy('ndurum', soz('ndurum', r.nDurum));
       if (isNum(r.numune)) koy('nalim', r.numune);
       if (isNum(r.dtlT)) koy('nteslim', r.dtlT);
-      koy('durum', soz('durum', r.durum)); koy('neden', yaz(r.neden)); koy('red', soz('red', ES_redAd(r)));
+      koy('durum', hucreBos(r.durum) ? '' : tabloSonuc(T, K.C(T, 'durum'), r.durum) || soz('durum', r.durum)); koy('neden', tabloNeden(T, K.C(T, 'neden'), r.neden)); koy('red', soz('red', ES_redAd(r)));
     }
     koy('hasta', hastaKod(r.hasta).hk);
     return V;

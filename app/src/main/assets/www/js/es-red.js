@@ -34,11 +34,11 @@
   ESR.redHesap = function (L) {
     var K = (L || []).filter(ESR.redKaydiMi), top = satir('Toplam'), tib = K.filter(ES.tibbiMi), tT = satir('Toplam');
     K.forEach(function (r) { ekle(top, ES.redTur(r)); }); tib.forEach(function (r) { ekle(tT, ES.redTur(r)); });
-    var durum = grupla(K, function (r) { return ES.bos(r.durum) ? '' : adBul(r.durum, ES.DURUM); }, 'Sonuç girilmemiş');
+    var durum = grupla(K, function (r) { return ES.sonucAd(r.durum); }, 'Sonuç girilmemiş');
     // red açıklamaları: büyük / küçük harf ve boşluk farkı gözetmeden aynı yazılanlar birlikte
     var ac = {}, acs = 0;
     tib.forEach(function (r) { var a = bir(r.redAc), k = DT.fold(a); if (!a) { acs++; return; } ekle(ac[k] || (ac[k] = satir(a)), ES.redTur(r)); });
-    return { n: K.length, top: top, durum: durum, neden: grupla(K, function (r) { return ES.bos(r.neden) ? '' : adBul(r.neden, ES.NEDEN_VAZGECME.concat(ES.NEDEN_INAKTIVASYON)); }, 'Neden girilmemiş'),
+    return { n: K.length, top: top, durum: durum, neden: grupla(K, function (r) { return ES.nedenAd(r.neden); }, 'Neden girilmemiş'),
       tibbi: { top: tT, kbm: grupla(tib, function (r) { return ES.bos(r.kbm) ? '' : adBul(r.kbm, ES.KBM); }, 'KBM girilmemiş'),
         cins: grupla(tib, function (r) { return ES.bos(r.cins) ? '' : adBul(r.cins, ES.CINSIYET); }, 'Cinsiyet girilmemiş'),
         aciklama: Object.keys(ac).map(function (k) { return ac[k]; }).sort(function (a, b) { return b.n - a.n || a.ad.localeCompare(b.ad, 'tr'); }), aciklamasiz: acs } };

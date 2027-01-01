@@ -545,6 +545,11 @@ details.kl div { padding: 0 14px 14px; font-size: 14px; line-height: 1.55; color
 .escins.esrc > div { grid-template-columns: 82px 1fr auto; }
 .esred { margin: 2px 0 12px; padding: 12px 12px 2px; border: 1px solid var(--line); border-left: 4px solid #B3261E; border-radius: 12px; background: var(--soft, #fbf7f6); }
 .esred[hidden] { display: none; }
+/* sonucun alt başlıkları (js/es-neden-ekran.js) */
+.esneden { margin: 2px 0 12px; padding: 12px 12px 2px; border: 1px solid var(--line); border-left: 4px solid #C2410C; border-radius: 12px; background: var(--soft, #fbf7f6); }
+.esneden[hidden], .esneden .field[hidden] { display: none; }
+.escins.esnd > div { grid-template-columns: 1fr auto; gap: 3px 10px; padding: 6px 0; }
+.escins.esnd > div > b { grid-column: 1 / -1; font-weight: 600; }
 .escins .b, .esbol .bb { height: 12px; background: #eef1f4; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
 .escins .b i { display: block; height: 100%; border-radius: 4px; }
 .esbol > div { display: grid; grid-template-columns: minmax(80px, 34%) 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 0; }

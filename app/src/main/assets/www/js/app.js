@@ -1827,7 +1827,7 @@
       var t2 = [esV(r.oran) ? esV(r.oran).replace('\\', '/') + ' eşleşme' : '', esV(r.tur), esV(r.yas), esV(r.kbm) || DT.khbm(esV(r.gvm))].filter(Boolean).join(' · ');
       return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">Talep ' + h(r.talep != null ? DT.fmt(r.talep) : r.talepTx ? '“' + r.talepTx + '”' : 'tarihi yok') + '</span>' +
         '' + esDurumPill(r) + '</div>' + (t2 ? '<div class="t2">' + h(t2) + '</div>' : '') +
-        (esV(r.neden) || esV(r.redAc) ? '<div class="t2">' + h([esV(r.neden) ? 'Neden: ' + esV(r.neden) : '', esV(r.redAc)].filter(Boolean).join(' · ')) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') +
+        (esV(r.neden) || esV(r.redAc) ? '<div class="t2">' + h([esV(r.neden) ? 'Neden: ' + esNedenAd(r) : '', esV(r.redAc)].filter(Boolean).join(' · ')) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') +
         (esV(r.not) ? '<div class="t2 muted ellipsis">' + h(r.not) + '</div>' : '') + '</a>';
     }).join('') + '</div>';
   }
@@ -2401,7 +2401,7 @@
     if (nk && esYuklu()) {
       var E = (esDizin()[nk] || []).slice().sort(function (p, q) { return (q.talep || 0) - (p.talep || 0); });
       if (E.length) sat.push('<div class="muted">Eşleşme tablosunda ' + E.length + ' kayıt · son talep ' + (typeof E[0].talep === 'number' ? DT.fmt(E[0].talep) : '—') +
-        (S(E[0].durum).trim() && !ES.bos(E[0].durum) ? ' · ' + h(E[0].durum) : '') + '</div>');
+        (ES.sonucAd(E[0].durum) ? ' · ' + h(ES.sonucAd(E[0].durum)) : '') + '</div>');
     }
     el.hidden = !sat.length; el.innerHTML = sat.join('');
   }
@@ -3970,8 +3970,8 @@
       '“Konfirmasyon numunesi” bölümünde numuneyi alan personel ve ikinci numune alımının nedeni (eksik numune, lipemik, test tekrarı, 2. numune talebi) ile tarihi seçilir; ikinci numune, konfirmasyon numunesinin tarihini ve süreleri değiştirmez. ' +
       'Bu bölümde yazdığınız kişi bilgileri yalnız bu cihazda ve aldığınız yedekte durur: Koordinasyon bildirimine, Power BI’a ve raporlara yazılmaz; merkez veritabanına da bu cihazdan gitmez (oradaki T.C. kimlik no’ları Koordinasyon veri kaynağından yükler). Excel’e aktarırken yalnız “Kişi bilgilerini de ekle”yi işaretlerseniz ayrı sayfa olarak yazılır. Değişiklik Kaydı’nda T.C. kimlik no’nun yalnız son 4 hanesi görünür.'],
     ['Eşleşme: kan grubu, doğum ve düşük sayısı, red durumu', 'Kan grubu her bağışçıda Cinsiyet’in yanından seçilir. Cinsiyet Kadın ise Doğum sayısı ve Düşük sayısı kutuları çıkar; hiç yoksa 0 yazın, sorulmadıysa boş bırakın. ' +
-      'Hasta yaşı Erişkin ya da Pediatrik olarak seçilir. Sonuç vazgeçme, iptal ya da inaktivasyon olunca (ya da neden Tıbbi Red seçilince) Red durumu açılır: Geçici Red ya da Kalıcı Red, red tarihi, geçici redde süre (ay) ve açıklama. ' +
-      'Tıbbi Red seçilince sonuç boşsa Sistem İnaktivasyonu da seçilir; geçici mi kalıcı mı yazılmadan kaydedilmez. Kayıt hem sonucunda hem red durumunda görünür, toplamda bir kez sayılır. ' +
+      'Hasta yaşı Erişkin ya da Pediatrik olarak seçilir. Sonuçta Durum olarak Vazgeçme ya da Sistem İnaktivasyonu seçilince alt başlıkları (nedenler) çıkar. Kamuoyu Olumsuz Etkileri seçilince sebep yazma kutusu açılır; sebepler Vazgeçme ve İnaktivasyon sayfasında sayılır. Vefat seçilince kayıt doğrudan Kalıcı Red olur. Aynı anda Red durumu açılır: Geçici Red ya da Kalıcı Red, red tarihi, geçici redde süre (ay) ve açıklama. ' +
+      'Tıbbi Red seçilince geçici mi kalıcı mı yazılmadan kaydedilmez. Kayıt hem sonucunda hem red durumunda görünür, toplamda bir kez sayılır. ' +
       'İstatistikler: Dashboard › Eşleşme › Red Durumu (geçici, kalıcı, tıbbi red, açıklamalar, süresi dolan geçici redler), Bağışçı Bilgileri (kan grubu, doğum, düşük) ve Hasta Türü ve Yaşı. ' +
       'Kan grubu, doğum / düşük ve red açıklaması bu cihazda ve yedeğinizde durur; bölge bildirimine yazılmaz.'],
     ['Eşleşme: donör süreci, donör tipi ve görüş', 'EŞLEŞME › Eşleşme Kayıtları’nda bir kayda dokunun; “Donör süreci ve tipi” bölümünde süreci seçin: Beklemede, Donör Randevu Alındı, Numune Alındı ya da DTL Teslim Edildi. ' +
@@ -4044,7 +4044,7 @@
       'Göstergeler: süreci duran, durma oranı (duran / duran + toplama gerçekleşen), toplama gerçekleşen, eşleşme aşamasında duran, sonra yeniden sürece giren; iptal, red, erteleme, vazgeçme, hasta ex. ' +
       'Bir donörde tek durum sayılır (hasta ex > vazgeçme > red > erteleme > iptal; ör. “3 AY GEÇİCİ RED · SÜREÇ İPTAL” red). Kaynak açıklamadan okunur: hasta, bağışçı, nakil merkezi, ülke, belirtilmemiş. ' +
       'Red ve erteleme süresi “3 AY”, “6 HAFTA”, “2 YIL”, “KALICI / SÜRESİZ” yazısından okunur. Ayrıca durduğu aşama, dönemlere, toplama hastanesine, nakil merkezine, yönteme ve ikamete göre sayılar ve durma oranları; ' +
-      'aynı donör numarasıyla sonra açılan kayıt varsa “yeniden sürece giren” sayılır. Eşleşme tablosu yüklüyse Donör Takip kaydı açılmadan duran eşleşmeler (bağışçı vazgeçti, sistem inaktivasyonu, nakil merkezi red, hasta ex…) nedenleriyle ayrı bölümde. ' +
+      'aynı donör numarasıyla sonra açılan kayıt varsa “yeniden sürece giren” sayılır. Eşleşme tablosu yüklüyse Donör Takip kaydı açılmadan duran eşleşmeler (vazgeçme, sistem inaktivasyonu, nakil merkezi red, hasta ex…) nedenleriyle ayrı bölümde. ' +
       'PDF ve Excel oluşturulur (Raporlar › İptal · red · erteleme raporu ile aynı); Genel dashboard raporunda da özeti vardır.'],
     ['KONTROL', 'Donör kaydındaki eksik ya da uyumsuz bilgiler (yöntem, hastane, nakil merkezi yok; personel listede yok; sağlık kontrolü aşıdan ya da toplamadan sonra; aşı toplamadan sonra; son izlem toplamadan önce) kaydın üstünde turuncu kutuda yazar.'],
     ['Donör Raporu', 'Yöneticiye göndermek için temiz kopya: DURUM sütunuyla birlikte. Süzüp “Excel’e aktar” ile .xlsx olarak kaydedebilirsiniz.'],
@@ -4993,8 +4993,10 @@
     if (/serbest/.test(d)) return 'p-sk';
     return 'p-grey';
   }
-  function esDurumAd(r) { return esV(r.durum); }
-  function esDurumPill(r) { return esV(r.durum) ? '<span class="pillx ' + esDurumCls(r) + '">' + h(esV(r.durum)) + '</span>' : ''; }
+  // sonuç ve neden hep listedeki adıyla (“Bağışçı Vazgeçti”, “Bağışçı Kaynaklı İptal / İnaktivasyon” → Vazgeçme): docs/es-neden.md
+  function esDurumAd(r) { return ES.sonucAd(r.durum); }
+  function esNedenAd(r) { return ESNE ? ESNE.yazi(r) : ES.nedenAd(r.neden); }
+  function esDurumPill(r) { var a = esDurumAd(r); return a ? '<span class="pillx ' + esDurumCls(r) + '">' + h(a) + '</span>' : ''; }
   function esBos(baslik) {
     return '<div class="card pad"><h2>' + h(baslik || 'Eşleşme tablosunu yükleyin') + '</h2><div class="small muted" style="margin-bottom:12px">YENİ EŞLEŞME TABLOSU ' + h(ES.KOD) + ' Excel dosyanızı seçin; ANA TABLO’daki bütün eşleşmeler uygulamaya alınır, istatistikler Excel’deki gibi hesaplanır. Veriler yalnızca bu telefonda saklanır.</div>' +
       '<div class="btns"><button class="btn pri" data-act="esPick">' + I.up + 'Excel dosyası seç</button><button class="btn" data-act="esYeni">' + I.plus + 'Elle ekle</button></div></div>';
@@ -5072,6 +5074,7 @@
   }
   /* ---- Eşleşme Kayıtları (ANA TABLO) ---- */
   var ES_FILTRE = [['', 'Tümü'], ['sonuc', 'Sonucu girilmemiş'], ['bekleyen', 'Numune bekleyen'], ['gelen', 'Devirle gelen'], ['giden', 'Devrettiğimiz'], ['mukerrer', 'Mükerrer donör'], ['coklu', 'Çok eşleşmeli hasta'],
+    ['vaz', 'Vazgeçme'], ['ina', 'Sistem inaktivasyonu'], ['kamu', 'Kamuoyu etkisi'], ['nedenbos', 'Nedeni girilmemiş'],
     ['tibbi', 'Tıbbi red'], ['gecici', 'Geçici red'], ['kalici', 'Kalıcı red'], ['redbos', 'Red türü girilmemiş'], ['redbit', 'Geçici reddi dolan']];
   function esListe() {
     var q = DT.fold((ui.esAra || '').trim()), f = ui.esF || '', y = ui.esYil ? +ui.esYil : null, k = ui.esKbm || '';
@@ -5086,13 +5089,14 @@
         if (ES.eqx(r.devir, 'Devir Yapılan GVM')) return false;
         var rt = ES.redTur(r); if (f === 'tibbi' ? !ES.tibbiMi(r) : f === 'redbos' ? rt || !ES.redBeklenir(r) : f === 'redbit' ? !(ES.redBitis(r) <= today && ES.redBitis(r) != null) : rt !== f) return false;
       }
+      if (/^(vaz|ina|kamu|nedenbos)$/.test(f) && (ES.eqx(r.devir, 'Devir Yapılan GVM') || !(f === 'vaz' ? ES.vazgectiMi(r) : f === 'ina' ? ES.inaktifMi(r) : f === 'kamu' ? ES.kamuoyuMu(r) : ES.devamsizMi(r) && ES.bos(r.neden)))) return false;   // Vazgeçme ve İnaktivasyon sayfasıyla aynı kapsam
       if (f === 'gelen' && !ES.eqx(r.devir, 'Devreden GVM')) return false;
       if (f === 'giden' && !ES.eqx(r.devir, 'Devir Yapılan GVM')) return false;
       if (y && !(r.talep != null && DT.year(r.talep) === y)) return false;
       if (k && !ES.eqx(r.kbm, k)) return false;
       if (sf != null && ES.surecNo(r) !== sf) return false;
       if (tf != null && ES.tipNo(r) !== tf) return false;
-      if (terms.length) { var hay = DT.fold([r.unit, r.ad, r.kbm, r.not, r.durum, r.devreden, r.devirYapilan, r.pers, r.surec, r.tip, r.gorus, r.hasta, r.numPers, r.num2, DT.khbm(r.devreden), DT.khbm(r.devirYapilan), r.neden, r.redAc, ES.redDurum(r), KB.aramaMetni(r)].join(' ')); if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return false; }
+      if (terms.length) { var hay = DT.fold([r.unit, r.ad, r.kbm, r.not, r.durum, r.devreden, r.devirYapilan, r.pers, r.surec, r.tip, r.gorus, r.hasta, r.numPers, r.num2, DT.khbm(r.devreden), DT.khbm(r.devirYapilan), r.neden, ES.sonucAd(r.durum), ES.nedenAd(r.neden), r.nedenAc, r.redAc, ES.redDurum(r), KB.aramaMetni(r)].join(' ')); if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return false; }
       return true;
     });
     return arr.map(function (r, i) { return [r, i]; }).sort(function (a, b) { var ta = a[0].talep, tb = b[0].talep; return (ta == null) - (tb == null) || (tb || 0) - (ta || 0) || b[1] - a[1]; }).map(function (z) { return z[0]; });
@@ -5194,9 +5198,9 @@
       secim('tip', 'Donör tipi', ES.TIP, ES.tipAd(r.tip), 'rk', 'Bağışçının risk değerlendirmesi.') +
       '<div class="field"><label for="esGorus">Görüş</label><textarea class="inp" id="esGorus" name="gorus" rows="3" placeholder="Bağışçıyla ilgili değerlendirmeniz; donör tipinin gerekçesi">' + h(S(r.gorus)) + '</textarea></div>' +
       '<div class="formsec">Sonuç</div>' +
-      sel('durum', 'Durum', ES.DURUM, r.durum) +
-      sel('neden', 'Vazgeçme / inaktivasyon nedeni', null, r.neden, '', [['Vazgeçme nedeni', ES.NEDEN_VAZGECME], ['İnaktivasyon nedeni', ES.NEDEN_INAKTIVASYON]]) +
-      // red durumu: vazgeçen, iptal ya da inaktive edilen bağışçı aynı zamanda geçici / kalıcı reddedilir; Tıbbi Red’de seçilmesi istenir
+      // Durum; Vazgeçme ya da Sistem İnaktivasyonu seçilince alt başlıkları (js/es-neden-ekran.js)
+      ESNE.form(r, sel('durum', 'Durum', ES.DURUM, ES.sonucAd(r.durum))) +
+      // red durumu: vazgeçen ya da inaktive edilen bağışçı aynı zamanda geçici / kalıcı reddedilir; Tıbbi Red’de seçilmesi istenir
       '<div id="esRed" class="esred" hidden>' + secim('red', 'Red durumu', ES.RED, ES.redDurum(r), 'rd', '<span id="esRedI"></span>') +
       '<div class="grid2"><div class="field"><label for="esRedT">Red tarihi</label><input class="inp" type="date" id="esRedT" name="redT" value="' + (ES.redTarih(r) != null ? DT.iso(ES.redTarih(r)) : '') + '"></div>' +
       '<div class="field" id="esRedSr"><label for="esRedS">Geçici red süresi (ay)</label><input class="inp" id="esRedS" name="redSure" inputmode="numeric" maxlength="3" placeholder="ör. 6" value="' + (ES.redSure(r) != null ? ES.redSure(r) : '') + '"><div class="hint" id="esRedB" aria-live="polite"></div></div></div>' +
@@ -5211,7 +5215,8 @@
         f.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var o = Object.assign({}, r);
-          ['unit', 'ad', 'cins', 'gvm', 'kbm', 'devir', 'devreden', 'devirYapilan', 'alim', 'oran', 'yas', 'tur', 'nDurum', 'durum', 'neden', 'pers', 'numPers'].forEach(function (k) { o[k] = f[k].value.trim(); });
+          ['unit', 'ad', 'cins', 'gvm', 'kbm', 'devir', 'devreden', 'devirYapilan', 'alim', 'oran', 'yas', 'tur', 'nDurum', 'pers', 'numPers'].forEach(function (k) { o[k] = f[k].value.trim(); });
+          ESNE.oku(f, r, o);
           o.unit = o.unit.toLocaleUpperCase('tr-TR'); o.not = f.not.value.trim();
           o.surec = f.surec.value; o.tip = f.tip.value; o.gorus = f.gorus.value.trim();
           o.hasta = ES.hastaYaz(f.hasta.value);
@@ -5223,7 +5228,7 @@
           if (kb) { if (KB.dolu(kb)) o.kb = kb; else delete o.kb; }
           // red durumu: bölüm kapalıysa (sonuç vazgeçme ya da inaktivasyon değil) tutulmaz
           var rdAcik = !$('#esRed').hidden, rdSure = f.redSure.value.trim();
-          o.red = rdAcik ? f.red.value : ''; o.redAc = rdAcik ? f.redAc.value.trim() : ''; o.redT = rdAcik && o.red ? DT.fromIso(f.redT.value) : null; delete o.redTTx;
+          o.red = ES.vefatMi(o) ? ES.RED[1] : rdAcik ? f.red.value : ''; o.redAc = rdAcik ? f.redAc.value.trim() : ''; o.redT = rdAcik && o.red ? DT.fromIso(f.redT.value) : null; delete o.redTTx;
           o.redSure = rdAcik && o.red === ES.RED[0] ? rdSure : '';
           if (!rdAcik && o.tr && o.tr.red) { o.tr = Object.assign({}, o.tr); delete o.tr.red; delete o.tr.gecRed; }
           if (ES.tibbiMi(o) && !o.red && !(ES.tibbiMi(r) && !yeni)) { toast('Tıbbi red için Geçici Red ya da Kalıcı Red seçin'); $('#esRed').scrollIntoView({ block: 'center' }); return; }
@@ -5266,7 +5271,7 @@
         var bagSatir = function (q, hastaIcin) {
           var z = [hastaIcin ? esV(q.ad) || esV(q.unit) || '(adsız)' : '', q.talep != null ? 'Talep ' + DT.fmt(q.talep) : q.talepTx ? 'Talep “' + q.talepTx + '”' : 'Talep tarihi yok'].filter(Boolean).join(' · ');
           var alt = [ES.eqx(q.nDurum, 'Alındı') ? 'numune alındı' + (q.numune != null ? ' ' + DT.fmt(q.numune) : '') : esV(q.nDurum) ? 'numune: ' + esV(q.nDurum).toLocaleLowerCase('tr') : '',
-            !hastaIcin && ES.hastaAnahtar(q.hasta) ? 'hasta ' + ES.hastaYaz(q.hasta) : '', esV(q.neden), esV(q.pers)].filter(Boolean).join(' · ');
+            !hastaIcin && ES.hastaAnahtar(q.hasta) ? 'hasta ' + ES.hastaYaz(q.hasta) : '', esNedenAd(q), esV(q.pers)].filter(Boolean).join(' · ');
           return '<button type="button" class="esbs" data-act="esBag" data-id="' + h(q.id) + '"><span class="l1"><b>' + h(z) + '</b>' + esDurumPill(q) + '</span>' +
             (alt ? '<span class="l2">' + h(alt) + '</span>' : '') + '</button>';
         };
@@ -5317,19 +5322,18 @@
         Array.prototype.forEach.call(f.querySelectorAll('input[name="num2"]'), function (el) { el.addEventListener('change', num2Goster); });
         num2Goster();
         // red bölümü: sonuç vazgeçme / iptal / inaktivasyon ya da reaktifse, ya da neden seçiliyse açılır
-        var rdIlk = ES.redBeklenir(r), rdBak = function () {
-          var q = { durum: f.durum.value, neden: f.neden.value, devir: '', red: f.red.value, redT: DT.fromIso(f.redT.value), redSure: f.redSure.value }, tib = ES.tibbiMi(q), b = ES.redBitis(q);
+        var rdIlk = ES.redBeklenir(r), rdVefat = false, rdBak = function () {
+          var q = { durum: f.durum.value, neden: f.neden.value, devir: '', red: f.red.value, redT: DT.fromIso(f.redT.value), redSure: f.redSure.value }, tib = ES.tibbiMi(q), b = ES.redBitis(q), vef = ES.vefatMi(q);
+          // vefat: doğrudan kalıcı red; başka seçenek kapanır, neden değişirse kendiliğinden konan seçim geri alınır
+          Array.prototype.forEach.call(f.querySelectorAll('input[name="red"]'), function (el) { el.disabled = vef && el.value !== ES.RED[1]; });
+          var rdSec = function (v) { Array.prototype.forEach.call(f.querySelectorAll('input[name="red"]'), function (el) { el.checked = el.value === v; }); q.red = v; };
+          if (vef && q.red !== ES.RED[1]) { rdSec(ES.RED[1]); rdVefat = true; if (!f.redT.value && !rdIlk) f.redT.value = DT.iso(today); } else if (!vef && rdVefat) { rdSec(''); rdVefat = false; }
           $('#esRed').hidden = !(ES.redBeklenir(q) || !ES.bos(q.neden) || ES.eqx(q.durum.trim(), 'Reaktif'));
           $('#esRedSr').hidden = q.red !== ES.RED[0];
-          $('#esRedI').textContent = tib ? 'Tıbbi red: geçici mi kalıcı mı seçin.' : 'Kayıt hem sonucunda hem red durumunda görünür; toplamda bir kez sayılır.';
+          $('#esRedI').textContent = vef ? 'Vefat: kalıcı red olarak kaydedilir.' : tib ? 'Tıbbi red: geçici mi kalıcı mı seçin.' : 'Kayıt hem sonucunda hem red durumunda görünür; toplamda bir kez sayılır.';
           $('#esRedB').textContent = b != null ? (b <= today ? 'Süresi doldu: ' : 'Bitiş: ') + DT.fmt(b) : 'Tarih ve süre yazılınca bitiş günü hesaplanır';
         };
-        f.durum.addEventListener('change', rdBak);
-        f.neden.addEventListener('change', function () {
-          // Tıbbi Red aynı zamanda sistem inaktivasyonudur: sonuç boşsa birlikte seçilir (değiştirilebilir)
-          if (ES.tibbiMi({ neden: f.neden.value }) && !f.durum.value) f.durum.value = 'Sistem İnaktivasyonu';
-          rdBak();
-        });
+        ESNE.bagla(f, r, rdBak);
         Array.prototype.forEach.call(f.querySelectorAll('input[name="red"]'), function (el) { el.addEventListener('change', function () { if (f.red.value && !f.redT.value && !rdIlk) f.redT.value = DT.iso(today); rdBak(); }); });
         f.redT.addEventListener('change', rdBak); f.redSure.addEventListener('input', rdBak);
         rdBak();
@@ -5712,7 +5716,7 @@
     if (tab === 'hasta' && f === 'cokdonor') L = L.filter(function (g) { return g.donor > 1; });
     if (tab === 'hasta' && f === 'acik') L = L.filter(function (g) { return g.acik; });
     if (terms.length) L = L.filter(function (g) {
-      var hay = DT.fold([g.ad, g.unit, g.hk].concat(g.L.map(function (r) { return [r.ad, r.unit, r.hasta, r.durum, r.pers, r.kbm].join(' '); })).join(' '));
+      var hay = DT.fold([g.ad, g.unit, g.hk].concat(g.L.map(function (r) { return [r.ad, r.unit, r.hasta, r.durum, ES.sonucAd(r.durum), r.pers, r.kbm].join(' '); })).join(' '));
       return terms.every(function (t) { return hay.indexOf(t) >= 0; });
     });
     return L;
@@ -5727,7 +5731,7 @@
     chips = chips.concat(esAdimRozet(r, true));
     if (esV(r.pers)) chips.push('<span class="pillx p-grey">' + h(esV(r.pers)) + '</span>');
     return '<a class="item" data-act="goto" data-h="/es/kayit/' + h(r.id) + '"><div class="t1"><span class="name">' + h(ad) + '</span>' + esDurumPill(r) + '</div>' +
-      (t2 ? '<div class="t2 ellipsis">' + h(t2) + '</div>' : '') + (esV(r.neden) || esV(r.redAc) ? '<div class="t2">' + h([esV(r.neden) ? 'Neden: ' + esV(r.neden) : '', esV(r.redAc)].filter(Boolean).join(' · ')) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') + '</a>';
+      (t2 ? '<div class="t2 ellipsis">' + h(t2) + '</div>' : '') + (esV(r.neden) || esV(r.redAc) ? '<div class="t2">' + h([esV(r.neden) ? 'Neden: ' + esNedenAd(r) : '', esV(r.redAc)].filter(Boolean).join(' · ')) + '</div>' : '') + (chips.length ? '<div class="t3">' + chips.join('') + '</div>' : '') + '</a>';
   }
   function mkGrupHtml(g, tab) {
     var ad, alt, cip = [];
@@ -5817,7 +5821,7 @@
       ['Eşleşme oranı', esV(q.oran).replace('\\', '/')], ['Hasta', [esV(q.tur), esV(q.yas)].filter(Boolean).join(' · ')], ['KBM', esV(q.kbm)], ['Devir', ES.eqx(q.devir, 'Devir Yok') ? '' : DT.khbm([esV(q.devir), esV(q.devreden), esV(q.devirYapilan)].filter(Boolean).join(' · '))],
       ['Konfirmasyon numunesi', [esV(q.nDurum), q.numune != null ? DT.fmt(q.numune) : ''].filter(Boolean).join(' · ')], ['Donör süreci', ES.surecAd(q.surec)], ['Donör tipi', ES.tipAd(q.tip)],
       ['Numune alan personel', esV(q.numPers)], ['İkinci numune', [ES.num2Ad(q.num2), q.num2T != null ? DT.fmt(q.num2T) : ''].filter(Boolean).join(' · ')],
-      ['Durum', esDurumAd(q)], ['Neden', esV(q.neden)], ['Red durumu', ES.redYazi(q)], ['Red açıklaması', esV(q.redAc)], ['İlgilenen personel', esV(q.pers)], ['Görüş', esV(q.gorus)], ['Not', esV(q.not)],
+      ['Durum', esDurumAd(q)], ['Neden', esNedenAd(q)], ['Red durumu', ES.redYazi(q)], ['Red açıklaması', esV(q.redAc)], ['İlgilenen personel', esV(q.pers)], ['Görüş', esV(q.gorus)], ['Not', esV(q.not)],
       ['Bağışçının eşleşmeleri', z.top > 1 ? z.n + '. eşleşme (' + z.top + ' eşleşmeden)' : '']].concat(KB.ozet(q.kb, today)).filter(function (r) { return S(r[1]).trim(); });
     openSheet('<h3>' + h(esV(q.ad) || esV(q.unit) || 'Eşleşme') + '</h3><div class="sub">Kayıtlı eşleşme · yalnız görüntüleme</div><dl class="kv">' +
       rows.map(function (r) { return '<dt>' + h(r[0]) + '</dt><dd>' + h(r[1]) + '</dd>'; }).join('') + '</dl>' +
@@ -5915,13 +5919,15 @@
   function scrEsVazgecme() {
     return esSayfa('/es/vazgecme', 'Vazgeçme ve İnaktivasyon', function () {
       var R = esStats();
-      return esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#7350B8'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu'])) +
-        esKart('Bağışçı vazgeçme sayıları (Durum = Bağışçı Vazgeçti)', esTablo(R, R.vazgecme, R.vazgecmeTop, { bas: 'KBM / BKM' })) +
-        esKart('Sistem inaktivasyon sayıları (Durum = Sistem İnaktivasyonu)', esTablo(R, R.inaktivasyon, R.inaktivasyonTop, { bas: 'KBM / BKM' }), ES_NOT) + (ESRE ? ESRE.kisaKart() : '') +
-        (R.nedenler.length ? esKart('Vazgeçme / inaktivasyon nedenleri', tbl(['Neden', 'Eşleşme'], R.nedenler.map(function (n) { return [n.ad, n.n]; })), 'Başlangıç yılından bugüne; nedeni seçilmiş eşleşmeler.') : '') +
+      return ESNE.kartlar() +
+        esKart('Vazgeçme sayıları · merkeze göre', esTablo(R, R.vazgecme, R.vazgecmeTop, { bas: 'KBM / BKM' }), ESNE.merkezsiz(R.vazgecmeTop.top, 'vaz')) +
+        esKart('Sistem inaktivasyon sayıları · merkeze göre', esTablo(R, R.inaktivasyon, R.inaktivasyonTop, { bas: 'KBM / BKM' }), [ESNE.merkezsiz(R.inaktivasyonTop.top, 'ina'), ES_NOT].filter(Boolean).join(' ')) + (ESRE ? ESRE.kisaKart() : '') +
         '<button class="btn block" data-act="goto" data-h="/es/devirvaz" style="margin:0 0 12px">Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon</button>';
     });
   }
+  // Kapanma nedenleri: formun Sonuç bölümü ve neden istatistikleri (js/es-neden-ekran.js)
+  var ESNE = window.EsNedenEkran && window.ESN ? window.EsNedenEkran({ h: h, num: num, pct: pct, tbl: tbl, kart: esKart, grafik: esGrafik, tablo: esTablo, veri: function () { return esData; }, bugun: function () { return today; },
+    kayitlar: function () { return (esData && esData.kayitlar) || []; } }) : null;
   // Red durumu ve bağışçı bilgileri (js/es-red-ekran.js)
   var ESRE = window.EsRedEkran && window.ESR ? window.EsRedEkran({ h: h, num: num, pct: pct, ui: ui, tbl: tbl, kart: esKart, grafik: esGrafik, tablo: esTablo, satir: function (r, ek) { return esItem(r, h(ek)); },
     veri: function () { return esData; }, bugun: function () { return today; }, kapali: function () { return !!ONIZ; }, ondalik: function (v) { return v == null ? '–' : RP.fmt(v, 'dec1'); } }) : null;
@@ -5934,11 +5940,11 @@
       if (j < 0) yil = 0;
       var top = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, al = function (a) { return yil ? a[j] : top(a); };
       var html = '<div class="summary">Devir aldığımız bağışçı: Devir Durumu “Devreden KHBM” olan eşleşme. ' + R.Y[0] + ' – ' + R.son + ': <b>' + num(D.gelen.top) +
-        '</b> eşleşme · <b>' + num(D.vaz.top) + '</b> bağışçı vazgeçti (' + pct(D.vazOran.top) + ') · <b>' + num(D.ina.top) + '</b> sistem inaktivasyonu (' + pct(D.inaOran.top) + ').</div>';
+        '</b> eşleşme · <b>' + num(D.vaz.top) + '</b> vazgeçme (' + pct(D.vazOran.top) + ') · <b>' + num(D.ina.top) + '</b> sistem inaktivasyonu (' + pct(D.inaOran.top) + ').</div>';
       if (!D.gelen.top) return html + esKart('Devir aldığımız bağışçılar', '<div class="small muted">Devir Durumu “Devreden KHBM” olan eşleşme yok.</div>');
-      html += esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [D.vaz.v, D.ina.v], ['#C2410C', '#7350B8'], ['Bağışçı vazgeçme', 'Sistem inaktivasyonu']));
+      html += esKart('Vazgeçme ve sistem inaktivasyonu · yıllara göre', esGrafik(R, [D.vaz.v, D.ina.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']));
       html += esKart('Devir aldığımız bağışçılar · yıllara göre', esTablo(R, [D.gelen, D.vaz, D.ina, D.vazOran, D.inaOran], null, { bas: 'Devir aldığımız' }),
-        'Yıl = Talep Tarihi yılı. Vazgeçme: Durum = Bağışçı Vazgeçti; inaktivasyon: Durum = Sistem İnaktivasyonu (Vazgeçme ve İnaktivasyon sayfasındakiyle aynı). Oran = o yıl devir aldığımız eşleşmelere göre.');
+        'Yıl = Talep Tarihi yılı. Vazgeçme: Durum = Vazgeçme; inaktivasyon: Durum = Sistem İnaktivasyonu (Vazgeçme ve İnaktivasyon sayfasındakiyle aynı). Oran = o yıl devir aldığımız eşleşmelere göre.');
       html += '<div class="toolbar"><span class="small grow">Bölge tablosunun yılı</span><select class="inp" style="width:130px;flex:none" data-ui="esDvYil"><option value="0">Tüm yıllar</option>' +
         R.Y.slice().reverse().map(function (y) { return '<option' + (y === yil ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
       var bs = D.bolge.concat([D.bolgeSecilmemis]).map(function (b) { return { ad: b.ad, g: al(b.gel), v: al(b.vaz), i: al(b.ina) }; })
@@ -5966,7 +5972,7 @@
       var html = '<div class="summary">Görüşme = İlgilenen Personel’e adı yazılan eşleşme kaydı; yıl ve ay talep tarihine göre. Personeli eşleşme kaydını düzenleyerek seçin.</div>' +
         esKart('Personel bazlı yıllık görüşme sayısı', esTablo(R, P.yillik.concat([Object.assign({ ek: 1 }, P.girilmemis)]), P.toplam, { bas: 'Personel' }));
       html += '<div class="toolbar"><span class="small grow">Seçilen yıl</span><select class="inp" style="width:110px;flex:none" data-ui="esPerYil">' + P.Y.slice().reverse().map(function (y) { return '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
-      html += esKart(Y + ' · personel bazlı görüşme sonuçları', tbl(['Personel', 'Görüşme', 'Numune alındı', 'Numune alınmadı', 'Bağışçı vazgeçti', 'Sistem inaktiv.', 'Vazgeçme oranı', 'Ort. süre (gün)'],
+      html += esKart(Y + ' · personel bazlı görüşme sonuçları', tbl(['Personel', 'Görüşme', 'Numune alındı', 'Numune alınmadı', 'Vazgeçme', 'Sistem inaktiv.', 'Vazgeçme oranı', 'Ort. süre (gün)'],
         P.sonuc.map(function (o) { return [o.ad, o.gorusme, o.alindi, o.alinmadi, o.vazgecti, o.inaktivasyon, o.oran == null ? '–' : pct(o.oran), o.sure == null ? '–' : RP.fmt(o.sure, 'dec1')]; }),
         ['Toplam', P.sonucTop.gorusme, P.sonucTop.alindi, P.sonucTop.alinmadi, P.sonucTop.vazgecti, P.sonucTop.inaktivasyon, P.sonucTop.oran == null ? '–' : pct(P.sonucTop.oran), P.sonucTop.sure == null ? '–' : RP.fmt(P.sonucTop.sure, 'dec1')]));
       var ay = DT.AYLAR.map(function (a) { return a.slice(0, 3); });
@@ -6180,7 +6186,7 @@
           p >= 0 ? ['#A9B7C6', '#008F99'] : ['#008F99'], p >= 0 ? [String(R.Y[p]), String(Y)] : [String(Y)], { full: true }));
       }
       html += esKart('Yurt içi / yurt dışı eşleşme', esGrafik(R, [R.tur[0].v, R.tur[1].v], ['#008F99', '#7350B8'], ['Yurt içi', 'Yurt dışı']));
-      html += esKart('Bağışçı vazgeçme ve sistem inaktivasyonu', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']));
+      html += esKart('Vazgeçme ve sistem inaktivasyonu', esGrafik(R, [R.vazgecmeTop.v, R.inaktivasyonTop.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']));
       html += esKart('Ortalama numune alım süresi (gün)', esGrafik(R, [R.numuneTop.v.map(function (x) { return x == null ? 0 : Math.round(x * 10) / 10; })], ['#2F6FB0'], ['Ortalama gün'], { fmt: function (x) { return RP.fmt(x, 'dec1'); } }));
       html += esKart('Bölge devirleri: gelen / devrettiğimiz', esGrafik(R, [R.gelenTop.v, R.gidenTop.v], ['#2F6FB0', '#C2410C'], ['Gelen', 'Devrettiğimiz']));
       html += esKart('Devir aldığımız bağışçılar: vazgeçme ve inaktivasyon', esGrafik(R, [R.devir.vaz.v, R.devir.ina.v], ['#C2410C', '#7350B8'], ['Vazgeçme', 'Sistem inaktivasyonu']) +
@@ -8880,7 +8886,7 @@
     };
     var a = en('toplama', true); if (a && a.toplama) B.push('<b>' + h(a.ad) + '</b> dönemin en çok toplama yapan merkezi: ' + num(a.toplama) + ' toplama (Türkiye’nin %' + Math.round(a.toplama / Math.max(1, M.top.toplama) * 100) + '’i).');
     var b = en('talepTopOrt', false, function (o) { return o.toplama >= 3; }); if (b) B.push('Talepten toplamaya en kısa süre <b>' + h(b.ad) + '</b>: ' + tgGun(b.talepTopOrt) + ' (Türkiye ortalaması ' + tgGun(M.top.talepTopOrt) + ').');
-    var c = en('vazOran', true, function (o) { return o.talep >= 10; }); if (c && c.vazOran) B.push('Bağışçı vazgeçme oranı en yüksek <b>' + h(c.ad) + '</b>: ' + pct(c.vazOran) + ' (Türkiye ' + pct(M.top.vazOran) + ').');
+    var c = en('vazOran', true, function (o) { return o.talep >= 10; }); if (c && c.vazOran) B.push('Vazgeçme oranı en yüksek <b>' + h(c.ad) + '</b>: ' + pct(c.vazOran) + ' (Türkiye ' + pct(M.top.vazOran) + ').');
     var d2 = en('acikYuksek', true); if (d2 && d2.acikYuksek) B.push('Yüksek riskli açık eşleşme en çok <b>' + h(d2.ad) + '</b>’nde: ' + num(d2.acikYuksek) + ' kayıt.');
     var e = en('donorBasi', true, function (o) { return o.harcamaDonor >= 3; }); if (e) B.push('Donör başına harcama en yüksek <b>' + h(e.ad) + '</b>: ' + tl(e.donorBasi) + ' (Türkiye ' + tl(M.top.donorBasi) + ').');
     var esk = M.merkezler.filter(function (o) { return !o.esYuklu; }); if (esk.length) B.push('Eşleşme tablosu yüklü olmayan merkez: ' + esk.map(function (o) { return h(o.kod); }).join(', ') + '.');
@@ -8954,7 +8960,7 @@
     if (!L.length) return '<div class="card">' + emptyBox('Eşleşme verisi yok', 'Paketlerde eşleşme kaydı bulunmuyor.') + '</div>';
     var M2 = { merkezler: L };
     var html = '<div class="kpis">' + tgKpi(num(T.talep), 'Eşleşme talebi', '', ES_SUREC_RENK[1]) + tgKpi(num(T.dtl), 'DTL teslimi', 'Talepten ' + tgGun(T.talepDtlOrt), ES_SUREC_RENK[3]) +
-      tgKpi(num(T.nakil), 'Nakil', '', '#0F766E') + tgKpi(num(T.vazgecti), 'Bağışçı vazgeçti', pct(T.vazOran), ES_TIP_RENK[1]) + tgKpi(num(T.inaktivasyon), 'Sistem inaktivasyonu', '', '#64748B') +
+      tgKpi(num(T.nakil), 'Nakil', '', '#0F766E') + tgKpi(num(T.vazgecti), 'Vazgeçme', pct(T.vazOran), ES_TIP_RENK[1]) + tgKpi(num(T.inaktivasyon), 'Sistem inaktivasyonu', '', '#64748B') +
       tgKpi(num(T.acikYuksek), 'Yüksek riskli açık', num(T.acik) + ' açık', ES_TIP_RENK[2]) + '</div>';
     html += tgKart('Donör süreci · merkezlere göre', tgYigin(M2, 'surec', ['Beklemede', 'Randevu', 'Numune', 'DTL teslim', 'Girilmemiş'], TG_SUREC_RENK));
     html += tgKart('Donör tipi · merkezlere göre', tgYigin(M2, 'tip', ['Düşük', 'Orta', 'Yüksek', 'Girilmemiş'], TG_TIP_RENK));
@@ -9781,7 +9787,7 @@
     var hb = T.hBos > 0, nb = T.ndBos > 0, es = function (r) { return [r.ad, r.n].concat(r.h, hb ? [r.hBos] : []); }, nd = function (r) { return [r.ad, r.al, r.yok, r.bek].concat(nb ? [r.ndBos] : [], [r.n]); };
     var html = dpKart('Eşleşme', tb([bas, 'Eşleşme', 'T.C. vatandaşı', 'Yurt dışı', 'Sağlık turizmi'].concat(hb ? ['Tür yok'] : []), E.L.map(es), es(T)), tur === 'gm' ? 'Excel’deki “Eşleşme” sayfası: bölge ve hasta türüne göre.' : 'Bağlı merkez ve hasta türüne göre.');
     html += dpKart('Numune durumu ve bekleyenler', tb([bas, 'Alındı', 'Alınmadı', 'Bekliyor'].concat(nb ? ['Girilmemiş'] : [], ['Toplam']), E.L.map(nd), nd(T)), tur === 'gm' ? 'Excel’deki “BEKLEYENLER” sayfası; orada tek durum seçilir, burada hepsi yan yanadır.' : 'Konfirmasyon Numunesi Durumu’na göre.');
-    [['vaz', 'Vazgeçme', (tur === 'gm' ? 'Excel’deki “Vazgeçme” sayfası: ' : '') + 'Bağışçı Vazgeçti ve Bağışçı Kaynaklı İptal.' + (tur === 'gm' ? ' Excel’de “Seçiniz” görünen satır burada “Neden girilmemiş”tir.' : '')], ['sin', 'Sistem inaktivasyonu', (tur === 'gm' ? 'Excel’deki “Sistem İnak.” sayfası: durumu' : 'Durumu') + ' Sistem İnaktivasyonu olan eşleşmeler.']].forEach(function (z) {
+    [['vaz', 'Vazgeçme', (tur === 'gm' ? 'Excel’deki “Vazgeçme” sayfası: ' : '') + (tur === 'gm' ? 'Bağışçı Vazgeçti ve Bağışçı Kaynaklı İptal.' : 'Durumu Vazgeçme olan eşleşmeler.') + (tur === 'gm' ? ' Excel’de “Seçiniz” görünen satır burada “Neden girilmemiş”tir.' : '')], ['sin', 'Sistem inaktivasyonu', (tur === 'gm' ? 'Excel’deki “Sistem İnak.” sayfası: durumu' : 'Durumu') + ' Sistem İnaktivasyonu olan eşleşmeler.']].forEach(function (z) {
       var N = DP.nedenler(P, Z.L, z[0]), tp = function (a) { return N.L.reduce(function (x, r) { return x + r[a]; }, 0); };
       html += dpKart(z[1], N.n ? tb(['Neden', 'Eşleşme', 'Erkek', 'Kadın', 'Kalıcı red', 'Geçici red'], N.L.map(function (r) { return [r.ad, r.n, r.e, r.k, r.kal, r.gec]; }), ['Genel toplam', N.n, tp('e'), tp('k'), tp('kal'), tp('gec')]) : '<div class="small muted">Bu seçimde kayıt yok.</div>', z[2]);
     });
@@ -9796,7 +9802,7 @@
       ['neden', 'Nedenler', 'Vazgeçme ve inaktivasyonun nedenleri; hangi nedenin hangi yaşta ve cinsiyette öne çıktığı.'],
       ['tablo', 'Tablolar', tur === 'gm' ? 'Excel’deki özet sayfaların aynısı: Eşleşme, BEKLEYENLER, Vazgeçme, Sistem İnak.' : 'Merkez ve neden bazında sayılar.']];
     var tanim = [['Eşleşme', 'Tablodaki bir kayıt. Aynı bağışçı birden çok hastayla eşleşebilir; “farklı bağışçı” onları bir kez sayar.'], ['Numune alma oranı', 'Konfirmasyon Numunesi Durumu “Alındı” olan eşleşme ÷ bütün eşleşmeler.'], ['DTL’ye teslim oranı', 'Teslim tarihi yazılı eşleşme ÷ bütün eşleşmeler.'], ['Nakil oranı', 'Durumu “Nakil” yazılmış eşleşme ÷ bütün eşleşmeler. Sonuç girilmemişse nakil olsa da sayılamaz.'],
-      ['Vazgeçme oranı', 'Bağışçı Vazgeçti + Bağışçı Kaynaklı İptal ÷ bütün eşleşmeler.'], ['İnaktivasyon oranı', 'Sistem İnaktivasyonu + Bağışçı Kaynaklı İnaktivasyon ÷ bütün eşleşmeler.'], ['Yaş', 'Talep yılı − doğum yılı.'], ['Bölge', tur === 'gm' ? 'Bağışta bulunulan bölge (Excel’deki gibi). Süzgeçten “Sorumlu bölge” seçilirse devredilen eşleşme devralan bölgeye yazılır.' : 'Kendi eşleşmelerimiz ve devir aldıklarımız; devrettiklerimiz sayılmaz.'],
+      ['Vazgeçme oranı', (tur === 'gm' ? 'Bağışçı Vazgeçti + Bağışçı Kaynaklı İptal' : 'Vazgeçme') + ' ÷ bütün eşleşmeler.'], ['İnaktivasyon oranı', 'Sistem İnaktivasyonu' + (tur === 'gm' ? ' + Bağışçı Kaynaklı İnaktivasyon' : '') + ' ÷ bütün eşleşmeler.'], ['Yaş', 'Talep yılı − doğum yılı.'], ['Bölge', tur === 'gm' ? 'Bağışta bulunulan bölge (Excel’deki gibi). Süzgeçten “Sorumlu bölge” seçilirse devredilen eşleşme devralan bölgeye yazılır.' : 'Kendi eşleşmelerimiz ve devir aldıklarımız; devrettiklerimiz sayılmaz.'],
       ['Az kayıt', DP.AZ + ' eşleşmeden az grupta oran yazılmaz: tek kayıt oranı çok oynatır.'], ['Öne çıkanlar', 'En az ' + DP.BULGU_AZ + ' eşleşmeli gruplar; rastlantıyla oluşma olasılığı binde birin altındaki farklar. İlişkiyi gösterir, sebebi göstermez.']];
     return '<div class="card pad tam"><h2>Beş adımda Donör Profili</h2><div class="dpad">' + adim.map(function (a, i) { return '<button data-act="goto" data-h="' + dpYol(tur, a[0]) + '"><b>' + (i + 1) + '</b><span><strong>' + h(a[1]) + '</strong>' + h(a[2]) + '</span>' + I.right + '</button>'; }).join('') + '</div><div class="note">Yukarıdaki süzgeç (yıl, ' + (tur === 'gm' ? 'bölge' : 'merkez') + ', cinsiyet, yaş, hasta türü) bütün sayfalarda geçerlidir; “Süzgeci temizle” başa döndürür.</div></div>' +
       '<div class="card pad tam"><h2>Sayıların tanımı</h2><dl class="dpdl">' + tanim.map(function (t) { return '<dt>' + h(t[0]) + '</dt><dd>' + h(t[1]) + '</dd>'; }).join('') + '</dl></div>' + dpEksikNot(tur, P);
@@ -10369,7 +10375,7 @@
       var r = x.o || x.t, ad, alt, ek = '';
       if (cur[0] === 'es') {
         ad = r.ad || r.unit || '(ad yok)'; alt = [r.unit, r.talep != null ? 'Talep ' + DT.fmt(r.talep) : '', r.devir && !eqi(r.devir, 'Devir Yok') ? r.devir : ''].filter(Boolean).join(' · ');
-        if (!x.alanlar) ek = [!ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !ES.bos(r.durum) ? 'Sonuç: ' + r.durum : ''].filter(Boolean).join(' · ');
+        if (!x.alanlar) ek = [!ES.bos(r.nDurum) ? 'Numune: ' + r.nDurum : '', !ES.bos(r.durum) ? 'Sonuç: ' + ES.sonucAd(r.durum) : ''].filter(Boolean).join(' · ');
       } else if (cur[0] === 'donor') {
         ad = r.ad || r.dno || '(ad yok)'; alt = [r.dno, r.hk ? 'Hasta ' + r.hk : '', r.sk != null ? 'SK ' + DT.fmt(r.sk) : '', r.top != null ? 'Toplama ' + DT.fmt(r.top) : ''].filter(Boolean).join(' · ');
         if (!x.alanlar && DT.durmaBayrak(S(r.aciklama)).stopped) ek = 'Süreç durmuş';
@@ -13925,6 +13931,7 @@
     ykPick: function () { pickFile('yemek'); },
     esPick: function () { pickFile('eslesme'); },
     esYeni: function () { go('/es/kayit/yeni'); },
+    esNedenListe: function (el) { ui.esF = el.dataset.v; ui.esAra = ui.esKbm = ui.esSurec = ui.esTip = ui.esYil = ''; ui.esLim = 60; go('/es/kayitlar'); },
     esRedListe: function (el) { ui.esF = el.dataset.v; ui.esAra = ui.esKbm = ui.esSurec = ui.esTip = ''; ui.esYil = el.dataset.v !== 'redbit' && ui.esRedYil && +ui.esRedYil ? String(ui.esRedYil) : ''; ui.esLim = 60; go('/es/kayitlar'); },
     esF: function (el) { ui.esF = el.dataset.v; ui.esLim = 60; render(true); },
     npYeni: function (el) {
