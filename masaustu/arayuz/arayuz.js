@@ -10,6 +10,8 @@
   var A = window.DTApp;
   if (!A || !A.nav || !A.nav.GROUPS) return;
   var nav = A.nav, G = nav.GROUPS, I = nav.ikon || {};
+  // menüde dolu, ışıklı simgeler (js/simge.js); yoksa çizgi simge olduğu gibi kalır
+  var mine = nav.mine || function (x) { return x; };
   var doc = document, kok = doc.documentElement;
   kok.classList.add('dt-masaustu');
 
@@ -184,11 +186,11 @@
     // Türkiye Geneli sol menüde yok (1.0.101, kullanıcının isteği); Ctrl+K aramasından açılır. Genel Müdürlük’ün menüsü zaten Türkiye geneli
     if (ROL === 'genel') ust = ust.concat([['profil', '/gm/profil', 'Donör Profili', I.users], ['uyari', '/gm/uyari', 'Uyarılar', I.warn], ['veri', '/gm/veri', 'Veri', I.down], ['paket', '/turkiye', 'Bölge paketleri', I.grid]]);
     var o = ust.map(function (t) {
-      return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + (t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
-    }).join('') + (nav.mesaj && nav.mesaj() ? '<a class="dt-oge dt-ust dt-mesaj" href="#/mesaj" data-yol="/mesaj" title="Mesajlar">' + nav.mesaj() + '<span>Mesajlar</span><b class="msjn" data-msjn hidden></b></a>' : '') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
+      return '<a class="dt-oge dt-ust" href="#' + h(t[1]) + '" data-yol="' + h(t[1]) + '" title="' + h(t[2]) + '">' + mine(t[3] || '') + '<span>' + h(t[2]) + '</span></a>';
+    }).join('') + (nav.mesaj && nav.mesaj() ? '<a class="dt-oge dt-ust dt-mesaj" href="#/mesaj" data-yol="/mesaj" title="Mesajlar">' + (nav.mesajDolu && nav.mesajDolu() || nav.mesaj()) + '<span>Mesajlar</span><b class="msjn" data-msjn hidden></b></a>' : '') + '<div class="dt-cizgi"></div>' + (HIZLI && B.length ? '<div class="dt-etiket">' + (ROL === 'personel' ? 'Bölümlerim' : 'Bütün bölümler') + '</div>' : '');
     B.forEach(function (b) {
       o += '<div class="dt-bolum" data-b="' + b.k + '" style="--bc:' + b.renk + '">' +
-        '<button class="dt-oge dt-ust dt-bb" data-ac="' + b.k + '" title="' + h(b.ad) + '">' + b.ikon + '<span>' + h(b.ad) + '</span><i class="dt-ok"></i></button><div class="dt-ic">';
+        '<button class="dt-oge dt-ust dt-bb" data-ac="' + b.k + '" title="' + h(b.ad) + '">' + mine(b.ikon) + '<span>' + h(b.ad) + '</span><i class="dt-ok"></i></button><div class="dt-ic">';
       if (b.giris) o += baglanti(b.giris, ' dt-giris');
       (b.gruplar || []).forEach(function (g) {
         o += '<div class="dt-grup" style="--gc:' + g.renk + '">' +
@@ -205,12 +207,12 @@
   var yan = doc.createElement('aside');
   yan.id = 'dt-yan';
   yan.innerHTML =
-    '<div class="dt-logo"><span class="dt-amblem"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="720" height="810"><img class="dt-hilal" src="img/hilal.webp" alt="Türk Kızılay" width="520" height="488"></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : /^(koordinasyon$|koor-)/.test(ROL) ? ({ 'koor-es': 'Koordinasyon · Eşleşme', 'koor-mih': 'Koordinasyon · Mihmandarlık', 'koor-mali': 'Koordinasyon · Mali İşler' }[ROL] || 'Koordinasyon Birimi · 18 bölge') : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
+    '<div class="dt-logo"><span class="dt-amblem"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="960" height="1080"><img class="dt-hilal" src="img/hilal.webp" alt="Türk Kızılay" width="780" height="912"></span><span class="dt-marka"><b>Donör Takip</b><small>' + h(ROL === 'genel' ? 'Genel Müdürlük · Türkiye geneli' : /^(koordinasyon$|koor-)/.test(ROL) ? ({ 'koor-es': 'Koordinasyon · Eşleşme', 'koor-mih': 'Koordinasyon · Mihmandarlık', 'koor-mali': 'Koordinasyon · Mali İşler' }[ROL] || 'Koordinasyon Birimi · 18 bölge') : MERKEZ ? MERKEZ.kod + ' ' + MERKEZ.birim : 'Kök Hücre Birimi') + '</small></span>' +
       '<button class="dt-daralt" title="Menüyü daralt / genişlet">' + (I.left || '‹') + '</button></div>' +
     '<label class="dt-ara">' + (I.search || '') + '<input id="dt-ara" type="search" placeholder="Sayfa ara" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>' +
     '<div class="dt-sonuc" hidden></div>' +
     '<nav class="dt-menu">' + menuHtml() + '</nav>' +
-    '<div class="dt-alt"><a class="dt-oge dt-ust" href="#/ayarlar" data-yol="/ayarlar" title="Ayarlar">' + (I.gear || '') + '<span>Ayarlar</span></a>' +
+    '<div class="dt-alt"><a class="dt-oge dt-ust" href="#/ayarlar" data-yol="/ayarlar" title="Ayarlar">' + mine(I.gear || '') + '<span>Ayarlar</span></a>' +
       '<div class="dt-surum">' + h(surum ? 'Sürüm ' + surum : '') + '</div></div>';
   doc.body.insertBefore(yan, doc.body.firstChild);
   var menu = yan.querySelector('.dt-menu'), linkler = Array.prototype.slice.call(yan.querySelectorAll('a[data-yol]'));

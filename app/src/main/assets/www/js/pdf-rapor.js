@@ -78,7 +78,7 @@
 
   /* ---------------- renkler ---------------- */
   var C = { ink: '#1d2733', ink2: '#4a5764', ink3: '#7b8794', line: '#d9dee3', soft: '#f4f6f9', head: '#1F3A5F', accent: '#C8102E', tot: '#e8edf3', kpi: '#f6f8fa',
-    good: '#15803d', bad: '#b91c1c', warn: '#c2410c', track: '#e8ecf1', kagit: '#fbfaf7', accentKoyu: '#96102A', altin: '#C79A3A', box: '#f7f9fc' };
+    good: '#15803d', bad: '#b91c1c', warn: '#c2410c', track: '#e8ecf1', kagit: '#fcfdfe', accentKoyu: '#96102A', altin: '#C79A3A', box: '#f7f9fc' };
   var PALET = ['#1F3A5F', '#2F6FB0', '#15803d', '#D99A2B', '#A3262A', '#5B3A8C', '#0E7C86', '#c2410c', '#8a8f98', '#9D174D'];
   PDFR.PALET = PALET;
   // rengi beyazla karıştırır (t: 0 aynı renk, 1 beyaz)

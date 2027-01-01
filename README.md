@@ -1653,6 +1653,20 @@ gönderimde çalışır (sürüm yayınını durdurmaz).
 - **Öz-test:** “Donör numarası” grubu 8 sınama (anahtar, biçim, aynı numara, aynı ad başka numara, numara-ad karışması, mükerrer engeli,
   farklı yazılış, hasta kodu gruplama); “Donör geçmişi”ne eşleşme olayları. Toplam 63.
 
+### Görünüm: porselen yüzey, ışıklı amblem, mine düğme ve simgeler (1.0.138)
+
+Kurallar ve belirteçler: [docs/gorunum.md](docs/gorunum.md). 1.0.132’deki kâğıt dokusunun, amblem dosyalarının, düğme ve madalyon
+biçimlerinin yerine geçer; yerleşim ve bölüm renkleri aynıdır.
+
+- **Zemin:** kâğıt dokusu (duvar gibi görünüyordu) kalktı; pürüzsüz, üstten aydınlık porselen yüzey. Vitrinde amblemin arkasında ince altın gül deseni.
+- **Amblem:** kurumun görselinden ölçülerek yüksek çözünürlükte yeniden üretildi (`araclar/amblem-uret.py`): keskin kenar, kabartma
+  mine ışığı, zemine düşen gölge. Uygulama içi, açılış, uygulama simgesi (telefon ve Windows) ve PDF başlığı aynı kaynaktan.
+- **Düğmeler:** üstten ışık alan, gölgeli, basınca gömülen düğme ailesi; ana düğmeler tek kuraldan (`--dk1`, `--dk2`). Seçili sekme, çip ve
+  seçenekler aynı yüzeyde. Madalyonlar porselen kubbe ve altın çerçeve.
+- **Simgeler:** madalyonda, düğmede, üst çubukta, seçili alt sekmede ve bilgisayar menüsünde dolu, ışıklı, altın vurgulu 47 simge
+  (`js/simge.js`). Ayrıntılar gövdeden kesildiği için her zeminde doğru durur; çizgi simgeler satır içinde kalır.
+- Karşıtlık korunur: beyaz yazı ışığın en parlak yerinde de 4,5:1 (`tests/gorunum.test.js`).
+
 ### Kurumsal görünüm (1.0.132)
 
 Beyaz kâğıt üstünde büyük Türk Kızılay amblemi; telefon, Windows programı ve PDF raporları aynı dili konuşur. Ayrıntı ve kurallar:
@@ -1661,7 +1675,8 @@ Beyaz kâğıt üstünde büyük Türk Kızılay amblemi; telefon, Windows progr
 - Ana Sayfa’da amblem telefonda 100 yerine 214 px, bilgisayarda 132 yerine 226 px; menünün başında, bölüm başlıklarında (altın halkalı
   madalyonda hilal), açılış ekranında, uygulama simgesinde ve PDF raporlarının başlığında da durur.
 - Başlıklar ve büyük sayılar yeni başlık yazısıyla (“DT Baslik”). Kartlarda simge altın halkalı kâğıt madalyonda, canlı bilgi ayrı satırda.
-- Amblem yeniden çizilmedi: `img/kizilay-banner.jpg`’den zemini ayrılarak üretildi (`img/kizilay-logo.webp`, `img/hilal.webp`).
+- Amblem yeniden çizilmedi: `img/kizilay-banner.jpg`’den üretildi (`img/kizilay-logo.webp`, `img/hilal.webp`); 1.0.138’de aynı görselden
+  yüksek çözünürlükte ve ışıklı yeniden üretildi (yukarıda).
 
 ### Görünüm (1.0.62)
 

@@ -17,7 +17,9 @@
     var SIMGE = A.svg('<path d="M20.5 11.4a7.9 7.9 0 0 1-8.5 7.9 9.3 9.3 0 0 1-3.2-.6L4 20l1.2-3.9a7.6 7.6 0 0 1-1.7-4.7c0-4.4 3.8-7.9 8.5-7.9s8.5 3.5 8.5 7.9z"/><path d="M8.4 11.5h.01M12 11.5h.01M15.6 11.5h.01"/>'), UCAK = A.svg('<path d="M20.5 3.5 3.8 10.2l6.5 2.9 2.9 6.6z"/><path d="m20.5 3.5-10.2 9.6"/>');
     var TEK = A.svg('<path d="m5 12.5 4.3 4.3L19 7.3"/>'), CIFT = A.svg('<path d="m2.5 12.6 4.1 4.1 8.7-8.9"/><path d="m11.2 16.2.5.5L21.5 7"/>'), DUY = A.svg('<path d="M4 9.8v4.4h3.2l7.3 4V5.8l-7.3 4z"/><path d="M17.8 9a4 4 0 0 1 0 6M7.2 14.4l1.3 5h2.4"/>');
     var BSIM = { 'K:es': I.link, 'K:mih': I.users, 'K:mali': I.tl };   // bölgede kod yazar: Orta Anadolu ile Orta Akdeniz’in baş harfleri aynı
+    if (window.SIMGE) SIMGE = window.SIMGE.adla({ mesaj: SIMGE }).mesaj;   // adı yazılır: madalyonda ve üst çubukta dolu karşılığı görünür (js/simge.js)
     E.SIMGE = SIMGE;
+    function mine(s) { return window.SIMGE ? window.SIMGE.zengin(s) : s; }
     var WEB = (function () { var m = doc.querySelector('meta[name="dt-mesaj"]'), v = m ? S(m.getAttribute('content')).trim().replace(/\/+$/, '') : ''; return /^https?:$/.test(location.protocol) ? v : ''; })();
 
     /* ---------------- kim ---------------- */
@@ -130,7 +132,7 @@
     function saat(ms) { var d = new Date(ms); return iki(d.getHours()) + ':' + iki(d.getMinutes()); }
     function zamanKisa(ms) { var f = gunFark(ms); return f === 0 ? saat(ms) : f === 1 ? 'Dün' : DT.fmt(MSJ.gunSeri(ms)).slice(0, f < 300 ? 5 : 10); }
     function gunYazi(ms) { var f = gunFark(ms), g = MSJ.gunSeri(ms); return f === 0 ? 'Bugün' : f === 1 ? 'Dün' : DT.fmt(g) + ' ' + A.gunAd(g); }
-    function madalyon(id, ek) { var b = MSJ.birim(id); return '<span class="msjm' + (ek || '') + '" style="--mr:' + (b ? b.renk : '#17325A') + '" aria-hidden="true">' + (ek && /duy/.test(ek) ? DUY : BSIM[id] || '<small>' + h(S(id).slice(2)) + '</small>') + '</span>'; }
+    function madalyon(id, ek) { var b = MSJ.birim(id); return '<span class="msjm' + (ek || '') + '" style="--mr:' + (b ? b.renk : '#17325A') + '" aria-hidden="true">' + (ek && /duy/.test(ek) ? DUY : BSIM[id] ? mine(BSIM[id]) : '<small>' + h(S(id).slice(2)) + '</small>') + '</span>'; }
     function yuz(k) { var b = ben(), o = MSJ.karsi(k, b); return k.tur === 'duyuru' ? madalyon(k.acan.birim, ' duy') : madalyon(o[0]); }
     function kimAdi(k) { var b = ben(), o = MSJ.karsi(k, b); return k.tur === 'duyuru' ? (b.birimler.indexOf(k.acan.birim) >= 0 ? 'Duyuru · ' + num(k.birimler.length - 1) + ' bölge' : 'Duyuru · ' + MSJ.birimAd(k.acan.birim)) : k.birimler.length === 1 ? 'Birim içi' : MSJ.birimAd(o[0]); }
     function sonPil(k) { var y = MSJ.sonYazi(k, A.bugun()); return y ? '<span class="msjp ' + y[1] + '">' + y[0] + '</span>' : ''; }
@@ -156,8 +158,8 @@
       return '<div class="msjl">' + L.slice(0, U.lim).map(function (k) { return satir(k, k.id === ac); }).join('') + '</div>' + (L.length > U.lim ? '<button class="btn block" data-act="msjDaha" style="margin:10px 0">Daha fazla göster (' + num(L.length - U.lim) + ')</button>' : '');
     }
     function ilkHtml() {
-      return '<div class="msjilk"><b>Yazışmalar süreçle birlikte durur</b><div><span>' + I.link + '</span><p><b>Kayıttan sorun</b>Eşleşme kaydında ve donör kartında “' + (ben().birimler[0] || '').replace(/^K.*/, 'Bölgeye yaz').replace(/^B.*/, 'Koordinasyon’a yaz') + '” düğmesi vardır; bağışçı kendiliğinden eklenir.</p></div>' +
-        '<div><span>' + I.clock + '</span><p><b>Son gün verin</b>Yanıtlanmayan yazışma “Geciken” olur, kimden beklendiği görünür.</p></div><div><span>' + CIFT + '</span><p><b>Okunduğunu görün</b>Çift işaret, karşı birimin mesajı okuduğunu gösterir.</p></div></div>';
+      return '<div class="msjilk"><b>Yazışmalar süreçle birlikte durur</b><div><span>' + mine(I.link) + '</span><p><b>Kayıttan sorun</b>Eşleşme kaydında ve donör kartında “' + (ben().birimler[0] || '').replace(/^K.*/, 'Bölgeye yaz').replace(/^B.*/, 'Koordinasyon’a yaz') + '” düğmesi vardır; bağışçı kendiliğinden eklenir.</p></div>' +
+        '<div><span>' + mine(I.clock) + '</span><p><b>Son gün verin</b>Yanıtlanmayan yazışma “Geciken” olur, kimden beklendiği görünür.</p></div><div><span>' + CIFT + '</span><p><b>Okunduğunu görün</b>Çift işaret, karşı birimin mesajı okuduğunu gösterir.</p></div></div>';
     }
     function suzHtml() {
       var s = MSJ.sayilar(konular(), ben(), A.bugun()), n = { '': s.acik, bende: s.bende, karsida: s.karsida, gec: s.gec, duyuru: s.duyuru, kapali: s.kapali };
@@ -342,7 +344,7 @@
     E.serit = function () {
       var s = E.sayi(); if (!s) return '';
       var y = [s.konu ? '<b>' + num(s.konu) + ' yazışmada yeni mesaj</b>' : '', s.bende ? num(s.bende) + ' yanıt sizden bekleniyor' : '', s.gec ? '<em>' + num(s.gec) + ' geciken</em>' : ''].filter(Boolean).join(' · ');
-      return '<button class="msjserit' + (s.konu || s.bendeGec ? ' yeni' : '') + '" data-act="goto" data-h="/mesaj">' + '<span class="msjm buyuk" aria-hidden="true">' + SIMGE + '</span><span class="grow"><b class="msjst">Mesajlar</b><span>' + (y || (ben().birimler[0].charAt(0) === 'K' ? 'Bölgelerle süreç yazışmaları' : 'Koordinasyon ile süreç yazışmaları')) + '</span></span><i class="msjr" data-msjn' + (s.konu ? '' : ' hidden') + '>' + (s.konu || '') + '</i>' + I.right + '</button>';
+      return '<button class="msjserit' + (s.konu || s.bendeGec ? ' yeni' : '') + '" data-act="goto" data-h="/mesaj">' + '<span class="msjm buyuk" aria-hidden="true">' + mine(SIMGE) + '</span><span class="grow"><b class="msjst">Mesajlar</b><span>' + (y || (ben().birimler[0].charAt(0) === 'K' ? 'Bölgelerle süreç yazışmaları' : 'Koordinasyon ile süreç yazışmaları')) + '</span></span><i class="msjr" data-msjn' + (s.konu ? '' : ' hidden') + '>' + (s.konu || '') + '</i>' + I.right + '</button>';
     };
 
     /* ---------------- sayfa ---------------- */

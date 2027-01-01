@@ -52,9 +52,10 @@ Android uygulaması (WebView, çevrimdışı) ve Windows programı (Electron). �
 | Ana kaynak (Türkiye veri kaynağı dosyası) | `veri-kaynagi.js` |
 | PostgreSQL modeli; istemcisi | `postgres.js`; `masaustu/pg.js` |
 | Mesajlaşma: olay günlüğü ve kurallar; ekranlar ve eşitleme; veritabanı şeması `dt_mesaj`; web sunucusu; ayrıntı `docs/mesajlasma.md` | `mesaj.js`; `mesaj-ekran.js`; `mesaj-pg.js`; `sunucu/mesaj-sunucu.js` |
+| Mine simgeler: madalyon, düğme, seçili sekme ve menüdeki dolu, ışıklı simgeler (`mine(simge)`; ad `data-simge`; düğmedekini `SIMGE.izle` değiştirir); amblem dosyalarını kurumun görselinden üreten betik | `simge.js`; `araclar/amblem-uret.py` |
 | T.C. Kimlik No veritabanında (`dt.bagisci_kimlik`): ekranı; ayrıntı `docs/tc-kimlik-veritabani.md` | `pg-kimlik.js` |
 
-Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Kurallar (amblem, kâğıt, madalyon, renk) `docs/gorunum.md`. Windows kabuğu `masaustu/main.js`.
+Görünüm `css/app.css`; yalnız bilgisayarın görünümü `masaustu/arayuz/`. Kurallar (amblem, porselen yüzey, madalyon, mine ışığı, düğme, simge, renk) `docs/gorunum.md`. Amblem dosyaları elle düzenlenmez: `araclar/amblem-uret.py` üretir. Windows kabuğu `masaustu/main.js`.
 Android kabuğu `app/src/main/java/com/oabkm/donortakip/`. `transfer/` ayrı bir uygulamadır (Antalya Transfer).
 
 **Yeni bölüm `app.js` içine değil, kendi dosyasına yazılır** (`js/<bolum>.js`); dosya `index.html`’e `app.js`’ten önce eklenir.

@@ -131,7 +131,7 @@
       return '<div class="actions"><button class="btn newdonor" data-act="goto" data-h="/kt/mali/kayit/yeni"' + kap + '>' + I.plus + 'Yeni gider</button><button class="btn wa" data-act="kfAyPaylas"' + kap + '>' + I.share + 'Ay özetini paylaş</button></div>';
     };
     var isKart = function (p) {   // [yol, simge, ad, açıklama, sayı, dikkat, renk, ui]
-      return '<button class="gcard" style="' + A.renkStil(p[6]) + '" data-act="' + (p[7] ? 'kisYol' : 'goto') + '" data-h="' + p[0] + '"' + (p[7] ? ' data-ui0="' + h(JSON.stringify(p[7])) + '"' : '') + '><span class="wm" aria-hidden="true">' + p[1] + '</span><span class="ai">' + p[1] + '</span>' + (p[4] != null && p[4] !== '' ? '<span class="cn' + (p[5] ? ' uy' : '') + '">' + h(p[4]) + '</span>' : '') + '<span class="ct">' + h(p[2]) + '</span><span class="cs">' + h(p[3]) + '</span></button>';
+      return '<button class="gcard" style="' + A.renkStil(p[6]) + '" data-act="' + (p[7] ? 'kisYol' : 'goto') + '" data-h="' + p[0] + '"' + (p[7] ? ' data-ui0="' + h(JSON.stringify(p[7])) + '"' : '') + '><span class="wm" aria-hidden="true">' + p[1] + '</span><span class="ai">' + (A.mine ? A.mine(p[1]) : p[1]) + '</span>' + (p[4] != null && p[4] !== '' ? '<span class="cn' + (p[5] ? ' uy' : '') + '">' + h(p[4]) + '</span>' : '') + '<span class="ct">' + h(p[2]) + '</span><span class="cs">' + h(p[3]) + '</span></button>';
     };
     // birimin sayfaları iş sırasıyla iki başlıkta: önce günlük iş, sonra kayıt ve denetim
     function isler(tur) {

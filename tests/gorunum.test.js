@@ -45,6 +45,81 @@ test('açılış ekranı ilk sayfadan sonra kalkar, takılırsa kendiliğinden; 
   assert(/<div id="acilis" aria-hidden="true">/.test(oku('app/src/main/assets/www/index.html')) && /getElementById\('acilis'\)/.test(app));
   var a = /#acilis \{([^}]*)\}/.exec(css)[1]; assert(/pointer-events: none/.test(a) && /animation: acilisson 0s 8s forwards/.test(a));
 });
+/* ---- 1.0.138: porselen yüzey, mine ışığı, ışıklı amblem, dolu simgeler ---- */
+var katla = function (x, a) { return '#' + rgb(x).map(function (v) { return ('0' + Math.round((v + a * (1 - v)) * 255).toString(16)).slice(-2); }).join(''); };   // üstüne a saydamlığında beyaz
+var bolumRenkleri = function () { var T = /var TON = \{([\s\S]*?)\};/.exec(app)[1]; return T.match(/'(#[0-9A-F]{6})': \['#[0-9A-F]{6}', '(#[0-9A-F]{6})'\]/g).map(function (s) { return s.match(/#[0-9A-F]{6}/g)[0]; }); };
+test('porselen yüzey: doku resmi yok; yazılar yüzeyin en koyu yerinde de 4,5:1, madalyondaki simge 3:1', function () {
+  assert(!fs.existsSync(path.join(W, 'img/kagit.jpg')) && !/kagit\.jpg/.test(css + pcss), 'doku resmi duruyor');
+  var k = /\n  --kagit: (#[0-9A-F]{6}) radial-gradient\(([^;]+)\);/.exec(css), po = /\n  --porselen: radial-gradient\(([^;]+)\);/.exec(css); assert(k && po, 'belirteç');
+  var koyu = function (t) { return t.match(/#[0-9A-F]{6}/g).sort(function (a, b) { return isik(a) - isik(b); })[0]; }, kz = koyu(k[2]), pz = koyu(po[1]);
+  assert(isik(kz) > 0.82 && isik(pz) > 0.78, 'yüzey koyu: ' + kz + ' ' + pz);
+  ['pri', 'ink-2', 'kizilay-koyu', 'ink-3'].forEach(function (b) { assert(karsit(belirtec(b), kz) >= 4.5, b + ' ' + karsit(belirtec(b), kz).toFixed(2)); });
+  bolumRenkleri().forEach(function (r) { assert(karsit(r, pz) >= 3, r + ' madalyon ' + karsit(r, pz).toFixed(2)); });
+  assert(/\n  --madalyon: var\(--porselen\) padding-box, var\(--altin-halka\) border-box;/.test(css) && /--altin-halka: conic-gradient\(/.test(css));
+  assert(/<color name="kagit">#FF[0-9A-F]{6}<\/color>/.test(oku('app/src/main/res/values/colors.xml')) && oku('app/src/main/res/values/colors.xml').indexOf('#FF' + k[1].slice(1)) > 0, 'açılış rengi yüzeyle aynı değil');
+});
+test('mine ışığı (--cila): beyaz yazı kartın ve düğmenin en parlak yerinde de 4,5:1; ışık kartın alt yarısına inmez', function () {
+  var c = /\n  --cila: linear-gradient\(180deg, ([^;]+)\);/.exec(css); assert(c, '--cila');
+  var D = c[1].match(/rgba\(255,255,255,[.\d]+\) \d+%/g).map(function (x) { var m = /,([.\d]+)\) (\d+)%/.exec(x); return [+m[1], +m[2]]; }), en = Math.max.apply(null, D.map(function (d) { return d[0]; }));
+  assert(en > 0 && en <= 0.14, 'ışık ' + en); assert(D[D.length - 1][0] === 0 && D[D.length - 1][1] <= 56, 'ışık aşağı iniyor');
+  bolumRenkleri().concat([belirtec('pri'), belirtec('kizilay'), '#14683F', '#1B6E41', '#1163AB', '#B4232A']).forEach(function (r) { var k = karsit('#FFFFFF', katla(r, en)); assert(k >= 4.5, r + ' ışık altında ' + k.toFixed(2)); });
+  // katman sırası: ışık en üstte; konumu ve boyutu ayrı yazan kurallar üç katmanı da sayar
+  (css + pcss).split('\n').filter(function (l) { return /^\s*\.(gbtn, \.gcard|anabtn) \{/.test(l) && /background-position:/.test(l); }).forEach(function (l) { assert(/background-position: 0 0, [^;]+, 0 0;/.test(l) && /background-size: auto, [^;]+, auto;/.test(l), l.slice(0, 60)); });
+});
+test('düğmeler: ana düğmelerin hepsi aynı mine kuralından; ikincil düğme porselen; basılı ve devre dışı durumları var', function () {
+  var ana = /\n\.btn\.pri, \.btn\.newdonor, \.btn\.wa, \.btn\.xls, \.btn\.outlook, \.btn\.msana \{([^}]*)\}/.exec(css); assert(ana && /background: var\(--cila\), linear-gradient\(180deg, var\(--dk1\) 0%, var\(--dk2\) 100%\)/.test(ana[1]) && /inset 0 1px 0 rgba\(255,255,255/.test(ana[1]));
+  ['wa', 'xls', 'outlook'].forEach(function (k) { var m = new RegExp('\\n\\.btn\\.' + k + ' \\{ --dk1: (#[0-9A-F]{6}); --dk2: (#[0-9A-F]{6}); \\}').exec(css); assert(m, k); assert(isik(m[2]) < isik(m[1])); });
+  assert(/\n\.btn \{ border: 1px solid #[0-9A-F]{6};[^}]*background: linear-gradient\(180deg, #FFFFFF 0%, #[0-9A-F]{6} 100%\)/.test(css) && /\n\.btn:active \{[^}]*inset/.test(css) && /\n\.btn\[disabled\] \{/.test(css));
+});
+globalThis.window = globalThis; require(path.join(W, 'js', 'simge.js'));
+test('mine simgeler: hepsi kurulur, yalnız ortak tanımları kullanır; oyuklar maskeyle kesilir; adı olan her simge uygulamada vardır', function () {
+  var S = globalThis.SIMGE, html = oku('app/src/main/assets/www/index.html'); assert(S.adlar.length >= 40, 'simge ' + S.adlar.length);
+  assert(!/dt-tanim/.test(html), 'ortak tanımları betik ekler (SIMGE.tanimla); index.html’de durmaz');
+  assert(html.indexOf('<script src="js/simge.js"></script>') > 0 && html.indexOf('js/simge.js') < html.indexOf('js/app.js') && html.indexOf('js/simge.js') < html.indexOf('js/mesaj-ekran.js'), 'simge.js kendisini kullananlardan önce yüklenmeli');
+  var tanimli = (S.TANIM.match(/ id="[^"]+"/g) || []).map(function (x) { return x.slice(5, -1); }); assert.deepStrictEqual(tanimli.slice(0, 2), ['dt-isik', 'dt-altin']);
+  assert.strictEqual(new Set(tanimli).size, tanimli.length, 'aynı kimlik iki kez'); assert(tanimli.length > 20 && tanimli.slice(2).every(function (k) { return /^dm-[a-z0-9]+-\d$/.test(k); }), 'maske kimlikleri');
+  var kullanilan = {};
+  S.adlar.forEach(function (ad) {
+    var s = S.mine(ad); assert(/^<svg class="mn" viewBox="0 0 24 24" aria-hidden="true" focusable="false">/.test(s) && /<\/svg>$/.test(s), ad);
+    assert(!/NaN|undefined|null/.test(s), ad + ' bozuk sayı'); (s.match(/url\(#([^)]+)\)/g) || []).forEach(function (u) { assert(tanimli.indexOf(u.slice(5, -1)) >= 0, ad + ' ' + u); kullanilan[u.slice(5, -1)] = 1; });
+    assert(!/#fff|#FFF|dt-inci/.test(s), ad + ': oyuk boyanmamalı, kesilmeli (her zeminde doğru dursun)');
+    ['g', 'svg'].forEach(function (t) { assert.strictEqual((s.match(new RegExp('<' + t + '[ >]', 'g')) || []).length, (s.match(new RegExp('</' + t + '>', 'g')) || []).length, ad + ' <' + t + '>'); });
+    (s.match(/ d="[^"]*"/g) || []).forEach(function (d) { assert(/^ d="[MmLlHhVvCcSsAaZz0-9 .,\-]+"$/.test(d), ad + ' yol: ' + d.slice(0, 40)); });
+    assert(/class="m[gah]"/.test(s), ad + ' gövdesiz');
+    if (ad !== 'mesaj') assert(new RegExp('\\n    ' + ad + ": (svgIkon\\()?'<").test(app), ad + ' uygulamada çizgi simge olarak yok');
+  });
+  tanimli.forEach(function (k) { assert(kullanilan[k], 'kullanılmayan tanım: ' + k); });
+  assert(/adla\(\{ mesaj: SIMGE \}\)/.test(oku('app/src/main/assets/www/js/mesaj-ekran.js')), 'mesaj simgesinin adı');
+  // sahte belgeyle: tanımlar bir kez eklenir; düğmedeki adlı simge değişir, adsız olan ve düğme dışındaki kalır
+  var eklenen = [], B = { insertAdjacentHTML: function (y, t) { eklenen.push(t); } }, D = { body: B, querySelector: function () { return eklenen.length ? {} : null; } };
+  assert.strictEqual(S.tanimla(D), true); assert.strictEqual(S.tanimla(D), false); assert.deepStrictEqual(eklenen, [S.TANIM]);
+  var dugme = { parentNode: {}, getAttribute: function () { return 'home'; } }, bilinmeyen = { parentNode: {}, getAttribute: function () { return 'yok'; } };
+  assert.strictEqual(S.donat({ querySelectorAll: function (q) { assert.strictEqual(q, S.SECICI); return [dugme, bilinmeyen]; } }), 1); assert.strictEqual(dugme.outerHTML, S.mine('home')); assert(!('outerHTML' in bilinmeyen));
+  assert(/^\.btn > svg\[data-simge\], #top \.icon > svg\[data-simge\]$/.test(S.SECICI) && /\n  SMG\.izle\(\);/.test(app));
+  var I = S.adla({ home: '<svg viewBox="0 0 24 24"><path d="M1 1"/></svg>', yok: '<svg viewBox="0 0 24 24"></svg>', metin: 'x' });
+  assert(/^<svg data-simge="home" viewBox/.test(I.home) && I.metin === 'x'); assert.strictEqual(S.zengin(I.home), S.mine('home')); assert.strictEqual(S.zengin(I.yok), I.yok); assert.strictEqual(S.zengin(''), ''); assert.strictEqual(S.mine('yok'), '');
+  assert.strictEqual(S.adla(I).home, I.home, 'ad iki kez yazılmamalı');
+  assert(!/data-i=/.test(oku('app/src/main/assets/www/js/simge.js')), 'data-i uygulamada eylem özniteliğidir; simge adı data-simge olmalı');
+});
+test('madalyon ve sekme dolu simgeyi kullanır: bütün madalyonlar mine() ile, alt sekme çift simgeli; zemine göre ayrı simge kuralı yok', function () {
+  var js = app + oku('app/src/main/assets/www/js/koor-ekran.js'), tum = (js.match(/<span class="ai"( aria-hidden="true")?>' \+ /g) || []).length, dolu = (js.match(/<span class="ai"( aria-hidden="true")?>' \+ \(?(A\.mine \? A\.)?mine\(/g) || []).length;
+  assert(tum >= 18 && tum === dolu, 'madalyon ' + dolu + ' / ' + tum);
+  assert(/class="pill' \+ \(iki \? ' ikili' : ''\)/.test(app) && /#tabs button\.on \.pill\.ikili \.mn \{ display: block;/.test(css) && /#tabs \.pill \.mn \{ display: none; \}/.test(css));
+  assert(!/\.mn \.m[kb]\b/.test(css + pcss) && !/--ters/.test(css + pcss), 'oyuklar kesik olduğu için zemine göre kural gerekmez');
+  assert(/var mine = nav\.mine \|\| function/.test(oku('masaustu/arayuz/arayuz.js')));
+});
+var webpBoyut = function (f) { var b = fs.readFileSync(path.join(KOK, f)); assert(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP', f); assert.strictEqual(b.toString('latin1', 12, 16), 'VP8X', f + ' saydamlık yok'); return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3), (b[20] & 0x10) !== 0]; };
+var pngBoyut = function (f) { var b = fs.readFileSync(path.join(KOK, f)); assert(b.toString('latin1', 1, 4) === 'PNG', f); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; };
+test('amblem dosyaları: yüksek çözünürlük ve saydam zemin; sayfadaki ölçüler dosyayla aynı; uygulama simgeleri ve üreten betik yerinde', function () {
+  assert.deepStrictEqual(webpBoyut('app/src/main/assets/www/img/kizilay-logo.webp'), [960, 1080, true]); assert.deepStrictEqual(webpBoyut('app/src/main/assets/www/img/hilal.webp'), [780, 912, true]);
+  assert.deepStrictEqual(webpBoyut('app/src/main/res/drawable-xxhdpi/acilis_logo.webp').slice(0, 2), [571, 642]);
+  [oku('app/src/main/assets/www/index.html'), app, oku('masaustu/arayuz/arayuz.js')].forEach(function (s, i) { assert(/kizilay-logo\.webp" alt="[^"]*" width="960" height="1080"/.test(s), 'ölçü ' + i); });
+  assert(/hilal\.webp" alt="[^"]*" width="780" height="912"/.test(oku('masaustu/arayuz/arayuz.js')));
+  [['mdpi', 108], ['hdpi', 162], ['xhdpi', 216], ['xxhdpi', 324], ['xxxhdpi', 432]].forEach(function (k) { var o = pngBoyut('app/src/main/res/mipmap-' + k[0] + '/ic_launcher_foreground.png'); assert(o[0] === k[1] && o[1] === k[1] && o[2] === 6, k[0] + ' ' + o); });
+  assert.deepStrictEqual(pngBoyut('masaustu/gorsel/icon.png').slice(0, 2), [512, 512]);
+  var ico = fs.readFileSync(path.join(KOK, 'masaustu/gorsel/icon.ico')); assert(ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) >= 8, 'ico içindeki boy sayısı ' + ico.readUInt16LE(4));
+  var betik = oku('araclar/amblem-uret.py'); assert(/kizilay-banner\.jpg/.test(betik) && /def hilal_ciz/.test(betik) && fs.existsSync(path.join(W, 'img/kizilay-banner.jpg')));
+});
 var fmt = function (v) { return v == null ? '' : String(v); }, model = function (o) { return Object.assign({ title: 'Deneme Raporu', period: '2026', raporTarihi: '31.12.2026', hazirlayan: 'DENEME KİŞİ', blocks: [{ type: 'note', text: 'uydurma' }] }, o || {}); };
 var ham = function (u) { return Buffer.from(u).toString('latin1'); };
 test('PDF rapor başlığında amblem: JPEG gömülü, bir kez; modelin kendi resimleri durur', async function () {

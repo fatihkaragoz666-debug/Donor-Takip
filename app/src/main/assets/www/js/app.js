@@ -94,6 +94,10 @@
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
     img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'
   };
+  // mine simgeler (js/simge.js): çizgi simgelere ad yazılır; madalyon, seçili sekme ve menü aynı adın dolu, ışıklı karşılığını kullanır
+  var SMG = window.SIMGE || { adla: function (x) { return x; }, zengin: function (x) { return x; }, mine: function () { return ''; }, izle: function () {} };
+  SMG.adla(I);
+  function mine(ikon) { return SMG.zengin(ikon); }
 
   var toastTimer;
   function toast(msg) {
@@ -588,7 +592,8 @@
   }
   function sekmeleriKur() {
     $('#tabs').innerHTML = '<div class="in">' + sekmeler().map(function (t) {
-      return '<button data-tab="' + t[0] + '" data-h="' + t[1] + '"><span class="pill">' + t[3] + '</span>' + t[2] + '</button>';
+      var dolu = mine(t[3]), iki = dolu !== t[3];   // seçili değilken çizgi simge, seçiliyken dolu simge (css: #tabs .pill.ikili)
+      return '<button data-tab="' + t[0] + '" data-h="' + t[1] + '"><span class="pill' + (iki ? ' ikili' : '') + '">' + t[3] + (iki ? dolu : '') + '</span>' + t[2] + '</button>';
     }).join('') + '</div>';
   }
   function groupSeg(key, cur) {
@@ -815,7 +820,7 @@
   function izBekleyen() { return DT.listIzlem(state, D, today, '').reduce(function (a, r) { return a + r.bekleyen; }, 0); }
   function scrHome() {
     var t = today, ilk = ilkKurulumMu();
-    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="720" height="810"><div class="evyazi"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
+    var html = '<div class="page home"><div class="evbas"><img src="img/kizilay-logo.webp" alt="Türk Kızılay" width="960" height="1080"><div class="evyazi"><div class="evad">' + h(koorMu() ? (koorBirim() ? 'KOORDİNASYON · ' + upperTR(KOOR_AD[koorBirim()]) : 'KOORDİNASYON BİRİMİ') : ilk ? 'DONÖR TAKİP · TÜRKİYE' : upperTR(DT.MERKEZ.kod + ' ' + DT.MERKEZ.birim)) + '</div>' +
       '<div class="evtr">' + h(gunAd(t)) + ', ' + h(uzunTarih(t)) + (holMap[t] ? ' · <b>' + h(holMap[t]) + '</b>' : '') + '</div></div></div>';
     if (ilk) return { title: 'Ana Sayfa', html: html + ilkKurulumHtml() + '</div>', actions: '<button class="icon" data-act="goto" data-h="/ayarlar" aria-label="Ayarlar">' + I.gear + '</button>' };
     html += merkezUyari() + yedekUyari() + (MSE ? MSE.serit() : '');
@@ -837,7 +842,7 @@
     var topY = D.filter(function (x) { return !x.stopped && x.d.top != null && x.d.top <= t && DT.year(x.d.top) === Y; }).length;
     // bölüm düğmesi: bölüm renginde; simge kutusu, ad, açıklama, canlı özet, sağ altta büyük soluk simge
     var btn = function (h0, renk, ikon, ad, alt, canli) {
-      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + mine(ikon) + '</span>' +
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' +
         (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
@@ -860,7 +865,7 @@
   /* ---------------- BÖLÜMLER: bütün bölümler (Birim Yöneticisi’nin Ana Sayfa’sı); Personel’de yalnız açık bölümler ---------------- */
   function scrBolumler() {
     if (personelMi()) return scrPersBolumler();
-    var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + I.chart + '</span>' +
+    var tgb = '<div class="anabtns"><button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm"><span class="wm" aria-hidden="true">' + I.chart + '</span><span class="ai">' + mine(I.chart) + '</span>' +
       '<span class="grow"><span class="gt">TÜRKİYE GENELİ</span><span class="gs">' + (gmVar() ? 'Genel Müdürlük verisi: yönetici özeti, bölge karnesi, uyarılar' : 'Bütün bölge kan merkezleri: özet, karşılaştırma, Power BI') + '</span></span><span class="ar">' + I.right + '</span></button></div>';
     var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÜTÜN BÖLÜMLER', h(rolAd(rol)) + ' rolü · bütün bölümler ve sayfalar burada') + merkezUyari() + anaBtns() + tgb +
       '<div class="hint" style="margin:4px 4px 8px">Rol yalnız ana sayfayı ve alt sekmeleri değiştirir; hiçbir sayfa gizlenmez. Rolü Ayarlar’daki rol kartından değiştirebilirsiniz.</div></div>';
@@ -923,7 +928,7 @@
   function scrPersBolumler() {
     var ben = benGecerli();
     var btn = function (h0, renk, ikon, ad, alt) {
-      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + mine(ikon) + '</span>' +
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span></span><span class="ar">' + I.right + '</span></button>';
     };
     var html = '<div class="page home">' + gBaslik(NAVY, I.grid, 'BÖLÜMLERİM', 'Personel görünümü' + (ben ? ' · ' + h(ben) : '')) + '<div class="anabtns">' +
@@ -1077,7 +1082,7 @@
       '<div class="groups">' + MIH.gruplar.map(function (k) {
         var g = GROUPS[k], ik = GIKON[k] || I.right;
         var satir = function (attr, alt, rozet) {
-          return '<button class="gbtn" style="' + renkStil(g.renk) + '" ' + attr + '><span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
+          return '<button class="gbtn" style="' + renkStil(g.renk) + '" ' + attr + '><span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + mine(ik) + '</span>' +
             (rozet ? '<span class="gbadge">' + h(rozet) + '</span>' : '') + '<span class="gt">' + h(g.ad) + '</span><span class="gs">' + h(alt) + '</span></button>';
         };
         if (k === 'gunici') return satir('data-act="giSet" data-v="' + t + '"', gi.items.length ? 'Bugün ' + gi.ozet.tamam + '/' + gi.items.length + ' iş tamamlandı' : 'Bugün işaretlenecek iş yok', giU.length ? giU.length + ' uyarı' : '');
@@ -1449,6 +1454,7 @@
     suzgec: svgIkon('<path d="M3.5 5h17l-6.5 7.6V19l-4 1.6v-8z"/>'),
     flask: svgIkon('<path d="M9 3h6M10 3v6.2L4.8 18.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9.2V3"/><path d="M7.4 15h9.2"/>')
   };
+  SMG.adla(IK);
   var SAYFA_IKON = {
     '/plan/takvim': I.cal, '/plan/program': IK.clipb, '/plan/haftalik': IK.list, '/plan/hplan': IK.note, '/plan/ajanda': I.clock, '/plan/uyarilar': I.warn,
     '/takip/surec': I.track, '/takip/saglik': IK.pulse, '/takip/asi': IK.syringe, '/takip/toplama': IK.drop, '/takip/tasima': IK.truck, '/takip/ekkons': I.users,
@@ -1464,7 +1470,7 @@
   };
   // bölüm başlığı: bölüm renginde şerit, solda simge kutusu, sağ altta büyük soluk simge
   function gBaslik(renk, ikon, ad, altHtml) {
-    return '<div class="ghead" style="' + renkStil(renk) + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+    return '<div class="ghead" style="' + renkStil(renk) + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + mine(ikon) + '</span>' +
       '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + altHtml + '</span></span></div>';
   }
   // menüde sayfanın yanındaki canlı sayı (yalnız hesabı hazır olanlar)
@@ -1485,7 +1491,7 @@
       var bb = BIR_YOL[pg[0]], ik = (bb && bb.ikon && bb.ad === pg[1] && bb.ikon) || SAYFA_IKON[pg[0]] || I.doc;
       var n = pg[3] ? '' : gSayi(pg[0]);
       return '<button class="gcard' + (pg[3] ? ' soon' : '') + '" style="' + renkStil(renk, sira) + '" ' + (pg[3] ? 'data-act="soon"' : 'data-act="goto" data-h="' + pg[0] + '"') + '>' +
-        '<span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + ik + '</span>' +
+        '<span class="wm" aria-hidden="true">' + ik + '</span><span class="ai">' + mine(ik) + '</span>' +
         (n ? '<span class="cn' + (G_DIKKAT[pg[0]] ? ' uy' : '') + '">' + h(n) + '</span>' : '') +
         '<span class="ct">' + h(pg[1]) + '</span><span class="cs">' + h(pg[3] ? 'Sonraki sürümde' : pg[2]) + '</span></button>';
     }).join('') + '</div>';
@@ -1501,7 +1507,7 @@
   function dashKartlar() {
     return '<div class="gcards">' + DASH.map(function (d, sira) {
       return '<button class="gcard" style="' + renkStil(GROUPS.dashboard.renk, sira) + '" data-act="goto" data-h="' + d.sayfalar[0][0] + '">' +
-        '<span class="wm" aria-hidden="true">' + d.ikon + '</span><span class="ai">' + d.ikon + '</span>' +
+        '<span class="wm" aria-hidden="true">' + d.ikon + '</span><span class="ai">' + mine(d.ikon) + '</span>' +
         (d.sayfalar.length > 1 ? '<span class="cn">' + d.sayfalar.length + '</span>' : '') +
         '<span class="ct">' + h(d.ad) + '</span><span class="cs">' + h(d.sayfalar.length > 1 ? d.sayfalar.map(function (s) { return s[1]; }).join(' · ') : d.alt) + '</span></button>';
     }).join('') + '</div><div class="hint" style="margin:8px 4px">Bütün istatistikler burada. Sayfaların üstünde başlıklar, altında başlığın sayfaları durur.</div>';
@@ -7634,7 +7640,7 @@
   // renkli bölüm düğmesi (Bölümler sayfasındaki kartların biçimi): { ad, alt, ikon, renk, yol | act, n, uy }
   function ayKart(o) {
     return '<button class="gcard aykart" style="' + renkStil(o.renk) + '" ' + (o.act ? 'data-act="' + o.act + '"' : 'data-act="goto" data-h="' + o.yol + '"') + '>' +
-      '<span class="wm" aria-hidden="true">' + o.ikon + '</span><span class="ai" aria-hidden="true">' + o.ikon + '</span>' +
+      '<span class="wm" aria-hidden="true">' + o.ikon + '</span><span class="ai" aria-hidden="true">' + mine(o.ikon) + '</span>' +
       (o.n ? '<span class="cn' + (o.uy ? ' uy' : '') + '">' + h(o.n) + '</span>' : '') +
       '<span class="ct">' + h(o.ad) + '</span><span class="cs">' + h(o.alt) + '</span></button>';
   }
@@ -7645,7 +7651,7 @@
   // bölüm sayfalarındaki düğme satırı: { act, v, yol, ikon, ad, alt, tehlike }
   function aySatir(o) {
     return '<button class="aysat' + (o.tehlike ? ' tehlike' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' + (o.v ? ' data-v="' + h(o.v) + '"' : '') : 'data-act="goto" data-h="' + o.yol + '"') + '>' +
-      '<span class="ai" aria-hidden="true">' + o.ikon + '</span><span class="grow"><b>' + h(o.ad) + '</b><span>' + h(o.alt) + '</span></span><span class="ar" aria-hidden="true">' + I.right + '</span></button>';
+      '<span class="ai" aria-hidden="true">' + mine(o.ikon) + '</span><span class="grow"><b>' + h(o.ad) + '</b><span>' + h(o.alt) + '</span></span><span class="ar" aria-hidden="true">' + I.right + '</span></button>';
   }
   function ayListe(baslik, renk, satirlar) {
     return (baslik ? '<div class="sec-title">' + h(baslik) + '</div>' : '') + '<div class="card aysatlar" style="' + renkStil(renk) + '">' + satirlar.filter(Boolean).map(aySatir).join('') + '</div>';
@@ -7655,7 +7661,7 @@
     var r = ROLLER.filter(function (z) { return z[0] === rol; })[0] || ROLLER[0];
     return '<button class="kebtn kesor ayrol" style="' + renkStil(rolRenk(r[0])) + '" data-act="rolSecAc" aria-haspopup="dialog" aria-label="Bu cihazdaki rol: ' + h(r[1]) + '. Değiştirmek için dokunun">' +
       '<span class="wm" aria-hidden="true">' + I.users + '</span>' +
-      '<span class="keust"><span class="ai" aria-hidden="true">' + I.users + '</span><span class="grow"><span class="gt">BU CİHAZDAKİ ROL</span><span class="gs">' + h(r[2]) + '</span></span></span>' +
+      '<span class="keust"><span class="ai" aria-hidden="true">' + mine(I.users) + '</span><span class="grow"><span class="gt">BU CİHAZDAKİ ROL</span><span class="gs">' + h(r[2]) + '</span></span></span>' +
       '<span class="kekutu"><b class="grow">' + h(r[1]) + '</b><span class="ayd">Değiştir</span>' + I.right + '</span></button>';
   }
   function rolSecimHtml() {
@@ -9406,7 +9412,7 @@
       bbYukle();
       var nb = bbIdx ? Object.keys(bbIdx).length : 0, fark = 0, hesap = 0;
       if (bbIdx) Object.keys(bbIdx).forEach(function (k) { var o = mutOzetAl(k); if (o && o.O) { fark += o.O.fark; hesap++; } });
-      akis = '<button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/kurulum"><span class="wm" aria-hidden="true">' + I.link + '</span><span class="ai">' + I.link + '</span>' +
+      akis = '<button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/kurulum"><span class="wm" aria-hidden="true">' + I.link + '</span><span class="ai">' + mine(I.link) + '</span>' +
         '<span class="grow"><span class="gt">VERİ AKIŞI</span><span class="gs">Türkiye verisi ↔ 18 bölge: paket, bildirim, mutabakat</span><span class="gc">' +
         h(!bbIdx ? 'Yükleniyor…' : nb ? nb + ' bölgeden bildirim' + (hesap === nb ? ' · ' + (fark ? num(fark) + ' fark' : 'fark yok') : '') : 'Bölge bildirimi alınmadı') + '</span></span><span class="ar">' + I.right + '</span></button>';
       setTimeout(mutSiradaki, 60);
@@ -9416,10 +9422,10 @@
     if (koorMu() && window.VK) {
       vkYukle();
       var kc = vkHazir !== 2 ? 'Yükleniyor…' : !vkOzet ? 'Yüklenmedi: veri kaynağı dosyasını seçin' : (vkOzet.kunye.uretimGun != null ? DT.fmt(vkOzet.kunye.uretimGun) + ' üretimi' : 'Yüklendi') + (vkOzet.denetim ? ' · ' + vkOzet.denetim.tamam + ' kontrol tutuyor' : '');
-      kaynak = '<button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/kaynak"><span class="wm" aria-hidden="true">' + I.doc + '</span><span class="ai">' + I.doc + '</span>' +
+      kaynak = '<button class="anabtn" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/kaynak"><span class="wm" aria-hidden="true">' + I.doc + '</span><span class="ai">' + mine(I.doc) + '</span>' +
         '<span class="grow"><span class="gt">VERİ KAYNAĞI</span><span class="gs">Ana kaynak: tek dosyada üç birim, bağışçı ve hasta kartları</span><span class="gc">' + h(kc) + '</span></span><span class="ar">' + I.right + '</span></button>';
     }
-    return '<div class="anabtns"><button class="anabtn gmah" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/bolgeler"><span class="ai">' + I.grid + '</span>' +
+    return '<div class="anabtns"><button class="anabtn gmah" style="' + renkStil(TG_RENK) + '" data-act="goto" data-h="/gm/bolgeler"><span class="ai">' + mine(I.grid) + '</span>' +
       '<span class="grow"><span class="gt">18 BÖLGE</span><span class="gs">Türkiye haritası: bölgeye girin, durumuna bakın</span><span class="gc">' + h(canli) + '</span></span>' + mini + '</button>' + kaynak + akis + '</div>';
   }
 
@@ -10989,7 +10995,7 @@
   // Koordinasyon ana sayfası: bölüm düğmeleri birimin Türkiye tablosunu açar
   function ktAnaBtns() {
     var btn = function (h0, renk, ikon, ad, alt, canli) {
-      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      return '<button class="anabtn" style="' + renkStil(renk) + '" data-act="goto" data-h="' + h0 + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + mine(ikon) + '</span>' +
         '<span class="grow"><span class="gt">' + h(ad) + '</span><span class="gs">' + h(alt) + '</span>' + (canli ? '<span class="gc">' + h(canli) + '</span>' : '') + '</span><span class="ar">' + I.right + '</span></button>';
     };
     var ALT = { es: window.KE ? 'Çalışma masası: sorgu, bekleyenler, devam etmeyenler, izin yazıları' : 'Türkiye eşleşme kayıtları: numune, DTL teslim, durum',
@@ -11071,7 +11077,7 @@
     if (esA && sub === 'hasta') return scrKeHasta(arg);
     var Te = esA ? ktT.es : null, Tm = mihA ? ktT.mih : null, Tf = maliA ? ktT.mali : null;
     var kart = function (yol, renk, ikon, ad, alt, sayi, sira) {
-      return '<button class="gcard" style="' + renkStil(renk, sira) + '" data-act="goto" data-h="' + yol + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + ikon + '</span>' +
+      return '<button class="gcard" style="' + renkStil(renk, sira) + '" data-act="goto" data-h="' + yol + '"><span class="wm" aria-hidden="true">' + ikon + '</span><span class="ai">' + mine(ikon) + '</span>' +
         (sayi != null ? '<span class="cn">' + h(num(sayi)) + '</span>' : '') + '<span class="ct">' + h(ad) + '</span><span class="cs">' + h(alt) + '</span></button>';
     };
     var K = [], bekle = function (a) { return ktHazir[a] !== 2 ? 'Yükleniyor…' : 'Tablo alınınca dolar'; };
@@ -11158,7 +11164,7 @@
   function keSorguHtml() {
     var T = ktT.es, sr = KE_IS.sorgu;
     return '<div class="kemasa"><button class="kebtn kesor" style="' + renkStil(sr.renk) + '" data-act="keSorguAc"><span class="wm" aria-hidden="true">' + sr.ikon + '</span>' +
-      '<span class="keust"><span class="ai">' + sr.ikon + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">Süreci sorulan bağışçının durumu tek ekranda</span></span></span>' +
+      '<span class="keust"><span class="ai">' + mine(sr.ikon) + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">Süreci sorulan bağışçının durumu tek ekranda</span></span></span>' +
       '<span class="kekutu">' + I.search + '<span>' + (T ? (KT.C(T, 'ad') >= 0 ? 'Ad soyad, Unit No ya da hasta kodu' : 'Unit No ya da hasta kodu yazın') : ktHazir.es === 2 ? 'Tablo alınınca açılır' : 'Yükleniyor…') + '</span></span></button></div>';
   }
   function scrKeMasa() {
@@ -11612,7 +11618,7 @@
    * Ekranlar js/koor-ekran.js’tedir (KOE); iş mantığı js/koor-is.js (KIS), hesaplar js/koor-ist.js (KI). Buradan yalnız çizim, gezinme ve
    * veri erişimi verilir. T(tür): birimin bu cihazdaki kayıt tablosu; rol o birimi görmüyorsa ya da tablo alınmadıysa null. */
   KOE = window.KoorEkran && window.KI && window.KIS ? window.KoorEkran({
-    h: h, num: num, tl: tl, kisaTL: kisaTL, pct: pct, gmTL: gmTL, zaman: gmZaman, ui: ui, I: I, IK: IK, IKO: { link: I.link }, emptyBox: emptyBox, renkStil: renkStil, render: render, go: go, rpUret: rpUret, openSheet: openSheet, closeSheet: closeSheet,
+    h: h, num: num, tl: tl, kisaTL: kisaTL, pct: pct, gmTL: gmTL, zaman: gmZaman, ui: ui, I: I, IK: IK, mine: mine, IKO: { link: I.link }, emptyBox: emptyBox, renkStil: renkStil, render: render, go: go, rpUret: rpUret, openSheet: openSheet, closeSheet: closeSheet,
     barChart: barChart, cizgiGrafik: cizgiGrafik, pay: gmPay, huni: gmHuni, yigin: gmYigin, ilerle: gmIlerle, olcekle: grafikOlcekle, metinSheet: keMetinSheet, mesajDugme: msjHatirDugme,
     renk: { es: KT_RENK.es, mih: KT_RENK.mih, mali: KT_RENK.mali, dash: GROUPS.dashboard.renk },
     bugun: function () { return today; }, depo: function () { return gmDepo; }, T: function (tur) { return ktAcik(tur) && ktHazir[tur] === 2 ? ktT[tur] || null : null; }, ktTur: ktTurAyarla,
@@ -11679,7 +11685,7 @@
   function kbSorguHtml(tur) {
     var T = ktT[tur], sr = KB_IS[tur].sorgu, bekle = ktHazir[tur] === 2 ? 'Tablo alınınca açılır' : 'Yükleniyor…';
     return '<div class="kemasa"><button class="kebtn kesor" style="' + renkStil(sr.renk) + '" data-act="kbSorgu" data-v="' + tur + '"><span class="wm" aria-hidden="true">' + sr.ikon + '</span>' +
-      '<span class="keust"><span class="ai">' + sr.ikon + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">' +
+      '<span class="keust"><span class="ai">' + mine(sr.ikon) + '</span><span class="grow"><span class="gt">' + h(upperTR(sr.ad)) + '</span><span class="gs">' +
       (tur === 'mih' ? 'Süreci sorulan bağışçının durumu tek ekranda' : 'Gider satırlarında arayın: bağışçı, kalem, bölge, not') + '</span></span></span>' +
       '<span class="kekutu">' + I.search + '<span>' + (!T ? bekle : tur === 'mih' ? 'Barkod, ad soyad ya da hasta kodu yazın' : 'Bağışçı adı, harcama kalemi, bölge…') + '</span></span></button></div>';
   }
@@ -14438,7 +14444,7 @@
     otoYedek: function (zorla) { return otoYedekDene(!!zorla); },   // otomatik yedek (bilgisayar öz-testi ve veri güvenliği testi)
     hatalar: function () { return hataListe(); },
     // bilgisayar sürümünün sol menüsü bölüm ve sayfaları buradan okur (telefonda kullanılmaz)
-    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
+    nav: { GROUPS: GROUPS, MIH: MIH, ES_SAYFA: ES_SAYFA, TABS: TABS, groupOf: groupOf, ikon: I, mine: mine, mesajDolu: function () { return SMG.mine('mesaj'); }, DASH: DASH, BIRLESIK: BIRLESIK, baslikYolu: baslikYolu,
       mesaj: function () { return MSE && !ONIZ && rol !== 'genel' ? MSE.SIMGE : ''; },
       rol: function () { return rol; }, rolSekmeleri: function () { return ROL_SEKME[rol] || (koorMu() ? koorSekme() : null); },
       rolMenusu: function () { if (!koorMu()) return ROL_SEKME[rol] || null; var T = koorSekme(), son = T.pop(); return T.concat([['arsiv', '/kt/arsiv', basHarf(GROUPS.arsiv.ad), GIKON.arsiv]], erisim('/gm/profil') ? [['profil', '/gm/profil', 'Donör Profili', I.users]] : [], [son, ['kaynak', '/gm/kaynak', 'Veri Kaynağı', I.doc], ['akis', '/gm/kurulum', 'Veri Akışı', I.link]]); }, erisim: erisim, merkez: function () { return tgMerkezHazir() ? DT.MERKEZ : null; } },
@@ -14486,6 +14492,7 @@
     if (!state.settings || !state.settings.sablon) return;
     IDB.get('sablon').then(function (t) { if (t && t.buf) return; delete state.settings.sablon; save(); render(true); }, function () { /* okunamadı */ });
   }, 900);
+  SMG.izle();   // düğmelerdeki ve üst çubuktaki adlı simgeler dolu karşılığıyla değişir; sonradan eklenenler de (js/simge.js)
   if (MSE) { $('#btnMesaj').innerHTML = MSE.SIMGE + '<i class="msjn" data-msjn hidden></i>'; MSE.basla(); }
   esYukle();
   tgYukle();

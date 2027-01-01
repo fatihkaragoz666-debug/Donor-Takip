@@ -108,6 +108,22 @@ const AXE_KURAL = ['button-name', 'link-name', 'image-alt', 'input-button-name',
       const bin = await p.evaluate(() => { const g = document.querySelector('.page > .ghead:first-child'); if (!g) return ''; const m = g.querySelector('.wm').getBoundingClientRect(), a = document.createRange(); let o = ''; g.querySelectorAll('.gt, .gs').forEach((e) => { a.selectNodeContents(e); for (const q of a.getClientRects()) if (q.right > m.left && q.bottom > m.top && q.top < m.bottom) o = e.textContent.slice(0, 40); }); return o; });
       if (bin) sonuc.hatalar.push(k.ad + ' #/' + y + ': bölüm başlığı madalyonun üstüne biniyor: ' + bin);
     }
+    // Mine simgeler (js/simge.js): ortak tanımlar bir kez; simgelerin maskeleri ve geçişleri sayfada; madalyon dolu simgeli; düğmedeki ve
+    // üst çubuktaki adlı simge dolu karşılığıyla değişmiş; telefonda seçili sekme dolu, öbürleri çizgi
+    rota = '(simgeler)';
+    for (const y of ['', 'mihmandarlik', 'g/eslesme', 'ayarlar/yedek']) {
+      await p.evaluate((x) => { location.hash = '#/' + x; }, y); await p.waitForTimeout(300);
+      const sm = await p.evaluate(() => {
+        const q = (s) => Array.from(document.querySelectorAll(s)), gor = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, eksik = [];
+        q('svg.mn [mask]').forEach((e) => { const m = /url\(["']?#([^"')]+)/.exec(e.getAttribute('mask')); if (!m || !document.getElementById(m[1])) eksik.push(e.getAttribute('mask')); });
+        q('svg.mn [fill^="url("], svg.mn [stroke^="url("]').forEach((e) => ['fill', 'stroke'].forEach((a) => { const m = /url\(#([^)]+)\)/.exec(e.getAttribute(a) || ''); if (m && !document.getElementById(m[1])) eksik.push(m[1]); }));
+        return { tanim: q('svg.dt-tanim').length, eksik: eksik.slice(0, 3), madalyon: q('.ai').filter(gor).length, cizgiMadalyon: q('.ai > svg[data-simge]').filter((e) => gor(e) && SIMGE.mine(e.getAttribute('data-simge'))).length,
+          dugme: q(SIMGE.SECICI).filter((e) => SIMGE.mine(e.getAttribute('data-simge'))).length, doluDugme: q('.btn > svg.mn, #top .icon > svg.mn').filter(gor).length,
+          sekme: q('#tabs button').map((b) => [b.classList.contains('on'), !!b.querySelector('.mn') && gor(b.querySelector('.mn')), !!b.querySelector('svg:not(.mn)') && gor(b.querySelector('svg:not(.mn)'))]) };
+      });
+      const sekmeTamam = k.masaustu || (sm.sekme.length >= 4 && sm.sekme.every((x) => (x[0] ? x[1] && !x[2] : !x[1] && x[2])));
+      if (!(sm.tanim === 1 && !sm.eksik.length && !sm.cizgiMadalyon && !sm.dugme && sekmeTamam && (y !== 'mihmandarlik' || (sm.doluDugme >= 2 && sm.madalyon >= 2)))) sonuc.hatalar.push(k.ad + ' #/' + y + ' simgeler: ' + JSON.stringify(sm));
+    }
     const sayfaBak = async () => {
       await p.evaluate((h) => { location.hash = '#/' + h; }, rota);
       await p.waitForTimeout(350);
