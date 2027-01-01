@@ -204,7 +204,7 @@
       var KE = root.KE, m = KE.tara(T, today);
       var gS = grup('sira', 'Tarih sırası yanlış', 'Numune talepten önce alınmış ya da DTL teslimi numuneden önce görünüyor', 'p-red', 1), gG = grup('gelecek', 'Bugünden sonraki tarih', 'Talep, numune ya da teslim tarihi henüz gelmemiş bir gün', 'p-red', 1), gB = grup('bolge', 'Bölgesi boş ya da tanınmıyor', 'Bölge istatistiklerinde “Diğer”e yazılır', 'p-or', 1),
         gD = grup('devir', 'Devir var, bölgesi yazılmamış', 'Devir yapılan bölge boş: eşleşme bağışta bulunulan bölgede sayılır', 'p-or', 1), gN = grup('alim', 'Numune alındı, alım tarihi yok', 'Alım süresi ve aylık numune sayısı eksik kalır', 'p-or', 1), gC = grup('cift', 'Olası mükerrer kayıt', 'Aynı bağışçı, aynı hasta kodu ve aynı talep tarihi', 'p-asi', 1),
-        gT = grup('talep', 'Talep tarihi ya da Unit No boş', 'Dönem istatistiklerine girmez', 'p-or', 1), gNe = grup('neden', 'Kapanan kaydın nedeni yazılmamış', 'Vazgeçme, iptal ya da inaktivasyon; neden sütunu boş', 'p-grey', 0), gDt = grup('durumT', 'Sonuç yazılmış, tarihi yok', 'Kapanış, talep tarihine yazılır', 'p-grey', 0);
+        gT = grup('talep', 'Talep tarihi ya da Unit No boş', 'Dönem istatistiklerine girmez', 'p-or', 1), gNe = grup('neden', 'Kapanan kaydın nedeni yazılmamış', 'Vazgeçme ya da sistem inaktivasyonu; neden sütunu boş', 'p-grey', 0), gDt = grup('durumT', 'Sonuç yazılmış, tarihi yok', 'Kapanış, talep tarihine yazılır', 'p-grey', 0);
       for (i = 0; i < T.n; i++) {
         var a = function (k) { return K.alan(T, i, k); }, t = gunNo(a('talep')), al = gunNo(a('nalim')), ts = gunNo(a('nteslim')), A = KE.ASAMA[m.A[i]], u = KE.anahtar(a('unit'));
         if (t == null || !u) gT.L.push([i, t == null && !u ? 'talep tarihi ve Unit No yok' : t == null ? 'talep tarihi yok' : 'Unit No yok']);
@@ -213,7 +213,7 @@
         if (m.B[i] < 0) gB.L.push([i, 'bölge boş']); else if (m.B[i] === 19) gB.L.push([i, 'tanınmayan: ' + (S(a('dbolge')).trim() || S(a('bolge')).trim())]);
         if (bk(a('devir')) === bk('Devir') && bos(a('dbolge'))) gD.L.push([i, 'bağışta bulunulan bölge: ' + (S(a('bolge')).trim() || '–')]);
         if (bk(a('ndurum')) === bk('Alındı') && bos(a('nalim'))) gN.L.push([i, 'talep ' + (t != null ? tr(t) : '–')]);
-        if (A.grup === 'devam') { if (bos(a('neden'))) gNe.L.push([i, S(a('durum')).trim()]); if (bos(a('dtarih'))) gDt.L.push([i, S(a('durum')).trim()]); }
+        if (A.grup === 'devam') { if (bos(a('neden'))) gNe.L.push([i, root.KT.sonucAd(a('durum'))]); if (bos(a('dtarih'))) gDt.L.push([i, root.KT.sonucAd(a('durum'))]); }
         var hk = KE.anahtar(a('hasta')); if (u && hk && t != null) { var ck = u + '|' + hk + '|' + t; (cift[ck] = cift[ck] || []).push(i); }
       }
       ciftEkle(gC);

@@ -5,8 +5,8 @@
  * Sorulan üç soru: eşleşen bağışçı kim (cinsiyet, yaş, öğrenim, kan bağışı, il, hasta türü…), eşleşmeden nakle nasıl ilerliyor
  * (numune → DTL teslim → nakil; vazgeçme, inaktivasyon) ve bu oranlar yıllara göre nereye gidiyor.
  * Tanımlar GM ile aynıdır (GM.esHazirla): numune = Konfirmasyon Numunesi Durumu “Alındı” · DTL teslim = teslim tarihi yazılı · nakil = durum
- * “Nakil” · vazgeçme = “Bağışçı Vazgeçti” + “Bağışçı Kaynaklı İptal” · inaktivasyon = “Sistem İnaktivasyonu” + “Bağışçı Kaynaklı İnaktivasyon”.
- * Bölge kayıtlarında üç bağışçı kaynaklı sonuç tek başlıktır (ES.sonucAd → Vazgeçme, docs/es-neden.md); Türkiye tablosu Excel’deki adlarıyla sayılır.
+ * “Nakil” · vazgeçme = “Bağışçı Vazgeçti” + “Bağışçı Kaynaklı İptal” + “Bağışçı Kaynaklı İnaktivasyon” (tek başlık, docs/es-neden.md)
+ * · inaktivasyon = “Sistem İnaktivasyonu”. Bölgede de Türkiye’de de aynıdır.
  * Oranların paydası grubun bütün eşleşmeleridir. Yaş = talep yılı − doğum yılı. Yıl = talep yılı. Az kayıtlı grupta (DP.AZ altı) oran verilmez.
  * Saf işlevler; arayüz app.js’tedir. Testler: tests/profil.test.js.
  */
@@ -114,7 +114,7 @@
   /** Türkiye geneli · E: GM deposunun eşleşme bölümü */
   DP.setGM = function (E) {
     var G = root.GM, H = G.esHazirla(E), K = E.k, n = E.n, P = kume('gm', n), i, sor = G.esSorumlu(E);
-    P.dosya = E.dosya; P.zaman = E.zaman; P.nedenAd = E.s.neden || [];
+    P.dosya = E.dosya; P.zaman = E.zaman; P.nedenAd = H.ned.s; P.bki = H.bki;
     P.ad.bolge = G.BOLGE.slice(0, 18).map(function (b) { return b.ad; }); P.bolge = P.kod.bolge; P.sor = new Int16Array(n).fill(-1);
     var ils = new Soz(), ilK = (E.s.il || []).map(function (v) { return ils.i(buyuk(v)); }); P.ad.il = ils.L;
     var nils = new Soz(), nilK = (E.s.nil || []).map(function (v) { return nils.i(DP.ilAd(v)); }); P.ad.nil = nils.L;
@@ -136,7 +136,7 @@
       if (K.don) P.kod.don[i] = DP.donGrup(K.don[i]);
       P.nd[i] = K.ndurum[i] >= 0 ? H.nd[K.ndurum[i]] : 0;
       P.dtl[i] = K.nteslim[i] != null ? 1 : 0; if (P.dtl[i] && t != null && K.nteslim[i] < t) P.uyari.teslimOnce++;
-      P.son[i] = H.son[i]; P.red[i] = K.red[i] >= 0 ? H.redK[K.red[i]] : 0; P.neden[i] = K.neden[i];
+      P.son[i] = H.son[i]; P.red[i] = K.red[i] >= 0 ? H.redK[K.red[i]] : 0; P.neden[i] = H.ned.k[i];
       sureYaz(P, i, t, K.nalim[i]);
     }
     siraYaz(P, function (j) { return K.unit[j]; });
@@ -202,13 +202,13 @@
   };
 
   /* ---------------- ölçüler ---------------- */
-  function bos() { return { n: 0, al: 0, bek: 0, yok: 0, ndBos: 0, dtl: 0, nakil: 0, rez: 0, ser: 0, vazG: 0, iptal: 0, sin: 0, bin: 0, dig: 0, acik: 0, kal: 0, gec: 0, sT: 0, sN: 0, yT: 0, yN: 0, e: 0, k: 0, bag: null }; }
+  function bos() { return { n: 0, al: 0, bek: 0, yok: 0, ndBos: 0, dtl: 0, nakil: 0, rez: 0, ser: 0, vaz: 0, inak: 0, dig: 0, acik: 0, kal: 0, gec: 0, sT: 0, sN: 0, yT: 0, yN: 0, e: 0, k: 0, bag: null }; }
   function isle(m, P, i) {
     var nd = P.nd[i], s = P.son[i];
     m.n++;
     if (nd === 1) m.al++; else if (nd === 2) m.bek++; else if (nd === 3) m.yok++; else m.ndBos++;
     if (P.dtl[i]) m.dtl++;
-    if (s === 0) m.nakil++; else if (s === 1) m.rez++; else if (s === 2) m.ser++; else if (s === 3) m.vazG++; else if (s === 4) m.iptal++; else if (s === 5) m.sin++; else if (s === 6) m.bin++; else if (s < 10) m.dig++; else m.acik++;
+    if (s === 0) m.nakil++; else if (s === 1) m.rez++; else if (s === 2) m.ser++; else if (s === 3) m.vaz++; else if (s === 5) m.inak++; else if (s < 10) m.dig++; else m.acik++;
     if (P.red[i] === 1) m.kal++; else if (P.red[i] === 2) m.gec++;
     if (P.sure[i] >= 0) { m.sT += P.sure[i]; m.sN++; }
     if (P.yas[i] >= 0) { m.yT += P.yas[i]; m.yN++; }
@@ -217,7 +217,6 @@
   }
   function kapat(m) {
     m.bagisci = m.bag ? m.bag.size : 0; m.bag = null;
-    m.vaz = m.vazG + m.iptal; m.inak = m.sin + m.bin;
     m.sure = m.sN ? m.sT / m.sN : null; m.yas = m.yN ? m.yT / m.yN : null; m.kadin = oran(m.k, m.e + m.k);
     return m;
   }
@@ -286,9 +285,10 @@
   DP.ortancaYas = function (P, L) { var A = []; for (var q = 0; q < L.length; q++) if (P.yas[L[q]] >= 0) A.push(P.yas[L[q]]); A.sort(function (a, b) { return a - b; }); return A.length ? (A[(A.length - 1) >> 1] + A[A.length >> 1]) / 2 : null; };
 
   /* ---------------- nedenler (Excel’deki Vazgeçme ve Sistem İnak. sayfaları) ----------------
-   * tur: 'vaz' (Bağışçı Vazgeçti + Bağışçı Kaynaklı İptal) · 'sin' (Sistem İnaktivasyonu) · 'bin' (Bağışçı Kaynaklı İnaktivasyon) · 'inak' (sin + bin)
+   * tur: 'vaz' (Vazgeçme) · 'inak' (Sistem İnaktivasyonu). Excel’in Vazgeçme sayfası “Bağışçı Kaynaklı İnaktivasyon”u saymaz: o kayıtların sayısı DP.bkiSay
    * → { n, L: [{ ad, n, e, k, yas: [5], kal, gec, girilmemis }] } · nedeni yazılmamış kayıt “Neden girilmemiş” satırında (Excel’de “Seçiniz”) */
-  DP.NEDEN_TUR = { vaz: { ad: 'Vazgeçme', s: { 3: 1, 4: 1 } }, sin: { ad: 'Sistem inaktivasyonu', s: { 5: 1 } }, bin: { ad: 'Bağışçı kaynaklı inaktivasyon', s: { 6: 1 } }, inak: { ad: 'İnaktivasyon', s: { 5: 1, 6: 1 } } };
+  DP.NEDEN_TUR = { vaz: { ad: 'Vazgeçme', s: { 3: 1 } }, inak: { ad: 'Sistem inaktivasyonu', s: { 5: 1 } } };
+  DP.bkiSay = function (P, L) { var n = 0; if (P.bki) for (var q = 0; q < L.length; q++) n += P.bki[L[q]]; return n; };
   DP.nedenler = function (P, L, tur) {
     var Z = DP.NEDEN_TUR[tur].s, M = {}, n = 0;
     for (var q = 0; q < L.length; q++) {
@@ -409,9 +409,9 @@
     B.push({ type: 'table', sheet: 'Yıllar', cols: yc, rows: yr, note: 'Son yılların nakil oranı, sonucu girilmemiş kayıtlar nedeniyle düşük görünür; “Sonuç yok %” sütunuyla birlikte okuyun.' });
     // nedenler ve Excel’deki özet sayfalar
     B.push({ type: 'break' }, H('Vazgeçme ve inaktivasyon nedenleri'));
-    ['vaz', 'sin', 'bin'].forEach(function (t) {
+    ['vaz', 'inak'].forEach(function (t) {
       var N = DP.nedenler(P, L, t); if (!N.n) return;
-      B.push({ type: 'table', title: DP.NEDEN_TUR[t].ad + ' nedenleri', sheet: { vaz: 'Vazgeçme', sin: 'Sistem İnaktivasyonu', bin: 'Bağışçı Kay. İnaktivasyon' }[t], cols: [col('Neden'), col('Eşleşme', 'int'), col('Pay', 'pct'), col('Erkek', 'intz'), col('Kadın', 'intz'), col('Kalıcı red', 'intz'), col('Geçici red', 'intz')],
+      B.push({ type: 'table', title: DP.NEDEN_TUR[t].ad + ' nedenleri', sheet: { vaz: 'Vazgeçme', inak: 'Sistem İnaktivasyonu' }[t], note: t === 'vaz' && DP.bkiSay(P, L) ? 'Tabloda “Bağışçı Kaynaklı İnaktivasyon” yazan ' + DP.bkiSay(P, L).toLocaleString('tr-TR') + ' kayıt da buradadır; Excel’in Vazgeçme sayfası bunları saymaz.' : undefined, cols: [col('Neden'), col('Eşleşme', 'int'), col('Pay', 'pct'), col('Erkek', 'intz'), col('Kadın', 'intz'), col('Kalıcı red', 'intz'), col('Geçici red', 'intz')],
         rows: N.L.map(function (r) { return [r.ad, r.n, oran(r.n, N.n), r.e, r.k, r.kal, r.gec]; }), tot: ['Toplam', N.n, 1].concat(['e', 'k', 'kal', 'gec'].map(function (a) { return N.L.reduce(function (t2, r) { return t2 + r[a]; }, 0); })) });
     });
     var E = DP.tablo(P, L, esas), ts = function (r) { return [r.ad, r.n].concat(r.h, [r.al, r.yok, r.bek, r.ndBos]); };

@@ -427,23 +427,25 @@
   var art = function (o, k, v) { o[k] = (o[k] || 0) + (v == null ? 1 : v); };
 
   /* ---- eşleşme ---- */
-  GM.ES_KAT = ['nakil', 'rezerve', 'serbest', 'vazgecti', 'bkIptal', 'sInak', 'bInak', 'ct', 'dtlE', 'diger'];
+  /* Üç bağışçı kaynaklı sonuç tek başlıktır: Vazgeçme (1.0.136, docs/es-neden.md). 4 ve 6 boştur: “Bağışçı Kaynaklı İptal” ve “Bağışçı Kaynaklı
+   * İnaktivasyon” ayrı sayılırken kullanılırdı; sıra numaraları değişmesin diye atlanır. Tablodaki yazılış değişmez. */
+  GM.ES_KAT = ['nakil', 'rezerve', 'serbest', 'vazgecti', null, 'sInak', null, 'ct', 'dtlE', 'diger'];
+  var VAZ_AD = ['Vazgeçme', 'Vazgeçti', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Bağışçı Kaynaklı İnaktivasyon'].map(fold), BKI = VAZ_AD[4];
+  var nedenAd = function (v) { return root.ES && root.ES.nedenAd ? root.ES.nedenAd(v) : S(v).trim(); };
   function esDurumKat(etiket) {
     var f = fold(etiket);
     if (f === fold('Nakil')) return 0; if (f === fold('Rezerve')) return 1; if (f === fold('Serbest')) return 2;
-    if (f === fold('Bağışçı Vazgeçti') || f === fold('Vazgeçme')) return 3;   // “Vazgeçme”: bölgelerin tek başlığı (docs/es-neden.md)
-    if (f === fold('Bağışçı Kaynaklı İptal')) return 4;
-    if (f === fold('Sistem İnaktivasyonu')) return 5; if (f === fold('Bağışçı Kaynaklı İnaktivasyon')) return 6;
+    if (VAZ_AD.indexOf(f.trim()) >= 0) return 3; if (f === fold('Sistem İnaktivasyonu')) return 5;
     if (f.indexOf('ct') >= 0) return 7; if (f === fold('DTL Teslim Edildi')) return 8;
     return 9;
   }
   function esBos() {
-    return { talep: 0, nAlindi: 0, nBekliyor: 0, nAlinmadi: 0, dtl: 0, nakil: 0, rezerve: 0, serbest: 0, vazgecti: 0, bkIptal: 0, sInak: 0, bInak: 0, ct: 0, sonucYok: 0,
+    return { talep: 0, nAlindi: 0, nBekliyor: 0, nAlinmadi: 0, dtl: 0, nakil: 0, rezerve: 0, serbest: 0, vazgecti: 0, sInak: 0, ct: 0, sonucYok: 0,
       bekN: 0, bekT: 0, aNumune: 0, aDtl: 0, devirGiden: 0, devirGelen: 0, nsT: 0, nsN: 0, ttT: 0, ttN: 0, atT: 0, atN: 0, kalici: 0, gecici: 0, erkek: 0, kadin: 0, yasT: 0, yasN: 0, hTC: 0, hYD: 0, hST: 0, vk: 0 };
   }
   function esBitir(o) {
     o.nOran = oran(o.nAlindi, o.talep); o.dtlOran = oran(o.dtl, o.talep); o.nakilOran = oran(o.nakil, o.talep);
-    o.vazTop = o.vazgecti + o.bkIptal; o.vazOran = oran(o.vazTop, o.talep); o.inakTop = o.sInak + o.bInak; o.inakOran = oran(o.inakTop, o.talep);
+    o.vazTop = o.vazgecti; o.vazOran = oran(o.vazTop, o.talep); o.inakTop = o.sInak; o.inakOran = oran(o.inakTop, o.talep);
     o.nSure = ort(o.nsT, o.nsN); o.ttSure = ort(o.ttT, o.ttN); o.atSure = ort(o.atT, o.atN); o.yasOrt = ort(o.yasT, o.yasN);
     o.bekleyen = o.bekN + o.bekT;
     return o;
@@ -461,7 +463,9 @@
     var redK = E.s.red.map(function (e) { return fold(e).indexOf(fold('Kalıcı')) >= 0 ? 1 : fold(e).indexOf(fold('Geçici')) >= 0 ? 2 : 0; });
     var cinsK = E.s.cins.map(function (e) { var f = fold(e); return f.charAt(0) === 'e' ? 1 : f.charAt(0) === 'k' ? 2 : 0; });
     var htK = E.s.hturu.map(function (e) { var f = fold(e); return f.indexOf('turizm') >= 0 ? 3 : /di[sş]/.test(f) ? 2 : 1; });
-    return (E._h = { dk: dk, nd: nd, son: son, redK: redK, cinsK: cinsK, htK: htK });
+    // nedenler listedeki adıyla (yazılış farkları birleşir): ned.k kayıt → ned.s · bki: tabloda “Bağışçı Kaynaklı İnaktivasyon” yazanlar (Excel’in özet sayfasıyla fark notu için)
+    var nS = [], nM = {}, nI = E.s.neden.map(function (v) { var a = nedenAd(v); if (!a) return -1; if (nM[a] == null) { nM[a] = nS.length; nS.push(a); } return nM[a]; }), bk = E.s.durum.map(function (e) { return fold(e).trim() === BKI; });
+    return (E._h = { ned: { k: K.neden.map(function (x) { return x >= 0 ? nI[x] : -1; }), s: nS }, bki: K.durum.map(function (x) { return x >= 0 && bk[x] ? 1 : 0; }), dk: dk, nd: nd, son: son, redK: redK, cinsK: cinsK, htK: htK });
   }
   /* Eşleşmenin bölgesi = eşleşmeyi yürüten (sorumlu) bölge: devredildiyse ve hedefi yazılıysa devir yapılan bölge, değilse bağışta bulunulan
    * bölge (1.0.109). Veri kaynağındaki SORUMLU BÖLGE tanımı ve Koordinasyon Eşleşme masasındaki “süreci izleyen bölge” ile aynıdır: numune,
@@ -475,7 +479,7 @@
   }
   GM.esSorumlu = esSorumlu;
   GM.esHazirla = esHazirla; GM.esDurumKat = esDurumKat;   // Donör Profili aynı durum tanımlarını kullanır
-  GM.ES_SON_AD = ['Nakil', 'Rezerve', 'Serbest', 'Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', 'Sistem İnaktivasyonu', 'Bağışçı Kaynaklı İnaktivasyon', 'Daha Önce CT Çalışıldı',
+  GM.ES_SON_AD = ['Nakil', 'Rezerve', 'Serbest', 'Vazgeçme', 'Vazgeçme', 'Sistem İnaktivasyonu', 'Vazgeçme', 'Daha Önce CT Çalışıldı',
     'DTL Teslim Edildi', 'Diğer durum', GM.ES_SON.sonucYok, GM.ES_SON.bekT, GM.ES_SON.bekN, GM.ES_SON.alinmadi, GM.ES_SON.yok];
   function esTopla(E, from, to, tumu) {
     var Hh = esHazirla(E), K = E.k, B = [], T = esBos(), i, SOR = esSorumlu(E);
@@ -504,13 +508,13 @@
       if (K.yas[i] != null) { o.yasT += K.yas[i]; o.yasN++; }
       var hk = K.hturu[i] >= 0 ? Hh.htK[K.hturu[i]] : 0; if (hk === 1) o.hTC++; else if (hk === 2) o.hYD++; else if (hk === 3) o.hST++;
       if (K.vk[i] >= 0) o.vk++;
-      if (K.neden[i] >= 0) { if (sn === 3 || sn === 4) art(neden.vaz, K.neden[i]); else if (sn === 5 || sn === 6) art(neden.inak, K.neden[i]); }
+      if (Hh.ned.k[i] >= 0) { if (sn === 3) art(neden.vaz, Hh.ned.k[i]); else if (sn === 5) art(neden.inak, Hh.ned.k[i]); }
     }
     B.forEach(function (o) { Object.keys(T).forEach(function (k) { T[k] += o[k]; }); esBitir(o); });
     esBitir(T);
     // Türkiye toplamında devir alınan = hedefi yazılmış devirler (hedefi boş bırakılan devir kaydı “alınan”da sayılmaz; veri uyarısıdır)
     var bosEkle = function (L, top) { var v = top - L.reduce(function (x, y) { return x + y[1]; }, 0); if (v > 0) L.push(['Neden girilmemiş', v]); return L; };
-    return { B: B, T: T, vazNeden: bosEkle(sirala(neden.vaz, E.s.neden), T.vazTop), inakNeden: bosEkle(sirala(neden.inak, E.s.neden), T.inakTop),
+    return { B: B, T: T, vazNeden: bosEkle(sirala(neden.vaz, Hh.ned.s), T.vazTop), inakNeden: bosEkle(sirala(neden.inak, Hh.ned.s), T.inakTop),
       sonDurum: Object.keys(sonS).map(function (k) { return [GM.ES_SON_AD[k], sonS[k], +k]; }).sort(function (x, y) { return y[1] - x[1]; }) };
   }
   // dönemden bağımsız diziler: yıllık (talep yılına göre), son 24 ay (olay tarihine göre), bekleyenlerin yaşı, devir akışı, yaş grupları
@@ -529,7 +533,7 @@
       var t = K.talep[i], sn = Hh.son[i], nk = K.ndurum[i] >= 0 ? Hh.nd[K.ndurum[i]] : 0;
       if (t != null) {
         var yi = DT.year(t) - y0;
-        Y.talep[yi]++; if (nk === 1) Y.numune[yi]++; if (K.nteslim[i] != null) Y.dtl[yi]++; if (sn === 0) Y.nakil[yi]++; if (sn === 3 || sn === 4) Y.vaz[yi]++;
+        Y.talep[yi]++; if (nk === 1) Y.numune[yi]++; if (K.nteslim[i] != null) Y.dtl[yi]++; if (sn === 0) Y.nakil[yi]++; if (sn === 3) Y.vaz[yi]++;
         if (nk === 1 && K.nalim[i] != null && K.nalim[i] >= t) { nsT[yi] += K.nalim[i] - t; nsN[yi]++; }
         if (sn === 10) art(sonucYokYil, DT.year(t));
       }

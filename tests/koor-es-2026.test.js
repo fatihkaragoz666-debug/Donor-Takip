@@ -13,7 +13,7 @@ var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
 // kurala uyan uydurma T.C. kimlik no (çalışırken hesaplanır)
 function tcKur(n9) { var t = 0, c = 0, i; for (i = 0; i < 9; i++) { if (i % 2) c += +n9[i]; else t += +n9[i]; } var on = ((7 * t - c) % 10 + 10) % 10; return n9 + on + (t + c + on) % 10; }
 var TCNO = function (j) { return tcKur('99' + String(1000000 + j * 37).slice(-7)); };
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, XT = global.XLSXTablo, GM = global.GM, KT = global.KT, KE = global.KE;
 var BUGUN = DT.serial(2026, 12, 22);
 var ab = function (u8) { return u8.buffer ? u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) : u8; };

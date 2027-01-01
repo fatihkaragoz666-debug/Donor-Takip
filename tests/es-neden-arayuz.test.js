@@ -70,7 +70,7 @@ const denet = (ad, k, a) => { if (k) { gecen++; console.log('  ✓ ' + ad); } el
     await yaz(p, 'durum', 'Vazgeçme'); L = await secenek(p, 'neden'); denet('Vazgeçme: 18 alt başlık, Türkçe alfabetik', L.length === 18 && alfabetik(L) && L[0] === 'Aile Baskısı' && L[17] === 'Zamanın Uygun Olmaması' && await gorunur(p, '#esNeden'), L);
     denet('başlık “Vazgeçme nedeni”, red durumu bölümü açık', (await metin(p, '#esNedenL')) === 'Vazgeçme nedeni' && await gorunur(p, '#esRed')); await ekran(p, 'n1_vazgecme');
     await yaz(p, 'neden', 'Aile Baskısı'); await yaz(p, 'durum', 'Sistem İnaktivasyonu'); L = await secenek(p, 'neden');
-    denet('Sistem İnaktivasyonu: 5 alt başlık, alfabetik; önceki neden kalmaz', L.join('|') === 'Askeri Görev Sebebiyle|Tıbbi Red|Tutuklu ve Hükümlü Olması|Vefat|Yurt Dışı Öğrenim ve İş Nedenleri' && (await deger(p, 'neden')) === '', L);
+    denet('Sistem İnaktivasyonu: 7 alt başlık, alfabetik; önceki neden kalmaz', L.join('|') === 'Askeri Görev Sebebiyle|Tıbbi Red|Tutuklu ve Hükümlü Olması|Ulaşılamadı|Vefat|Yaş Sınırının Dolması|Yurt Dışı Öğrenim ve İş Nedenleri' && (await deger(p, 'neden')) === '', L);
     await yaz(p, 'durum', 'Vazgeçme'); denet('geri dönülünce seçilmiş neden gelir', (await deger(p, 'neden')) === 'Aile Baskısı');
     await yaz(p, 'durum', 'Nakil'); denet('başka sonuçta neden kapalı ve boş', !(await gorunur(p, '#esNeden')) && (await deger(p, 'neden')) === '');
 
@@ -91,7 +91,7 @@ const denet = (ad, k, a) => { if (k) { gecen++; console.log('  ✓ ' + ad); } el
     console.log('D. Eski kayıtlar');
     await git(p, '#/es/kayit/k1'); denet('“Bağışçı Vazgeçti” formda Vazgeçme, nedeni listedeki adıyla seçili', (await deger(p, 'durum')) === 'Vazgeçme' && (await deger(p, 'neden')) === 'Zamanın Uygun Olmaması'); await yaz(p, 'pers', 'UYDURMA PERSONEL'); await kaydet(p); r = await kayit(p, 'UYDURMA BİR');
     denet('başka alan düzenlenince eski yazılışlar korunur', r.durum === 'Bağışçı Vazgeçti' && r.neden === 'Zamanının Uygun Olmaması' && r.pers === 'UYDURMA PERSONEL', [r.durum, r.neden]);
-    await git(p, '#/es/kayit/k4'); denet('listede olmayan eski neden (Ulaşılamadı) kayıtta durur', (await deger(p, 'neden')) === 'Ulaşılamadı' && (await secenek(p, 'neden')).length === 6);
+    await git(p, '#/es/kayit/k4'); denet('Ulaşılamadı yazılı eski kayıtta neden listeden seçilidir', (await deger(p, 'neden')) === 'Ulaşılamadı' && (await secenek(p, 'neden')).length === 7);
     await git(p, '#/es/kayitlar'); m = await metin(p); denet('kayıt listesinde rozetler: Vazgeçme; eski adlar yazmaz', /Vazgeçme/.test(m) && !/Bağışçı Vazgeçti|Bağışçı Kaynaklı/.test(m));
 
     console.log('E. İstatistik');

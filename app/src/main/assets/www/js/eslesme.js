@@ -47,13 +47,13 @@
    * red durumu ayrı bilgilerdir, ikisi birlikte yazılır (Türkiye tablosundaki “Red Durumu” sütunu). İstatistikte kayıt bir kez sayılır. */
   ES.RED = ['Geçici Red', 'Kalıcı Red'];
   ES.TIBBI = 'Tıbbi Red';
-  ES.NEDEN_INAKTIVASYON = ['Askeri Görev Sebebiyle', ES.TIBBI, 'Tutuklu ve Hükümlü Olması', ES.VEFAT, 'Yurt Dışı Öğrenim ve İş Nedenleri'];
+  ES.NEDEN_INAKTIVASYON = ['Askeri Görev Sebebiyle', ES.TIBBI, 'Tutuklu ve Hükümlü Olması', 'Ulaşılamadı', ES.VEFAT, 'Yaş Sınırının Dolması', 'Yurt Dışı Öğrenim ve İş Nedenleri'];
   // listeden çıkan nedenler: yeni kayıtta seçilmez, yazılı olduğu kayıtta ve istatistikte durur
-  ES.NEDEN_ESKI = { vaz: ['Kişisel Vazgeçme Nedenleri'], ina: ['Ulaşılamadı', 'Yaş Sınırının Dolması'] };
+  ES.NEDEN_ESKI = { vaz: ['Kişisel Vazgeçme Nedenleri'], ina: [] };
   // Türkiye tablosundaki ve eski listedeki yazılışlar → listedeki neden
   var NEDEN_ES = { 'Dini - Etnik Nedenler': 2, 'Bir Hasta Adına Bağışta Bulunmak': 3, 'Nakil Yönteminin Kabul Edilmemesi': 6, 'Nakil Yöntemini Kabul Etmemesi': 6, 'Korku (Ağrı, İğne, Anestezi vb)': 7,
     'Kendini İyi / Hazır Hissetmeme': 10, 'Maddi Beklenti': 11, 'Maddi Beklenti (Para Talebi)': 11, 'Zamanının Uygun Olmaması': 17 },
-    NEDEN_ES_INA = { 'Tutuklu ve Hükümlüler': 2, 'Yurt Dışı Öğrenim, İş, İkamet': 4 };
+    NEDEN_ES_INA = { 'Tutuklu ve Hükümlüler': 2, 'Yurt Dışı Öğrenim, İş, İkamet': 6 };
   var nAnahtar = function (v) { return DT.fold(S(v)).replace(/[\s.,;:()\/\-–_'’"]+/g, ''); }, N_AD = {}, N_TUR = {}, S_AD = {};
   [['vaz', ES.NEDEN_VAZGECME, NEDEN_ES], ['ina', ES.NEDEN_INAKTIVASYON, NEDEN_ES_INA]].forEach(function (z) {
     z[1].concat(ES.NEDEN_ESKI[z[0]]).forEach(function (a) { N_AD[nAnahtar(a)] = a; N_TUR[a] = z[0]; });

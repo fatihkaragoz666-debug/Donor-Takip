@@ -283,8 +283,8 @@ test('Türkiye istatistikleri veri kaynağından: bölge × yıl sayıları dosy
         var z = b < 0 ? B.ozetTR[y] : B.ozet[b + '|' + y]; if (!z) continue;
         var es = b < 0 ? R.es.T : R.es.B[b], mih = b < 0 ? R.mih.T : R.mih.B[b], mali = b < 0 ? R.mali.T : R.mali.B[b], ad = y + ' ' + (b < 0 ? 'TR' : b === 18 ? 'GNM' : B.kod[b]);
         // Türkiye toplamında devir alınan = devir verilen (uydurma içerikte her devrin hedefi yazılıdır)
-        assert.deepStrictEqual([es.talep, es.nAlindi, es.nAlinmadi, es.nBekliyor, es.dtl, es.devirGelen, es.devirGiden, es.nakil || 0, es.rezerve || 0, es.serbest || 0, es.vazgecti || 0, es.sInak || 0, (es.bkIptal || 0) + (es.bInak || 0)],
-          [z.es, z.alindi, z.alinmadi, z.bekleyen, z.dtl, z.devirAlan, z.devirVeren, z.nakil, z.rezerve, z.serbest, z.vazgecti, z.sInak, z.bkIptal], ad + ' eşleşme');
+        assert.deepStrictEqual([es.talep, es.nAlindi, es.nAlinmadi, es.nBekliyor, es.dtl, es.devirGelen, es.devirGiden, es.nakil || 0, es.rezerve || 0, es.serbest || 0, es.vazgecti || 0, es.sInak || 0],
+          [z.es, z.alindi, z.alinmadi, z.bekleyen, z.dtl, z.devirAlan, z.devirVeren, z.nakil, z.rezerve, z.serbest, z.vazgecti + z.bkIptal, z.sInak], ad + ' eşleşme');   // BÖLGE ÖZET’te iki sütun, uygulamada tek başlık: Vazgeçme
         assert.strictEqual(mih.talep, z.surec, ad + ' ürün taşıma süreci');
         assert.deepStrictEqual([mali.toplam, mali.fonk[0], mali.fonk[1], mali.fonk[2], mali.bagisci, mali.personel].map(r2), [z.gider, z.kaz, z.mihG, z.ut, z.bagG, z.perG].map(r2), ad + ' gider');
         n += 20;

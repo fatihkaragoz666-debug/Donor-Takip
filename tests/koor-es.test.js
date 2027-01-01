@@ -7,7 +7,7 @@ var assert = require('assert');
 var path = require('path');
 global.window = global;
 var W = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www', 'js');
-['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
+['defaults', 'logic', 'tckn', 'xlsx-io', 'xlsx-tablo', 'harcama', 'eslesme', 'gm', 'koor-tablo', 'koor-es'].forEach(function (f) { require(path.join(W, f + '.js')); });
 var DT = global.DT, X = global.XLSXIO, GM = global.GM, KT = global.KT, KE = global.KE;
 var BUGUN = DT.serial(2026, 12, 17), O = require('./gm-ornek.js')(DT, X, BUGUN), B = O.b;
 
@@ -72,7 +72,7 @@ test('aşamalar: küçük tabloda her durum doğru aşamaya düşer, bekleme gü
     assert.strictEqual(d(4).asama.k, 'dtl', '“DTL Teslim Edildi” kapanış değildir'); assert.strictEqual(d(4).gun, null); assert.strictEqual(d(4).ad, 'DTL Teslim Edildi');
     assert.strictEqual(d(5).asama.k, 'alinmadi', 'numune alınmadı: bekleyen değil'); assert.strictEqual(d(5).ad, 'Numune alınmadı'); assert.strictEqual(d(5).gun, null);
     assert.strictEqual(d(10).asama.k, 'girilmemis', 'numune durumu boş'); assert.strictEqual(d(10).gun, 2);
-    assert.strictEqual(d(6).asama.k, 'vaz'); assert.strictEqual(d(6).ad, 'Bağışçı Vazgeçti'); assert.strictEqual(d(6).gun, null);
+    assert.strictEqual(d(6).asama.k, 'vaz'); assert.strictEqual(d(6).ad, 'Vazgeçme', 'tablodaki üç ad tek başlıktır'); assert.strictEqual(d(11).ad, 'Vazgeçme'); assert.strictEqual(d(6).gun, null);
     assert.strictEqual(d(7).asama.k, 'inak'); assert.strictEqual(d(8).asama.k, 'nakil'); assert.strictEqual(d(11).asama.k, 'vaz');
     var R = KE.bekleyen(TK, BUGUN, {}), g = {}; R.gruplar.forEach(function (x) { g[x.k] = x.L.map(function (z) { return +KT.alan(TK, z[0], 'no'); }); });
     assert.deepStrictEqual(g.numune, [1, 9], 'en eski üstte'); assert.deepStrictEqual(g.teslim, [2]); assert.deepStrictEqual(g.girilmemis, [10]);
@@ -116,7 +116,7 @@ test('bağışçı kartı: bütün eşleşmeler yeni talep üstte, adımlar sür
   assert.strictEqual(ad(7), 'talep:tamam,numune:atla,teslim:atla,sonuc:dur'); assert.strictEqual(ad(8), 'talep:tamam,numune:tamam,teslim:tamam,sonuc:tamam'); assert.strictEqual(ad(10), 'talep:tamam,numune:bekle,teslim:bekle');
   for (var q = 1; q <= 11; q++) KE.kayit(TK, kayitNo(TK, q === 9 ? 9 : q), BUGUN).adim.forEach(function (x) { assert.ok(!/sonuç bekle/i.test(x.yazi) && !(x.k === 'sonuc' && x.d === 'simdi'), 'kayıt ' + q); });
   var r6 = KE.kayit(TK, kayitNo(TK, 6), BUGUN);
-  assert.strictEqual(r6.redTur, 'kalici'); assert.strictEqual(r6.neden, 'Aile Baskısı'); assert.strictEqual(r6.adim[2].yazi, 'Bağışçı Vazgeçti'); assert.strictEqual(r6.adim[2].kisa, 'Vazgeçti');
+  assert.strictEqual(r6.redTur, 'kalici'); assert.strictEqual(r6.neden, 'Aile Baskısı'); assert.strictEqual(r6.adim[2].yazi, 'Vazgeçme'); assert.strictEqual(r6.adim[2].kisa, 'Vazgeçti');
   assert.strictEqual(KE.kayit(TK, kayitNo(TK, 9), BUGUN).devir.bolge, 'ORTA ANADOLU KHBM');
 });
 
@@ -141,7 +141,8 @@ test('devam etmeyenler: tür, red, neden, yıl, bölge ve arama süzgeçleri; da
   var D = KE.devam(TK, BUGUN, {});
   assert.strictEqual(D.n, 3); assert.strictEqual(D.kalici, 1); assert.strictEqual(D.gecici, 2);
   assert.deepStrictEqual(D.L.map(function (i) { return +KT.alan(TK, i, 'no'); }), [11, 6, 7], 'yeni durum tarihi üstte');
-  assert.deepStrictEqual(D.turler.map(function (x) { return x[0] + ':' + x[1]; }).sort(), ['Bağışçı Kaynaklı İptal:1', 'Bağışçı Vazgeçti:1', 'Sistem İnaktivasyonu:1']);
+  assert.deepStrictEqual(D.turler.map(function (x) { return x[0] + ':' + x[1]; }).sort(), ['Sistem İnaktivasyonu:1', 'Vazgeçme:2']);
+  assert.strictEqual(KE.devam(TK, BUGUN, { tur: D.turler[0][2] }).n, 2);
   assert.deepStrictEqual(D.nedenler[0].slice(0, 2), ['Aile Baskısı', 2]);
   assert.strictEqual(KE.devam(TK, BUGUN, { red: 'gecici' }).n, 2); assert.strictEqual(KE.devam(TK, BUGUN, { red: 'kalici' }).n, 1);
   assert.strictEqual(KE.devam(TK, BUGUN, { tur: D.turler.filter(function (x) { return x[0] === 'Sistem İnaktivasyonu'; })[0][2] }).n, 1);
@@ -151,7 +152,20 @@ test('devam etmeyenler: tür, red, neden, yıl, bölge ve arama süzgeçleri; da
   assert.strictEqual(KE.devam(TK, BUGUN, { yil: y }).n, 1); assert.ok(D.yillar.indexOf(y) >= 0);
   assert.strictEqual(KE.devam(TK, BUGUN, { ara: '000011' }).n, 1); assert.strictEqual(KE.devam(TK, BUGUN, { ara: 'uyd-h-6' }).n, 1);
   // tür seçiliyken tür dağılımı tabandan sayılır (düğmelerdeki sayılar değişmez)
-  assert.strictEqual(KE.devam(TK, BUGUN, { red: 'kalici' }).turler.length, 3);
+  assert.strictEqual(KE.devam(TK, BUGUN, { red: 'kalici' }).turler.length, 2);
+});
+
+test('tek başlık Vazgeçme: listede ve aramada öyle görünür; formda kaydın kendi yazılışı korunur, yeni seçimde tablonun terimi yazılır', function () {
+  var cD = KT.C(TK, 'durum'), al = function (c) { var r = null; KT.alanlar(TK).forEach(function (b) { b.alan.forEach(function (a) { if (a.c === c) r = a; }); }); return r; };
+  var i6 = kayitNo(TK, 6), i11 = kayitNo(TK, 11), sec = function (v) { return KT.secim(TK, al(cD), v); }, vaz = function (v) { return sec(v).filter(function (z) { return z[1] === 'Vazgeçme'; }); };
+  assert.ok(!sec(null).some(function (z) { return /Bağışçı/.test(z[1]); })); assert.strictEqual(vaz(null).length, 1);
+  assert.strictEqual(vaz(null)[0][0], 'Bağışçı Vazgeçti', 'Excel’deki liste bozulmaz'); assert.strictEqual(vaz('Bağışçı Kaynaklı İptal')[0][0], 'Bağışçı Kaynaklı İptal');
+  assert.strictEqual(KT.al(TK, i11, cD), 'Bağışçı Kaynaklı İptal', 'tablodaki değer değişmez');
+  [i6, i11].forEach(function (i) { assert.deepStrictEqual(KT.durum(TK, i, BUGUN), ['Vazgeçme', 'p-red', 'vaz']); });
+  assert.deepStrictEqual(KT.liste(TK, { kat: 'vaz' }, BUGUN).sort(), [i6, i11].sort());
+  // “Bağışçı Kaynaklı İnaktivasyon” da vazgeçmedir (1.0.136’ya kadar inaktivasyon sayılırdı)
+  var V = {}; V[cD] = 'Bağışçı Kaynaklı İnaktivasyon'; KT.kaydet(TK, i11, V); assert.strictEqual(KE.durum(TK, i11, BUGUN).asama.k, 'vaz'); assert.strictEqual(KT.durum(TK, i11, BUGUN)[2], 'vaz');
+  V = {}; V[cD] = 'Bağışçı Kaynaklı İptal'; KT.kaydet(TK, i11, V);
 });
 
 test('tablo değişince sonuçlar yenilenir (bellekteki tarama eskimez)', function () {

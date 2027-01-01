@@ -17,9 +17,9 @@ const veri = (L) => ({ kayitlar: L, bas: 2024 });
 const VZ = ES.VAZGECME, IN = ES.INAKTIF, KO = ES.KAMUOYU;
 const alfabetik = (L) => assert.deepStrictEqual(L, [...L].sort((a, b) => a.localeCompare(b, 'tr')));
 
-test('listeler: tek “Vazgeçme”; 18 ve 5 alt başlık; hepsi Türkçe alfabetik', () => {
+test('listeler: tek “Vazgeçme”; 18 ve 7 alt başlık; hepsi Türkçe alfabetik', () => {
   assert.deepStrictEqual(ES.DURUM.filter((x) => /Vazge|Bağışçı Kaynaklı/.test(x)), ['Vazgeçme']); assert.strictEqual(ES.NEDEN_VAZGECME.length, 18);
-  assert.deepStrictEqual(ES.NEDEN_INAKTIVASYON, ['Askeri Görev Sebebiyle', 'Tıbbi Red', 'Tutuklu ve Hükümlü Olması', 'Vefat', 'Yurt Dışı Öğrenim ve İş Nedenleri']);
+  assert.deepStrictEqual(ES.NEDEN_INAKTIVASYON, ['Askeri Görev Sebebiyle', 'Tıbbi Red', 'Tutuklu ve Hükümlü Olması', 'Ulaşılamadı', 'Vefat', 'Yaş Sınırının Dolması', 'Yurt Dışı Öğrenim ve İş Nedenleri']);
   [ES.DURUM, ES.NEDEN_VAZGECME, ES.NEDEN_INAKTIVASYON].forEach(alfabetik);
   assert.strictEqual(ES.nedenListe('Bağışçı Kaynaklı İptal'), ES.NEDEN_VAZGECME); assert.strictEqual(ES.nedenListe(IN), ES.NEDEN_INAKTIVASYON); assert.deepStrictEqual(ES.nedenListe('Nakil'), []);
 });
@@ -47,7 +47,7 @@ test('istatistik: vazgeçme üç adı birden sayar; devrettiğimiz sayılmaz; ka
 });
 test('Donör Profili (bölge): üç ad tek başlık; neden listedeki adıyla', () => {
   const P = DP.setES(veri([K({ durum: 'Bağışçı Kaynaklı İnaktivasyon', neden: 'Zamanının Uygun Olmaması' }), K({ durum: VZ, neden: 'Zamanın Uygun Olmaması' }), K({ durum: IN, neden: 'Vefat' })])), L = [0, 1, 2];
-  assert.deepStrictEqual(DP.nedenler(P, L, 'vaz').L.map((x) => [x.ad, x.n]), [['Zamanın Uygun Olmaması', 2]]); assert.strictEqual(DP.nedenler(P, L, 'bin').n, 0); assert.strictEqual(DP.nedenler(P, L, 'sin').L[0].kal, 1); assert.strictEqual(GM.esDurumKat(VZ), 3);
+  assert.deepStrictEqual(DP.nedenler(P, L, 'vaz').L.map((x) => [x.ad, x.n]), [['Zamanın Uygun Olmaması', 2]]); assert.strictEqual(DP.nedenler(P, L, 'inak').L[0].kal, 1); assert.strictEqual(GM.esDurumKat(VZ), 3);
 });
 test('Excel: sonuç ve neden listedeki adıyla, sebep sütunu var; geri alınınca sebep korunur ve sayılar aynıdır', async () => {
   const L = [K({ durum: 'Bağışçı Vazgeçti', neden: KO, nedenAc: 'Uydurma haber' }), K({ durum: IN, neden: 'Vefat' })], X = global.XLSXIO, bas = ES.ALANLAR.map((a) => a[1]);

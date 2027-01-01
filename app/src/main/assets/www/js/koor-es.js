@@ -2,7 +2,7 @@
  * Birimin dört işi Türkiye eşleşme tablosundan (KT · ANA TABLO) ve bu cihazdaki izin yazıları kaydından yürür:
  *   1. Bağışçı sorgulama  · Unit No ya da hasta koduyla bağışçının bütün eşleşmeleri, adım adım süreç ve paylaşılacak durum metni
  *   2. Bekleyen eşleşmeler · numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş (bekleme günü, bölge)
- *   3. Devam etmeyenler    · vazgeçme, iptal, inaktivasyon; kalıcı / geçici red, neden, bölge, yıl
+ *   3. Devam etmeyenler    · vazgeçme ve sistem inaktivasyonu; kalıcı / geçici red, neden, bölge, yıl
  *   4. İzin yazıları       · Sağlık Bakanlığından e-postayla gelen yazılar: geldi → bölgeye gönderildi
  * Ayrıca Donör Kartı (bağışçının bilgileri ve bütün eşleşmeleri) ve Hasta Kartı (hasta kodundan: bağışçıları ve eşleşmeleri), bölgedeki kartlar gibi.
  * Tablo yalnız okunur (kayıt düzenleme KT’dedir). Ad soyad (2026 tablosunda var) kartlarda ve listelerde görünür, aranır; paylaşılan durum metnine
@@ -28,7 +28,7 @@
    *   durumu da boş. Sonuç beklemek izlenen bir iş değildir (1.0.98): “sonuç bekleyen” aşaması yoktur.
    * Süreçte (grup 'surec'; bekleyen sayılmaz, kapalı da değildir): dtl = numune DTL’ye teslim edilmiş (Durum Nedenleri boş ya da
    *   “DTL Teslim Edildi”); alinmadi = numune alınmamış, durum yazılmamış.
-   * Kapalı: nakil, hazir (Rezerve / Serbest), vaz (vazgeçme / iptal), inak (inaktivasyon), diger. */
+   * Kapalı: nakil, hazir (Rezerve / Serbest), vaz (Vazgeçme: bağışçı kaynaklı üç sonuç, docs/es-neden.md), inak (Sistem İnaktivasyonu), diger. */
   KE.ASAMA = [
     { k: 'numune', cumle: 'numune bekleniyor', ad: 'Numune bekleniyor', kisa: 'Numune bekleyen', acik: 'Bölgeden konfirmasyon numunesi bekleniyor · en eski talep üstte', cls: 'p-sk', grup: 'bek' },
     { k: 'teslim', cumle: 'DTL teslimi bekleniyor', ad: 'DTL teslimi bekleniyor', kisa: 'DTL teslimi bekleyen', acik: 'Numune alındı, DTL teslim tarihi yok · en eski alım üstte', cls: 'p-asi', grup: 'bek' },
@@ -37,8 +37,8 @@
     { k: 'alinmadi', ad: 'Numune alınmadı', kisa: 'Numune alınmadı', cls: 'p-grey', grup: 'surec' },
     { k: 'nakil', ad: 'Nakil', kisa: 'Nakil', cls: 'p-top', grup: 'olumlu' },
     { k: 'hazir', ad: 'Rezerve / Serbest', kisa: 'Rezerve / Serbest', cls: 'p-pri', grup: 'olumlu' },
-    { k: 'vaz', ad: 'Vazgeçme / İptal', kisa: 'Vazgeçme / İptal', cls: 'p-red', grup: 'devam' },
-    { k: 'inak', ad: 'İnaktivasyon', kisa: 'İnaktivasyon', cls: 'p-mk', grup: 'devam' },
+    { k: 'vaz', ad: 'Vazgeçme', kisa: 'Vazgeçme', cls: 'p-red', grup: 'devam' },
+    { k: 'inak', ad: 'Sistem İnaktivasyonu', kisa: 'Sistem inaktivasyonu', cls: 'p-mk', grup: 'devam' },
     { k: 'diger', ad: 'Diğer', kisa: 'Diğer', cls: 'p-grey', grup: 'diger' }];
   var A_NUMUNE = 0, A_TESLIM = 1, A_GIRILMEMIS = 2, A_DTL = 3, A_ALINMADI = 4, A_NAKIL = 5, A_HAZIR = 6, A_VAZ = 7, A_INAK = 8, A_DIGER = 9;
   KE.BEK = [A_NUMUNE, A_TESLIM, A_GIRILMEMIS];   // bekleyen aşamalar dizinin başındadır: a <= A_GIRILMEMIS
@@ -49,7 +49,7 @@
     if (!f) return -1;
     if (f === bk('Nakil')) return A_NAKIL;
     if (f === bk('Rezerve') || f === bk('Serbest')) return A_HAZIR;
-    if (f.indexOf('vazge') >= 0 || f.indexOf('iptal') >= 0) return A_VAZ;
+    if (f.indexOf('vazge') >= 0 || f.indexOf('iptal') >= 0 || f.indexOf(fold('Bağışçı Kaynaklı')) === 0) return A_VAZ;
     if (f.indexOf('inaktiv') >= 0) return A_INAK;
     if (f === bk('DTL Teslim Edildi')) return A_DTL;
     return A_DIGER;
@@ -99,7 +99,7 @@
 
   /** kaydın aşaması ve gösterilecek durumu: { asama, ad, cls, gun, tarih } · Durum Nedenleri yazılmışsa ad odur; bekleme günü yalnız bekleyen aşamada */
   KE.durum = function (T, i, today) {
-    var m = tara(T, today), as = KE.ASAMA[m.A[i]], d = S(KTm().alan(T, i, 'durum')).trim(), acik = as.grup === 'bek';
+    var m = tara(T, today), as = KE.ASAMA[m.A[i]], d = KTm().sonucAd(KTm().alan(T, i, 'durum')), acik = as.grup === 'bek';
     return { asama: as, ad: acik || !d ? as.ad : d, cls: as.cls, gun: acik ? gunFark(today, m.bas[i]) : null, tarih: isNaN(m.bas[i]) ? null : m.bas[i] };
   };
   /** süreci izleyen bölge: { i: 0–17 bölge, 18 GM, 19 diğer, -1 yok · ad · devir: bool } */
@@ -113,7 +113,7 @@
   // bir kaydın süreci: adımlar ve alanlar (kayıt kartı ve durum metni bundan yazılır)
   KE.kayit = function (T, i, today) {
     var K = KTm(), a = function (k) { return K.alan(T, i, k); }, st = function (k) { return S(a(k)).trim(); };
-    var d = KE.durum(T, i, today), as = d.asama, nk = numuneKod(a('ndurum')), alim = a('nalim'), teslim = a('nteslim'), durTxt = st('durum');
+    var d = KE.durum(T, i, today), as = d.asama, nk = numuneKod(a('ndurum')), alim = a('nalim'), teslim = a('nteslim'), durTxt = K.sonucAd(a('durum'));
     var kapali = as.grup !== 'bek' && as.grup !== 'surec', durdu = as.grup === 'devam';
     var teslimVar = teslim != null && S(teslim).trim() !== '', teslimTamam = teslimVar || as.k === 'dtl';
     var numuneTamam = nk === 1 || (nk === 0 && isNum(alim)) || (teslimTamam && nk !== 3);
@@ -125,12 +125,12 @@
       yazi: teslimTamam ? (teslimVar ? tarihYaz(teslim) : 'Teslim edildi') : kapali ? '–' : numuneTamam ? 'Bekleniyor' : 'Sırada' });
     // Sonuç adımı yalnız sonuç (Durum Nedenleri) girilmişse; izlekte kısa yazı (dar sütun): tam yazı kartın başındaki rozettedir
     if (kapali) adim.push({ k: 'sonuc', ad: 'Sonuç', tarih: gunNo(a('dtarih')), d: durdu ? 'dur' : 'tamam', yazi: durTxt || as.ad,
-      kisa: as.k === 'vaz' ? (fold(durTxt).indexOf('iptal') >= 0 ? 'İptal' : 'Vazgeçti') : as.k === 'inak' ? 'İnaktif' : as.k === 'diger' ? 'Diğer' : (durTxt || as.ad) });
+      kisa: as.k === 'vaz' ? 'Vazgeçti' : as.k === 'inak' ? 'İnaktif' : as.k === 'diger' ? 'Diğer' : (durTxt || as.ad) });
     var b = KE.bolge(T, i, today);
     return { i: i, no: st('no'), unit: st('unit'), ad: st('ad'), hasta: st('hasta'), hk: KE.anahtar(a('hasta')), hturu: st('hturu'), hyas: st('hyas'), oran: st('oran'), alimYeri: st('alimYeri'),
       cins: st('cins'), il: st('il'), bolge: st('bolge'), kbm: st('kbm'), sorumlu: b, satir: K.satir(T, i), yeni: K.yeniMi(T, i), degisti: K.degistiMi(T, i),
       devir: b.devir ? { bolge: st('dbolge'), tarih: gunNo(a('devirT')) } : null, talep: gunNo(a('talep')), adim: adim, durum: d, asama: as,
-      neden: st('neden'), red: st('red'), redTur: KE.redTur(a('red')), gecRed: st('gecRed'), dtarih: gunNo(a('dtarih')), not: st('not') };
+      neden: K.nedenAd(a('neden')), red: st('red'), redTur: KE.redTur(a('red')), gecRed: st('gecRed'), dtarih: gunNo(a('dtarih')), not: st('not') };
   };
   /** bir kayıttan bağışçının bütün eşleşmeleri (yeni talep üstte): { unit, key, kayit: [KE.kayit], acik } */
   KE.bagisci = function (T, i, today) {
@@ -323,7 +323,7 @@
     s = s || {};
     var m = tara(T, today), K = KTm(), G = GMm(), b = s.bolge == null || s.bolge === '' ? null : +s.bolge, yil = s.yil ? +s.yil : null, ay = +s.ay || 0, Y = DT.year(today);
     var q = KE.anahtar(s.ara), tur = s.tur || '', red = s.red || '', neden = s.neden || '', i, AU = q ? adSozluk(T, m, s.ara) : null;
-    var cR = K.C(T, 'red'), cNd = K.C(T, 'neden'), cD = m.cD, rK = cR < 0 ? [] : T.d[cR].map(KE.redTur), nB = cNd < 0 ? [] : T.d[cNd].map(bk), dB = cD < 0 ? [] : T.d[cD].map(bk);
+    var cR = K.C(T, 'red'), cNd = K.C(T, 'neden'), cD = m.cD, rK = cR < 0 ? [] : T.d[cR].map(KE.redTur), nA = cNd < 0 ? [] : T.d[cNd].map(K.nedenAd), nB = nA.map(bk), dA = cD < 0 ? [] : T.d[cD].map(K.sonucAd), dB = dA.map(bk);
     var hK = m.cH < 0 ? [] : null;
     var turS = sayim(), nedS = sayim(), bs = {}, ys = {}, L = [], taban = 0, kalici = 0, gecici = 0, buYil = 0;
     for (i = 0; i < T.n; i++) {
@@ -342,11 +342,11 @@
       if (b != null && m.B[i] !== b) continue;
       var dk = T.k[cD][i], rk = cR >= 0 && T.k[cR][i] >= 0 ? rK[T.k[cR][i]] : '', nk = cNd >= 0 && T.k[cNd][i] >= 0 ? T.k[cNd][i] : -1;
       taban++;
-      turS.ekle(T.d[cD][dk]);
+      turS.ekle(dA[dk]);
       if (rk === 'kalici') kalici++; else if (rk === 'gecici') gecici++;
       if (tur && dB[dk] !== tur) continue;
       if (red && rk !== red) continue;
-      if (nk >= 0) nedS.ekle(T.d[cNd][nk]);
+      if (nk >= 0) nedS.ekle(nA[nk]);
       if (neden && (nk < 0 || nB[nk] !== neden)) continue;
       L.push(i);
     }

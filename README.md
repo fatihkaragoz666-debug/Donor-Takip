@@ -644,7 +644,7 @@ Aynı alanın iki dosyadaki adları sırayla denenir:
   - **Bekleyenler** (`/kt/es/bekleyen`, `KE.bekleyen`): numune bekleyen, DTL teslimi bekleyen, numune durumu girilmemiş; en uzun
     bekleyen üstte, bölge ve bekleme süresi (30 / 60 / 90 gün) süzgeci. Devredilen kayıt devir yapılan bölgede izlenir (`KE.bolge`).
     Bölge seçilince “Bölgeye hatırlatma metni” (`KE.bekleyenMetin`) o bölgenin bekleyenlerini e-postaya hazır listeler.
-  - **Devam Etmeyenler** (`/kt/es/devam`, `KE.devam`): vazgeçme, iptal, inaktivasyon; tür, kalıcı / geçici red, neden, bölge, yıl
+  - **Devam Etmeyenler** (`/kt/es/devam`, `KE.devam`): vazgeçme ve sistem inaktivasyonu; tür, kalıcı / geçici red, neden, bölge, yıl
     süzgeçleri ve arama. İlk açılışta içinde bulunulan yıl seçilidir.
   - **İzin Yazıları** (`/kt/es/izin`, `KE.izin…`): Sağlık Bakanlığından e-postayla gelen yazı kaydedilir (Unit No, bölge, geliş tarihi;
     isteğe bağlı yazı tarihi, sayısı, not), “Gönderilecek” listesinde bekler, bölgeye iletilince “Bölgeye gönderildi” ile işaretlenir.
@@ -1158,9 +1158,10 @@ Ayrıntı: [docs/es-red.md](docs/es-red.md). Testleri: `tests/es-red.test.js`, `
 
 ### Sonuç: Vazgeçme ve Sistem İnaktivasyonu alt başlıkları (1.0.135)
 
-- Durum’da üç bağışçı kaynaklı sonuç tek başlıktır: **Vazgeçme** (18 alfabetik neden). **Sistem İnaktivasyonu** seçilince kendi 5 nedeni çıkar.
+- Durum’da üç bağışçı kaynaklı sonuç tek başlıktır: **Vazgeçme** (18 alfabetik neden). **Sistem İnaktivasyonu** seçilince kendi 7 nedeni çıkar.
 - **Kamuoyu Olumsuz Etkileri** seçilince sebep yazılır; sebepler Dashboard › Eşleşme › Vazgeçme’de, raporda ve Excel’de sayılır. **Vefat** doğrudan Kalıcı Red’dir.
-- Eski kayıtların yazılışı değişmez, yeni adlarıyla gösterilir ve sayılır. Koordinasyon sayfaları Türkiye tablosunun kendi adlarıyla sayar.
+- Eski kayıtların yazılışı değişmez, yeni adlarıyla gösterilir ve sayılır. Koordinasyon ve Türkiye sayfaları da
+  tek başlıkla sayar (1.0.136); Excel’in Vazgeçme özetiyle fark “Bağışçı Kaynaklı İnaktivasyon” kayıtları kadardır.
 
 Ayrıntı: [docs/es-neden.md](docs/es-neden.md). Testleri: `tests/es-neden.test.js`, `tests/es-neden-arayuz.test.js`.
 

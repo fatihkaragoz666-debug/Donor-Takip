@@ -50,7 +50,7 @@
       bolum2: [['Bağışçı', 'Kayıt No'], ['Devir', 'Devir Durumu'], ['Hasta ve talep', 'Kök Hücre Alım Yeri'], ['Konfirmasyon numunesi', '^Konfirmasyon Numunesi Alındı'], ['Durum', 'Durum'],
         ['Türkiye ek bilgileri', 'Hasta Kodu'], ['Bilgi İşlem bağışçı kayıtları', '^T.C. Kimlik No'], ['Excel’in hesapladıkları', 'Sorumlu Bölge']],
       bolumSec: function (T) { return KT.C(T, 'bolge') >= 0 && baslikUyar(T.H[KT.C(T, 'bolge')], 'Bağışta Bulunulan GVM') ? this.bolum2 : this.bolum; },
-      kat: [['acik', 'Açık (durum girilmemiş)'], ['nakil', 'Nakil'], ['hazir', 'Rezerve / Serbest'], ['vaz', 'Vazgeçme / İptal'], ['inak', 'İnaktivasyon'], ['diger', 'Diğer']]
+      kat: [['acik', 'Açık (durum girilmemiş)'], ['nakil', 'Nakil'], ['hazir', 'Rezerve / Serbest'], ['vaz', 'Vazgeçme'], ['inak', 'Sistem İnaktivasyonu'], ['diger', 'Diğer']]
     },
     mih: {
       ad: 'Mihmandarlık – Ürün Taşıma', kisa: 'Mihmandarlık', sayfa: ['URUN_TASIMA', 'ÜRÜN TAŞIMA', 'ANA SAYFA'], baslik: mihBaslik, ustune: ['sonsk'], isaret: ['T00 BARKOD', 'SÜRECİ TAKİP EDEN KHBM', 'TOPLAMA DURUMU', 'TALEBİN GELDİĞİ TARİH'],
@@ -302,6 +302,15 @@
     }
     return (T._.on.alanlar = out);
   };
+  /** seçmeli alanın seçenekleri: [[tabloya yazılan, ekranda görünen]] · eşleşmede Durum ve Neden listedeki adıyla birleşir (Bağışçı Vazgeçti,
+   *  Bağışçı Kaynaklı İptal, Bağışçı Kaynaklı İnaktivasyon → Vazgeçme); seçilince tabloda kullanılan yazılış yazılır, kaydın kendi yazılışı korunur */
+  KT.secim = function (T, a, v) {
+    var ad = T.tur !== 'es' ? null : a.c === KT.C(T, 'durum') ? KT.sonucAd : a.c === KT.C(T, 'neden') ? KT.nedenAd : null;
+    if (!ad) return a.sec.map(function (x) { return [x, x]; });
+    var ES = root.ES, M = {}, once = ES && ad === KT.sonucAd ? ES.DURUM_ESKI.map(bk) : [], puan = function (x, g) { var p = once.indexOf(bk(x)); return x === v ? -1 : x === g ? 0 : p >= 0 ? 1 + p : 9; };
+    a.sec.forEach(function (x) { var g = ad(x); if (g && (!M[g] || puan(x, g) < puan(M[g], g))) M[g] = x; });
+    return Object.keys(M).sort(function (x, y) { return x.localeCompare(y, 'tr'); }).map(function (g) { return [M[g], g]; });
+  };
   /** formdan gelen yazıyı sütunun türüne çevirir: tarih → Excel gün numarası, sayı → sayı; çevrilemeyen yazı olarak kalır */
   KT.cevir = function (T, c, s) {
     s = S(s).trim();
@@ -330,12 +339,15 @@
   var bekliyorMu = function (v) { var f = fold(v).trim(); return f === fold('Bekliyor') || f === fold('Beklemede'); };
   KT.bekliyorMu = bekliyorMu;
   var ES_SON = { sonucYok: 'DTL Teslim Edildi – Sonuç Girilmemiş', bekT: 'Numune Alındı – Teslim Bekleniyor', bekN: 'Numune Bekleniyor', alinmadi: 'Numune Alınmadı – Durum Girilmemiş', yok: 'Durum Girilmemiş' };
+  // sonuç ve neden listedeki adıyla gösterilir; tablodaki yazılış değişmez (docs/es-neden.md)
+  KT.sonucAd = function (v) { return root.ES && root.ES.sonucAd ? root.ES.sonucAd(v) : S(v).trim(); };
+  KT.nedenAd = function (v) { return root.ES && root.ES.nedenAd ? root.ES.nedenAd(v) : S(v).trim(); };
   function esDurum(T, i) {
-    var d = S(KT.alan(T, i, 'durum')).trim(), f = fold(d);
+    var d = KT.sonucAd(KT.alan(T, i, 'durum')), f = fold(d);
     if (d) {
       if (f === fold('Nakil')) return [d, 'p-top', 'nakil'];
       if (f === fold('Rezerve') || f === fold('Serbest')) return [d, 'p-pri', 'hazir'];
-      if (f.indexOf('vazge') >= 0 || f.indexOf('iptal') >= 0) return [d, 'p-red', 'vaz'];
+      if (f.indexOf('vazge') >= 0 || f.indexOf('iptal') >= 0 || f.indexOf(fold('Bağışçı Kaynaklı')) === 0) return [d, 'p-red', 'vaz'];
       if (f.indexOf('inaktiv') >= 0) return [d, 'p-grey', 'inak'];
       return [d, 'p-grey', 'diger'];
     }
@@ -445,7 +457,8 @@
     if (terms.length) {
       isaret = terms.map(function (t) {
         return AC.map(function (cc) {
-          var F = T._.f[cc] || (T._.f[cc] = T.d[cc].map(function (v) { return fold(v); })), hit = new Uint8Array(F.length);
+          var ek = T.tur !== 'es' ? null : cc === KT.C(T, 'durum') ? KT.sonucAd : cc === KT.C(T, 'neden') ? KT.nedenAd : null;   // tablodaki yazılışıyla da listedeki adıyla da bulunur
+          var F = T._.f[cc] || (T._.f[cc] = T.d[cc].map(function (v) { return fold(v) + (ek ? ' ' + fold(ek(v)) : ''); })), hit = new Uint8Array(F.length);
           for (var j = 0; j < F.length; j++) if (F[j].indexOf(t) >= 0) hit[j] = 1;
           return hit;
         });

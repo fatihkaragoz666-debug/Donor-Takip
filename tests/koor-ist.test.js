@@ -46,7 +46,7 @@ const SECIM = [[2026, 0], [2026, 11], [2026, 2], [2025, 0], [2025, 7], [0, 3], [
       assert.strictEqual(kp(r, 'Eşleşme talebi'), D.length, ad);
       assert.strictEqual(kp(r, 'Numune alımı'), L.filter((z) => z['Konfirmasyon Numunesi Durumu'] === 'Alındı' && uyar(z['Konfirmasyon Numunesi Alım Tarihi'], y, m)).length, ad);
       assert.strictEqual(kp(r, 'DTL’ye teslim'), L.filter((z) => uyar(z['Konfirmasyon Numunesi Teslim Tarihi'], y, m)).length, ad);
-      assert.strictEqual(kp(r, 'Nakil'), say((z) => z['Durum Nedenleri'] === 'Nakil'), ad); assert.strictEqual(kp(r, 'Vazgeçme ve iptal'), say((z) => /Vazgeçti|İptal/.test(z['Durum Nedenleri'] || '')), ad);
+      assert.strictEqual(kp(r, 'Nakil'), say((z) => z['Durum Nedenleri'] === 'Nakil'), ad); assert.strictEqual(kp(r, 'Vazgeçme'), say((z) => /Vazgeçti|İptal/.test(z['Durum Nedenleri'] || '')), ad);
       const s = D.filter((z) => z['Konfirmasyon Numunesi Durumu'] === 'Alındı').map((z) => z['Konfirmasyon Numunesi Alım Tarihi'] - z['Talep Tarihi']); if (s.length) yakin(kp(r, 'Talepten numuneye'), topS(s) / s.length, ad); else assert.strictEqual(kp(r, 'Talepten numuneye'), null);
     }
   });
@@ -97,7 +97,7 @@ const SECIM = [[2026, 0], [2026, 11], [2026, 2], [2025, 0], [2025, 7], [0, 3], [
     ['es', 'mih', 'mali'].forEach((tur) => { const r = hes(tur, 'bolgeAy', 2026, 0, '').t[0]; r.rows.forEach((q) => yakin(topS(q.slice(1, 13)), q[13])); yakin(topS(r.rows.map((q) => q[13])), r.tot[13]); });
   });
   await t('nedenler, kalemler, süre ve bekleyen dökümleri dönem toplamını verir', () => {
-    const v = hes('es', 'vazNeden', 2026, 0, '', { olcu: 'talep' }).t[0]; assert.strictEqual(v.tot[1], kp(hes('es', 'kpi', 2026, 0, ''), 'Vazgeçme ve iptal'));
+    const v = hes('es', 'vazNeden', 2026, 0, '', { olcu: 'talep' }).t[0]; assert.strictEqual(v.tot[1], kp(hes('es', 'kpi', 2026, 0, ''), 'Vazgeçme'));
     const kap = hes('es', 'vazNeden', 2026, 0, '', { olcu: 'kap' }).t[0].tot[1] + hes('es', 'inakNeden', 2026, 0, '', { olcu: 'kap' }).t[0].tot[1]; assert.strictEqual(kap, KE.devam(T.es, BUGUN, { yil: 2026 }).n);   // Devam Etmeyenler listesiyle aynı
     const kl = hes('mali', 'kalem', 2026, 11, '', { olcu: '1' }).t[0]; yakin(kl.tot[1], topS(GD.filter((z) => z['AY'] === 11 && z['FONKSİYON'] === 'MİHMANDARLIK').map((z) => z['TUTAR'])));
     const bk = hes('es', 'bekBolge', 0, 0, '').t[0]; assert.strictEqual(bk.tot[4], KE.bekleyen(T.es, BUGUN, {}).toplam); assert.strictEqual(hes('es', 'son', 2025, 0, '').t[0].tot[1], ES.filter((z) => P(z['Talep Tarihi']).y === 2025).length);

@@ -267,7 +267,7 @@
   KI.AD = { es: 'Eşleşme', mih: 'Mihmandarlık', mali: 'Mali İşler' };
   KI.GRUP = {
     es: [['', 'Genel', 'Göstergeler, akış, yıllarla karşılaştırma, son durum'], ['sure', 'Süreler', 'Talepten numuneye, numuneden DTL’ye'], ['bolge', 'Bölgeler', '18 bölgenin karnesi, bölge × ay, devirler'],
-      ['neden', 'Kapanma nedenleri', 'Vazgeçme, iptal, inaktivasyon, kalıcı ve geçici red'], ['bagisci', 'Bağışçı ve hasta', 'Cinsiyet, yaş, hasta türü, il'], ['bekleyen', 'Bekleyenler', 'Ne kadardır bekliyor, hangi bölgede']],
+      ['neden', 'Kapanma nedenleri', 'Vazgeçme, sistem inaktivasyonu, kalıcı ve geçici red'], ['bagisci', 'Bağışçı ve hasta', 'Cinsiyet, yaş, hasta türü, il'], ['bekleyen', 'Bekleyenler', 'Ne kadardır bekliyor, hangi bölgede']],
     mih: [['', 'Genel', 'Göstergeler, akış, yıllarla karşılaştırma, huni'], ['sure', 'Süreler', 'Talep, sağlık kontrolü ve toplama arası'], ['bolge', 'Bölgeler', '18 bölgenin karnesi, bölge × ay'],
       ['saglik', 'Sağlık kontrolü ve iptal', 'Uygunluk, SK ve toplama iptalleri, nedenler'], ['tasima', 'Ürün taşıma', 'Vasıta, merkezler, nakil illeri, kurye yükü'], ['plan', 'Önümüzdeki işler', 'Planlı sağlık kontrolü ve toplama']],
     mali: [['', 'Genel', 'Göstergeler, aylık gider, yıllarla karşılaştırma'], ['butce', 'Bütçe ve birim maliyet', 'Bütçe, birikimli gider, tahsilat, birim maliyetler'], ['bolge', 'Bölgeler', '18 bölgenin karnesi, bölge × ay'],
@@ -278,16 +278,16 @@
 
   /* ---------------- EŞLEŞME ---------------- */
   var esOlcu = function (h) {
-    var vaz = function (i) { return h.son[i] === 3 || h.son[i] === 4; }, inak = function (i) { return h.son[i] === 5 || h.son[i] === 6; };
-    return { talep: { ad: 'Talep', g: h.talep }, numune: { ad: 'Numune alımı', g: h.al }, dtl: { ad: 'DTL teslimi', g: h.nteslim }, nakil: { ad: 'Nakil', g: h.talep, s: function (i) { return h.son[i] === 0; } }, vaz: { ad: 'Vazgeçme ve iptal', g: h.talep, s: vaz }, inak: { ad: 'İnaktivasyon', g: h.talep, s: inak } };
+    var vaz = function (i) { return h.son[i] === 3; }, inak = function (i) { return h.son[i] === 5; };
+    return { talep: { ad: 'Talep', g: h.talep }, numune: { ad: 'Numune alımı', g: h.al }, dtl: { ad: 'DTL teslimi', g: h.nteslim }, nakil: { ad: 'Nakil', g: h.talep, s: function (i) { return h.son[i] === 0; } }, vaz: { ad: 'Vazgeçme', g: h.talep, s: vaz }, inak: { ad: 'Sistem inaktivasyonu', g: h.talep, s: inak } };
   };
-  var ES_OLCU = [['talep', 'Talep'], ['numune', 'Numune alımı'], ['dtl', 'DTL teslimi'], ['nakil', 'Nakil'], ['vaz', 'Vazgeçme ve iptal'], ['inak', 'İnaktivasyon']];
+  var ES_OLCU = [['talep', 'Talep'], ['numune', 'Numune alımı'], ['dtl', 'DTL teslimi'], ['nakil', 'Nakil'], ['vaz', 'Vazgeçme'], ['inak', 'Sistem inaktivasyonu']];
   var esT = function (X, P) { var R0 = GM.topla.es(X.D, P.ic, null, P.tum); return X.b >= 0 ? R0.B[X.b] : R0.T; };
 
   kart('es', '', 'kpi', 'Dönemin göstergeleri', { tam: true }, function (X) {
     var T = esT(X, X.P), O = X.onc ? esT(X, X.onc) : null, p = function (k) { return O ? O[k] : null; };
     return { kpi: [fark('Eşleşme talebi', T.talep, p('talep'), 'int', 1), fark('Numune alımı', T.aNumune, p('aNumune'), 'int', 1), fark('DTL’ye teslim', T.aDtl, p('aDtl'), 'int', 1), fark('Nakil', T.nakil, p('nakil'), 'int', 1, 'talebin ' + yuzde(T.nakilOran)),
-      fark('Vazgeçme ve iptal', T.vazTop, p('vazTop'), 'int', -1, 'talebin ' + yuzde(T.vazOran)), fark('İnaktivasyon', T.inakTop, p('inakTop'), 'int', -1, 'kalıcı red ' + sayi(T.kalici)), fark('Numune alma oranı', T.nOran, p('nOran'), 'pct', 1, 'talep geldikten sonra'), fark('DTL teslim oranı', T.dtlOran, p('dtlOran'), 'pct', 1),
+      fark('Vazgeçme', T.vazTop, p('vazTop'), 'int', -1, 'talebin ' + yuzde(T.vazOran)), fark('Sistem inaktivasyonu', T.inakTop, p('inakTop'), 'int', -1, 'kalıcı red ' + sayi(T.kalici)), fark('Numune alma oranı', T.nOran, p('nOran'), 'pct', 1, 'talep geldikten sonra'), fark('DTL teslim oranı', T.dtlOran, p('dtlOran'), 'pct', 1),
       fark('Talepten numuneye', T.nSure, p('nSure'), 'gun', -1, 'ortalama'), fark('Numuneden DTL’ye', T.atSure, p('atSure'), 'gun', -1, 'ortalama'), fark('Hâlâ bekleyen', T.bekleyen, null, 'int', 0, 'numune ' + sayi(T.bekN) + ' · teslim ' + sayi(T.bekT)), fark(X.b >= 0 ? 'Devir verilen' : 'Bölgeler arası devir', T.devirGiden, p('devirGiden'), 'int', 0, X.b >= 0 ? 'devir alınan ' + sayi(T.devirGelen) : '')],
       not: 'Talep, numune alımı ve DTL teslimi kendi tarihine göre sayılır. Nakil, vazgeçme, inaktivasyon, oranlar ve süreler dönemde talebi gelen kayıtların bugünkü durumudur.' };
   });
@@ -345,36 +345,38 @@
   });
   // kapanma nedenleri
   var ESAS = [['talep', 'Talep tarihine göre'], ['kap', 'Kapanış tarihine göre']];
+  // Excel’in özet sayfası “Bağışçı Kaynaklı İnaktivasyon”u vazgeçmeye katmaz; fark ondandır
+  var VAZ_NOT = 'Vazgeçme: tabloda Bağışçı Vazgeçti, Bağışçı Kaynaklı İptal ve Bağışçı Kaynaklı İnaktivasyon yazan kayıtların hepsi.';
   var ESAS_NOT = function (X) { return X.olcu === 'kap' ? 'Kapanış tarihi: Durum Tarihi, boşsa talep tarihi. Devam Etmeyenler sayfasıyla aynı kayıtlar.' : 'Dönemde talebi gelen kayıtlardan.'; };
-  kart('es', 'neden', 'kapSeri', 'Vazgeçme, iptal ve inaktivasyon', { olcu: ESAS }, function (X) {
+  kart('es', 'neden', 'kapSeri', 'Vazgeçme ve sistem inaktivasyonu', { olcu: ESAS }, function (X) {
     var h = X.h, g = h[X.olcu], z = function (ad, r, k) { return { ad: ad, r: r, g: g, s: function (i) { return h.son[i] === k; } }; };
-    return zaman(h, X, 'yigin', [z('Bağışçı vazgeçti', R.a, 3), z('Bağışçı kaynaklı iptal', R.b, 4), z('Sistem inaktivasyonu', R.c, 5), z('Bağışçı kaynaklı inaktivasyon', R.d, 6)], 'int', { not: ESAS_NOT(X) });
+    return zaman(h, X, 'yigin', [z('Vazgeçme', R.d, 3), z('Sistem inaktivasyonu', R.c, 5)], 'int', { not: VAZ_NOT + ' ' + ESAS_NOT(X) });
   });
   kart('es', 'neden', 'kapOran', 'Vazgeçme ve inaktivasyon oranı', {}, function (X) {
-    var h = X.h, z = function (ad, r, a, b) { return { ad: ad, r: r, g: h.talep, v: function (i) { return h.son[i] === a || h.son[i] === b ? 1 : 0; }, ort: true }; };
-    return zaman(h, X, 'cizgi', [z('Vazgeçme ve iptal', R.d, 3, 4), z('İnaktivasyon', R.c, 5, 6)], 'pct', { ort: true, genelAd: 'Dönem', not: 'Dönemde gelen talepler içindeki payı. Yeni talepler henüz sonuçlanmadığı için son dilimler düşük görünür.' });
+    var h = X.h, z = function (ad, r, a) { return { ad: ad, r: r, g: h.talep, v: function (i) { return h.son[i] === a ? 1 : 0; }, ort: true }; };
+    return zaman(h, X, 'cizgi', [z('Vazgeçme', R.d, 3), z('Sistem inaktivasyonu', R.c, 5)], 'pct', { ort: true, genelAd: 'Dönem', not: 'Dönemde gelen talepler içindeki payı. Yeni talepler henüz sonuçlanmadığı için son dilimler düşük görünür.' });
   });
-  var nedenKart = function (k, ad, a, b, renk) {
+  var nedenKart = function (k, ad, a, renk) {
     kart('es', 'neden', k, ad, { olcu: ESAS }, function (X) {
-      var h = X.h, L = dagil(h, X.P, X.b, { g: h[X.olcu], s: function (i) { return h.son[i] === a || h.son[i] === b; } }, X.D.k.neden, X.D.s.neden, 'Neden girilmemiş');
+      var h = X.h, N = GM.esHazirla(X.D).ned, L = dagil(h, X.P, X.b, { g: h[X.olcu], s: function (i) { return h.son[i] === a; } }, N.k, N.s, 'Neden girilmemiş');
       return siraKart(L, 'Neden', renk, { not: ESAS_NOT(X), deg: 'Kayıt' });
     });
   };
-  nedenKart('vazNeden', 'Vazgeçme ve iptal nedenleri', 3, 4, R.d); nedenKart('inakNeden', 'İnaktivasyon nedenleri', 5, 6, R.c);
+  nedenKart('vazNeden', 'Vazgeçme nedenleri', 3, R.d); nedenKart('inakNeden', 'Sistem inaktivasyonu nedenleri', 5, R.c);
   kart('es', 'neden', 'red', 'Kalıcı ve geçici red', { olcu: ESAS }, function (X) { var h = X.h, g = h[X.olcu]; return zaman(h, X, 'yigin', [{ ad: 'Kalıcı red', r: R.d, g: g, s: function (i) { return h.red[i] === 1; } }, { ad: 'Geçici red', r: R.b, g: g, s: function (i) { return h.red[i] === 2; } }], 'int', { not: ESAS_NOT(X) }); });
   kart('es', 'neden', 'nedenAy', 'Neden ve zaman tablosu', { tam: true, olcu: ESAS, tabloAc: true }, function (X) {
-    var h = X.h, KV = haftaKova(X.P, X.KV), m = KV.ad.length, T = {}, i, g = h[X.olcu], N = X.D.k.neden, tot = sifir(m);
-    for (i = 0; i < h.n; i++) { if (X.b >= 0 && h.b[i] !== X.b) continue; var sn = h.son[i]; if (sn < 3 || sn > 6) continue; var x = g[i] ? KV.ix(g[i]) : -1; if (x < 0) continue; var k = N[i]; if (!T[k]) T[k] = sifir(m); T[k][x]++; tot[x]++; }
-    var L = Object.keys(T).map(function (k) { return [k < 0 ? 'Neden girilmemiş' : okunur(X.D.s.neden[k])].concat(T[k], [topla(T[k])]); }).sort(function (a, b) { return b[m + 1] - a[m + 1]; });
+    var h = X.h, KV = haftaKova(X.P, X.KV), m = KV.ad.length, T = {}, i, g = h[X.olcu], NS = GM.esHazirla(X.D).ned, N = NS.k, tot = sifir(m);
+    for (i = 0; i < h.n; i++) { if (X.b >= 0 && h.b[i] !== X.b) continue; var sn = h.son[i]; if (sn !== 3 && sn !== 5) continue; var x = g[i] ? KV.ix(g[i]) : -1; if (x < 0) continue; var k = N[i]; if (!T[k]) T[k] = sifir(m); T[k][x]++; tot[x]++; }
+    var L = Object.keys(T).map(function (k) { return [k < 0 ? 'Neden girilmemiş' : okunur(NS.s[k])].concat(T[k], [topla(T[k])]); }).sort(function (a, b) { return b[m + 1] - a[m + 1]; });
     if (!L.length) return { bos: true };
-    return { t: [{ cols: [kol('Neden')].concat(KV.ad.map(function (a) { return kol(a, 'intz'); }), [kol('Toplam', 'int')]), rows: L, tot: ['Toplam'].concat(tot, [topla(tot)]), isi: [1, m] }], g: [{ tip: 'yatay', f: 'int', r: R.a, rows: L.slice(0, 12).map(function (r) { return [r[0], r[m + 1]]; }) }], not: 'Vazgeçme, iptal ve inaktivasyon birlikte. ' + ESAS_NOT(X) };
+    return { t: [{ cols: [kol('Neden')].concat(KV.ad.map(function (a) { return kol(a, 'intz'); }), [kol('Toplam', 'int')]), rows: L, tot: ['Toplam'].concat(tot, [topla(tot)]), isi: [1, m] }], g: [{ tip: 'yatay', f: 'int', r: R.a, rows: L.slice(0, 12).map(function (r) { return [r[0], r[m + 1]]; }) }], not: 'Vazgeçme ve sistem inaktivasyonu birlikte. ' + ESAS_NOT(X) };
   });
   // bağışçı ve hasta
   kart('es', 'bagisci', 'cins', 'Bağışçının cinsiyeti', {}, function (X) { var h = X.h; return zaman(h, X, 'yigin', [{ ad: 'Erkek', r: R.a, g: h.talep, s: function (i) { return h.cins[i] === 1; } }, { ad: 'Kadın', r: R.c, g: h.talep, s: function (i) { return h.cins[i] === 2; } }], 'int', { not: 'Talep tarihine göre.' }); });
   kart('es', 'bagisci', 'hturu', 'Hasta türü', {}, function (X) { var h = X.h, z = function (ad, r, k) { return { ad: ad, r: r, g: h.talep, s: function (i) { return h.ht[i] === k; } }; }; return zaman(h, X, 'yigin', [z('T.C. vatandaşı', R.a, 1), z('Yurt dışı', R.b, 2), z('Sağlık turizmi', R.c, 3)], 'int', { not: 'Talep tarihine göre.' }); });
   kart('es', 'bagisci', 'yas', 'Yaş grubu ve sonuç', {}, function (X) {
     var h = X.h, Y = X.D.k.yas, SN = [24, 34, 44, 54], ET = ['18–24', '25–34', '35–44', '45–54', '55+'], a = [], i, bos = 0; ET.forEach(function () { a.push([0, 0, 0, 0]); });
-    for (i = 0; i < h.n; i++) { if ((X.b >= 0 && h.b[i] !== X.b) || !(X.P.uyar(h.talep[i]) || (X.P.tum && !h.talep[i]))) continue; if (Y[i] == null) { bos++; continue; } var o = a[kacinci(SN, Y[i])], s = h.son[i]; o[0]++; if (h.nk[i] === 1) o[1]++; if (s === 3 || s === 4) o[2]++; if (s === 0) o[3]++; }
+    for (i = 0; i < h.n; i++) { if ((X.b >= 0 && h.b[i] !== X.b) || !(X.P.uyar(h.talep[i]) || (X.P.tum && !h.talep[i]))) continue; if (Y[i] == null) { bos++; continue; } var o = a[kacinci(SN, Y[i])], s = h.son[i]; o[0]++; if (h.nk[i] === 1) o[1]++; if (s === 3) o[2]++; if (s === 0) o[3]++; }
     var t = [0, 1, 2, 3].map(function (q) { return topla(a.map(function (o) { return o[q]; })); }); if (!t[0]) return { bos: true };
     var sat = function (ad, o) { return [ad, o[0], oran(o[0], t[0]), o[1], oran(o[1], o[0]), o[2], oran(o[2], o[0]), o[3]]; };
     return { g: [{ tip: 'sutun', et: ET, uzun: ET, f: 'int', se: [{ ad: 'Eşleşme', r: R.a, v: a.map(function (o) { return o[0]; }) }, { ad: 'Numune alındı', r: R.b, v: a.map(function (o) { return o[1]; }) }, { ad: 'Vazgeçti', r: R.d, v: a.map(function (o) { return o[2]; }) }] }],

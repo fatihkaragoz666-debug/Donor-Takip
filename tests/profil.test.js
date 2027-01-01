@@ -11,7 +11,7 @@ var BUGUN = DT.serial(2026, 12, 17), O = require('./profil-ornek.js')(DT, X, BUG
 var K = O.K, P = null, E = null, testler = [];
 function test(ad, fn) { testler.push([ad, fn]); }
 function say(L, f) { return L.filter(f).length; }
-var VAZ = ['Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal'], INAK = ['Sistem İnaktivasyonu', 'Bağışçı Kaynaklı İnaktivasyon'];
+var BKI = 'Bağışçı Kaynaklı İnaktivasyon', VAZ = ['Bağışçı Vazgeçti', 'Bağışçı Kaynaklı İptal', BKI], INAK = ['Sistem İnaktivasyonu'];   // tek başlık: Vazgeçme (docs/es-neden.md)
 var nakil = function (k) { return /^nakil$/i.test(k.durum); }, vaz = function (k) { return VAZ.indexOf(k.durum) >= 0; }, inak = function (k) { return INAK.indexOf(k.durum) >= 0; };
 var YG = function (y) { return y < 25 ? '18–24' : y < 35 ? '25–34' : y < 45 ? '35–44' : y < 55 ? '45–54' : '55+'; };
 var DG = function (d) { return d == null ? null : d === 0 ? 'Hiç yok' : d === 1 ? '1' : d < 5 ? '2–4' : d < 10 ? '5–9' : '10+'; };
@@ -93,8 +93,9 @@ test('yıllar ve ortanca; grup × yıl; az kayıtta oran verilmez', function () 
 test('nedenler ve Excel’deki özet sayfalar: vazgeçme, sistem inaktivasyonu, bölge × hasta türü, numune durumu', function () {
   var L = DP.sec(P, {}), V = DP.nedenler(P, L, 'vaz'), KV = K.filter(vaz);
   assert.strictEqual(V.n, KV.length); assert.strictEqual(V.L[V.L.length - 1].ad, 'Neden girilmemiş');
-  V.L.forEach(function (r) { var B = KV.filter(function (k) { return r.girilmemis ? !k.neden : k.neden === r.ad; }); assert.deepStrictEqual([r.n, r.e, r.k, r.yas], [B.length, say(B, function (k) { return k.c === 'Erkek'; }), say(B, function (k) { return k.c === 'Kadın'; }), DP.YAS.map(function (y) { return say(B, function (k) { return YG(k.yas) === y; }); })], r.ad); });
-  assert.strictEqual(DP.nedenler(P, L, 'sin').n + DP.nedenler(P, L, 'bin').n, DP.nedenler(P, L, 'inak').n);
+  V.L.forEach(function (r) { var B = KV.filter(function (k) { return r.girilmemis ? !k.neden : ES.nedenAd(k.neden) === r.ad; }); assert.deepStrictEqual([r.n, r.e, r.k, r.yas], [B.length, say(B, function (k) { return k.c === 'Erkek'; }), say(B, function (k) { return k.c === 'Kadın'; }), DP.YAS.map(function (y) { return say(B, function (k) { return YG(k.yas) === y; }); })], r.ad); });
+  assert.strictEqual(DP.nedenler(P, L, 'inak').n, say(K, inak)); assert.deepStrictEqual(Object.keys(DP.NEDEN_TUR), ['vaz', 'inak']);
+  var bki = say(K, function (k) { return k.durum === BKI; }); assert.ok(bki > 0); assert.strictEqual(DP.bkiSay(P, L), bki);   // Excel’in özet sayfasıyla fark notu
   var T = DP.tablo(P, L, ''); assert.strictEqual(T.L.length, 18); assert.strictEqual(T.top.n, K.length);
   T.L.forEach(function (r) { var B = K.filter(function (k) { return GM.BOLGE[GM.bolgeIdx(O.BOLGE[k.b])].ad === r.ad; }); assert.deepStrictEqual([r.n, r.h, r.al, r.yok, r.bek], [B.length, Object.keys(HT).map(function (h) { return say(B, function (k) { return k.ht === h; }); }), beklenen(B).al, beklenen(B).yok, beklenen(B).bek], r.ad); });
 });
@@ -133,8 +134,8 @@ test('kişisel bilgi: depoda ve raporda not, hasta kodu, bağışçı no yok (de
 test('bölge kayıtları: devrettiklerimiz hariç, aynı tanımlar; bilgi olmayan alan boş kalır', function () {
   var R = K.slice(0, 900).map(function (k, i) { return Object.assign(ES.yeni(), { id: 'k' + i, unit: k.u, cins: k.c, kbm: ES.KBM[i % ES.KBM.length], devir: i % 10 === 0 ? 'Devir Yapılan GVM' : i % 7 === 0 ? 'Devreden GVM' : 'Devir Yok', tur: k.ht.replace('T.C.', 'TC'), talep: k.talep, nDurum: k.nd === 'Bekliyor' ? 'Beklemede' : k.nd, numune: k.alim, durum: k.durum || 'Seçiniz', neden: k.neden,
     dtlT: k.dtl ? k.alim + 2 : null, tr: i % 2 ? { dy: k.yil - k.yas, ogr: k.ogr, donasyon: k.don, meslek: k.mes, nufusIl: k.il, red: k.red } : undefined }); });
-  var Q = DP.setES({ kayitlar: R }), KB = K.slice(0, 900).filter(function (_, i) { return i % 10 !== 0; }), b = beklenen(KB), m = DP.olc(Q, DP.sec(Q, {})), bin = say(KB, function (k) { return k.durum === 'Bağışçı Kaynaklı İnaktivasyon'; });
-  b.vaz += bin; b.inak -= bin; assert.ok(bin > 0);   // bölgede üç bağışçı kaynaklı sonuç tek başlıktır: Vazgeçme (docs/es-neden.md)
+  var Q = DP.setES({ kayitlar: R }), KB = K.slice(0, 900).filter(function (_, i) { return i % 10 !== 0; }), b = beklenen(KB), m = DP.olc(Q, DP.sec(Q, {}));
+  assert.strictEqual(DP.bkiSay(Q, DP.sec(Q, {})), 0);
   assert.strictEqual(Q.haric, 90); ['n', 'al', 'bek', 'yok', 'dtl', 'nakil', 'vaz', 'inak', 'acik', 'sN', 'sT', 'e', 'k', 'bagisci'].forEach(function (a) { assert.strictEqual(m[a], b[a], a); });
   assert.strictEqual(Q.dolu.yas, say(R, function (r, i) { return r.tr && !ES.eqx(r.devir, 'Devir Yapılan GVM'); }));
   var T = DP.tablo(Q, DP.sec(Q, {}), ''); assert.strictEqual(T.boyut.k, 'kbm'); assert.strictEqual(T.L.reduce(function (a, r) { return a + r.n; }, 0), KB.length);
